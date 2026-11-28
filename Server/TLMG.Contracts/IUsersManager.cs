@@ -10,13 +10,6 @@ namespace TLMG.Contracts
     [ServiceContract]
     public interface IUsersManager
     {
-        /// <summary>Creates a player account and returns the result directly.</summary>
-        /// <param name="playerAccountRegistration">Data captured by the player.</param>
-        /// <returns>Success or the error key so the client can translate it.</returns>
-        [OperationContract]
-        [FaultContract(typeof(SystemFault))]
-        OperationResult RegisterPlayerAccount(PlayerAccountRegistration playerAccountRegistration);
-
         /// <summary>
         /// Validates registration data, checks availability and sends a 6-digit verification code by email.
         /// </summary>
@@ -60,13 +53,16 @@ namespace TLMG.Contracts
 
         /// <summary>Revokes a session when the player has no active match participation.</summary>
         [OperationContract]
+        [FaultContract(typeof(SystemFault))]
         LogOutResult LogOut(string sessionToken);
 
         [OperationContract]
+        [FaultContract(typeof(SystemFault))]
         OperationResult CheckSession(string sessionToken);
 
         /// <summary>Consulta las referencias recuperables de la cuenta autenticada.</summary>
         [OperationContract]
+        [FaultContract(typeof(SystemFault))]
         OperationRecoveryContextResult GetRecoveryContext(string sessionToken);
 
         /// <summary>Returns the profile of the session owner so the screen shows server data, not client state.</summary>

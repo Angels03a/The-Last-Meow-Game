@@ -24,21 +24,6 @@ namespace TLMG.Services.Tests
         };
 
         [Fact]
-        public void RegisterPlayerAccount_WithValidRequest_DeniesWithoutStartingRegistration()
-        {
-            VerificationCodeRepositoryStub codes = new VerificationCodeRepositoryStub();
-            PlayerAccountRegistrationService service = CreateServiceWithCodes(codes);
-
-            OperationResult result = service.RegisterPlayerAccount(CreateValidRequest());
-
-            AssertRejectedWithoutWrites(result, ErrorKeys.Common.PermissionDenied);
-            Assert.Empty(_repository.LookedUpEmails);
-            Assert.Empty(_repository.LookedUpNicknames);
-            Assert.Empty(codes.SavedPendingRegistrations);
-            Assert.Empty(codes.SavedCodes);
-        }
-
-        [Fact]
         public void RequestVerificationCode_StoresNormalizedEmailAndHashedPasswordInPendingRecord()
         {
             VerificationCodeRepositoryStub codes = new VerificationCodeRepositoryStub();

@@ -8,25 +8,6 @@ namespace TLMG.Services
 {
     public partial class ServiceImplementation : IUsersManager
     {
-        public OperationResult RegisterPlayerAccount(
-            PlayerAccountRegistration registrationPlayerAccount)
-        {
-            OperationResult operationRegisterPlayerAccountResult;
-
-            try
-            {
-                operationRegisterPlayerAccountResult =
-                    _playerAccountRegistrationService.RegisterPlayerAccount(registrationPlayerAccount);
-            }
-            catch (OutOfMemoryException outOfMemoryException)
-            {
-                _log.Fatal("Memoria insuficiente durante el registro de cuenta de jugador.", outOfMemoryException);
-                throw CreateOutOfMemoryFault();
-            }
-
-            return operationRegisterPlayerAccountResult;
-        }
-
         public OperationResult RequestAccountVerificationCode(
             PlayerAccountRegistration playerAccountRegistration,
             string cultureCode)
@@ -90,62 +71,99 @@ namespace TLMG.Services
 
         public OperationRecoveryContextResult GetRecoveryContext(string sessionToken)
         {
-            ResultWithNotification<OperationRecoveryContextResult> result = _sessionRegistry.GetRecoveryContext(sessionToken);
-            SafeNotifyAll(result.Notifications);
-            return result.OperationResult;
+            OperationRecoveryContextResult result;
+
+            try
+            {
+                ResultWithNotification<OperationRecoveryContextResult> recovery =
+                    _sessionRegistry.GetRecoveryContext(sessionToken);
+                SafeNotifyAll(recovery.Notifications);
+                result = recovery.OperationResult;
+            }
+            catch (OutOfMemoryException outOfMemoryException)
+            {
+                _log.Fatal("Memoria insuficiente al consultar el contexto de recuperación.", outOfMemoryException);
+                throw CreateOutOfMemoryFault();
+            }
+
+            return result;
         }
 
         public OperationResult CheckSession(string sessionToken)
         {
-            SafeNotifyAll(_sessionRegistry.EvaluateConnectionDeadlines());
-            bool isValid = _sessionRegistry.TryFindSessionByToken(sessionToken, out _);
-            string errorKey = ErrorKeys.Common.InvalidSession;
-            if (isValid)
+            OperationResult result;
+
+            try
             {
-                errorKey = string.Empty;
+                SafeNotifyAll(_sessionRegistry.EvaluateConnectionDeadlines());
+                bool isValid = _sessionRegistry.TryFindSessionByToken(sessionToken, out _);
+                string errorKey = ErrorKeys.Common.InvalidSession;
+                if (isValid)
+                {
+                    errorKey = string.Empty;
+                }
+
+                result = new OperationResult
+                {
+                    IsSuccess = isValid,
+                    ErrorKey = errorKey
+                };
+            }
+            catch (OutOfMemoryException outOfMemoryException)
+            {
+                _log.Fatal("Memoria insuficiente al comprobar la sesión.", outOfMemoryException);
+                throw CreateOutOfMemoryFault();
             }
 
-            return new OperationResult
-            {
-                IsSuccess = isValid,
-                ErrorKey = errorKey
-            };
+            return result;
         }
 
         public LogOutResult LogOut(string sessionToken)
         {
-            SafeNotifyAll(_sessionRegistry.EvaluateConnectionDeadlines());
-            bool wasRevoked = _sessionRegistry.TryLogOut(sessionToken, out SessionEnd sessionEnd,
-                out bool hasActiveParticipation);
-            if (wasRevoked)
+            LogOutResult result;
+
+            try
             {
-                SafeNotifyAll(Helpers.SessionNotificationHelper.CreateSessionEndNotifications(sessionEnd));
+                SafeNotifyAll(_sessionRegistry.EvaluateConnectionDeadlines());
+                bool wasRevoked = _sessionRegistry.TryLogOut(sessionToken, out SessionEnd sessionEnd,
+                    out bool hasActiveParticipation);
+                if (wasRevoked)
+                {
+                    SafeNotifyAll(Helpers.SessionNotificationHelper.CreateSessionEndNotifications(sessionEnd));
+                }
+
+                string errorKey = ErrorKeys.Common.InvalidSession;
+                if (wasRevoked)
+                {
+                    errorKey = string.Empty;
+                }
+                else if (hasActiveParticipation)
+                {
+                    errorKey = ErrorKeys.Common.LogOutActiveMatch;
+                }
+
+                result = new LogOutResult
+                {
+                    IsSuccess = wasRevoked,
+                    ErrorKey = errorKey
+                };
+            }
+            catch (OutOfMemoryException outOfMemoryException)
+            {
+                _log.Fatal("Memoria insuficiente al cerrar la sesión.", outOfMemoryException);
+                throw CreateOutOfMemoryFault();
             }
 
-            string errorKey = ErrorKeys.Common.InvalidSession;
-            if (wasRevoked)
-            {
-                errorKey = string.Empty;
-            }
-            else if (hasActiveParticipation)
-            {
-                errorKey = ErrorKeys.Common.LogOutActiveMatch;
-            }
-
-            return new LogOutResult
-            {
-                IsSuccess = wasRevoked,
-                ErrorKey = errorKey
-            };
+            return result;
         }
 
         public OperationLogInResult LogIn(OperationLogInRequest operationLogInRequest)
         {
-            SafeNotifyAll(_sessionRegistry.EvaluateConnectionDeadlines());
             OperationLogInResult result;
 
             try
             {
+                SafeNotifyAll(_sessionRegistry.EvaluateConnectionDeadlines());
                 ResultWithNotification<OperationLogInResult> loginResult =
                     _playerLogInService.LogIn(operationLogInRequest);
 

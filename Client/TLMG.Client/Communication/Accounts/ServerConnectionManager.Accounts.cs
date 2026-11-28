@@ -83,19 +83,6 @@ namespace TLMG.Client.Communication
             return guestResult;
         }
 
-        public OperationResult RegisterPlayerAccount(
-            PlayerAccountRegistration playerAccountRegistration)
-        {
-            OperationResult operationRegisterPlayerAccountResult = SendUsersManagerRequest(
-                usersClient => usersClient.RegisterPlayerAccount(playerAccountRegistration),
-                "registrar la cuenta",
-                RegistrationConnectionErrorKey,
-                RegistrationUnexpectedErrorKey);
-
-            NormalizeAccountResult(operationRegisterPlayerAccountResult, RegistrationUnexpectedErrorKey);
-            return operationRegisterPlayerAccountResult;
-        }
-
         public OperationResult RequestAccountVerificationCode(
             PlayerAccountRegistration playerAccountRegistration,
             string cultureCode)

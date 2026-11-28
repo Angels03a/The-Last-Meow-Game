@@ -51,15 +51,6 @@ namespace TLMG.Client.Communication
         OperationLogInResult StartGuestSession();
 
         /// <summary>
-        /// Solicita al servidor el registro de una cuenta de jugador. No inicia sesión.
-        /// </summary>
-        /// <param name="playerAccountRegistration">Datos capturados en el formulario de registro.</param>
-        /// <returns>
-        /// El resultado del servidor, o un resultado fallido con ErrorKey si no se pudo conectar. Nunca es null.
-        /// </returns>
-        OperationResult RegisterPlayerAccount(PlayerAccountRegistration playerAccountRegistration);
-
-        /// <summary>
         /// Cierra la sesión: libera los canales y limpia el estado del jugador. Es seguro llamarlo sin sesión.
         /// </summary>
         LogOutResult LogOut();

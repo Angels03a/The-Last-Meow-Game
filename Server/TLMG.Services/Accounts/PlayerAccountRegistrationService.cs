@@ -26,12 +26,6 @@ namespace TLMG.Services.Accounts
             _verificationDispatcher = verificationDispatcher;
         }
 
-        public OperationResult RegisterPlayerAccount(PlayerAccountRegistration playerAccountRegistration)
-        {
-            _log.Warn("Se rechazó el registro directo de una cuenta sin verificación de correo.");
-            return new OperationResult { IsSuccess = false, ErrorKey = ErrorKeys.Common.PermissionDenied };
-        }
-
         public OperationResult RequestVerificationCode(PlayerAccountRegistration playerAccountRegistration,
             string cultureCode)
         {

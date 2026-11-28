@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\Server\TLMG.Services\TLMG.Services.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="ContractFaultTests.cs" />
     <Compile Include="KickVotingServiceTests.cs" />
     <Compile Include="ReportServiceTests.cs" />
     <Compile Include="ModerationServiceTests.cs" />

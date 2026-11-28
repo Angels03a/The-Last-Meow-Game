@@ -9,11 +9,11 @@ namespace TLMG.Services
     {
         public OperationLogInResult StartGuestSession()
         {
-            SafeNotifyAll(_sessionRegistry.EvaluateConnectionDeadlines());
             OperationLogInResult result;
 
             try
             {
+                SafeNotifyAll(_sessionRegistry.EvaluateConnectionDeadlines());
                 result = _guestSessionService.StartGuestSession();
             }
             catch (OutOfMemoryException outOfMemoryException)
