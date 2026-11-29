@@ -25,6 +25,11 @@ namespace TLMG.Client.Communication
         private readonly ChatConnection _chatConnection;
         private readonly FriendsConnection _friendsConnection;
         private readonly FriendsNotifications _friendsNotifications;
+        private readonly MatchChannel _matchChannel;
+        private readonly MatchState _matchState;
+        private readonly MatchSubscription _matchSubscription;
+        private readonly MatchActionNotifications _matchNotifications;
+        private readonly MatchConnection _matchConnection;
         private readonly LobbyChannel _lobbyChannel;
         private readonly LobbyRoomState _lobbyRoomState;
         private readonly LobbySettingsConnection _lobbySettingsConnection;
@@ -40,6 +45,11 @@ namespace TLMG.Client.Communication
             _lobbyChannel = new LobbyChannel(OnServerChannelEnded, OpenConnection);
             _matchChannel = new MatchChannel(OnMatchChannelEnded, OpenConnection);
             _matchState = new MatchState(_heartbeatClock);
+            _matchSubscription = new MatchSubscription(this, _matchChannel, _matchState,
+                _heartbeatClock, RecoveryReplyMilliseconds);
+            _matchNotifications = new MatchActionNotifications(this, _matchChannel);
+            _matchConnection = new MatchConnection(this, _matchChannel, _matchState,
+                _matchSubscription, _matchNotifications);
             _chatChannel = new ChatChannel(OnServerChannelEnded, OpenConnection);
             _chatConnection = new ChatConnection(this, _chatChannel, _heartbeatClock);
             _lobbyRoomState = new LobbyRoomState(this, _chatConnection);
@@ -88,6 +98,16 @@ namespace TLMG.Client.Communication
         public LobbyRoom CurrentRoom { get { return _lobbyRoomState.CurrentRoom; } }
 
         internal ILobbyConnection Lobby { get { return _lobbyConnection; } }
+
+        internal IMatchConnection Match { get { return _matchConnection; } }
+
+        internal MatchSubscription MatchSubscription { get { return _matchSubscription; } }
+
+        internal MatchActionNotifications MatchNotifications { get { return _matchNotifications; } }
+
+        internal bool IsMatchSubscribed { get { return _matchState.IsSubscribed; } }
+
+        private MatchView CurrentMatchView { get { return _matchState.CurrentView; } }
 
         internal LobbyMembershipNotifications LobbyMembership { get { return _lobbyMembershipNotifications; } }
 
@@ -300,7 +320,7 @@ namespace TLMG.Client.Communication
             }
             _matchState.ClearView();
             _chatConnection.Close();
-            CloseMatchChannel();
+            _matchSubscription.Close();
             _lobbyRoomState.Countdown.ResetTimerForMatchStart();
             _lobbyRoomState.IsRoomCreationPending = false;
             _lobbyRoomState.EnteringRoomId = null;
@@ -402,6 +422,16 @@ namespace TLMG.Client.Communication
             }
 
             return wasSent;
+        }
+
+        private void OnMatchChannelEnded(object sender, EventArgs eventArguments)
+        {
+            void CloseEndedChannel()
+            {
+                _matchSubscription.CloseIfCurrent(sender);
+            }
+
+            RunOnInterface(CloseEndedChannel);
         }
 
         private void OnServerChannelEnded(object sender, EventArgs eventArguments)

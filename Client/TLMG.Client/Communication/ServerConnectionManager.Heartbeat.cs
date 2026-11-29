@@ -96,7 +96,7 @@ namespace TLMG.Client.Communication
 
                 void CloseMatchLink()
                 {
-                    CloseMatchChannelIfCurrent(channel);
+                    _matchSubscription.CloseIfCurrent(channel);
                 }
 
                 PulseLink(_matchChannel.CreateHeartbeatLink(MatchHeartbeatOffsetMilliseconds, CloseMatchLink));

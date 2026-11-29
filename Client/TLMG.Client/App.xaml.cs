@@ -42,7 +42,7 @@ namespace TLMG.Client
                 accountsConnection,
                 ServerConnection.Friends,
                 ServerConnection.Lobby,
-                ServerConnection,
+                ServerConnection.Match,
                 ServerConnection,
                 profileConnection,
                 passwordConnection,

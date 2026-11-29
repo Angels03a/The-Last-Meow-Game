@@ -8,6 +8,7 @@ namespace TLMG.Client.Communication
 {
     internal sealed partial class ServerConnectionManager
     {
+        private const string NotInMatchErrorKey = "Match_NotInMatchError";
         private const int RecoveryReplyMilliseconds = 2000;
         private const int RecoveryWindowMilliseconds = 12000;
         private const int SecondaryRecoveryAttemptLimit = 3;
@@ -37,13 +38,30 @@ namespace TLMG.Client.Communication
             }
         }
 
-        private void RequestRecovery()
+        internal void RequestRecovery()
         {
             if (HasSession && !_recoveryUntil.HasValue && !IsMatchRecoveryExhausted)
             {
                 _recoveryUntil = _heartbeatClock.ElapsedMilliseconds + RecoveryWindowMilliseconds;
                 _recoveryContext = null;
                 RecoveryStateChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        internal void HandleRejectedMatchSubscription(string errorKey)
+        {
+            _matchSubscription.Close();
+            if (errorKey == NotInMatchErrorKey)
+            {
+                EndRecoveryContext();
+            }
+            else
+            {
+                if (errorKey == InvalidSessionErrorKey)
+                {
+                    _recoveryContext = null;
+                }
+                _matchNotifications.PublishError(errorKey);
             }
         }
 
@@ -152,7 +170,7 @@ namespace TLMG.Client.Communication
         {
             if (_matchState.SubscriptionUntil.HasValue && now >= _matchState.SubscriptionUntil.Value)
             {
-                CloseMatchChannel();
+                _matchSubscription.Close();
             }
             if (_recoveryLobbyUntil.HasValue && now >= _recoveryLobbyUntil.Value)
             {
@@ -223,7 +241,7 @@ namespace TLMG.Client.Communication
             }
             if (_matchState.SubscriptionUntil.HasValue)
             {
-                CloseMatchChannel();
+                _matchSubscription.Close();
             }
         }
 
@@ -288,7 +306,7 @@ namespace TLMG.Client.Communication
                 }
                 else if (!IsMatchSubscribed)
                 {
-                    SubscribeToCurrentMatch();
+                    _matchSubscription.Subscribe();
                     hasAdvanced = true;
                 }
                 else

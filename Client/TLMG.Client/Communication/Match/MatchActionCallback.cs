@@ -40,7 +40,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifyMatchActionResult(this, result);
+                Connection.MatchNotifications.NotifyMatchActionResult(this, result);
             }
 
             Connection.RunOnInterface(DeliverNotification);

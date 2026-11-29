@@ -9,6 +9,7 @@ namespace TLMG.Client.Communication
     {
         private readonly EventHandler _channelEnded;
         private readonly Action<ICommunicationObject> _openConnection;
+        private MatchManagerClient _client;
 
         internal MatchChannel(EventHandler channelEnded, Action<ICommunicationObject> openConnection)
         {
@@ -16,9 +17,9 @@ namespace TLMG.Client.Communication
             _openConnection = openConnection;
         }
 
-        internal MatchManagerClient Client { get; private set; }
+        internal IMatchManager Operations { get { return _client; } }
 
-        internal bool IsAvailable { get { return Client != null; } }
+        internal bool IsAvailable { get { return _client != null; } }
 
         internal IClientChannel Channel { get; private set; }
 
@@ -27,24 +28,31 @@ namespace TLMG.Client.Communication
         internal void Open(MatchCallback callback)
         {
             Callback = callback;
-            Client = new MatchManagerClient(new InstanceContext(callback));
-            Channel = Client.InnerChannel;
+            _client = new MatchManagerClient(new InstanceContext(callback));
+            Channel = _client.InnerChannel;
             Channel.Closed += _channelEnded;
             Channel.Faulted += _channelEnded;
-            _openConnection(Client);
+            _openConnection(_client);
         }
 
         internal HeartbeatLink CreateHeartbeatLink(int offsetMilliseconds, Action close)
         {
             HeartbeatLink link = new HeartbeatLink(Callback, Channel, offsetMilliseconds,
-                Client.MatchHeartbeat, close);
+                _client.MatchHeartbeat, close);
 
             return link;
         }
 
+        internal bool IsCurrentCallback(MatchActionCallback callback)
+        {
+            bool isCurrent = ReferenceEquals(callback, Callback) && IsAvailable;
+
+            return isCurrent;
+        }
+
         internal void Abort()
         {
-            MatchManagerClient client = Client;
+            MatchManagerClient client = _client;
 
             if (Channel != null)
             {
@@ -52,7 +60,7 @@ namespace TLMG.Client.Communication
                 Channel.Faulted -= _channelEnded;
             }
 
-            Client = null;
+            _client = null;
             Channel = null;
             Callback = null;
             client?.Abort();

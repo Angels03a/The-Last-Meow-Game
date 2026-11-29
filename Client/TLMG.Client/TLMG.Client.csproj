@@ -93,7 +93,9 @@
 		<Compile Include="Communication\Moderation\ModerationChannel.cs" />
 		<Compile Include="Communication\Moderation\ModerationConnection.cs" />
 		<Compile Include="Communication\Moderation\ModerationOperation.cs" />
-		<Compile Include="Communication\Match\ServerConnectionManager.Match.cs" />
+		<Compile Include="Communication\Match\MatchConnection.cs" />
+		<Compile Include="Communication\Match\MatchSubscription.cs" />
+		<Compile Include="Communication\Match\MatchActionNotifications.cs" />
 		<Compile Include="Communication\Accounts\IPasswordConnection.cs" />
 		<Compile Include="Communication\Accounts\IProfileConnection.cs" />
 		<Compile Include="Communication\Lobby\LobbyCallback.cs" />

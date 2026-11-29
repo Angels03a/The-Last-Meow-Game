@@ -1,0 +1,215 @@
+﻿using System;
+
+using TLMG.Client.UsersManagerReference;
+
+namespace TLMG.Client.Communication
+{
+    internal sealed class MatchConnection : IMatchConnection
+    {
+        private readonly ServerConnectionManager _connection;
+        private readonly MatchChannel _channel;
+        private readonly MatchState _state;
+        private readonly MatchSubscription _subscription;
+        private readonly MatchActionNotifications _notifications;
+
+        internal MatchConnection(ServerConnectionManager connection, MatchChannel channel, MatchState state,
+            MatchSubscription subscription, MatchActionNotifications notifications)
+        {
+            _connection = connection;
+            _channel = channel;
+            _state = state;
+            _subscription = subscription;
+            _notifications = notifications;
+        }
+
+        public event EventHandler RecoveryStateChanged
+        {
+            add { _connection.RecoveryStateChanged += value; }
+            remove { _connection.RecoveryStateChanged -= value; }
+        }
+
+        public event EventHandler<ServerEventArgs<MatchView>> MatchViewChanged
+        {
+            add { _subscription.MatchViewChanged += value; }
+            remove { _subscription.MatchViewChanged -= value; }
+        }
+
+        public event EventHandler<ServerEventArgs<string>> MatchErrorReceived
+        {
+            add { _notifications.MatchErrorReceived += value; }
+            remove { _notifications.MatchErrorReceived -= value; }
+        }
+
+        public event EventHandler<ServerEventArgs<OperationResult>> FugitiveKittenCatchResultReceived
+        {
+            add { _notifications.FugitiveKittenCatchResultReceived += value; }
+            remove { _notifications.FugitiveKittenCatchResultReceived -= value; }
+        }
+
+        public event EventHandler<ServerEventArgs<OperationResult>> FugitiveKittenDeadlineResultReceived
+        {
+            add { _notifications.FugitiveKittenDeadlineResultReceived += value; }
+            remove { _notifications.FugitiveKittenDeadlineResultReceived -= value; }
+        }
+
+        public event EventHandler MatchAvailabilityChanged
+        {
+            add { _subscription.MatchAvailabilityChanged += value; }
+            remove { _subscription.MatchAvailabilityChanged -= value; }
+        }
+
+        public bool IsMatchRecoveryPending { get { return _connection.IsMatchRecoveryPending; } }
+
+        public bool IsMatchRecoveryExhausted { get { return _connection.IsMatchRecoveryExhausted; } }
+
+        public bool IsMatchSubscribed { get { return _state.IsSubscribed; } }
+
+        public MatchView CurrentMatchView { get { return _state.CurrentView; } }
+
+        public TimeSpan CurrentMatchViewAge { get { return _state.ViewAge; } }
+
+        public bool CanSendGameplayAction => IsMatchSubscribed
+            && !IsMatchRecoveryPending
+            && !IsMatchRecoveryExhausted
+            && CurrentMatchView != null
+            && _connection.CurrentRoom?.MatchId == CurrentMatchView.MatchId;
+
+        public void RetryMatchRecovery()
+        {
+            _connection.RetryMatchRecovery();
+        }
+
+        public bool SubscribeToCurrentMatch()
+        {
+            bool wasSent = _subscription.Subscribe();
+
+            return wasSent;
+        }
+
+        public bool TryCatchFugitiveKitten()
+        {
+            bool wasSent = false;
+
+            if (_channel.IsAvailable && IsMatchSubscribed)
+            {
+                void SendKittenCatch()
+                {
+                    _channel.Operations.TryCatchFugitiveKitten(_connection.SessionToken);
+                }
+
+                wasSent = _connection.TrySend(SendKittenCatch,
+                    "intentar atrapar al gatito", _subscription.Close);
+            }
+
+            return wasSent;
+        }
+
+        public bool CheckFugitiveKittenDeadline()
+        {
+            bool wasSent = false;
+
+            if (_channel.IsAvailable && IsMatchSubscribed)
+            {
+                void SendKittenDeadlineCheck()
+                {
+                    _channel.Operations.CheckFugitiveKittenDeadline(_connection.SessionToken);
+                }
+
+                wasSent = _connection.TrySend(SendKittenDeadlineCheck,
+                    "comprobar el gatito", _subscription.Close);
+            }
+
+            return wasSent;
+        }
+
+        public bool PlaceCard(MatchCardKind cardKind)
+        {
+            bool wasCardSent = false;
+
+            if (_channel.IsAvailable && CanSendGameplayAction)
+            {
+                void SendCard()
+                {
+                    _channel.Operations.PlaceCard(_connection.SessionToken, cardKind);
+                }
+
+                wasCardSent = _connection.TrySend(SendCard,
+                    "colocar una carta", _subscription.Close);
+            }
+
+            return wasCardSent;
+        }
+
+        public bool PlaceBet(int betValue)
+        {
+            bool wasSent = false;
+
+            if (_channel.IsAvailable && CanSendGameplayAction)
+            {
+                void SendBet()
+                {
+                    _channel.Operations.PlaceBet(_connection.SessionToken, betValue);
+                }
+
+                wasSent = _connection.TrySend(SendBet,
+                    "apostar", _subscription.Close);
+            }
+
+            return wasSent;
+        }
+
+        public bool WithdrawFromBet()
+        {
+            bool wasSent = false;
+
+            if (_channel.IsAvailable && CanSendGameplayAction)
+            {
+                void SendWithdrawal()
+                {
+                    _channel.Operations.WithdrawFromBet(_connection.SessionToken);
+                }
+
+                wasSent = _connection.TrySend(SendWithdrawal,
+                    "retirarse de la apuesta", _subscription.Close);
+            }
+
+            return wasSent;
+        }
+
+        public bool RevealCard(int pileOwnerUserId)
+        {
+            bool wasSent = false;
+
+            if (_channel.IsAvailable && CanSendGameplayAction)
+            {
+                void SendReveal()
+                {
+                    _channel.Operations.RevealCard(_connection.SessionToken, pileOwnerUserId);
+                }
+
+                wasSent = _connection.TrySend(SendReveal,
+                    "revelar una carta", _subscription.Close);
+            }
+
+            return wasSent;
+        }
+
+        public bool ChoosePunishmentCard(int cardIndex)
+        {
+            bool wasSent = false;
+
+            if (_channel.IsAvailable && CanSendGameplayAction)
+            {
+                void SendPunishmentChoice()
+                {
+                    _channel.Operations.ChoosePunishmentCard(_connection.SessionToken, cardIndex);
+                }
+
+                wasSent = _connection.TrySend(SendPunishmentChoice,
+                    "elegir una carta", _subscription.Close);
+            }
+
+            return wasSent;
+        }
+    }
+}

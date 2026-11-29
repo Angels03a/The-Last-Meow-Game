@@ -4,9 +4,8 @@ using TLMG.Client.UsersManagerReference;
 namespace TLMG.Client.Communication
 {
     /// <summary>
-    /// Lets GameplayViewModel follow the match authorized by the room and request card placement.
-    /// ServerConnectionManager implements this interface. Events run on the UI thread and carry the server's ErrorKey
-    /// without translated text. Requests return results through events. The server decides all game actions.
+    /// Provides access to the match authorized by the current room. Events run on the UI thread.
+    /// The server decides all game actions and reports errors through resource keys.
     /// </summary>
     public interface IMatchConnection
     {
@@ -30,7 +29,7 @@ namespace TLMG.Client.Communication
         /// <summary>Raised when match availability changes.</summary>
         event EventHandler MatchAvailabilityChanged;
 
-        /// <summary>Whether the server accepted the current match subscription.</summary>
+        /// <summary>Whether the server accepted the subscription and a valid match view was received.</summary>
         bool IsMatchSubscribed { get; }
 
         bool CanSendGameplayAction { get; }
@@ -43,7 +42,7 @@ namespace TLMG.Client.Communication
 
         /// <summary>Requests a subscription to the room's match. Events deliver the result and view.</summary>
         /// <returns>
-        /// True if sent. False without a registered session or an authorized match, or if the send fails.
+        /// True if already subscribed, pending confirmation, or sent. False if authorization or the send fails.
         /// </returns>
         bool SubscribeToCurrentMatch();
 

@@ -27,7 +27,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifyMatchSubscriptionResult(this, operationSubscribeToMatchResult);
+                Connection.MatchSubscription.NotifyMatchSubscriptionResult(this, operationSubscribeToMatchResult);
             }
 
             Connection.RunOnInterface(DeliverNotification);
@@ -37,7 +37,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifyFugitiveKittenResult(this, result, true);
+                Connection.MatchNotifications.NotifyFugitiveKittenResult(this, result, true);
             }
 
             Connection.RunOnInterface(DeliverNotification);
@@ -47,7 +47,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifyFugitiveKittenResult(this, result, false);
+                Connection.MatchNotifications.NotifyFugitiveKittenResult(this, result, false);
             }
 
             Connection.RunOnInterface(DeliverNotification);
@@ -57,7 +57,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifyMatchViewReceived(this, matchView);
+                Connection.MatchSubscription.NotifyMatchViewReceived(this, matchView);
             }
 
             Connection.RunOnInterface(DeliverNotification);
