@@ -4,7 +4,7 @@ using TLMG.Client.UsersManagerReference;
 namespace TLMG.Client.Communication
 {
     [CallbackBehavior(UseSynchronizationContext = false)]
-    public sealed class ServerCallback : ILobbyManagerCallback, IChatManagerCallback,
+    public sealed class ServerCallback : ILobbyManagerCallback,
         IMatchManagerCallback, ILeaderboardManagerCallback, IHeartbeatCallback
     {
         private readonly ServerConnectionManager _serverConnection;
@@ -12,11 +12,6 @@ namespace TLMG.Client.Communication
         HeartbeatState IHeartbeatCallback.Heartbeat { get; } = new HeartbeatState();
 
         public void LobbyHeartbeatEcho(int sequence, string errorKey)
-        {
-            HeartbeatEcho(sequence, errorKey);
-        }
-
-        public void ChatHeartbeatEcho(int sequence, string errorKey)
         {
             HeartbeatEcho(sequence, errorKey);
         }
@@ -46,36 +41,6 @@ namespace TLMG.Client.Communication
             void DeliverNotification()
             {
                 _serverConnection.NotifyLeaderboardResultReceived(this, operationGetLeaderboardResult);
-            }
-
-            _serverConnection.RunOnInterface(DeliverNotification);
-        }
-
-        public void SubscribeToChatResult(OperationResult chatResult)
-        {
-            void DeliverNotification()
-            {
-                _serverConnection.NotifyChatSubscriptionResult(this, chatResult);
-            }
-
-            _serverConnection.RunOnInterface(DeliverNotification);
-        }
-
-        public void SendChatMessageResult(OperationSendChatMessageResult chatResult)
-        {
-            void DeliverNotification()
-            {
-                _serverConnection.NotifyChatSendResult(this, chatResult);
-            }
-
-            _serverConnection.RunOnInterface(DeliverNotification);
-        }
-
-        public void OnChatMessageReceived(ChatMessage chatResult)
-        {
-            void DeliverNotification()
-            {
-                _serverConnection.NotifyChatMessageReceived(this, chatResult);
             }
 
             _serverConnection.RunOnInterface(DeliverNotification);

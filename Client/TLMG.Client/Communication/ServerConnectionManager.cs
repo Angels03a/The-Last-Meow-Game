@@ -22,6 +22,7 @@ namespace TLMG.Client.Communication
         private readonly ModerationConnection _moderationConnection;
         private readonly ModerationChannel _moderationChannel;
         private readonly FriendsChannel _friendsChannel;
+        private readonly ChatChannel _chatChannel;
         private readonly FriendsConnection _friendsConnection;
         private readonly FriendsNotifications _friendsNotifications;
         private LobbyManagerClient _lobbyClient;
@@ -39,6 +40,7 @@ namespace TLMG.Client.Communication
         {
             _interfaceDispatcher = interfaceDispatcher;
             _friendsChannel = new FriendsChannel(OnServerChannelEnded, OpenConnection);
+            _chatChannel = new ChatChannel(OnServerChannelEnded, OpenConnection);
             _friendsNotifications = new FriendsNotifications(this, _friendsState);
             _friendsConnection = new FriendsConnection(this, _friendsChannel, _friendsNotifications);
             _moderationChannel = new ModerationChannel(interfaceDispatcher, _heartbeatClock);
@@ -634,7 +636,7 @@ namespace TLMG.Client.Communication
         {
             bool isFriendsChannel = ReferenceEquals(channel, _friendsChannel.Channel);
             bool isCurrentChannel = isFriendsChannel || ReferenceEquals(channel, _lobbyChannel);
-            bool isChatChannel = _chatClient != null && ReferenceEquals(channel, _chatClient.InnerChannel);
+            bool isChatChannel = _chatChannel.IsAvailable && ReferenceEquals(channel, _chatChannel.Channel);
 
             if (isChatChannel)
             {

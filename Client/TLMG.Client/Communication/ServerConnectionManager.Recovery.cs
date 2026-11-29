@@ -267,7 +267,7 @@ namespace TLMG.Client.Communication
 
         private bool CanRetryChatRecovery()
         {
-            bool hasRoomWithoutChat = CurrentRoom != null && _chatClient == null;
+            bool hasRoomWithoutChat = CurrentRoom != null && !_chatChannel.IsAvailable;
             bool hasRemainingAttempts = _chatRecoveryAttempts < SecondaryRecoveryAttemptLimit;
             bool canRetry = HasRegisteredSession && hasRoomWithoutChat && hasRemainingAttempts;
 

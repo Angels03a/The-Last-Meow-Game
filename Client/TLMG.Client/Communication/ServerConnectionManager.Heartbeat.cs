@@ -87,10 +87,10 @@ namespace TLMG.Client.Communication
                     LobbyHeartbeatOffsetMilliseconds, _lobbyClient.LobbyHeartbeat, CloseLobbyLink));
             }
 
-            if (!wasPulsed && _chatClient != null)
+            if (!wasPulsed && _chatChannel.IsAvailable)
             {
-                wasPulsed = PulseLink(new HeartbeatLink(_chatCallback, _chatClient.InnerChannel,
-                    ChatHeartbeatOffsetMilliseconds, _chatClient.ChatHeartbeat, CloseChatChannel));
+                wasPulsed = PulseLink(_chatChannel.CreateHeartbeatLink(
+                    ChatHeartbeatOffsetMilliseconds, CloseChatChannel));
             }
 
             if (!wasPulsed && _matchClient != null)
@@ -235,7 +235,7 @@ namespace TLMG.Client.Communication
         {
             bool isSocialOrLobbyCallback = ReferenceEquals(callback, _friendsChannel.Callback)
                 || ReferenceEquals(callback, _lobbyCallback);
-            bool isSessionActivityCallback = ReferenceEquals(callback, _chatCallback)
+            bool isSessionActivityCallback = ReferenceEquals(callback, _chatChannel.Callback)
                 || ReferenceEquals(callback, _matchCallback);
             bool isKnownCallback = isSocialOrLobbyCallback || isSessionActivityCallback;
 
