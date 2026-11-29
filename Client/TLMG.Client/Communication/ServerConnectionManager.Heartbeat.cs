@@ -109,7 +109,7 @@ namespace TLMG.Client.Communication
                 long now = _heartbeatClock.ElapsedMilliseconds;
                 InitializeHeartbeatScheduleIfNeeded(link.Callback, link.OffsetMilliseconds, now);
 
-                if (now - link.Callback.LastHeartbeatEchoAt >= HeartbeatSilenceMilliseconds)
+                if (now - link.Callback.Heartbeat.LastHeartbeatEchoAt >= HeartbeatSilenceMilliseconds)
                 {
                     _log.WarnFormat("Heartbeat confirmation deadline exceeded for {0}; closing the channel.",
                         link.Send.Method.Name);
@@ -117,7 +117,7 @@ namespace TLMG.Client.Communication
                     link.Close();
                     wasPulsed = true;
                 }
-                else if (now >= link.Callback.HeartbeatDue.Value && now >= _nextHeartbeatSendAt)
+                else if (now >= link.Callback.Heartbeat.HeartbeatDue.Value && now >= _nextHeartbeatSendAt)
                 {
                     SendHeartbeatPacket(link, now);
                     wasPulsed = true;
@@ -136,30 +136,30 @@ namespace TLMG.Client.Communication
             return isReady;
         }
 
-        private static void InitializeHeartbeatScheduleIfNeeded(ServerCallback callback, int offset, long now)
+        private static void InitializeHeartbeatScheduleIfNeeded(IHeartbeatCallback callback, int offset, long now)
         {
-            if (!callback.HeartbeatDue.HasValue)
+            if (!callback.Heartbeat.HeartbeatDue.HasValue)
             {
-                callback.HeartbeatDue = now + offset;
-                callback.LastHeartbeatEchoAt = now;
+                callback.Heartbeat.HeartbeatDue = now + offset;
+                callback.Heartbeat.LastHeartbeatEchoAt = now;
             }
         }
 
         private void SendHeartbeatPacket(HeartbeatLink link, long now)
         {
-            ServerCallback callback = link.Callback;
+            IHeartbeatCallback callback = link.Callback;
             IClientChannel channel = link.Channel;
             _nextHeartbeatSendAt = now + HeartbeatIntervalMilliseconds / HeartbeatSendSpacingDivisor;
-            callback.HeartbeatDue = now + HeartbeatIntervalMilliseconds;
-            callback.PendingHeartbeat = ++callback.HeartbeatSequence;
-            int confirmed = callback.ConfirmedHeartbeat;
-            callback.ConfirmedHeartbeat = NoHeartbeatSequence;
+            callback.Heartbeat.HeartbeatDue = now + HeartbeatIntervalMilliseconds;
+            callback.Heartbeat.PendingHeartbeat = ++callback.Heartbeat.HeartbeatSequence;
+            int confirmed = callback.Heartbeat.ConfirmedHeartbeat;
+            callback.Heartbeat.ConfirmedHeartbeat = NoHeartbeatSequence;
             TimeSpan originalTimeout = channel.OperationTimeout;
 
             try
             {
                 channel.OperationTimeout = _heartbeatOperationTimeout;
-                link.Send(_sessionToken, callback.PendingHeartbeat, confirmed);
+                link.Send(_sessionToken, callback.Heartbeat.PendingHeartbeat, confirmed);
             }
             catch (CommunicationException comunnicationException)
             {
@@ -202,36 +202,36 @@ namespace TLMG.Client.Communication
             }
         }
 
-        internal void NotifyHeartbeatEcho(ServerCallback callback, int sequence, string errorKey)
+        internal void NotifyHeartbeatEcho(IHeartbeatCallback callback, int sequence, string errorKey)
         {
             long now = _heartbeatClock.ElapsedMilliseconds;
 
             if (IsExpectedHeartbeatEcho(callback, sequence, now))
             {
-                callback.PendingHeartbeat = NoHeartbeatSequence;
+                callback.Heartbeat.PendingHeartbeat = NoHeartbeatSequence;
                 if (errorKey == InvalidSessionErrorKey)
                 {
                     DisconnectAndNotifyConnectionLost();
                 }
                 else if (string.IsNullOrEmpty(errorKey))
                 {
-                    callback.ConfirmedHeartbeat = sequence;
-                    callback.LastHeartbeatEchoAt = now;
+                    callback.Heartbeat.ConfirmedHeartbeat = sequence;
+                    callback.Heartbeat.LastHeartbeatEchoAt = now;
                 }
             }
         }
 
-        private bool IsExpectedHeartbeatEcho(ServerCallback callback, int sequence, long now)
+        private bool IsExpectedHeartbeatEcho(IHeartbeatCallback callback, int sequence, long now)
         {
-            bool isMatchingSequence = callback != null && sequence > NoHeartbeatSequence && callback.PendingHeartbeat == sequence;
-            bool isWithinDeadline = callback != null && callback.HeartbeatDue.HasValue
-                && now < callback.HeartbeatDue.Value;
+            bool isMatchingSequence = callback != null && sequence > NoHeartbeatSequence && callback.Heartbeat.PendingHeartbeat == sequence;
+            bool isWithinDeadline = callback != null && callback.Heartbeat.HeartbeatDue.HasValue
+                && now < callback.Heartbeat.HeartbeatDue.Value;
             bool isExpected = isMatchingSequence && isWithinDeadline && IsKnownHeartbeatCallback(callback);
 
             return isExpected;
         }
 
-        private bool IsKnownHeartbeatCallback(ServerCallback callback)
+        private bool IsKnownHeartbeatCallback(IHeartbeatCallback callback)
         {
             bool isSocialOrLobbyCallback = ReferenceEquals(callback, _friendsChannel.Callback)
                 || ReferenceEquals(callback, _lobbyCallback);

@@ -5,7 +5,7 @@ namespace TLMG.Client.Communication
 {
     internal readonly struct HeartbeatLink
     {
-        internal HeartbeatLink(ServerCallback callback, IClientChannel channel, int offsetMilliseconds,
+        internal HeartbeatLink(IHeartbeatCallback callback, IClientChannel channel, int offsetMilliseconds,
             Action<string, int, int> send, Action close)
         {
             Callback = callback;
@@ -15,7 +15,7 @@ namespace TLMG.Client.Communication
             Close = close;
         }
 
-        internal ServerCallback Callback { get; }
+        internal IHeartbeatCallback Callback { get; }
         internal IClientChannel Channel { get; }
         internal int OffsetMilliseconds { get; }
         internal Action<string, int, int> Send { get; }

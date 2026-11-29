@@ -20,9 +20,9 @@ namespace TLMG.Client.Communication
 
         internal IClientChannel Channel { get; private set; }
 
-        internal ServerCallback Callback { get; private set; }
+        internal FriendsCallback Callback { get; private set; }
 
-        internal void Open(ServerCallback callback)
+        internal void Open(FriendsCallback callback)
         {
             Callback = callback;
             Client = new FriendsManagerClient(new InstanceContext(callback));

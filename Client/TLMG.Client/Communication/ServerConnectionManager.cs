@@ -322,7 +322,7 @@ namespace TLMG.Client.Communication
         {
             _interfaceDispatcher.BeginInvoke(action);
         }
-        internal void RunOnInterfaceIfCurrent(ServerCallback callback, Action notification)
+        internal void RunOnInterfaceIfCurrent(IHeartbeatCallback callback, Action notification)
         {
             void DeliverCurrentNotification()
             {
@@ -636,7 +636,7 @@ namespace TLMG.Client.Communication
                 _log.Debug("Se ignoró el aviso de una sala que no es la sala actual del jugador.");
             }
         }
-        private void RunIfCurrentCallback(ServerCallback callback, Action notification)
+        private void RunIfCurrentCallback(IHeartbeatCallback callback, Action notification)
         {
             bool isCurrentCallback = callback != null
                 && (ReferenceEquals(callback, _friendsChannel.Callback) || ReferenceEquals(callback, _lobbyCallback));
@@ -705,7 +705,7 @@ namespace TLMG.Client.Communication
 
             try
             {
-                _friendsChannel.Open(new ServerCallback(this));
+                _friendsChannel.Open(new FriendsCallback(this));
                 _friendsSubscriptionUntil = _heartbeatClock.ElapsedMilliseconds + RecoveryReplyMilliseconds;
                 SendConnectionRequest(_friendsChannel.Channel, SubscribeToFriends);
                 wasFriendsChannelOpened = true;

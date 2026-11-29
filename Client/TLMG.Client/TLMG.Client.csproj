@@ -70,9 +70,13 @@
     <Compile Include="Communication\Accounts\PasswordConnection.cs" />
     <Compile Include="Communication\Accounts\ProfileConnection.cs" />
     <Compile Include="Communication\ChannelCloser.cs" />
+    <Compile Include="Communication\Friends\FriendsCallback.cs" />
     <Compile Include="Communication\Friends\FriendsChannel.cs" />
+    <Compile Include="Communication\Friends\FriendshipCallback.cs" />
     <Compile Include="Communication\Friends\FriendsState.cs" />
     <Compile Include="Communication\Friends\IFriendsConnection.cs" />
+    <Compile Include="Communication\HeartbeatState.cs" />
+    <Compile Include="Communication\IHeartbeatCallback.cs" />
     <Compile Include="Communication\Leaderboard\ILeaderboardConnection.cs" />
     <Compile Include="Communication\Lobby\ILobbyConnection.cs" />
     <Compile Include="Communication\Match\IMatchConnection.cs" />
