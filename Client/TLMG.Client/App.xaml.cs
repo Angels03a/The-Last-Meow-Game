@@ -33,6 +33,7 @@ namespace TLMG.Client
             MainWindowViewModel mainWindowViewModel = new MainWindowViewModel();
             NavigationManager navigationManager = new NavigationManager(mainWindowViewModel);
             _dialogs = new DialogManager();
+            IPasswordConnection passwordConnection = new PasswordConnection(ServerConnection);
             navigationManager.ScreenFactory = new ScreenFactory(
                 navigationManager,
                 _dialogs,
@@ -42,7 +43,7 @@ namespace TLMG.Client
                 ServerConnection,
                 ServerConnection,
                 ServerConnection,
-                ServerConnection,
+                passwordConnection,
                 ServerConnection.Moderation);
             Navigation = navigationManager;
             DispatcherUnhandledException += OnDispatcherUnhandledException;

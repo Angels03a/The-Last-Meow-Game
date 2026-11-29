@@ -63,6 +63,9 @@
     <Compile Include="Behaviors\TextInputBehavior.cs" />
     <Compile Include="Behaviors\WaitCursorBehavior.cs" />
     <Compile Include="Communication\Accounts\IAccountsConnection.cs" />
+    <Compile Include="Communication\Accounts\IRegisteredSessionContext.cs" />
+    <Compile Include="Communication\Accounts\PasswordConnection.cs" />
+    <Compile Include="Communication\ChannelCloser.cs" />
     <Compile Include="Communication\Friends\IFriendsConnection.cs" />
     <Compile Include="Communication\Leaderboard\ILeaderboardConnection.cs" />
     <Compile Include="Communication\Lobby\ILobbyConnection.cs" />

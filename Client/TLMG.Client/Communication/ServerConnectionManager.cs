@@ -7,7 +7,7 @@ using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
 {
-    internal sealed partial class ServerConnectionManager
+    internal sealed partial class ServerConnectionManager : IRegisteredSessionContext
     {
         internal const int NoUserId = 0;
         private const int RoomOperationConfirmationMilliseconds = 10000;
@@ -82,7 +82,7 @@ namespace TLMG.Client.Communication
 
         internal IModerationConnection Moderation { get { return _moderationConnection; } }
 
-        internal string SessionToken { get { return _sessionToken; } }
+        public string SessionToken { get { return _sessionToken; } }
         public bool HasSession { get { return !string.IsNullOrEmpty(_sessionToken); } }
         public bool IsGuestSession { get; private set; }
         public bool HasRegisteredSession { get { return HasSession && !IsGuestSession; } }
@@ -937,32 +937,9 @@ namespace TLMG.Client.Communication
             ConnectionLost?.Invoke(this, EventArgs.Empty);
         }
 
-        private void CloseClientSafely(ICommunicationObject client)
+        private static void CloseClientSafely(ICommunicationObject client)
         {
-            if (client != null)
-            {
-                try
-                {
-                    if (client.State == CommunicationState.Faulted)
-                    {
-                        client.Abort();
-                    }
-                    else
-                    {
-                        client.Close();
-                    }
-                }
-                catch (CommunicationException communicationException)
-                {
-                    _log.Warn("No se pudo cerrar limpiamente un canal con el servidor.", communicationException);
-                    client.Abort();
-                }
-                catch (TimeoutException timeoutException)
-                {
-                    _log.Warn("Se agotó el tiempo al cerrar un canal con el servidor.", timeoutException);
-                    client.Abort();
-                }
-            }
+            ChannelCloser.Close(client);
         }
     }
 }

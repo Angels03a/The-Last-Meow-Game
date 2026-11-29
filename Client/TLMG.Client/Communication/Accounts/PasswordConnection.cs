@@ -1,36 +1,54 @@
 ﻿using System;
 using System.ServiceModel;
 
+using log4net;
+
 using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
 {
-    internal sealed partial class ServerConnectionManager : IPasswordConnection
+    internal sealed class PasswordConnection : IPasswordConnection
     {
         private const string PasswordConnectionErrorKey = "Password_NetworkError";
         private const string PasswordUnexpectedErrorKey = "Password_DataModelError";
         private const string PasswordInvalidSessionErrorKey = "Common_InvalidSessionError";
 
+        private static readonly ILog _log = LogManager.GetLogger(typeof(PasswordConnection));
+        private readonly IRegisteredSessionContext _session;
+
+        internal PasswordConnection(IRegisteredSessionContext session)
+        {
+            _session = session;
+        }
+
         public OperationResult ChangePassword(string currentPassword, string newPassword)
         {
             OperationResult changeResult;
 
-            if (HasRegisteredSession)
+            if (_session.HasRegisteredSession)
             {
                 OperationChangePasswordRequest changeRequest = new OperationChangePasswordRequest
                 {
-                    SessionToken = _sessionToken,
+                    SessionToken = _session.SessionToken,
                     CurrentPassword = currentPassword,
                     NewPassword = newPassword
                 };
 
+                OperationResult SendChangePassword(PasswordManagerClient passwordClient)
+                {
+                    OperationResult result = passwordClient.ChangePassword(changeRequest);
+
+                    return result;
+                }
+
                 changeResult = SendPasswordManagerRequest(
-                    passwordClient => passwordClient.ChangePassword(changeRequest),
+                    SendChangePassword,
                     "cambiar la contraseña");
             }
             else
             {
-                changeResult = CreateFailedResult<OperationResult>(PasswordInvalidSessionErrorKey);
+                changeResult = OperationResultNormalizer.CreateFailure<OperationResult>(
+                    PasswordInvalidSessionErrorKey);
             }
 
             return changeResult;
@@ -38,8 +56,15 @@ namespace TLMG.Client.Communication
 
         public OperationResult RequestPasswordResetCode(string email, string cultureCode)
         {
+            OperationResult SendResetCode(PasswordManagerClient passwordClient)
+            {
+                OperationResult result = passwordClient.RequestPasswordResetCode(email, cultureCode);
+
+                return result;
+            }
+
             OperationResult requestResult = SendPasswordManagerRequest(
-                passwordClient => passwordClient.RequestPasswordResetCode(email, cultureCode),
+                SendResetCode,
                 "solicitar el código de recuperación");
 
             return requestResult;
@@ -47,8 +72,15 @@ namespace TLMG.Client.Communication
 
         public OperationResult VerifyPasswordResetCode(string email, string verificationCode)
         {
+            OperationResult SendCodeVerification(PasswordManagerClient passwordClient)
+            {
+                OperationResult result = passwordClient.VerifyPasswordResetCode(email, verificationCode);
+
+                return result;
+            }
+
             OperationResult verifyResult = SendPasswordManagerRequest(
-                passwordClient => passwordClient.VerifyPasswordResetCode(email, verificationCode),
+                SendCodeVerification,
                 "verificar el código de recuperación");
 
             return verifyResult;
@@ -63,14 +95,21 @@ namespace TLMG.Client.Communication
                 NewPassword = newPassword
             };
 
+            OperationResult SendPasswordReset(PasswordManagerClient passwordClient)
+            {
+                OperationResult result = passwordClient.ResetPassword(resetRequest);
+
+                return result;
+            }
+
             OperationResult resetResult = SendPasswordManagerRequest(
-                passwordClient => passwordClient.ResetPassword(resetRequest),
+                SendPasswordReset,
                 "restablecer la contraseña");
 
             return resetResult;
         }
 
-        private OperationResult SendPasswordManagerRequest(
+        private static OperationResult SendPasswordManagerRequest(
             Func<PasswordManagerClient, OperationResult> sendRequest,
             string requestDescription)
         {
@@ -90,28 +129,28 @@ namespace TLMG.Client.Communication
                         requestDescription,
                         systemFault.Detail.SystemErrorMessage),
                     systemFault);
-                requestResult = CreateFailedResult<OperationResult>(PasswordUnexpectedErrorKey);
+                requestResult = OperationResultNormalizer.CreateFailure<OperationResult>(PasswordUnexpectedErrorKey);
             }
             catch (FaultException faultException)
             {
                 _log.Error(
                     string.Format("El servidor devolvió una falla inesperada al {0}.", requestDescription),
                     faultException);
-                requestResult = CreateFailedResult<OperationResult>(PasswordUnexpectedErrorKey);
+                requestResult = OperationResultNormalizer.CreateFailure<OperationResult>(PasswordUnexpectedErrorKey);
             }
             catch (CommunicationException communicationException)
             {
                 _log.Error(string.Format("Error de comunicación al {0}.", requestDescription), communicationException);
-                requestResult = CreateFailedResult<OperationResult>(PasswordConnectionErrorKey);
+                requestResult = OperationResultNormalizer.CreateFailure<OperationResult>(PasswordConnectionErrorKey);
             }
             catch (TimeoutException timeoutException)
             {
                 _log.Error(string.Format("Se agotó el tiempo al {0}.", requestDescription), timeoutException);
-                requestResult = CreateFailedResult<OperationResult>(PasswordConnectionErrorKey);
+                requestResult = OperationResultNormalizer.CreateFailure<OperationResult>(PasswordConnectionErrorKey);
             }
             finally
             {
-                CloseClientSafely(passwordClient);
+                ChannelCloser.Close(passwordClient);
             }
 
             requestResult = OperationResultNormalizer.Normalize(requestResult, PasswordUnexpectedErrorKey,
