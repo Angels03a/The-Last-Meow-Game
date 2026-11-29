@@ -33,12 +33,13 @@ namespace TLMG.Client
             MainWindowViewModel mainWindowViewModel = new MainWindowViewModel();
             NavigationManager navigationManager = new NavigationManager(mainWindowViewModel);
             _dialogs = new DialogManager();
+            IAccountsConnection accountsConnection = new AccountsConnection(ServerConnection);
             IPasswordConnection passwordConnection = new PasswordConnection(ServerConnection);
             IProfileConnection profileConnection = new ProfileConnection(ServerConnection);
             navigationManager.ScreenFactory = new ScreenFactory(
                 navigationManager,
                 _dialogs,
-                ServerConnection,
+                accountsConnection,
                 ServerConnection,
                 ServerConnection,
                 ServerConnection,

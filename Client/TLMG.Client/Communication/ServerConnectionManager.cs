@@ -7,7 +7,7 @@ using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
 {
-    internal sealed partial class ServerConnectionManager : IProfileSessionContext
+    internal sealed partial class ServerConnectionManager : IProfileSessionContext, IAccountSessionContext
     {
         internal const int NoUserId = 0;
         private const int RoomOperationConfirmationMilliseconds = 10000;
@@ -941,6 +941,14 @@ namespace TLMG.Client.Communication
         void IProfileSessionContext.UpdateNickname(string nickname)
         {
             PlayerNickname = nickname;
+        }
+
+        private static ResultType CreateFailedResult<ResultType>(string errorKey)
+            where ResultType : OperationResult, new()
+        {
+            ResultType failedResult = OperationResultNormalizer.CreateFailure<ResultType>(errorKey);
+
+            return failedResult;
         }
 
         private static void CloseClientSafely(ICommunicationObject client)

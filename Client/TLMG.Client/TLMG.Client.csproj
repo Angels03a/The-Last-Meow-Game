@@ -62,7 +62,9 @@
     <Compile Include="Behaviors\PasswordBindingBehavior.cs" />
     <Compile Include="Behaviors\TextInputBehavior.cs" />
     <Compile Include="Behaviors\WaitCursorBehavior.cs" />
+    <Compile Include="Communication\Accounts\AccountsConnection.cs" />
     <Compile Include="Communication\Accounts\IAccountsConnection.cs" />
+    <Compile Include="Communication\Accounts\IAccountSessionContext.cs" />
     <Compile Include="Communication\Accounts\IProfileSessionContext.cs" />
     <Compile Include="Communication\Accounts\IRegisteredSessionContext.cs" />
     <Compile Include="Communication\Accounts\PasswordConnection.cs" />
@@ -83,7 +85,6 @@
     <Compile Include="Communication\Accounts\IPasswordConnection.cs" />
     <Compile Include="Communication\Accounts\IProfileConnection.cs" />
     <Compile Include="Communication\Lobby\LobbyCountdown.cs" />
-    <Compile Include="Communication\Accounts\ServerConnectionManager.Accounts.cs" />
     <Compile Include="Communication\OperationResultNormalizer.cs" />
     <Compile Include="Communication\RequestSender.cs" />
     <Compile Include="Communication\ServerConnectionManager.Heartbeat.cs" />
@@ -97,6 +98,7 @@
     <Compile Include="Communication\Chat\ChatInputHelper.cs" />
     <Compile Include="Communication\ServerCallback.cs" />
     <Compile Include="Communication\ServerConnectionManager.cs" />
+    <Compile Include="Communication\ServerConnectionManager.RecoveryContext.cs" />
     <Compile Include="Communication\ServerEventArgs.cs" />
     <Compile Include="Connected Services\UsersManagerReference\Reference.cs">
       <AutoGen>True</AutoGen>
