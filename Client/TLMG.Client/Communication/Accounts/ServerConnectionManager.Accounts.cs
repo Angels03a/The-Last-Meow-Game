@@ -1,6 +1,5 @@
 ﻿using System;
 using System.ServiceModel;
-using System.Windows;
 using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
@@ -23,8 +22,6 @@ namespace TLMG.Client.Communication
             LogOutResult result = SendUsersManagerRequest(
                 client => client.LogOut(_sessionToken), "cerrar sesión",
                 "MainMenu_LogOutUnconfirmed", "MainMenu_LogOutUnconfirmed");
-
-            NormalizeAccountResult(result, "MainMenu_LogOutUnconfirmed");
 
             if (!result.IsSuccess && result.ErrorKey == "MainMenu_LogOutUnconfirmed")
             {
@@ -60,8 +57,6 @@ namespace TLMG.Client.Communication
                 LogInConnectionErrorKey,
                 LogInUnexpectedErrorKey);
 
-            NormalizeAccountResult(operationLogInResult, LogInUnexpectedErrorKey);
-
             if (operationLogInResult.IsSuccess)
             {
                 operationLogInResult = StartSessionFromLogIn(operationLogInResult);
@@ -73,8 +68,6 @@ namespace TLMG.Client.Communication
         public OperationLogInResult StartGuestSession()
         {
             OperationLogInResult guestResult = SendGuestSessionRequest();
-            NormalizeAccountResult(guestResult, LogInUnexpectedErrorKey);
-
             if (guestResult.IsSuccess)
             {
                 guestResult = StartSessionFromLogIn(guestResult);
@@ -95,7 +88,6 @@ namespace TLMG.Client.Communication
                 RegistrationConnectionErrorKey,
                 RegistrationUnexpectedErrorKey);
 
-            NormalizeAccountResult(operationResult, RegistrationUnexpectedErrorKey);
             return operationResult;
         }
 
@@ -111,7 +103,6 @@ namespace TLMG.Client.Communication
                 RegistrationConnectionErrorKey,
                 RegistrationUnexpectedErrorKey);
 
-            NormalizeAccountResult(operationResult, RegistrationUnexpectedErrorKey);
             return operationResult;
         }
 
@@ -123,16 +114,13 @@ namespace TLMG.Client.Communication
                 RegistrationConnectionErrorKey,
                 RegistrationUnexpectedErrorKey);
 
-            NormalizeAccountResult(operationResult, RegistrationUnexpectedErrorKey);
             return operationResult;
         }
 
         private static ResultType CreateFailedResult<ResultType>(string errorKey)
             where ResultType : OperationResult, new()
         {
-            ResultType failedResult = new ResultType();
-            failedResult.IsSuccess = false;
-            failedResult.ErrorKey = errorKey;
+            ResultType failedResult = OperationResultNormalizer.CreateFailure<ResultType>(errorKey);
 
             return failedResult;
         }
@@ -194,11 +182,8 @@ namespace TLMG.Client.Communication
                 CloseClientSafely(sessionClient);
             }
 
-            if (guestResult == null)
-            {
-                _log.Error("El servidor respondió sin resultado al iniciar sesión como invitado.");
-                guestResult = CreateFailedResult<OperationLogInResult>(LogInUnexpectedErrorKey);
-            }
+            guestResult = OperationResultNormalizer.Normalize(guestResult, LogInUnexpectedErrorKey,
+                "iniciar sesión como invitado");
 
             return guestResult;
         }
@@ -268,36 +253,10 @@ namespace TLMG.Client.Communication
                 }
             }
 
-            if (sendUsersManagerResult == null)
-            {
-                _log.Error(string.Format("El servidor respondió sin resultado al {0}.", requestDescription));
-                sendUsersManagerResult = CreateFailedResult<ResultType>(unexpectedErrorKey);
-            }
+            sendUsersManagerResult = OperationResultNormalizer.Normalize(sendUsersManagerResult,
+                unexpectedErrorKey, requestDescription);
 
             return sendUsersManagerResult;
-        }
-
-        private static void NormalizeAccountResult(OperationResult result, string unexpectedErrorKey)
-        {
-            if (result.IsSuccess)
-            {
-                if (string.IsNullOrEmpty(result.ErrorKey))
-                {
-                    result.ErrorKey = string.Empty;
-                }
-                else
-                {
-                    _log.Warn("El servidor devolvió un resultado de cuenta inconsistente.");
-                    result.IsSuccess = false;
-                    result.ErrorKey = unexpectedErrorKey;
-                }
-            }
-            else if (string.IsNullOrWhiteSpace(result.ErrorKey)
-                || (Application.Current != null && !(Application.Current.TryFindResource(result.ErrorKey) is string)))
-            {
-                _log.Warn("El servidor devolvió una clave de error de cuenta inválida.");
-                result.ErrorKey = unexpectedErrorKey;
-            }
         }
     }
 }

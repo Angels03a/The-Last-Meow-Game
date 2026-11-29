@@ -524,18 +524,10 @@ namespace TLMG.Client.Communication
         internal static ResultType NormalizeOperationResult<ResultType>(ResultType result)
             where ResultType : OperationResult, new()
         {
-            const string unexpectedErrorKey = "Common_UnexpectedError";
+            const string UnexpectedErrorKey = "Common_UnexpectedError";
+            ResultType normalizedResult = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
 
-            if (result == null)
-            {
-                result = CreateFailedResult<ResultType>(unexpectedErrorKey);
-            }
-            else
-            {
-                NormalizeAccountResult(result, unexpectedErrorKey);
-            }
-
-            return result;
+            return normalizedResult;
         }
 
         internal void NotifyCreateRoomResultReceived(OperationLobbyRoomResult operationCreateRoomResult)
