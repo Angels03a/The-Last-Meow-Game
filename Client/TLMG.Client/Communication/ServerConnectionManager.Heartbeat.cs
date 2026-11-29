@@ -65,11 +65,6 @@ namespace TLMG.Client.Communication
         {
             bool wasPulsed = false;
 
-            void CloseMatchLink()
-            {
-                CloseMatchChannelIfCurrent(_matchChannel);
-            }
-
             if (_friendsChannel.IsAvailable)
             {
                 wasPulsed = PulseLink(_friendsChannel.CreateHeartbeatLink(
@@ -95,10 +90,16 @@ namespace TLMG.Client.Communication
                     ChatHeartbeatOffsetMilliseconds, _chatConnection.Close));
             }
 
-            if (!wasPulsed && _matchClient != null)
+            if (!wasPulsed && _matchChannel.IsAvailable)
             {
-                PulseLink(new HeartbeatLink(_matchCallback, _matchChannel,
-                    MatchHeartbeatOffsetMilliseconds, _matchClient.MatchHeartbeat, CloseMatchLink));
+                IClientChannel channel = _matchChannel.Channel;
+
+                void CloseMatchLink()
+                {
+                    CloseMatchChannelIfCurrent(channel);
+                }
+
+                PulseLink(_matchChannel.CreateHeartbeatLink(MatchHeartbeatOffsetMilliseconds, CloseMatchLink));
             }
         }
 
@@ -113,7 +114,7 @@ namespace TLMG.Client.Communication
 
                 if (now - link.Callback.Heartbeat.LastHeartbeatEchoAt >= HeartbeatSilenceMilliseconds)
                 {
-                    _log.WarnFormat("Heartbeat confirmation deadline exceeded for {0}; closing the channel.",
+                    _log.WarnFormat("Se agotó el plazo de confirmación del heartbeat de {0}; se cerrará el canal.",
                         link.Send.Method.Name);
                     link.Channel.Abort();
                     link.Close();
@@ -163,10 +164,10 @@ namespace TLMG.Client.Communication
                 channel.OperationTimeout = _heartbeatOperationTimeout;
                 link.Send(_sessionToken, callback.Heartbeat.PendingHeartbeat, confirmed);
             }
-            catch (CommunicationException comunnicationException)
+            catch (CommunicationException communicationException)
             {
-                _log.Warn(string.Format("Heartbeat communication failed for {0}; closing the channel.",
-                    link.Send.Method.Name), comunnicationException);
+                _log.Warn(string.Format("Falló la comunicación del heartbeat de {0}; se cerrará el canal.",
+                    link.Send.Method.Name), communicationException);
                 channel.Abort();
                 link.Close();
             }
@@ -184,14 +185,14 @@ namespace TLMG.Client.Communication
         {
             if (link.Channel.State != CommunicationState.Opened)
             {
-                _log.Warn(string.Format("Heartbeat timed out for {0}; closing the channel.",
+                _log.Warn(string.Format("Se agotó el tiempo del heartbeat de {0}; se cerrará el canal.",
                     link.Send.Method.Name), timeoutException);
                 link.Channel.Abort();
                 link.Close();
             }
             else
             {
-                _log.Debug(string.Format("Heartbeat timed out for {0}; the channel remains open.",
+                _log.Debug(string.Format("Se agotó el tiempo del heartbeat de {0}; el canal permanece abierto.",
                     link.Send.Method.Name), timeoutException);
             }
         }
@@ -239,7 +240,7 @@ namespace TLMG.Client.Communication
             bool isSocialOrLobbyCallback = ReferenceEquals(callback, _friendsChannel.Callback)
                 || ReferenceEquals(callback, _lobbyChannel.Callback);
             bool isSessionActivityCallback = ReferenceEquals(callback, _chatChannel.Callback)
-                || ReferenceEquals(callback, _matchCallback);
+                || ReferenceEquals(callback, _matchChannel.Callback);
             bool isKnownCallback = isSocialOrLobbyCallback || isSessionActivityCallback;
 
             return isKnownCallback;

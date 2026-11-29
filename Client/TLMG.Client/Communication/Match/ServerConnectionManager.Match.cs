@@ -6,52 +6,38 @@ using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
 {
-    /// <summary>
-    /// Manages the match channel. Closing it or losing it clears only that channel. The player stays in the room and
-    /// keeps the session.
-    /// </summary>
+
     internal sealed partial class ServerConnectionManager : IMatchConnection
     {
-        private MatchManagerClient _matchClient;
-        private IClientChannel _matchChannel;
-        private ServerCallback _matchCallback;
+        private const string NotInMatchErrorKey = "Match_NotInMatchError";
+        private readonly MatchChannel _matchChannel;
         private long? _matchSubscriptionUntil;
         private bool _matchSubscriptionAccepted;
         private MatchView _pendingMatchView;
         private readonly Stopwatch _matchViewAge = new Stopwatch();
 
-        /// <inheritdoc />
         public event EventHandler<ServerEventArgs<MatchView>> MatchViewChanged;
 
-        /// <inheritdoc />
         public event EventHandler<ServerEventArgs<string>> MatchErrorReceived;
 
-        /// <inheritdoc />
         public event EventHandler<ServerEventArgs<OperationResult>> FugitiveKittenCatchResultReceived;
 
-        /// <inheritdoc />
         public event EventHandler<ServerEventArgs<OperationResult>> FugitiveKittenDeadlineResultReceived;
 
-        /// <inheritdoc />
         public event EventHandler MatchAvailabilityChanged;
 
-        /// <inheritdoc />
         public bool IsMatchSubscribed { get; private set; }
 
-        /// <inheritdoc />
         public bool CanSendGameplayAction => IsMatchSubscribed
             && !IsMatchRecoveryPending
             && !IsMatchRecoveryExhausted
             && CurrentMatchView != null
             && CurrentRoom?.MatchId == CurrentMatchView.MatchId;
 
-        /// <inheritdoc />
         public MatchView CurrentMatchView { get; private set; }
 
-        /// <inheritdoc />
         public TimeSpan CurrentMatchViewAge => _matchViewAge.Elapsed;
 
-        /// <inheritdoc />
         public bool SubscribeToCurrentMatch()
         {
             bool wasSubscriptionSent = false;
@@ -66,123 +52,150 @@ namespace TLMG.Client.Communication
                 {
                     Guid matchId = CurrentRoom.MatchId.Value;
                     _matchSubscriptionUntil = _heartbeatClock.ElapsedMilliseconds + RecoveryReplyMilliseconds;
-                    wasSubscriptionSent = TrySendToMatchChannel(
-                        () => SendConnectionRequest(
-                            _matchChannel,
-                            () => _matchClient.SubscribeToMatch(_sessionToken, matchId)),
-                        "suscribirse a la partida");
+                    void Subscribe()
+                    {
+                        _matchChannel.Client.SubscribeToMatch(_sessionToken, matchId);
+                    }
+
+                    void SendSubscription()
+                    {
+                        SendConnectionRequest(_matchChannel.Channel, Subscribe);
+                    }
+
+                    wasSubscriptionSent = TrySendToMatchChannel(SendSubscription, "suscribirse a la partida");
                 }
             }
 
             return wasSubscriptionSent;
         }
 
-        /// <inheritdoc />
         public bool TryCatchFugitiveKitten()
         {
             bool wasSent = false;
 
-            if (_matchClient != null && IsMatchSubscribed)
+            if (_matchChannel.IsAvailable && IsMatchSubscribed)
             {
-                wasSent = TrySendToMatchChannel(
-                    () => _matchClient.TryCatchFugitiveKitten(_sessionToken),
+                void SendKittenCatch()
+                {
+                    _matchChannel.Client.TryCatchFugitiveKitten(_sessionToken);
+                }
+
+                wasSent = TrySendToMatchChannel(SendKittenCatch,
                     "intentar atrapar al gatito");
             }
 
             return wasSent;
         }
 
-        /// <inheritdoc />
         public bool CheckFugitiveKittenDeadline()
         {
             bool wasSent = false;
 
-            if (_matchClient != null && IsMatchSubscribed)
+            if (_matchChannel.IsAvailable && IsMatchSubscribed)
             {
-                wasSent = TrySendToMatchChannel(
-                    () => _matchClient.CheckFugitiveKittenDeadline(_sessionToken),
+                void SendKittenDeadlineCheck()
+                {
+                    _matchChannel.Client.CheckFugitiveKittenDeadline(_sessionToken);
+                }
+
+                wasSent = TrySendToMatchChannel(SendKittenDeadlineCheck,
                     "comprobar el gatito");
             }
 
             return wasSent;
         }
 
-        /// <inheritdoc />
         public bool PlaceCard(MatchCardKind cardKind)
         {
             bool wasCardSent = false;
 
-            if (_matchClient != null && CanSendGameplayAction)
+            if (_matchChannel.IsAvailable && CanSendGameplayAction)
             {
-                wasCardSent = TrySendToMatchChannel(
-                    () => _matchClient.PlaceCard(_sessionToken, cardKind),
+                void SendCard()
+                {
+                    _matchChannel.Client.PlaceCard(_sessionToken, cardKind);
+                }
+
+                wasCardSent = TrySendToMatchChannel(SendCard,
                     "colocar una carta");
             }
 
             return wasCardSent;
         }
 
-        /// <inheritdoc />
         public bool PlaceBet(int betValue)
         {
             bool wasSent = false;
 
-            if (_matchClient != null && CanSendGameplayAction)
+            if (_matchChannel.IsAvailable && CanSendGameplayAction)
             {
-                wasSent = TrySendToMatchChannel(
-                    () => _matchClient.PlaceBet(_sessionToken, betValue),
+                void SendBet()
+                {
+                    _matchChannel.Client.PlaceBet(_sessionToken, betValue);
+                }
+
+                wasSent = TrySendToMatchChannel(SendBet,
                     "apostar");
             }
 
             return wasSent;
         }
 
-        /// <inheritdoc />
         public bool WithdrawFromBet()
         {
             bool wasSent = false;
 
-            if (_matchClient != null && CanSendGameplayAction)
+            if (_matchChannel.IsAvailable && CanSendGameplayAction)
             {
-                wasSent = TrySendToMatchChannel(
-                    () => _matchClient.WithdrawFromBet(_sessionToken),
+                void SendWithdrawal()
+                {
+                    _matchChannel.Client.WithdrawFromBet(_sessionToken);
+                }
+
+                wasSent = TrySendToMatchChannel(SendWithdrawal,
                     "retirarse de la apuesta");
             }
 
             return wasSent;
         }
 
-        /// <inheritdoc />
         public bool RevealCard(int pileOwnerUserId)
         {
             bool wasSent = false;
 
-            if (_matchClient != null && CanSendGameplayAction)
+            if (_matchChannel.IsAvailable && CanSendGameplayAction)
             {
-                wasSent = TrySendToMatchChannel(
-                    () => _matchClient.RevealCard(_sessionToken, pileOwnerUserId),
+                void SendReveal()
+                {
+                    _matchChannel.Client.RevealCard(_sessionToken, pileOwnerUserId);
+                }
+
+                wasSent = TrySendToMatchChannel(SendReveal,
                     "revelar una carta");
             }
 
             return wasSent;
         }
 
-        /// <inheritdoc />
         public bool ChoosePunishmentCard(int cardIndex)
         {
             bool wasSent = false;
 
-            if (_matchClient != null && CanSendGameplayAction)
+            if (_matchChannel.IsAvailable && CanSendGameplayAction)
             {
-                wasSent = TrySendToMatchChannel(
-                    () => _matchClient.ChoosePunishmentCard(_sessionToken, cardIndex),
+                void SendPunishmentChoice()
+                {
+                    _matchChannel.Client.ChoosePunishmentCard(_sessionToken, cardIndex);
+                }
+
+                wasSent = TrySendToMatchChannel(SendPunishmentChoice,
                     "elegir una carta");
             }
 
             return wasSent;
         }
 
-        internal void NotifyMatchSubscriptionResult(ServerCallback callback, OperationResult subscriptionResult)
+        internal void NotifyMatchSubscriptionResult(MatchCallback callback, OperationResult subscriptionResult)
         {
             if (IsCurrentMatchCallback(callback) && IsMatchSubscriptionPending())
             {
@@ -199,7 +212,7 @@ namespace TLMG.Client.Communication
             }
         }
 
-        internal void NotifyMatchActionResult(ServerCallback callback, OperationResult actionResult)
+        internal void NotifyMatchActionResult(MatchActionCallback callback, OperationResult actionResult)
         {
             if (IsCurrentMatchCallback(callback))
             {
@@ -211,7 +224,7 @@ namespace TLMG.Client.Communication
             }
         }
 
-        internal void NotifyFugitiveKittenResult(ServerCallback callback, OperationResult result, bool isCatch)
+        internal void NotifyFugitiveKittenResult(MatchCallback callback, OperationResult result, bool isCatch)
         {
             if (IsCurrentMatchCallback(callback))
             {
@@ -229,7 +242,7 @@ namespace TLMG.Client.Communication
             }
         }
 
-        internal void NotifyMatchViewReceived(ServerCallback callback, MatchView matchView)
+        internal void NotifyMatchViewReceived(MatchCallback callback, MatchView matchView)
         {
             if (IsMatchViewForCurrentMatch(callback, matchView))
             {
@@ -256,7 +269,7 @@ namespace TLMG.Client.Communication
         private void HandleRejectedMatchSubscription(string errorKey)
         {
             CloseMatchChannel();
-            if (errorKey == "Match_NotInMatchError")
+            if (errorKey == NotInMatchErrorKey)
             {
                 EndRecoveryContext();
             }
@@ -270,7 +283,7 @@ namespace TLMG.Client.Communication
             }
         }
 
-        private bool IsMatchViewForCurrentMatch(ServerCallback callback, MatchView matchView)
+        private bool IsMatchViewForCurrentMatch(MatchCallback callback, MatchView matchView)
         {
             bool isForCurrentMatch = false;
             bool hasValidCallbackAndView = IsCurrentMatchCallback(callback) && matchView != null;
@@ -301,7 +314,7 @@ namespace TLMG.Client.Communication
             return isPending;
         }
 
-        private void ConfirmMatchLink(ServerCallback callback)
+        private void ConfirmMatchLink(MatchCallback callback)
         {
             if (_matchSubscriptionAccepted && _pendingMatchView != null)
             {
@@ -327,26 +340,25 @@ namespace TLMG.Client.Communication
             }
         }
 
-        private bool IsCurrentMatchCallback(ServerCallback callback)
+        private bool IsCurrentMatchCallback(MatchActionCallback callback)
         {
-            bool isCurrentCallback = ReferenceEquals(callback, _matchCallback) && _matchClient != null;
+            bool isCurrentCallback = ReferenceEquals(callback, _matchChannel.Callback) && _matchChannel.IsAvailable;
 
             return isCurrentCallback;
         }
 
         private bool OpenMatchChannel()
         {
-            bool isMatchChannelOpen = _matchClient != null;
+            void OpenChannel()
+            {
+                _matchChannel.Open(new MatchCallback(this));
+            }
+
+            bool isMatchChannelOpen = _matchChannel.IsAvailable;
 
             if (!isMatchChannelOpen)
             {
-                _matchCallback = new ServerCallback(this);
-                _matchClient = new MatchManagerClient(new InstanceContext(_matchCallback));
-                _matchChannel = _matchClient.InnerChannel;
-                WatchMatchChannel(_matchChannel);
-                isMatchChannelOpen = TrySendToMatchChannel(
-                    () => OpenConnection(_matchClient),
-                    "abrir el canal de partida");
+                isMatchChannelOpen = TrySendToMatchChannel(OpenChannel, "abrir el canal de partida");
             }
 
             return isMatchChannelOpen;
@@ -361,20 +373,15 @@ namespace TLMG.Client.Communication
 
         private void CloseMatchChannel()
         {
-            MatchManagerClient previousClient = _matchClient;
-            IClientChannel previousChannel = _matchChannel;
-            _matchClient = null;
-            _matchChannel = null;
-            _matchCallback = null;
+            bool hadClient = _matchChannel.IsAvailable;
             IsMatchSubscribed = false;
             _matchSubscriptionUntil = null;
             _matchSubscriptionAccepted = false;
             _pendingMatchView = null;
+            _matchChannel.Abort();
 
-            if (previousClient != null)
+            if (hadClient)
             {
-                UnwatchMatchChannel(previousChannel);
-                previousClient.Abort();
                 if (CurrentRoom?.MatchId.HasValue == true)
                 {
                     RequestRecovery();
@@ -383,33 +390,19 @@ namespace TLMG.Client.Communication
             }
         }
 
-        private void WatchMatchChannel(ICommunicationObject channel)
-        {
-            channel.Closed += OnMatchChannelEnded;
-            channel.Faulted += OnMatchChannelEnded;
-        }
-
-        private void UnwatchMatchChannel(ICommunicationObject channel)
-        {
-            if (channel != null)
-            {
-                channel.Closed -= OnMatchChannelEnded;
-                channel.Faulted -= OnMatchChannelEnded;
-            }
-        }
-
         private void OnMatchChannelEnded(object sender, EventArgs eventArguments)
         {
-            RunOnInterface(() => CloseMatchChannelIfCurrent(sender));
+            void CloseEndedChannel()
+            {
+                CloseMatchChannelIfCurrent(sender);
+            }
+
+            RunOnInterface(CloseEndedChannel);
         }
 
-        /// <summary>
-        /// Clears the match channel only if the channel that ended is still current. Unlike the friends and lobby
-        /// channels, this leaves the session open and does not raise ConnectionLost.
-        /// </summary>
         private void CloseMatchChannelIfCurrent(object channel)
         {
-            if (_matchChannel != null && ReferenceEquals(channel, _matchChannel))
+            if (_matchChannel.Channel != null && ReferenceEquals(channel, _matchChannel.Channel))
             {
                 CommunicationState channelState = ((ICommunicationObject)channel).State;
                 _log.WarnFormat(

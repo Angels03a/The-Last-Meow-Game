@@ -82,6 +82,9 @@
 		<Compile Include="Communication\Leaderboard\ILeaderboardConnection.cs" />
 		<Compile Include="Communication\Lobby\ILobbyConnection.cs" />
 		<Compile Include="Communication\Match\IMatchConnection.cs" />
+		<Compile Include="Communication\Match\MatchActionCallback.cs" />
+		<Compile Include="Communication\Match\MatchCallback.cs" />
+		<Compile Include="Communication\Match\MatchChannel.cs" />
 		<Compile Include="Communication\HeartbeatLink.cs" />
 		<Compile Include="Communication\Moderation\IModerationConnection.cs" />
 		<Compile Include="Communication\Match\MatchViewVersionHelper.cs" />
