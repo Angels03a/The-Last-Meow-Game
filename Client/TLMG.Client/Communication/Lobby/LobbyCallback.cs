@@ -40,7 +40,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                _connection.NotifyCreateRoomResultReceived(operationCreateRoomResult);
+                _connection.LobbyMembership.NotifyCreateRoomResultReceived(operationCreateRoomResult);
             }
 
             _connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
@@ -50,7 +50,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                _connection.NotifyEnterLobbyResultReceived(operationEnterLobbyResult);
+                _connection.LobbyMembership.NotifyEnterLobbyResultReceived(operationEnterLobbyResult);
             }
 
             _connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
@@ -60,7 +60,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                _connection.NotifyLeaveLobbyResultReceived(operationLeaveLobbyResult);
+                _connection.LobbyMembership.NotifyLeaveLobbyResultReceived(operationLeaveLobbyResult);
             }
 
             _connection.RunOnInterfaceIfCurrent(this, DeliverNotification);

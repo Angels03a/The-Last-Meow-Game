@@ -11,7 +11,6 @@ namespace TLMG.Client.Communication
         internal const int NoUserId = 0;
         private const int RoomOperationConfirmationMilliseconds = 10000;
         private const int NoInvitationId = 0;
-        private const int NoRoomId = 0;
         private const string RoomOperationErrorKey = "Common_UnexpectedError";
         private const string InvalidSessionErrorKey = "Common_InvalidSessionError";
 
@@ -29,13 +28,10 @@ namespace TLMG.Client.Communication
         private readonly LobbyChannel _lobbyChannel;
         private readonly LobbyRoomState _lobbyRoomState;
         private readonly LobbySettingsConnection _lobbySettingsConnection;
+        private readonly LobbyMembershipNotifications _lobbyMembershipNotifications;
+        private readonly LobbyConnection _lobbyConnection;
         private string _sessionToken;
-        private int? _enteringRoomId;
         private long? _invitationAcceptanceUntil;
-        private long? _roomEntryUntil;
-        private int _pendingLeaveRequests;
-        private int? _finishedLeaveRoomId;
-        private Guid? _finishedLeaveMatchId;
 
         public ServerConnectionManager(Dispatcher interfaceDispatcher)
         {
@@ -46,6 +42,9 @@ namespace TLMG.Client.Communication
             _chatConnection = new ChatConnection(this, _chatChannel, _heartbeatClock);
             _lobbyRoomState = new LobbyRoomState(this, _chatConnection);
             _lobbySettingsConnection = new LobbySettingsConnection(this, _lobbyChannel, _lobbyRoomState);
+            _lobbyMembershipNotifications = new LobbyMembershipNotifications(this, _lobbyRoomState, _heartbeatClock);
+            _lobbyConnection = new LobbyConnection(this, _lobbyChannel, _lobbyRoomState,
+                _lobbySettingsConnection, _lobbyMembershipNotifications, _chatConnection, _heartbeatClock);
             _friendsNotifications = new FriendsNotifications(this, _friendsState);
             _friendsConnection = new FriendsConnection(this, _friendsChannel, _friendsNotifications);
             _moderationChannel = new ModerationChannel(interfaceDispatcher, _heartbeatClock);
@@ -57,11 +56,17 @@ namespace TLMG.Client.Communication
         public event EventHandler<ServerEventArgs<OperationAcceptRoomInvitationResult>>
             AcceptInvitationResultReceived;
 
-        public event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> CreateRoomResultReceived;
+        public event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> EnterLobbyResultReceived
+        {
+            add { _lobbyMembershipNotifications.EnterLobbyResultReceived += value; }
+            remove { _lobbyMembershipNotifications.EnterLobbyResultReceived -= value; }
+        }
 
-        public event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> EnterLobbyResultReceived;
-
-        public event EventHandler<ServerEventArgs<OperationResult>> FinishedMatchLeaveResultReceived;
+        public event EventHandler<ServerEventArgs<LobbyRoom>> LobbyRoomChanged
+        {
+            add { _lobbyRoomState.Changed += value; }
+            remove { _lobbyRoomState.Changed -= value; }
+        }
 
         public event EventHandler ConnectionLost;
 
@@ -80,11 +85,16 @@ namespace TLMG.Client.Communication
 
         public LobbyRoom CurrentRoom { get { return _lobbyRoomState.CurrentRoom; } }
 
-        public bool IsRoomCreationPending { get; private set; }
+        internal ILobbyConnection Lobby { get { return _lobbyConnection; } }
+
+        internal LobbyMembershipNotifications LobbyMembership { get { return _lobbyMembershipNotifications; } }
+
+        internal bool IsInvitationAcceptancePending { get { return _invitationAcceptanceUntil.HasValue; } }
+
+        internal bool IsLobbyRecoveryPending { get { return _recoveryLobbyUntil.HasValue; } }
 
         internal bool CanReceiveRoomInvitation => HasSession && _friendsChannel.IsAvailable
-            && CurrentRoom == null && !IsRoomCreationPending && _pendingLeaveRequests == 0
-            && !_invitationAcceptanceUntil.HasValue && !_enteringRoomId.HasValue
+            && _lobbyRoomState.CanRequestRoomEntry && !_invitationAcceptanceUntil.HasValue
             && !IsMatchRecoveryPending && !IsMatchRecoveryExhausted;
 
         public bool HasCurrentRoom { get { return CurrentRoom != null; } }
@@ -127,17 +137,17 @@ namespace TLMG.Client.Communication
         public void Disconnect()
         {
             _invitationAcceptanceUntil = null;
-            _roomEntryUntil = null;
+            _lobbyRoomState.RoomEntryUntil = null;
             _moderationChannel.Close();
             StopHeartbeat();
             ResetRecovery();
             _friendsChannel.Close();
             _lobbyChannel.Close();
             _friendsSubscriptionUntil = null;
-            _lobbyBoundRoomId = null;
-            _pendingLeaveRequests = 0;
-            _finishedLeaveRoomId = null;
-            _finishedLeaveMatchId = null;
+            _lobbyRoomState.BoundRoomId = null;
+            _lobbyRoomState.PendingLeaveRequests = LobbyRoomState.NoPendingLeaveRequests;
+            _lobbyRoomState.FinishedLeaveRoomId = null;
+            _lobbyRoomState.FinishedLeaveMatchId = null;
             _sessionToken = null;
             IsGuestSession = false;
             PlayerUserId = NoUserId;
@@ -164,92 +174,9 @@ namespace TLMG.Client.Communication
             return wasAcceptRoomInvitationSent;
         }
 
-        public bool CreateRoom()
-        {
-            void SendRoomCreation()
-            {
-                _lobbyChannel.Client.CreateRoom(_sessionToken);
-            }
-
-            bool wasCreateRoomSent = false;
-
-            if (HasRegisteredSession && CurrentRoom == null && !IsRoomCreationPending
-                && !_invitationAcceptanceUntil.HasValue && !_enteringRoomId.HasValue
-                && _pendingLeaveRequests == 0 && OpenLobbyChannel())
-            {
-                wasCreateRoomSent = TrySend(SendRoomCreation,
-                    "crear una sala", CloseLobbyChannel);
-                IsRoomCreationPending = wasCreateRoomSent;
-            }
-
-            return wasCreateRoomSent;
-        }
-
         public bool EnterLobby(int roomId)
         {
-            void SendRoomEntry()
-            {
-                _lobbyChannel.Client.EnterLobby(_sessionToken, roomId);
-            }
-
-            bool wasRequestEnterLobbySent = false;
-
-            if (HasSession && roomId > NoRoomId && CurrentRoom == null && !IsRoomCreationPending
-                && _pendingLeaveRequests == 0 && !_invitationAcceptanceUntil.HasValue
-                && !_recoveryLobbyUntil.HasValue && !_enteringRoomId.HasValue && OpenLobbyChannel())
-            {
-                wasRequestEnterLobbySent = TrySend(SendRoomEntry,
-                    "entrar a una sala", CloseLobbyChannel);
-
-                if (wasRequestEnterLobbySent)
-                {
-                    _enteringRoomId = roomId;
-                    _roomEntryUntil = _heartbeatClock.ElapsedMilliseconds + RoomOperationConfirmationMilliseconds;
-                }
-            }
-
-            return wasRequestEnterLobbySent;
-        }
-
-        public bool LeaveLobby()
-        {
-            void SendRoomDeparture()
-            {
-                _lobbyChannel.Client.LeaveLobby(_sessionToken);
-            }
-
-            bool wasRequestLeaveLobbySent = false;
-            if (!_finishedLeaveRoomId.HasValue)
-            {
-                ClearCurrentRoom();
-
-                if (OpenLobbyChannel())
-                {
-                    _pendingLeaveRequests++;
-                    wasRequestLeaveLobbySent = TrySend(SendRoomDeparture,
-                        "salir de una sala", CloseLobbyChannel);
-                }
-            }
-
-            return wasRequestLeaveLobbySent;
-        }
-
-        public bool LeaveFinishedMatch(Guid matchId)
-        {
-            void SendMatchDeparture()
-            {
-                _lobbyChannel.Client.LeaveLobby(_sessionToken);
-            }
-
-            bool wasSent = false;
-            if (CurrentRoom != null && CurrentRoom.MatchId == matchId && _pendingLeaveRequests == 0
-                && OpenLobbyChannel())
-            {
-                _finishedLeaveRoomId = CurrentRoom.RoomId;
-                _finishedLeaveMatchId = matchId;
-                _pendingLeaveRequests++;
-                wasSent = TrySend(SendMatchDeparture, "salir de la partida terminada", CloseLobbyChannel);
-            }
+            bool wasSent = _lobbyConnection.EnterLobby(roomId);
 
             return wasSent;
         }
@@ -287,7 +214,7 @@ namespace TLMG.Client.Communication
             }
             else
             {
-                _log.WarnFormat("Ignored expulsion notification for room {0}: no matching current lobby context.",
+                _log.WarnFormat("Se ignoró la expulsión de la sala {0}: no coincide con la sala actual.",
                     roomId);
             }
         }
@@ -316,7 +243,7 @@ namespace TLMG.Client.Communication
             }
             else
             {
-                _log.Warn("Ignored an invitation confirmation without a pending acceptance.");
+                _log.Warn("Se ignoró una confirmación de invitación sin una aceptación pendiente.");
             }
         }
 
@@ -329,106 +256,10 @@ namespace TLMG.Client.Communication
             return normalizedResult;
         }
 
-        internal void NotifyCreateRoomResultReceived(OperationLobbyRoomResult operationCreateRoomResult)
-        {
-            operationCreateRoomResult = NormalizeOperationResult(operationCreateRoomResult);
-            if (IsRoomCreationPending && operationCreateRoomResult.IsSuccess)
-            {
-                _lobbyBoundRoomId = operationCreateRoomResult.Room?.RoomId;
-                _lobbyRoomState.Apply(operationCreateRoomResult.Room);
-            }
-
-            IsRoomCreationPending = false;
-
-            CreateRoomResultReceived?.Invoke(
-                this,
-                new ServerEventArgs<OperationLobbyRoomResult>(operationCreateRoomResult));
-        }
-
-        internal void NotifyEnterLobbyResultReceived(OperationLobbyRoomResult operationEnterLobbyResult)
-        {
-            operationEnterLobbyResult = NormalizeOperationResult(operationEnterLobbyResult);
-            if (_recoveryLobbyUntil.HasValue)
-            {
-                CompleteRecoveryLobby(operationEnterLobbyResult);
-            }
-            else if (_enteringRoomId.HasValue && _roomEntryUntil.HasValue)
-            {
-                if (_heartbeatClock.ElapsedMilliseconds >= _roomEntryUntil.Value)
-                {
-                    CloseLobbyChannel();
-                }
-                else
-                {
-                    LobbyRoom enteredRoom = operationEnterLobbyResult.Room;
-                    bool isExpectedEntry = operationEnterLobbyResult.IsSuccess && IsEnteringRoom(enteredRoom);
-                    _enteringRoomId = null;
-                    _roomEntryUntil = null;
-
-                    if (isExpectedEntry)
-                    {
-                        _lobbyBoundRoomId = enteredRoom.RoomId;
-                        _lobbyRoomState.Apply(enteredRoom);
-                    }
-                    else if (operationEnterLobbyResult.IsSuccess)
-                    {
-                        operationEnterLobbyResult = CreateFailedResult<OperationLobbyRoomResult>(RoomOperationErrorKey);
-                        CloseLobbyChannel();
-                    }
-
-                    EnterLobbyResultReceived?.Invoke(this,
-                        new ServerEventArgs<OperationLobbyRoomResult>(operationEnterLobbyResult));
-                }
-            }
-            else
-            {
-                _log.Warn("Ignored a room entry confirmation without a pending entry.");
-            }
-        }
-
-        internal void NotifyLeaveLobbyResultReceived(OperationResult operationLeaveLobbyResult)
-        {
-            operationLeaveLobbyResult = NormalizeOperationResult(operationLeaveLobbyResult);
-            bool isFinishedLeave = _finishedLeaveRoomId.HasValue && _pendingLeaveRequests == 1;
-            if (_pendingLeaveRequests > 0)
-            {
-                _pendingLeaveRequests--;
-            }
-
-            if (isFinishedLeave)
-            {
-                bool isSameRoom = CurrentRoom != null && CurrentRoom.RoomId == _finishedLeaveRoomId.Value
-                    && CurrentRoom.MatchId == _finishedLeaveMatchId;
-                _finishedLeaveRoomId = null;
-                _finishedLeaveMatchId = null;
-                if (operationLeaveLobbyResult != null && operationLeaveLobbyResult.IsSuccess && isSameRoom)
-                {
-                    ClearCurrentRoom();
-                }
-                else if (operationLeaveLobbyResult == null || !isSameRoom)
-                {
-                    operationLeaveLobbyResult = new OperationResult
-                    {
-                        IsSuccess = false,
-                        ErrorKey = "Common_UnexpectedError"
-                    };
-                }
-
-                FinishedMatchLeaveResultReceived?.Invoke(
-                    this, new ServerEventArgs<OperationResult>(operationLeaveLobbyResult));
-            }
-            else if (operationLeaveLobbyResult != null && !operationLeaveLobbyResult.IsSuccess)
-            {
-                _log.WarnFormat(
-                    "El servidor rechazó la salida de la sala. ErrorKey: {0}.",
-                    operationLeaveLobbyResult.ErrorKey);
-            }
-        }
-
         internal void NotifyLobbyRoomChanged(LobbyRoom lobbyRoom)
         {
             bool isCurrentRoom = _lobbyRoomState.IsCurrentRoom(lobbyRoom);
-            bool isEnteringRoom = IsEnteringRoom(lobbyRoom);
+            bool isEnteringRoom = _lobbyRoomState.IsEnteringRoom(lobbyRoom);
 
             if (isCurrentRoom || isEnteringRoom)
             {
@@ -455,11 +286,11 @@ namespace TLMG.Client.Communication
             }
         }
 
-        private void ClearCurrentRoom()
+        internal void ClearCurrentRoom()
         {
             bool wasRecoveringLobby = _recoveryLobbyUntil.HasValue;
             CancelMatchRecovery();
-            _lobbyBoundRoomId = null;
+            _lobbyRoomState.BoundRoomId = null;
             _lobbyRoomState.Clear();
             if (wasRecoveringLobby)
             {
@@ -469,17 +300,10 @@ namespace TLMG.Client.Communication
             _matchViewAge.Reset();
             _chatConnection.Close();
             CloseMatchChannel();
-            Countdown.ResetTimerForMatchStart();
-            IsRoomCreationPending = false;
-            _enteringRoomId = null;
-            _roomEntryUntil = null;
-        }
-
-        private bool IsEnteringRoom(LobbyRoom lobbyRoom)
-        {
-            bool isEnteringRoom = lobbyRoom != null && lobbyRoom.RoomId == _enteringRoomId;
-
-            return isEnteringRoom;
+            _lobbyRoomState.Countdown.ResetTimerForMatchStart();
+            _lobbyRoomState.IsRoomCreationPending = false;
+            _lobbyRoomState.EnteringRoomId = null;
+            _lobbyRoomState.RoomEntryUntil = null;
         }
 
         private bool IsRegisteredSessionResult(OperationLogInResult operationLogInResult)
@@ -517,7 +341,7 @@ namespace TLMG.Client.Communication
             return wasFriendsChannelOpened;
         }
 
-        private bool OpenLobbyChannel()
+        internal bool OpenLobbyChannel()
         {
             bool isLobbyChannelOpen = _lobbyChannel.IsAvailable;
 
@@ -611,15 +435,15 @@ namespace TLMG.Client.Communication
 
         internal void CloseLobbyChannel()
         {
-            bool wasEntryPending = _roomEntryUntil.HasValue;
-            _roomEntryUntil = null;
-            _lobbyBoundRoomId = null;
-            IsRoomCreationPending = false;
-            _enteringRoomId = null;
+            bool wasEntryPending = _lobbyRoomState.RoomEntryUntil.HasValue;
+            _lobbyRoomState.RoomEntryUntil = null;
+            _lobbyRoomState.BoundRoomId = null;
+            _lobbyRoomState.IsRoomCreationPending = false;
+            _lobbyRoomState.EnteringRoomId = null;
             _recoveryLobbyUntil = null;
-            _pendingLeaveRequests = 0;
-            _finishedLeaveRoomId = null;
-            _finishedLeaveMatchId = null;
+            _lobbyRoomState.PendingLeaveRequests = LobbyRoomState.NoPendingLeaveRequests;
+            _lobbyRoomState.FinishedLeaveRoomId = null;
+            _lobbyRoomState.FinishedLeaveMatchId = null;
             _lobbyChannel.Abort();
             if (CurrentRoom?.MatchId.HasValue == true)
             {
@@ -632,8 +456,7 @@ namespace TLMG.Client.Communication
 
             if (wasEntryPending && HasSession)
             {
-                EnterLobbyResultReceived?.Invoke(this, new ServerEventArgs<OperationLobbyRoomResult>(
-                    CreateFailedResult<OperationLobbyRoomResult>(RoomOperationErrorKey)));
+                _lobbyMembershipNotifications.NotifyEntryFailure();
             }
         }
 

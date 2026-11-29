@@ -16,7 +16,7 @@ namespace TLMG.Client.Communication
             _openConnection = openConnection;
         }
 
-        internal LobbyManagerClient Client { get; private set; }
+        private LobbyManagerClient Client { get; set; }
 
         internal bool IsAvailable { get { return Client != null; } }
 
@@ -32,6 +32,26 @@ namespace TLMG.Client.Communication
             Channel.Closed += _channelEnded;
             Channel.Faulted += _channelEnded;
             _openConnection(Client);
+        }
+
+        internal void CreateRoom(string sessionToken)
+        {
+            Client.CreateRoom(sessionToken);
+        }
+
+        internal void EnterLobby(string sessionToken, int roomId)
+        {
+            Client.EnterLobby(sessionToken, roomId);
+        }
+
+        internal void LeaveLobby(string sessionToken)
+        {
+            Client.LeaveLobby(sessionToken);
+        }
+
+        internal void SendSettings(Action<LobbyManagerClient> send)
+        {
+            send(Client);
         }
 
         internal HeartbeatLink CreateHeartbeatLink(int offsetMilliseconds, Action close)

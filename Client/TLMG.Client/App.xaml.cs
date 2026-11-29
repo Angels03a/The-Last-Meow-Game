@@ -41,7 +41,7 @@ namespace TLMG.Client
                 _dialogs,
                 accountsConnection,
                 ServerConnection.Friends,
-                ServerConnection,
+                ServerConnection.Lobby,
                 ServerConnection,
                 ServerConnection,
                 profileConnection,

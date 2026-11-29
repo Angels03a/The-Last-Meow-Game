@@ -6,6 +6,8 @@ namespace TLMG.Client.Communication
 {
     internal sealed class LobbyRoomState
     {
+        internal const int NoPendingLeaveRequests = 0;
+
         private readonly ServerConnectionManager _connection;
         private readonly ChatConnection _chatConnection;
 
@@ -20,6 +22,32 @@ namespace TLMG.Client.Communication
         internal LobbyRoom CurrentRoom { get; private set; }
 
         internal LobbyCountdown Countdown { get; } = new LobbyCountdown();
+
+        internal bool IsRoomCreationPending { get; set; }
+        internal int? EnteringRoomId { get; set; }
+        internal long? RoomEntryUntil { get; set; }
+        internal int PendingLeaveRequests { get; set; }
+        internal int? FinishedLeaveRoomId { get; set; }
+        internal Guid? FinishedLeaveMatchId { get; set; }
+        internal int? BoundRoomId { get; set; }
+
+        internal bool CanRequestRoomEntry
+        {
+            get
+            {
+                bool canRequest = CurrentRoom == null && !IsRoomCreationPending
+                    && PendingLeaveRequests == NoPendingLeaveRequests && !EnteringRoomId.HasValue;
+
+                return canRequest;
+            }
+        }
+
+        internal bool IsEnteringRoom(LobbyRoom lobbyRoom)
+        {
+            bool isEnteringRoom = lobbyRoom != null && lobbyRoom.RoomId == EnteringRoomId;
+
+            return isEnteringRoom;
+        }
 
         internal bool IsCurrentRoom(LobbyRoom lobbyRoom)
         {

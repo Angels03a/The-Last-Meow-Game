@@ -22,7 +22,6 @@ namespace TLMG.Client.Communication
         public bool IsMatchRecoveryExhausted { get; private set; }
 
         private long _nextRecoveryStepAt;
-        private int? _lobbyBoundRoomId;
         private long? _recoveryUntil;
         private long? _recoveryLobbyUntil;
         private OperationRecoveryContextResult _recoveryContext;
@@ -65,7 +64,7 @@ namespace TLMG.Client.Communication
         {
             CancelMatchRecovery();
             _nextRecoveryStepAt = 0;
-            _lobbyBoundRoomId = null;
+            _lobbyRoomState.BoundRoomId = null;
             _friendsRecoveryAttempts = 0;
             _friendsSubscriptionUntil = null;
             _chatConnection.ResetRecovery();
@@ -138,7 +137,7 @@ namespace TLMG.Client.Communication
             CloseExpiredPrimaryRecoveryChannels(now);
             CloseExpiredSecondaryChannels(now);
 
-            if (_roomEntryUntil.HasValue && now >= _roomEntryUntil.Value)
+            if (_lobbyRoomState.RoomEntryUntil.HasValue && now >= _lobbyRoomState.RoomEntryUntil.Value)
             {
                 CloseLobbyChannel();
             }
@@ -198,7 +197,7 @@ namespace TLMG.Client.Communication
             bool isIdleWithContext = _recoveryContext != null
                 && !_recoveryLobbyUntil.HasValue
                 && !_matchSubscriptionUntil.HasValue
-                && !_enteringRoomId.HasValue;
+                && !_lobbyRoomState.EnteringRoomId.HasValue;
             bool isReady = isIdleWithContext && IsMatchLinkBoundToRecoveryContext();
 
             return isReady;
@@ -207,7 +206,7 @@ namespace TLMG.Client.Communication
         private bool IsMatchLinkBoundToRecoveryContext()
         {
             bool isLobbyBound = _lobbyChannel.IsAvailable
-                && _lobbyBoundRoomId == _recoveryContext.RoomId
+                && _lobbyRoomState.BoundRoomId == _recoveryContext.RoomId
                 && CurrentRoom?.MatchId == _recoveryContext.MatchId;
             bool isMatchBound = IsMatchSubscribed
                 && CurrentMatchView?.MatchId == _recoveryContext.MatchId;
@@ -304,7 +303,7 @@ namespace TLMG.Client.Communication
         private bool IsMatchRecoveryStepInFlight()
         {
             bool hasPendingChannelTimeout = _recoveryLobbyUntil.HasValue || _matchSubscriptionUntil.HasValue;
-            bool isInFlight = hasPendingChannelTimeout || _enteringRoomId.HasValue;
+            bool isInFlight = hasPendingChannelTimeout || _lobbyRoomState.EnteringRoomId.HasValue;
 
             return isInFlight;
         }
@@ -312,7 +311,7 @@ namespace TLMG.Client.Communication
         private bool NeedsLobbyRebindForRecovery()
         {
             bool isLobbyMissing = !_lobbyChannel.IsAvailable;
-            bool isRoomMismatched = _lobbyBoundRoomId != _recoveryContext.RoomId
+            bool isRoomMismatched = _lobbyRoomState.BoundRoomId != _recoveryContext.RoomId
                 || CurrentRoom?.MatchId != _recoveryContext.MatchId;
             bool needsRebind = isLobbyMissing || isRoomMismatched;
 
@@ -327,7 +326,7 @@ namespace TLMG.Client.Communication
                 _recoveryLobbyUntil = _heartbeatClock.ElapsedMilliseconds + RecoveryReplyMilliseconds;
                 void EnterRoom()
                 {
-                    _lobbyChannel.Client.EnterLobby(_sessionToken, roomId);
+                    _lobbyChannel.EnterLobby(_sessionToken, roomId);
                 }
 
                 void SendRebind()
@@ -346,7 +345,7 @@ namespace TLMG.Client.Communication
             MatchRecoveryReady?.Invoke(this, new ServerEventArgs<MatchView>(view));
         }
 
-        private void CompleteRecoveryLobby(OperationLobbyRoomResult result)
+        internal void CompleteRecoveryLobby(OperationLobbyRoomResult result)
         {
             if (_heartbeatClock.ElapsedMilliseconds >= _recoveryLobbyUntil.Value)
             {
@@ -357,7 +356,7 @@ namespace TLMG.Client.Communication
                 _recoveryLobbyUntil = null;
                 if (IsMatchingRecoveryLobbyResult(result))
                 {
-                    _lobbyBoundRoomId = result.Room.RoomId;
+                    _lobbyRoomState.BoundRoomId = result.Room.RoomId;
                     _lobbyRoomState.Apply(result.Room, publish: false);
                 }
                 else

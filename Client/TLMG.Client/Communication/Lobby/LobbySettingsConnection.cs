@@ -38,9 +38,14 @@ namespace TLMG.Client.Communication
                     CardsPerPlayerCount = cardsPerPlayerCount
                 };
 
+                void SendSettings(LobbyManagerClient client)
+                {
+                    client.ChangeCardsPerPlayer(_connection.SessionToken, request);
+                }
+
                 void SendCardsPerPlayer()
                 {
-                    _channel.Client.ChangeCardsPerPlayer(_connection.SessionToken, request);
+                    _channel.SendSettings(SendSettings);
                 }
 
                 wasSent = _connection.TrySend(SendCardsPerPlayer,
@@ -63,9 +68,14 @@ namespace TLMG.Client.Communication
                     IsReady = isReadyToStartMatch
                 };
 
+                void SendSettings(LobbyManagerClient client)
+                {
+                    client.ChangePlayerReadiness(_connection.SessionToken, request);
+                }
+
                 void SendReadiness()
                 {
-                    _channel.Client.ChangePlayerReadiness(_connection.SessionToken, request);
+                    _channel.SendSettings(SendSettings);
                 }
 
                 wasSent = _connection.TrySend(SendReadiness,
@@ -116,9 +126,14 @@ namespace TLMG.Client.Communication
                     CountdownId = eventArguments.Payload
                 };
 
+                void SendSettings(LobbyManagerClient client)
+                {
+                    client.RequestMatchStart(_connection.SessionToken, request);
+                }
+
                 void SendMatchStart()
                 {
-                    _channel.Client.RequestMatchStart(_connection.SessionToken, request);
+                    _channel.SendSettings(SendSettings);
                 }
 
                 _connection.TrySend(SendMatchStart,
