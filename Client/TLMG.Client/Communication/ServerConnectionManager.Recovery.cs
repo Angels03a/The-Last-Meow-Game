@@ -238,7 +238,7 @@ namespace TLMG.Client.Communication
             {
                 hasAdvanced = AdvanceMatchRecovery();
             }
-            else if (_friendsClient == null && _friendsRecoveryAttempts < SecondaryRecoveryAttemptLimit)
+            else if (_friendsChannel.Client == null && _friendsRecoveryAttempts < SecondaryRecoveryAttemptLimit)
             {
                 _friendsRecoveryAttempts++;
                 TryOpenFriendsChannel();

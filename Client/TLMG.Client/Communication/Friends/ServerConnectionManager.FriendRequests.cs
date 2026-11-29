@@ -17,12 +17,12 @@ namespace TLMG.Client.Communication
         {
             void SendRequest()
             {
-                _friendsClient.SendFriendRequest(_sessionToken, friendNickname);
+                _friendsChannel.Client.SendFriendRequest(_sessionToken, friendNickname);
             }
 
             bool wasSent = false;
 
-            if (_friendsClient != null && HasRegisteredSession)
+            if (_friendsChannel.Client != null && HasRegisteredSession)
             {
                 wasSent = TrySend(SendRequest,
                     "enviar una solicitud de amistad", CloseFriendsChannel);
@@ -35,12 +35,12 @@ namespace TLMG.Client.Communication
         {
             void AcceptRequest()
             {
-                _friendsClient.AcceptFriendRequest(_sessionToken, friendRequestId);
+                _friendsChannel.Client.AcceptFriendRequest(_sessionToken, friendRequestId);
             }
 
             bool wasSent = false;
 
-            if (_friendsClient != null && HasSession)
+            if (_friendsChannel.Client != null && HasSession)
             {
                 wasSent = TrySend(AcceptRequest,
                     "aceptar una solicitud de amistad", CloseFriendsChannel);
@@ -53,12 +53,12 @@ namespace TLMG.Client.Communication
         {
             void DeclineRequest()
             {
-                _friendsClient.DeclineFriendRequest(_sessionToken, friendRequestId);
+                _friendsChannel.Client.DeclineFriendRequest(_sessionToken, friendRequestId);
             }
 
             bool wasSent = false;
 
-            if (_friendsClient != null && HasSession)
+            if (_friendsChannel.Client != null && HasSession)
             {
                 wasSent = TrySend(DeclineRequest,
                     "rechazar una solicitud de amistad", CloseFriendsChannel);

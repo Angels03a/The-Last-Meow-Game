@@ -22,9 +22,7 @@ namespace TLMG.Client.Communication
         private readonly FriendsState _friendsState = new FriendsState();
         private readonly ModerationConnection _moderationConnection;
         private readonly ModerationChannel _moderationChannel;
-        private FriendsManagerClient _friendsClient;
-        private IClientChannel _friendsChannel;
-        private ServerCallback _friendsCallback;
+        private readonly FriendsChannel _friendsChannel;
         private LobbyManagerClient _lobbyClient;
         private IClientChannel _lobbyChannel;
         private ServerCallback _lobbyCallback;
@@ -39,6 +37,7 @@ namespace TLMG.Client.Communication
         public ServerConnectionManager(Dispatcher interfaceDispatcher)
         {
             _interfaceDispatcher = interfaceDispatcher;
+            _friendsChannel = new FriendsChannel(OnServerChannelEnded, OpenConnection);
             _moderationChannel = new ModerationChannel(interfaceDispatcher, _heartbeatClock);
             _moderationConnection = new ModerationConnection(this, _moderationChannel);
             Countdown.StartRequested += OnCountdownStartRequested;
@@ -93,7 +92,7 @@ namespace TLMG.Client.Communication
 
         public bool IsRoomCreationPending { get; private set; }
 
-        internal bool CanReceiveRoomInvitation => HasSession && _friendsClient != null
+        internal bool CanReceiveRoomInvitation => HasSession && _friendsChannel.Client != null
             && CurrentRoom == null && !IsRoomCreationPending && _pendingLeaveRequests == 0
             && !_invitationAcceptanceUntil.HasValue && !_enteringRoomId.HasValue
             && !IsMatchRecoveryPending && !IsMatchRecoveryExhausted;
@@ -142,13 +141,9 @@ namespace TLMG.Client.Communication
             _moderationChannel.Close();
             StopHeartbeat();
             ResetRecovery();
-            UnwatchChannel(_friendsChannel);
             UnwatchChannel(_lobbyChannel);
-            CloseClientSafely(_friendsClient);
+            _friendsChannel.Close();
             CloseClientSafely(_lobbyClient);
-            _friendsClient = null;
-            _friendsChannel = null;
-            _friendsCallback = null;
             _friendsSubscriptionUntil = null;
             _lobbyClient = null;
             _lobbyChannel = null;
@@ -169,18 +164,18 @@ namespace TLMG.Client.Communication
         {
             void SendFriendList()
             {
-                _friendsClient.SubscribeToFriends(_sessionToken);
+                _friendsChannel.Client.SubscribeToFriends(_sessionToken);
             }
 
             bool wasRequestFriendListSent = false;
 
-            if (_friendsClient == null && HasSession)
+            if (_friendsChannel.Client == null && HasSession)
             {
                 _friendsRecoveryAttempts = 0;
                 wasRequestFriendListSent = true;
             }
 
-            if (_friendsClient != null && HasSession)
+            if (_friendsChannel.Client != null && HasSession)
             {
                 wasRequestFriendListSent = TrySend(SendFriendList,
                     "pedir la lista de amigos", CloseFriendsChannel);
@@ -193,12 +188,12 @@ namespace TLMG.Client.Communication
         {
             void SendInvitation()
             {
-                _friendsClient.InviteFriendToRoom(_sessionToken, friendUserId);
+                _friendsChannel.Client.InviteFriendToRoom(_sessionToken, friendUserId);
             }
 
             bool wasInviteFriendToRoomSent = false;
 
-            if (_friendsClient != null && HasSession)
+            if (_friendsChannel.Client != null && HasSession)
             {
                 wasInviteFriendToRoomSent = TrySend(
                     SendInvitation,
@@ -212,7 +207,7 @@ namespace TLMG.Client.Communication
         {
             void AcceptInvitation()
             {
-                _friendsClient.AcceptRoomInvitation(_sessionToken, invitationId);
+                _friendsChannel.Client.AcceptRoomInvitation(_sessionToken, invitationId);
             }
 
             bool wasAcceptRoomInvitationSent = false;
@@ -644,7 +639,7 @@ namespace TLMG.Client.Communication
         private void RunIfCurrentCallback(ServerCallback callback, Action notification)
         {
             bool isCurrentCallback = callback != null
-                && (ReferenceEquals(callback, _friendsCallback) || ReferenceEquals(callback, _lobbyCallback));
+                && (ReferenceEquals(callback, _friendsChannel.Callback) || ReferenceEquals(callback, _lobbyCallback));
 
             if (isCurrentCallback)
             {
@@ -703,20 +698,16 @@ namespace TLMG.Client.Communication
         {
             void SubscribeToFriends()
             {
-                _friendsClient.SubscribeToFriends(_sessionToken);
+                _friendsChannel.Client.SubscribeToFriends(_sessionToken);
             }
 
             bool wasFriendsChannelOpened = false;
 
             try
             {
-                _friendsCallback = new ServerCallback(this);
-                _friendsClient = new FriendsManagerClient(new InstanceContext(_friendsCallback));
-                _friendsChannel = _friendsClient.InnerChannel;
-                WatchChannel(_friendsChannel);
-                OpenConnection(_friendsClient);
+                _friendsChannel.Open(new ServerCallback(this));
                 _friendsSubscriptionUntil = _heartbeatClock.ElapsedMilliseconds + RecoveryReplyMilliseconds;
-                SendConnectionRequest(_friendsChannel, SubscribeToFriends);
+                SendConnectionRequest(_friendsChannel.Channel, SubscribeToFriends);
                 wasFriendsChannelOpened = true;
             }
             catch (CommunicationException communicationException)
@@ -827,7 +818,7 @@ namespace TLMG.Client.Communication
 
         private void DisconnectIfCurrentChannelEnded(object channel)
         {
-            bool isFriendsChannel = ReferenceEquals(channel, _friendsChannel);
+            bool isFriendsChannel = ReferenceEquals(channel, _friendsChannel.Channel);
             bool isCurrentChannel = isFriendsChannel || ReferenceEquals(channel, _lobbyChannel);
             bool isChatChannel = _chatClient != null && ReferenceEquals(channel, _chatClient.InnerChannel);
 
@@ -880,16 +871,11 @@ namespace TLMG.Client.Communication
 
         private void CloseFriendsChannel()
         {
-            FriendsManagerClient client = _friendsClient;
             bool wasAcceptancePending = _invitationAcceptanceUntil.HasValue;
             _invitationAcceptanceUntil = null;
-            UnwatchChannel(_friendsChannel);
-            _friendsClient = null;
-            _friendsChannel = null;
-            _friendsCallback = null;
             _friendsSubscriptionUntil = null;
             _friendsState.ClearFriends();
-            client?.Abort();
+            _friendsChannel.Abort();
 
             if (wasAcceptancePending && HasSession)
             {
