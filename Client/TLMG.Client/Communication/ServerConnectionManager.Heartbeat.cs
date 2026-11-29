@@ -75,10 +75,10 @@ namespace TLMG.Client.Communication
                 CloseMatchChannelIfCurrent(_matchChannel);
             }
 
-            if (_friendsChannel.Client != null)
+            if (_friendsChannel.IsAvailable)
             {
-                wasPulsed = PulseLink(new HeartbeatLink(_friendsChannel.Callback, _friendsChannel.Channel,
-                    FriendsHeartbeatOffsetMilliseconds, _friendsChannel.Client.FriendsHeartbeat, CloseFriendsChannel));
+                wasPulsed = PulseLink(_friendsChannel.CreateHeartbeatLink(
+                    FriendsHeartbeatOffsetMilliseconds, CloseFriendsChannel));
             }
 
             if (!wasPulsed && _lobbyClient != null)

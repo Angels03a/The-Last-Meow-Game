@@ -25,7 +25,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifyInviteFriendResultReceived(operationInviteFriendToRoomResult);
+                Connection.FriendsNotifications.NotifyInviteFriendResultReceived(operationInviteFriendToRoomResult);
             }
 
             Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);

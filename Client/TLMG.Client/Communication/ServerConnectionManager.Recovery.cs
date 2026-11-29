@@ -74,6 +74,17 @@ namespace TLMG.Client.Communication
             _chatSubscriptionUntil = null;
         }
 
+        internal void RequestFriendsRecovery()
+        {
+            _friendsRecoveryAttempts = 0;
+        }
+
+        internal void ConfirmFriendsSubscription()
+        {
+            _friendsSubscriptionUntil = null;
+            _friendsRecoveryAttempts = 0;
+        }
+
         private void DiscoverRecoveryContext(bool notifyMatchContextEnded = true)
         {
             OperationRecoveryContextResult context = GetRecoveryContext();
@@ -238,7 +249,7 @@ namespace TLMG.Client.Communication
             {
                 hasAdvanced = AdvanceMatchRecovery();
             }
-            else if (_friendsChannel.Client == null && _friendsRecoveryAttempts < SecondaryRecoveryAttemptLimit)
+            else if (!_friendsChannel.IsAvailable && _friendsRecoveryAttempts < SecondaryRecoveryAttemptLimit)
             {
                 _friendsRecoveryAttempts++;
                 TryOpenFriendsChannel();

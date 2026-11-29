@@ -40,7 +40,7 @@ namespace TLMG.Client
                 navigationManager,
                 _dialogs,
                 accountsConnection,
-                ServerConnection,
+                ServerConnection.Friends,
                 ServerConnection,
                 ServerConnection,
                 ServerConnection,

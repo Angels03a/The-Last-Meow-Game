@@ -22,6 +22,16 @@ namespace TLMG.Client.Communication
 
         internal FriendsCallback Callback { get; private set; }
 
+        internal bool IsAvailable { get { return Client != null; } }
+
+        internal HeartbeatLink CreateHeartbeatLink(int offsetMilliseconds, Action close)
+        {
+            HeartbeatLink link = new HeartbeatLink(Callback, Channel, offsetMilliseconds,
+                Client.FriendsHeartbeat, close);
+
+            return link;
+        }
+
         internal void Open(FriendsCallback callback)
         {
             Callback = callback;

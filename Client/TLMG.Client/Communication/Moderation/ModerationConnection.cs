@@ -121,7 +121,7 @@ namespace TLMG.Client.Communication
                 if (result.IsSuccess && (operation == ModerationOperation.Block
                     || operation == ModerationOperation.Unblock))
                 {
-                    _connection.RequestFriendList();
+                    _connection.Friends.RequestFriendList();
                 }
 
                 if (operation == ModerationOperation.Block)

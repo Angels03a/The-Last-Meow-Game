@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.ServiceModel;
 using System.Windows.Threading;
 using log4net;
@@ -23,6 +22,8 @@ namespace TLMG.Client.Communication
         private readonly ModerationConnection _moderationConnection;
         private readonly ModerationChannel _moderationChannel;
         private readonly FriendsChannel _friendsChannel;
+        private readonly FriendsConnection _friendsConnection;
+        private readonly FriendsNotifications _friendsNotifications;
         private LobbyManagerClient _lobbyClient;
         private IClientChannel _lobbyChannel;
         private ServerCallback _lobbyCallback;
@@ -38,35 +39,17 @@ namespace TLMG.Client.Communication
         {
             _interfaceDispatcher = interfaceDispatcher;
             _friendsChannel = new FriendsChannel(OnServerChannelEnded, OpenConnection);
+            _friendsNotifications = new FriendsNotifications(this, _friendsState);
+            _friendsConnection = new FriendsConnection(this, _friendsChannel, _friendsNotifications);
             _moderationChannel = new ModerationChannel(interfaceDispatcher, _heartbeatClock);
             _moderationConnection = new ModerationConnection(this, _moderationChannel);
             Countdown.StartRequested += OnCountdownStartRequested;
         }
 
-        public event EventHandler<ServerEventArgs<OperationSubscribeToFriendsResult>> FriendListReceived;
-
-        public event EventHandler<ServerEventArgs<Friend>> FriendPresenceChanged;
-
-        public event EventHandler<ServerEventArgs<FriendRequest>> FriendRequestReceived;
-
-        public event EventHandler<ServerEventArgs<Friend>> FriendAdded;
-
-        public event EventHandler<ServerEventArgs<OperationSendFriendRequestResult>>
-            SendFriendRequestResultReceived;
-
-        public event EventHandler<ServerEventArgs<OperationAcceptFriendRequestResult>>
-            AcceptFriendRequestResultReceived;
-
-        public event EventHandler<ServerEventArgs<OperationDeclineFriendRequestResult>>
-            DeclineFriendRequestResultReceived;
-
         public event EventHandler<ServerEventArgs<OperationLobbyRoomResult>>
             ChangeCardsPerPlayerResultReceived;
 
         public event EventHandler<ServerEventArgs<RoomInvitation>> RoomInvitationReceived;
-
-        public event EventHandler<ServerEventArgs<OperationResult>>
-            InviteFriendResultReceived;
 
         public event EventHandler<ServerEventArgs<OperationAcceptRoomInvitationResult>>
             AcceptInvitationResultReceived;
@@ -83,6 +66,10 @@ namespace TLMG.Client.Communication
 
         internal IModerationConnection Moderation { get { return _moderationConnection; } }
 
+        internal IFriendsConnection Friends { get { return _friendsConnection; } }
+
+        internal FriendsNotifications FriendsNotifications { get { return _friendsNotifications; } }
+
         public string SessionToken { get { return _sessionToken; } }
         public bool HasSession { get { return !string.IsNullOrEmpty(_sessionToken); } }
         public bool IsGuestSession { get; private set; }
@@ -92,12 +79,12 @@ namespace TLMG.Client.Communication
 
         public bool IsRoomCreationPending { get; private set; }
 
-        internal bool CanReceiveRoomInvitation => HasSession && _friendsChannel.Client != null
+        internal bool CanReceiveRoomInvitation => HasSession && _friendsChannel.IsAvailable
             && CurrentRoom == null && !IsRoomCreationPending && _pendingLeaveRequests == 0
             && !_invitationAcceptanceUntil.HasValue && !_enteringRoomId.HasValue
             && !IsMatchRecoveryPending && !IsMatchRecoveryExhausted;
 
-        public IReadOnlyList<Friend> FriendList { get { return _friendsState.Friends; } }
+        public bool HasCurrentRoom { get { return CurrentRoom != null; } }
 
         public int PlayerUserId { get; private set; }
 
@@ -160,63 +147,13 @@ namespace TLMG.Client.Communication
             ClearCurrentRoom();
         }
 
-        public bool RequestFriendList()
-        {
-            void SendFriendList()
-            {
-                _friendsChannel.Client.SubscribeToFriends(_sessionToken);
-            }
-
-            bool wasRequestFriendListSent = false;
-
-            if (_friendsChannel.Client == null && HasSession)
-            {
-                _friendsRecoveryAttempts = 0;
-                wasRequestFriendListSent = true;
-            }
-
-            if (_friendsChannel.Client != null && HasSession)
-            {
-                wasRequestFriendListSent = TrySend(SendFriendList,
-                    "pedir la lista de amigos", CloseFriendsChannel);
-            }
-
-            return wasRequestFriendListSent;
-        }
-
-        public bool InviteFriendToRoom(int friendUserId)
-        {
-            void SendInvitation()
-            {
-                _friendsChannel.Client.InviteFriendToRoom(_sessionToken, friendUserId);
-            }
-
-            bool wasInviteFriendToRoomSent = false;
-
-            if (_friendsChannel.Client != null && HasSession)
-            {
-                wasInviteFriendToRoomSent = TrySend(
-                    SendInvitation,
-                    "invitar a un amigo a la sala", CloseFriendsChannel);
-            }
-
-            return wasInviteFriendToRoomSent;
-        }
-
         public bool AcceptRoomInvitation(int invitationId)
         {
-            void AcceptInvitation()
-            {
-                _friendsChannel.Client.AcceptRoomInvitation(_sessionToken, invitationId);
-            }
-
             bool wasAcceptRoomInvitationSent = false;
 
             if (CanReceiveRoomInvitation && invitationId > NoInvitationId)
             {
-                wasAcceptRoomInvitationSent = TrySend(
-                    AcceptInvitation,
-                    "aceptar una invitación a la sala", CloseFriendsChannel);
+                wasAcceptRoomInvitationSent = _friendsConnection.SendRoomAcceptance(invitationId);
 
                 if (wasAcceptRoomInvitationSent)
                 {
@@ -355,115 +292,6 @@ namespace TLMG.Client.Communication
             }
         }
 
-        internal void NotifyFriendListReceived(
-            OperationSubscribeToFriendsResult operationSubscribeToFriendsResult)
-        {
-            operationSubscribeToFriendsResult = NormalizeOperationResult(operationSubscribeToFriendsResult);
-            if (operationSubscribeToFriendsResult.IsSuccess)
-            {
-                _friendsSubscriptionUntil = null;
-                _friendsRecoveryAttempts = 0;
-                _friendsState.Load(operationSubscribeToFriendsResult.Friends,
-                    operationSubscribeToFriendsResult.PendingFriendRequests);
-            }
-
-            FriendListReceived?.Invoke(
-                this,
-                new ServerEventArgs<OperationSubscribeToFriendsResult>(operationSubscribeToFriendsResult));
-        }
-
-        internal void NotifyFriendPresenceChanged(Friend friend)
-        {
-            bool isGuestGoneOffline = friend != null && friend.UserId < NoUserId && !friend.IsOnline;
-
-            if (isGuestGoneOffline)
-            {
-                _friendsState.RemoveGuest(friend.UserId);
-            }
-            else
-            {
-                _friendsState.UpdatePresence(friend);
-            }
-
-            FriendPresenceChanged?.Invoke(this, new ServerEventArgs<Friend>(friend));
-        }
-
-        internal void NotifyFriendRequestReceived(FriendRequest friendRequest)
-        {
-            if (friendRequest != null)
-            {
-                _friendsState.AddPendingRequest(friendRequest);
-                FriendRequestReceived?.Invoke(this, new ServerEventArgs<FriendRequest>(friendRequest));
-            }
-        }
-
-        internal void NotifyFriendAdded(Friend friend)
-        {
-            if (friend != null)
-            {
-                _friendsState.AddFriend(friend);
-                FriendAdded?.Invoke(this, new ServerEventArgs<Friend>(friend));
-            }
-        }
-
-        internal void NotifySendFriendRequestResultReceived(OperationSendFriendRequestResult result)
-        {
-            result = NormalizeOperationResult(result);
-            if (result != null)
-            {
-                if (result.IsSuccess && result.SentFriendRequest != null)
-                {
-                    _friendsState.AddPendingRequest(result.SentFriendRequest);
-                }
-
-                if (result.IsSuccess && result.NewFriend != null)
-                {
-                    _friendsState.AddFriend(result.NewFriend);
-                }
-
-                SendFriendRequestResultReceived?.Invoke(
-                    this,
-                    new ServerEventArgs<OperationSendFriendRequestResult>(result));
-            }
-        }
-
-        internal void NotifyAcceptFriendRequestResultReceived(OperationAcceptFriendRequestResult result)
-        {
-            result = NormalizeOperationResult(result);
-            if (result != null)
-            {
-                if (result.IsSuccess)
-                {
-                    _friendsState.RemovePendingRequest(result.FriendRequestId);
-                }
-
-                if (result.IsSuccess && result.NewFriend != null)
-                {
-                    _friendsState.AddFriend(result.NewFriend);
-                }
-
-                AcceptFriendRequestResultReceived?.Invoke(
-                    this,
-                    new ServerEventArgs<OperationAcceptFriendRequestResult>(result));
-            }
-        }
-
-        internal void NotifyDeclineFriendRequestResultReceived(OperationDeclineFriendRequestResult result)
-        {
-            result = NormalizeOperationResult(result);
-            if (result != null)
-            {
-                if (result.IsSuccess)
-                {
-                    _friendsState.RemovePendingRequest(result.FriendRequestId);
-                }
-
-                DeclineFriendRequestResultReceived?.Invoke(
-                    this,
-                    new ServerEventArgs<OperationDeclineFriendRequestResult>(result));
-            }
-        }
-
         internal void NotifyChangeCardsPerPlayerResultReceived(OperationLobbyRoomResult result)
         {
             result = NormalizeOperationResult(result);
@@ -483,15 +311,6 @@ namespace TLMG.Client.Communication
         internal void NotifyRoomInvitationReceived(RoomInvitation roomInvitation)
         {
             RoomInvitationReceived?.Invoke(this, new ServerEventArgs<RoomInvitation>(roomInvitation));
-        }
-
-        internal void NotifyInviteFriendResultReceived(
-            OperationResult operationInviteFriendToRoomResult)
-        {
-            operationInviteFriendToRoomResult = NormalizeOperationResult(operationInviteFriendToRoomResult);
-            InviteFriendResultReceived?.Invoke(
-                this,
-                new ServerEventArgs<OperationResult>(operationInviteFriendToRoomResult));
         }
 
         internal void NotifyAcceptInvitationResultReceived(
@@ -696,18 +515,13 @@ namespace TLMG.Client.Communication
 
         private bool TryOpenFriendsChannel()
         {
-            void SubscribeToFriends()
-            {
-                _friendsChannel.Client.SubscribeToFriends(_sessionToken);
-            }
-
             bool wasFriendsChannelOpened = false;
 
             try
             {
                 _friendsChannel.Open(new FriendsCallback(this));
                 _friendsSubscriptionUntil = _heartbeatClock.ElapsedMilliseconds + RecoveryReplyMilliseconds;
-                SendConnectionRequest(_friendsChannel.Channel, SubscribeToFriends);
+                SendConnectionRequest(_friendsChannel.Channel, _friendsConnection.SendSubscription);
                 wasFriendsChannelOpened = true;
             }
             catch (CommunicationException communicationException)
@@ -768,7 +582,7 @@ namespace TLMG.Client.Communication
             return wasLobbyChannelOpened;
         }
 
-        private bool TrySend(Action sendOperation, string operationDescription, Action onFailure)
+        internal bool TrySend(Action sendOperation, string operationDescription, Action onFailure)
         {
             bool wasSent = false;
 
@@ -869,7 +683,7 @@ namespace TLMG.Client.Communication
             }
         }
 
-        private void CloseFriendsChannel()
+        internal void CloseFriendsChannel()
         {
             bool wasAcceptancePending = _invitationAcceptanceUntil.HasValue;
             _invitationAcceptanceUntil = null;

@@ -17,7 +17,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifyFriendListReceived(operationSubscribeToFriendsResult);
+                Connection.FriendsNotifications.NotifyFriendListReceived(operationSubscribeToFriendsResult);
             }
 
             Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
@@ -27,7 +27,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifyFriendPresenceChanged(friend);
+                Connection.FriendsNotifications.NotifyFriendPresenceChanged(friend);
             }
 
             Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
@@ -37,7 +37,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifyFriendRequestReceived(friendRequest);
+                Connection.FriendsNotifications.NotifyFriendRequestReceived(friendRequest);
             }
 
             Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
@@ -47,7 +47,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifyFriendAdded(friend);
+                Connection.FriendsNotifications.NotifyFriendAdded(friend);
             }
 
             Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
@@ -58,7 +58,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifySendFriendRequestResultReceived(operationSendFriendRequestResult);
+                Connection.FriendsNotifications.NotifySendFriendRequestResultReceived(operationSendFriendRequestResult);
             }
 
             Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
@@ -69,7 +69,8 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifyAcceptFriendRequestResultReceived(operationAcceptFriendRequestResult);
+                Connection.FriendsNotifications.NotifyAcceptFriendRequestResultReceived(
+                    operationAcceptFriendRequestResult);
             }
 
             Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
@@ -80,7 +81,8 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifyDeclineFriendRequestResultReceived(operationDeclineFriendRequestResult);
+                Connection.FriendsNotifications.NotifyDeclineFriendRequestResultReceived(
+                    operationDeclineFriendRequestResult);
             }
 
             Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
