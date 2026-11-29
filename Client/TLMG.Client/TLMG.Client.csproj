@@ -102,6 +102,7 @@
 		<Compile Include="Communication\Lobby\ServerConnectionManager.Readiness.cs" />
 		<Compile Include="Communication\Chat\ChatCallback.cs" />
 		<Compile Include="Communication\Chat\ChatChannel.cs" />
+		<Compile Include="Communication\Chat\ChatConnection.cs" />
 		<Compile Include="Communication\Chat\ServerConnectionManager.Chat.cs" />
 		<Compile Include="Communication\Chat\ChatEntryHelper.cs" />
 		<Compile Include="Communication\Chat\ChatInputHelper.cs" />

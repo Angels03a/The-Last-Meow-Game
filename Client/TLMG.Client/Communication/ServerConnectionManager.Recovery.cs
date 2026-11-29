@@ -27,9 +27,7 @@ namespace TLMG.Client.Communication
         private long? _recoveryLobbyUntil;
         private OperationRecoveryContextResult _recoveryContext;
         private long? _friendsSubscriptionUntil;
-        private long? _chatSubscriptionUntil;
         private int _friendsRecoveryAttempts;
-        private int _chatRecoveryAttempts;
 
         public void RetryMatchRecovery()
         {
@@ -69,9 +67,8 @@ namespace TLMG.Client.Communication
             _nextRecoveryStepAt = 0;
             _lobbyBoundRoomId = null;
             _friendsRecoveryAttempts = 0;
-            _chatRecoveryAttempts = 0;
             _friendsSubscriptionUntil = null;
-            _chatSubscriptionUntil = null;
+            _chatConnection.ResetRecovery();
         }
 
         internal void RequestFriendsRecovery()
@@ -171,9 +168,9 @@ namespace TLMG.Client.Communication
             {
                 CloseFriendsChannel();
             }
-            if (_chatSubscriptionUntil.HasValue && now >= _chatSubscriptionUntil.Value)
+            if (_chatConnection.SubscriptionUntil.HasValue && now >= _chatConnection.SubscriptionUntil.Value)
             {
-                CloseChatChannel();
+                _chatConnection.Close();
             }
         }
 
@@ -257,8 +254,8 @@ namespace TLMG.Client.Communication
             }
             else if (CanRetryChatRecovery())
             {
-                _chatRecoveryAttempts++;
-                OpenChatForCurrentRoom();
+                _chatConnection.RecoveryAttempts++;
+                _chatConnection.Open(RecoveryReplyMilliseconds);
                 hasAdvanced = true;
             }
 
@@ -268,7 +265,7 @@ namespace TLMG.Client.Communication
         private bool CanRetryChatRecovery()
         {
             bool hasRoomWithoutChat = CurrentRoom != null && !_chatChannel.IsAvailable;
-            bool hasRemainingAttempts = _chatRecoveryAttempts < SecondaryRecoveryAttemptLimit;
+            bool hasRemainingAttempts = _chatConnection.RecoveryAttempts < SecondaryRecoveryAttemptLimit;
             bool canRetry = HasRegisteredSession && hasRoomWithoutChat && hasRemainingAttempts;
 
             return canRetry;
@@ -393,7 +390,7 @@ namespace TLMG.Client.Communication
             _log.DebugFormat("Apertura de canal WCF: {0:F2} ms.", elapsed.Elapsed.TotalMilliseconds);
         }
 
-        private static void SendConnectionRequest(IClientChannel channel, Action send)
+        internal static void SendConnectionRequest(IClientChannel channel, Action send)
         {
             TimeSpan originalTimeout = channel.OperationTimeout;
             Stopwatch elapsed = Stopwatch.StartNew();

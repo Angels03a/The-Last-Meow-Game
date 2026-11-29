@@ -90,7 +90,7 @@ namespace TLMG.Client.Communication
             if (!wasPulsed && _chatChannel.IsAvailable)
             {
                 wasPulsed = PulseLink(_chatChannel.CreateHeartbeatLink(
-                    ChatHeartbeatOffsetMilliseconds, CloseChatChannel));
+                    ChatHeartbeatOffsetMilliseconds, _chatConnection.Close));
             }
 
             if (!wasPulsed && _matchClient != null)

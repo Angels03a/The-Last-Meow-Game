@@ -5,20 +5,12 @@ namespace TLMG.Client.Communication
 {
     internal sealed partial class ServerConnectionManager
     {
-        /// <summary>Delivers the result of a readiness change request.</summary>
         public event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> ReadinessResultReceived;
 
-        /// <summary>Delivers the match start check. IsSuccess alone does not allow navigation.</summary>
         public event EventHandler<ServerEventArgs<OperationRequestMatchStartResult>> MatchStartResultReceived;
 
-        /// <summary>Displays the countdown from the server deadline while the session is open.</summary>
         public LobbyCountdown Countdown { get; } = new LobbyCountdown();
 
-        /// <summary>
-        /// Requests the desired ready state without changing the snapshot or treating player types differently.
-        /// </summary>
-        /// <param name="isReadyToStartMatch">Requested ready state.</param>
-        /// <returns>True if the request was sent through the current channel.</returns>
         public bool ChangePlayerReadiness(bool isReadyToStartMatch)
         {
             bool wasChangePlayerReadinessSent = false;
@@ -40,8 +32,6 @@ namespace TLMG.Client.Communication
             return wasChangePlayerReadinessSent;
         }
 
-        /// <summary>Publishes the result and checks its snapshot with the same server version filter.</summary>
-        /// <param name="changePlayerReadinessResult">Server result.</param>
         internal void NotifyReadinessResultReceived(OperationLobbyRoomResult changePlayerReadinessResult)
         {
             changePlayerReadinessResult = NormalizeOperationResult(changePlayerReadinessResult);
@@ -54,10 +44,6 @@ namespace TLMG.Client.Communication
             }
         }
 
-        /// <summary>Publishes the snapshot and schedules the single retry allowed per generation.</summary>
-        /// <param name="requestMatchStartResult">
-        /// Server result, which may include a deadline that has not passed.
-        /// </param>
         internal void NotifyMatchStartResultReceived(OperationRequestMatchStartResult requestMatchStartResult)
         {
             requestMatchStartResult = NormalizeOperationResult(requestMatchStartResult);
@@ -111,7 +97,7 @@ namespace TLMG.Client.Communication
             {
                 if (!IsSameRoom(CurrentRoom, lobbyRoom))
                 {
-                    _chatRecoveryAttempts = 0;
+                    _chatConnection.RecoveryAttempts = 0;
                 }
                 CurrentRoom = lobbyRoom;
                 Countdown.ApplyRoom(lobbyRoom);

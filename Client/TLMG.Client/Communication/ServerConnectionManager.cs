@@ -23,6 +23,7 @@ namespace TLMG.Client.Communication
         private readonly ModerationChannel _moderationChannel;
         private readonly FriendsChannel _friendsChannel;
         private readonly ChatChannel _chatChannel;
+        private readonly ChatConnection _chatConnection;
         private readonly FriendsConnection _friendsConnection;
         private readonly FriendsNotifications _friendsNotifications;
         private LobbyManagerClient _lobbyClient;
@@ -41,6 +42,7 @@ namespace TLMG.Client.Communication
             _interfaceDispatcher = interfaceDispatcher;
             _friendsChannel = new FriendsChannel(OnServerChannelEnded, OpenConnection);
             _chatChannel = new ChatChannel(OnServerChannelEnded, OpenConnection);
+            _chatConnection = new ChatConnection(this, _chatChannel, _heartbeatClock);
             _friendsNotifications = new FriendsNotifications(this, _friendsState);
             _friendsConnection = new FriendsConnection(this, _friendsChannel, _friendsNotifications);
             _moderationChannel = new ModerationChannel(interfaceDispatcher, _heartbeatClock);
@@ -484,7 +486,7 @@ namespace TLMG.Client.Communication
             }
             CurrentMatchView = null;
             _matchViewAge.Reset();
-            CloseChatChannel();
+            _chatConnection.Close();
             CloseMatchChannel();
             Countdown.ResetTimerForMatchStart();
             IsRoomCreationPending = false;
@@ -640,7 +642,7 @@ namespace TLMG.Client.Communication
 
             if (isChatChannel)
             {
-                CloseChatChannel();
+                _chatConnection.Close();
             }
             else if (isFriendsChannel)
             {

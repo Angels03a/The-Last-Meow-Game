@@ -8,10 +8,12 @@ namespace TLMG.Client.Communication
     public sealed class ChatCallback : IChatManagerCallback, IHeartbeatCallback
     {
         private readonly ServerConnectionManager _connection;
+        private readonly ChatConnection _chatConnection;
 
-        internal ChatCallback(ServerConnectionManager connection)
+        internal ChatCallback(ServerConnectionManager connection, ChatConnection chatConnection)
         {
             _connection = connection;
+            _chatConnection = chatConnection;
         }
 
         HeartbeatState IHeartbeatCallback.Heartbeat { get; } = new HeartbeatState();
@@ -30,7 +32,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                _connection.NotifyChatSubscriptionResult(this, chatResult);
+                _chatConnection.NotifySubscriptionResult(this, chatResult);
             }
 
             _connection.RunOnInterface(DeliverNotification);
@@ -40,7 +42,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                _connection.NotifyChatSendResult(this, chatResult);
+                _chatConnection.NotifySendResult(this, chatResult);
             }
 
             _connection.RunOnInterface(DeliverNotification);
@@ -50,7 +52,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                _connection.NotifyChatMessageReceived(this, chatMessage);
+                _chatConnection.NotifyMessageReceived(this, chatMessage);
             }
 
             _connection.RunOnInterface(DeliverNotification);
