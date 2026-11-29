@@ -2,24 +2,10 @@
 <xs:schema xmlns:tns="http://tempuri.org/" elementFormDefault="qualified" targetNamespace="http://tempuri.org/" xmlns:xs="http://www.w3.org/2001/XMLSchema">
   <xs:import namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" />
   <xs:import namespace="http://schemas.microsoft.com/2003/10/Serialization/" />
-  <xs:element name="RegisterPlayerAccount">
-    <xs:complexType>
-      <xs:sequence>
-        <xs:element xmlns:q1="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="playerAccountRegistration" nillable="true" type="q1:PlayerAccountRegistration" />
-      </xs:sequence>
-    </xs:complexType>
-  </xs:element>
-  <xs:element name="RegisterPlayerAccountResponse">
-    <xs:complexType>
-      <xs:sequence>
-        <xs:element xmlns:q2="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="RegisterPlayerAccountResult" nillable="true" type="q2:OperationResult" />
-      </xs:sequence>
-    </xs:complexType>
-  </xs:element>
   <xs:element name="RequestAccountVerificationCode">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q3="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="playerAccountRegistration" nillable="true" type="q3:PlayerAccountRegistration" />
+        <xs:element xmlns:q1="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="playerAccountRegistration" nillable="true" type="q1:PlayerAccountRegistration" />
         <xs:element minOccurs="0" name="cultureCode" nillable="true" type="xs:string" />
       </xs:sequence>
     </xs:complexType>
@@ -27,14 +13,14 @@
   <xs:element name="RequestAccountVerificationCodeResponse">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q4="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="RequestAccountVerificationCodeResult" nillable="true" type="q4:OperationResult" />
+        <xs:element xmlns:q2="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="RequestAccountVerificationCodeResult" nillable="true" type="q2:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="CompletePlayerAccountRegistration">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q5="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="playerAccountRegistration" nillable="true" type="q5:PlayerAccountRegistration" />
+        <xs:element xmlns:q3="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="playerAccountRegistration" nillable="true" type="q3:PlayerAccountRegistration" />
         <xs:element minOccurs="0" name="verificationCode" nillable="true" type="xs:string" />
       </xs:sequence>
     </xs:complexType>
@@ -42,7 +28,7 @@
   <xs:element name="CompletePlayerAccountRegistrationResponse">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q6="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="CompletePlayerAccountRegistrationResult" nillable="true" type="q6:OperationResult" />
+        <xs:element xmlns:q4="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="CompletePlayerAccountRegistrationResult" nillable="true" type="q4:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -57,21 +43,21 @@
   <xs:element name="ResendAccountVerificationCodeResponse">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q7="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="ResendAccountVerificationCodeResult" nillable="true" type="q7:OperationResult" />
+        <xs:element xmlns:q5="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="ResendAccountVerificationCodeResult" nillable="true" type="q5:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="LogIn">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q8="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationLogInRequest" nillable="true" type="q8:OperationLogInRequest" />
+        <xs:element xmlns:q6="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationLogInRequest" nillable="true" type="q6:OperationLogInRequest" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="LogInResponse">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q9="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="LogInResult" nillable="true" type="q9:OperationLogInResult" />
+        <xs:element xmlns:q7="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="LogInResult" nillable="true" type="q7:OperationLogInResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -85,7 +71,7 @@
   <xs:element name="LogOutResponse">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q10="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="LogOutResult" nillable="true" type="q10:LogOutResult" />
+        <xs:element xmlns:q8="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="LogOutResult" nillable="true" type="q8:LogOutResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -99,7 +85,7 @@
   <xs:element name="CheckSessionResponse">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q11="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="CheckSessionResult" nillable="true" type="q11:OperationResult" />
+        <xs:element xmlns:q9="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="CheckSessionResult" nillable="true" type="q9:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -113,7 +99,7 @@
   <xs:element name="GetRecoveryContextResponse">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q12="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="GetRecoveryContextResult" nillable="true" type="q12:OperationRecoveryContextResult" />
+        <xs:element xmlns:q10="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="GetRecoveryContextResult" nillable="true" type="q10:OperationRecoveryContextResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -127,21 +113,21 @@
   <xs:element name="GetPlayerProfileResponse">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q13="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="GetPlayerProfileResult" nillable="true" type="q13:OperationPlayerProfileResult" />
+        <xs:element xmlns:q11="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="GetPlayerProfileResult" nillable="true" type="q11:OperationPlayerProfileResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="UpdatePlayerProfile">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q14="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="updateProfileRequest" nillable="true" type="q14:OperationUpdatePlayerProfileRequest" />
+        <xs:element xmlns:q12="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="updateProfileRequest" nillable="true" type="q12:OperationUpdatePlayerProfileRequest" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="UpdatePlayerProfileResponse">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q15="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="UpdatePlayerProfileResult" nillable="true" type="q15:OperationResult" />
+        <xs:element xmlns:q13="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="UpdatePlayerProfileResult" nillable="true" type="q13:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -155,7 +141,7 @@
   <xs:element name="GetLeaderboardResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q16="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationGetLeaderboardResult" nillable="true" type="q16:OperationGetLeaderboardResult" />
+        <xs:element xmlns:q14="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationGetLeaderboardResult" nillable="true" type="q14:OperationGetLeaderboardResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -185,7 +171,7 @@
     <xs:complexType>
       <xs:sequence>
         <xs:element minOccurs="0" name="sessionToken" nillable="true" type="xs:string" />
-        <xs:element xmlns:q17="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="request" nillable="true" type="q17:OperationChangePlayerReadinessRequest" />
+        <xs:element xmlns:q15="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="request" nillable="true" type="q15:OperationChangePlayerReadinessRequest" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -193,7 +179,7 @@
     <xs:complexType>
       <xs:sequence>
         <xs:element minOccurs="0" name="sessionToken" nillable="true" type="xs:string" />
-        <xs:element xmlns:q18="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="request" nillable="true" type="q18:OperationChangeCardsPerPlayerRequest" />
+        <xs:element xmlns:q16="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="request" nillable="true" type="q16:OperationChangeCardsPerPlayerRequest" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -201,7 +187,7 @@
     <xs:complexType>
       <xs:sequence>
         <xs:element minOccurs="0" name="sessionToken" nillable="true" type="xs:string" />
-        <xs:element xmlns:q19="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="request" nillable="true" type="q19:OperationMatchStartRequest" />
+        <xs:element xmlns:q17="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="request" nillable="true" type="q17:OperationMatchStartRequest" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -217,49 +203,49 @@
   <xs:element name="CreateRoomResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q20="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationCreateRoomResult" nillable="true" type="q20:OperationLobbyRoomResult" />
+        <xs:element xmlns:q18="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationCreateRoomResult" nillable="true" type="q18:OperationLobbyRoomResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="EnterLobbyResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q21="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationEnterLobbyResult" nillable="true" type="q21:OperationLobbyRoomResult" />
+        <xs:element xmlns:q19="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationEnterLobbyResult" nillable="true" type="q19:OperationLobbyRoomResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="LeaveLobbyResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q22="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationLeaveLobbyResult" nillable="true" type="q22:OperationResult" />
+        <xs:element xmlns:q20="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationLeaveLobbyResult" nillable="true" type="q20:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="OnLobbyRoomChanged">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q23="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="lobbyRoom" nillable="true" type="q23:LobbyRoom" />
+        <xs:element xmlns:q21="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="lobbyRoom" nillable="true" type="q21:LobbyRoom" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="ChangePlayerReadinessResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q24="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="result" nillable="true" type="q24:OperationLobbyRoomResult" />
+        <xs:element xmlns:q22="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="result" nillable="true" type="q22:OperationLobbyRoomResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="ChangeCardsPerPlayerResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q25="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="result" nillable="true" type="q25:OperationLobbyRoomResult" />
+        <xs:element xmlns:q23="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="result" nillable="true" type="q23:OperationLobbyRoomResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="RequestMatchStartResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q26="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="result" nillable="true" type="q26:OperationRequestMatchStartResult" />
+        <xs:element xmlns:q24="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="result" nillable="true" type="q24:OperationRequestMatchStartResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -312,49 +298,49 @@
   <xs:element name="SubscribeToFriendsResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q27="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationSubscribeToFriendsResult" nillable="true" type="q27:OperationSubscribeToFriendsResult" />
+        <xs:element xmlns:q25="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationSubscribeToFriendsResult" nillable="true" type="q25:OperationSubscribeToFriendsResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="SendFriendRequestResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q28="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationSendFriendRequestResult" nillable="true" type="q28:OperationSendFriendRequestResult" />
+        <xs:element xmlns:q26="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationSendFriendRequestResult" nillable="true" type="q26:OperationSendFriendRequestResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="AcceptFriendRequestResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q29="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationAcceptFriendRequestResult" nillable="true" type="q29:OperationAcceptFriendRequestResult" />
+        <xs:element xmlns:q27="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationAcceptFriendRequestResult" nillable="true" type="q27:OperationAcceptFriendRequestResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="DeclineFriendRequestResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q30="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationDeclineFriendRequestResult" nillable="true" type="q30:OperationDeclineFriendRequestResult" />
+        <xs:element xmlns:q28="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationDeclineFriendRequestResult" nillable="true" type="q28:OperationDeclineFriendRequestResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="OnFriendPresenceChanged">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q31="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="friend" nillable="true" type="q31:Friend" />
+        <xs:element xmlns:q29="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="friend" nillable="true" type="q29:Friend" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="OnFriendRequestReceived">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q32="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="friendRequest" nillable="true" type="q32:FriendRequest" />
+        <xs:element xmlns:q30="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="friendRequest" nillable="true" type="q30:FriendRequest" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="OnFriendAdded">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q33="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="friend" nillable="true" type="q33:Friend" />
+        <xs:element xmlns:q31="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="friend" nillable="true" type="q31:Friend" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -377,21 +363,21 @@
   <xs:element name="InviteFriendToRoomResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q34="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationInviteFriendToRoomResult" nillable="true" type="q34:OperationResult" />
+        <xs:element xmlns:q32="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationInviteFriendToRoomResult" nillable="true" type="q32:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="AcceptRoomInvitationResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q35="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationAcceptRoomInvitationResult" nillable="true" type="q35:OperationAcceptRoomInvitationResult" />
+        <xs:element xmlns:q33="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationAcceptRoomInvitationResult" nillable="true" type="q33:OperationAcceptRoomInvitationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="OnRoomInvitationReceived">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q36="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="roomInvitation" nillable="true" type="q36:RoomInvitation" />
+        <xs:element xmlns:q34="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="roomInvitation" nillable="true" type="q34:RoomInvitation" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -423,7 +409,7 @@
     <xs:complexType>
       <xs:sequence>
         <xs:element minOccurs="0" name="sessionToken" nillable="true" type="xs:string" />
-        <xs:element xmlns:q37="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="request" nillable="true" type="q37:OperationSendChatMessageRequest" />
+        <xs:element xmlns:q35="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="request" nillable="true" type="q35:OperationSendChatMessageRequest" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -439,21 +425,21 @@
   <xs:element name="SubscribeToChatResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q38="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationSubscribeToChatResult" nillable="true" type="q38:OperationResult" />
+        <xs:element xmlns:q36="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationSubscribeToChatResult" nillable="true" type="q36:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="SendChatMessageResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q39="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationSendChatMessageResult" nillable="true" type="q39:OperationSendChatMessageResult" />
+        <xs:element xmlns:q37="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationSendChatMessageResult" nillable="true" type="q37:OperationSendChatMessageResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="OnChatMessageReceived">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q40="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="chatMessage" nillable="true" type="q40:ChatMessage" />
+        <xs:element xmlns:q38="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="chatMessage" nillable="true" type="q38:ChatMessage" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -469,7 +455,7 @@
     <xs:complexType>
       <xs:sequence>
         <xs:element minOccurs="0" name="sessionToken" nillable="true" type="xs:string" />
-        <xs:element xmlns:q41="http://schemas.microsoft.com/2003/10/Serialization/" minOccurs="0" name="matchId" type="q41:guid" />
+        <xs:element xmlns:q39="http://schemas.microsoft.com/2003/10/Serialization/" minOccurs="0" name="matchId" type="q39:guid" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -491,7 +477,7 @@
     <xs:complexType>
       <xs:sequence>
         <xs:element minOccurs="0" name="sessionToken" nillable="true" type="xs:string" />
-        <xs:element xmlns:q42="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="cardKind" type="q42:MatchCardKind" />
+        <xs:element xmlns:q40="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="cardKind" type="q40:MatchCardKind" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -538,63 +524,63 @@
   <xs:element name="TryCatchFugitiveKittenResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q43="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="result" nillable="true" type="q43:OperationResult" />
+        <xs:element xmlns:q41="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="result" nillable="true" type="q41:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="CheckFugitiveKittenDeadlineResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q44="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="result" nillable="true" type="q44:OperationResult" />
+        <xs:element xmlns:q42="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="result" nillable="true" type="q42:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="SubscribeToMatchResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q45="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationSubscribeToMatchResult" nillable="true" type="q45:OperationResult" />
+        <xs:element xmlns:q43="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationSubscribeToMatchResult" nillable="true" type="q43:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="PlaceCardResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q46="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationPlaceCardResult" nillable="true" type="q46:OperationResult" />
+        <xs:element xmlns:q44="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationPlaceCardResult" nillable="true" type="q44:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="PlaceBetResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q47="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationPlaceBetResult" nillable="true" type="q47:OperationResult" />
+        <xs:element xmlns:q45="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationPlaceBetResult" nillable="true" type="q45:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="WithdrawFromBetResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q48="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationWithdrawFromBetResult" nillable="true" type="q48:OperationResult" />
+        <xs:element xmlns:q46="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationWithdrawFromBetResult" nillable="true" type="q46:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="RevealCardResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q49="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationRevealCardResult" nillable="true" type="q49:OperationResult" />
+        <xs:element xmlns:q47="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationRevealCardResult" nillable="true" type="q47:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="ChoosePunishmentCardResult">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q50="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationChoosePunishmentCardResult" nillable="true" type="q50:OperationResult" />
+        <xs:element xmlns:q48="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operationChoosePunishmentCardResult" nillable="true" type="q48:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="OnMatchViewChanged">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q51="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="matchView" nillable="true" type="q51:MatchView" />
+        <xs:element xmlns:q49="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="matchView" nillable="true" type="q49:MatchView" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -609,14 +595,14 @@
   <xs:element name="ChangePassword">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q52="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="changePasswordRequest" nillable="true" type="q52:OperationChangePasswordRequest" />
+        <xs:element xmlns:q50="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="changePasswordRequest" nillable="true" type="q50:OperationChangePasswordRequest" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="ChangePasswordResponse">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q53="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="ChangePasswordResult" nillable="true" type="q53:OperationResult" />
+        <xs:element xmlns:q51="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="ChangePasswordResult" nillable="true" type="q51:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -631,7 +617,7 @@
   <xs:element name="RequestPasswordResetCodeResponse">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q54="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="RequestPasswordResetCodeResult" nillable="true" type="q54:OperationResult" />
+        <xs:element xmlns:q52="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="RequestPasswordResetCodeResult" nillable="true" type="q52:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -646,21 +632,21 @@
   <xs:element name="VerifyPasswordResetCodeResponse">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q55="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="VerifyPasswordResetCodeResult" nillable="true" type="q55:OperationResult" />
+        <xs:element xmlns:q53="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="VerifyPasswordResetCodeResult" nillable="true" type="q53:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="ResetPassword">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q56="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="resetPasswordRequest" nillable="true" type="q56:OperationResetPasswordRequest" />
+        <xs:element xmlns:q54="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="resetPasswordRequest" nillable="true" type="q54:OperationResetPasswordRequest" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="ResetPasswordResponse">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q57="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="ResetPasswordResult" nillable="true" type="q57:OperationResult" />
+        <xs:element xmlns:q55="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="ResetPasswordResult" nillable="true" type="q55:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -672,7 +658,7 @@
   <xs:element name="StartGuestSessionResponse">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q58="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="StartGuestSessionResult" nillable="true" type="q58:OperationLogInResult" />
+        <xs:element xmlns:q56="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="StartGuestSessionResult" nillable="true" type="q56:OperationLogInResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -703,7 +689,7 @@
     <xs:complexType>
       <xs:sequence>
         <xs:element minOccurs="0" name="sessionToken" nillable="true" type="xs:string" />
-        <xs:element xmlns:q59="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="submission" nillable="true" type="q59:ReportSubmission" />
+        <xs:element xmlns:q57="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="submission" nillable="true" type="q57:ReportSubmission" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -711,42 +697,42 @@
     <xs:complexType>
       <xs:sequence>
         <xs:element minOccurs="0" name="sessionToken" nillable="true" type="xs:string" />
-        <xs:element xmlns:q60="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="vote" nillable="true" type="q60:KickVote" />
+        <xs:element xmlns:q58="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="vote" nillable="true" type="q58:KickVote" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="BlockPlayerCompleted">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q61="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operation" nillable="true" type="q61:OperationResult" />
+        <xs:element xmlns:q59="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operation" nillable="true" type="q59:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="UnblockPlayerCompleted">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q62="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operation" nillable="true" type="q62:OperationResult" />
+        <xs:element xmlns:q60="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operation" nillable="true" type="q60:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="BlockedPlayersReceived">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q63="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="blockedPlayers" nillable="true" type="q63:BlockedPlayerList" />
+        <xs:element xmlns:q61="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="blockedPlayers" nillable="true" type="q61:BlockedPlayerList" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="ReportPlayerCompleted">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q64="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operation" nillable="true" type="q64:OperationResult" />
+        <xs:element xmlns:q62="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operation" nillable="true" type="q62:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="KickVoteCompleted">
     <xs:complexType>
       <xs:sequence>
-        <xs:element xmlns:q65="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operation" nillable="true" type="q65:OperationResult" />
+        <xs:element xmlns:q63="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts" minOccurs="0" name="operation" nillable="true" type="q63:OperationResult" />
       </xs:sequence>
     </xs:complexType>
   </xs:element>

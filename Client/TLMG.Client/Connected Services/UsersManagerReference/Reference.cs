@@ -3693,13 +3693,6 @@ namespace TLMG.Client.UsersManagerReference {
     [System.ServiceModel.ServiceContractAttribute(ConfigurationName="UsersManagerReference.IUsersManager")]
     public interface IUsersManager {
         
-        [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/RegisterPlayerAccount", ReplyAction="http://tempuri.org/IUsersManager/RegisterPlayerAccountResponse")]
-        [System.ServiceModel.FaultContractAttribute(typeof(TLMG.Client.UsersManagerReference.SystemFault), Action="http://tempuri.org/IUsersManager/RegisterPlayerAccountSystemFaultFault", Name="SystemFault", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
-        TLMG.Client.UsersManagerReference.OperationResult RegisterPlayerAccount(TLMG.Client.UsersManagerReference.PlayerAccountRegistration playerAccountRegistration);
-        
-        [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/RegisterPlayerAccount", ReplyAction="http://tempuri.org/IUsersManager/RegisterPlayerAccountResponse")]
-        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationResult> RegisterPlayerAccountAsync(TLMG.Client.UsersManagerReference.PlayerAccountRegistration playerAccountRegistration);
-        
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/RequestAccountVerificationCode", ReplyAction="http://tempuri.org/IUsersManager/RequestAccountVerificationCodeResponse")]
         [System.ServiceModel.FaultContractAttribute(typeof(TLMG.Client.UsersManagerReference.SystemFault), Action="http://tempuri.org/IUsersManager/RequestAccountVerificationCodeSystemFaultFault", Name="SystemFault", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
         TLMG.Client.UsersManagerReference.OperationResult RequestAccountVerificationCode(TLMG.Client.UsersManagerReference.PlayerAccountRegistration playerAccountRegistration, string cultureCode);
@@ -3730,18 +3723,21 @@ namespace TLMG.Client.UsersManagerReference {
         System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationLogInResult> LogInAsync(TLMG.Client.UsersManagerReference.OperationLogInRequest operationLogInRequest);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/LogOut", ReplyAction="http://tempuri.org/IUsersManager/LogOutResponse")]
+        [System.ServiceModel.FaultContractAttribute(typeof(TLMG.Client.UsersManagerReference.SystemFault), Action="http://tempuri.org/IUsersManager/LogOutSystemFaultFault", Name="SystemFault", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
         TLMG.Client.UsersManagerReference.LogOutResult LogOut(string sessionToken);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/LogOut", ReplyAction="http://tempuri.org/IUsersManager/LogOutResponse")]
         System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.LogOutResult> LogOutAsync(string sessionToken);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/CheckSession", ReplyAction="http://tempuri.org/IUsersManager/CheckSessionResponse")]
+        [System.ServiceModel.FaultContractAttribute(typeof(TLMG.Client.UsersManagerReference.SystemFault), Action="http://tempuri.org/IUsersManager/CheckSessionSystemFaultFault", Name="SystemFault", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
         TLMG.Client.UsersManagerReference.OperationResult CheckSession(string sessionToken);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/CheckSession", ReplyAction="http://tempuri.org/IUsersManager/CheckSessionResponse")]
         System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationResult> CheckSessionAsync(string sessionToken);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/GetRecoveryContext", ReplyAction="http://tempuri.org/IUsersManager/GetRecoveryContextResponse")]
+        [System.ServiceModel.FaultContractAttribute(typeof(TLMG.Client.UsersManagerReference.SystemFault), Action="http://tempuri.org/IUsersManager/GetRecoveryContextSystemFaultFault", Name="SystemFault", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
         TLMG.Client.UsersManagerReference.OperationRecoveryContextResult GetRecoveryContext(string sessionToken);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/GetRecoveryContext", ReplyAction="http://tempuri.org/IUsersManager/GetRecoveryContextResponse")]
@@ -3787,14 +3783,6 @@ namespace TLMG.Client.UsersManagerReference {
         
         public UsersManagerClient(System.ServiceModel.Channels.Binding binding, System.ServiceModel.EndpointAddress remoteAddress) : 
                 base(binding, remoteAddress) {
-        }
-        
-        public TLMG.Client.UsersManagerReference.OperationResult RegisterPlayerAccount(TLMG.Client.UsersManagerReference.PlayerAccountRegistration playerAccountRegistration) {
-            return base.Channel.RegisterPlayerAccount(playerAccountRegistration);
-        }
-        
-        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationResult> RegisterPlayerAccountAsync(TLMG.Client.UsersManagerReference.PlayerAccountRegistration playerAccountRegistration) {
-            return base.Channel.RegisterPlayerAccountAsync(playerAccountRegistration);
         }
         
         public TLMG.Client.UsersManagerReference.OperationResult RequestAccountVerificationCode(TLMG.Client.UsersManagerReference.PlayerAccountRegistration playerAccountRegistration, string cultureCode) {
