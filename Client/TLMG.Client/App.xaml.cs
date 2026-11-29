@@ -34,6 +34,7 @@ namespace TLMG.Client
             NavigationManager navigationManager = new NavigationManager(mainWindowViewModel);
             _dialogs = new DialogManager();
             IPasswordConnection passwordConnection = new PasswordConnection(ServerConnection);
+            IProfileConnection profileConnection = new ProfileConnection(ServerConnection);
             navigationManager.ScreenFactory = new ScreenFactory(
                 navigationManager,
                 _dialogs,
@@ -42,7 +43,7 @@ namespace TLMG.Client
                 ServerConnection,
                 ServerConnection,
                 ServerConnection,
-                ServerConnection,
+                profileConnection,
                 passwordConnection,
                 ServerConnection.Moderation);
             Navigation = navigationManager;

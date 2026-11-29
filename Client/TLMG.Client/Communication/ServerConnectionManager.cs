@@ -7,13 +7,14 @@ using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
 {
-    internal sealed partial class ServerConnectionManager : IRegisteredSessionContext
+    internal sealed partial class ServerConnectionManager : IProfileSessionContext
     {
         internal const int NoUserId = 0;
         private const int RoomOperationConfirmationMilliseconds = 10000;
         private const int NoInvitationId = 0;
         private const int NoRoomId = 0;
         private const string RoomOperationErrorKey = "Common_UnexpectedError";
+        private const string InvalidSessionErrorKey = "Common_InvalidSessionError";
 
         private static readonly ILog _log = LogManager.GetLogger(typeof(ServerConnectionManager));
 
@@ -935,6 +936,11 @@ namespace TLMG.Client.Communication
         {
             Disconnect();
             ConnectionLost?.Invoke(this, EventArgs.Empty);
+        }
+
+        void IProfileSessionContext.UpdateNickname(string nickname)
+        {
+            PlayerNickname = nickname;
         }
 
         private static void CloseClientSafely(ICommunicationObject client)

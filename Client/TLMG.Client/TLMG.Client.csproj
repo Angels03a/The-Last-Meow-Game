@@ -63,8 +63,10 @@
     <Compile Include="Behaviors\TextInputBehavior.cs" />
     <Compile Include="Behaviors\WaitCursorBehavior.cs" />
     <Compile Include="Communication\Accounts\IAccountsConnection.cs" />
+    <Compile Include="Communication\Accounts\IProfileSessionContext.cs" />
     <Compile Include="Communication\Accounts\IRegisteredSessionContext.cs" />
     <Compile Include="Communication\Accounts\PasswordConnection.cs" />
+    <Compile Include="Communication\Accounts\ProfileConnection.cs" />
     <Compile Include="Communication\ChannelCloser.cs" />
     <Compile Include="Communication\Friends\IFriendsConnection.cs" />
     <Compile Include="Communication\Leaderboard\ILeaderboardConnection.cs" />
@@ -83,13 +85,12 @@
     <Compile Include="Communication\Lobby\LobbyCountdown.cs" />
     <Compile Include="Communication\Accounts\ServerConnectionManager.Accounts.cs" />
     <Compile Include="Communication\OperationResultNormalizer.cs" />
+    <Compile Include="Communication\RequestSender.cs" />
     <Compile Include="Communication\ServerConnectionManager.Heartbeat.cs" />
     <Compile Include="Communication\ServerConnectionManager.Recovery.cs" />
     <Compile Include="Communication\Friends\ServerConnectionManager.FriendRequests.cs" />
     <Compile Include="Communication\Leaderboard\ServerConnectionManager.Leaderboard.cs" />
     <Compile Include="Communication\Lobby\ServerConnectionManager.Lobby.cs" />
-    <Compile Include="Communication\Accounts\ServerConnectionManager.Password.cs" />
-    <Compile Include="Communication\Accounts\ServerConnectionManager.Profile.cs" />
     <Compile Include="Communication\Lobby\ServerConnectionManager.Readiness.cs" />
     <Compile Include="Communication\Chat\ServerConnectionManager.Chat.cs" />
     <Compile Include="Communication\Chat\ChatEntryHelper.cs" />
