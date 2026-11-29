@@ -65,11 +65,6 @@ namespace TLMG.Client.Communication
         {
             bool wasPulsed = false;
 
-            void CloseLobbyLink()
-            {
-                DisconnectIfCurrentChannelEnded(_lobbyChannel);
-            }
-
             void CloseMatchLink()
             {
                 CloseMatchChannelIfCurrent(_matchChannel);
@@ -81,10 +76,17 @@ namespace TLMG.Client.Communication
                     FriendsHeartbeatOffsetMilliseconds, CloseFriendsChannel));
             }
 
-            if (!wasPulsed && _lobbyClient != null)
+            if (!wasPulsed && _lobbyChannel.IsAvailable)
             {
-                wasPulsed = PulseLink(new HeartbeatLink(_lobbyCallback, _lobbyChannel,
-                    LobbyHeartbeatOffsetMilliseconds, _lobbyClient.LobbyHeartbeat, CloseLobbyLink));
+                IClientChannel channel = _lobbyChannel.Channel;
+
+                void CloseLobbyLink()
+                {
+                    DisconnectIfCurrentChannelEnded(channel);
+                }
+
+                wasPulsed = PulseLink(_lobbyChannel.CreateHeartbeatLink(
+                    LobbyHeartbeatOffsetMilliseconds, CloseLobbyLink));
             }
 
             if (!wasPulsed && _chatChannel.IsAvailable)
@@ -223,7 +225,8 @@ namespace TLMG.Client.Communication
 
         private bool IsExpectedHeartbeatEcho(IHeartbeatCallback callback, int sequence, long now)
         {
-            bool isMatchingSequence = callback != null && sequence > NoHeartbeatSequence && callback.Heartbeat.PendingHeartbeat == sequence;
+            bool isMatchingSequence = callback != null && sequence > NoHeartbeatSequence
+                && callback.Heartbeat.PendingHeartbeat == sequence;
             bool isWithinDeadline = callback != null && callback.Heartbeat.HeartbeatDue.HasValue
                 && now < callback.Heartbeat.HeartbeatDue.Value;
             bool isExpected = isMatchingSequence && isWithinDeadline && IsKnownHeartbeatCallback(callback);
@@ -234,7 +237,7 @@ namespace TLMG.Client.Communication
         private bool IsKnownHeartbeatCallback(IHeartbeatCallback callback)
         {
             bool isSocialOrLobbyCallback = ReferenceEquals(callback, _friendsChannel.Callback)
-                || ReferenceEquals(callback, _lobbyCallback);
+                || ReferenceEquals(callback, _lobbyChannel.Callback);
             bool isSessionActivityCallback = ReferenceEquals(callback, _chatChannel.Callback)
                 || ReferenceEquals(callback, _matchCallback);
             bool isKnownCallback = isSocialOrLobbyCallback || isSessionActivityCallback;

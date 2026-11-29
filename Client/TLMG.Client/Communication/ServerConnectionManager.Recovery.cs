@@ -206,7 +206,7 @@ namespace TLMG.Client.Communication
 
         private bool IsMatchLinkBoundToRecoveryContext()
         {
-            bool isLobbyBound = _lobbyClient != null
+            bool isLobbyBound = _lobbyChannel.IsAvailable
                 && _lobbyBoundRoomId == _recoveryContext.RoomId
                 && CurrentRoom?.MatchId == _recoveryContext.MatchId;
             bool isMatchBound = IsMatchSubscribed
@@ -311,7 +311,7 @@ namespace TLMG.Client.Communication
 
         private bool NeedsLobbyRebindForRecovery()
         {
-            bool isLobbyMissing = _lobbyClient == null;
+            bool isLobbyMissing = !_lobbyChannel.IsAvailable;
             bool isRoomMismatched = _lobbyBoundRoomId != _recoveryContext.RoomId
                 || CurrentRoom?.MatchId != _recoveryContext.MatchId;
             bool needsRebind = isLobbyMissing || isRoomMismatched;
@@ -327,12 +327,12 @@ namespace TLMG.Client.Communication
                 _recoveryLobbyUntil = _heartbeatClock.ElapsedMilliseconds + RecoveryReplyMilliseconds;
                 void EnterRoom()
                 {
-                    _lobbyClient.EnterLobby(_sessionToken, roomId);
+                    _lobbyChannel.Client.EnterLobby(_sessionToken, roomId);
                 }
 
                 void SendRebind()
                 {
-                    SendConnectionRequest(_lobbyChannel, EnterRoom);
+                    SendConnectionRequest(_lobbyChannel.Channel, EnterRoom);
                 }
 
                 TrySend(SendRebind, "revincular la sala", CloseLobbyChannel);

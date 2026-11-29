@@ -26,9 +26,7 @@ namespace TLMG.Client.Communication
         private readonly ChatConnection _chatConnection;
         private readonly FriendsConnection _friendsConnection;
         private readonly FriendsNotifications _friendsNotifications;
-        private LobbyManagerClient _lobbyClient;
-        private IClientChannel _lobbyChannel;
-        private ServerCallback _lobbyCallback;
+        private readonly LobbyChannel _lobbyChannel;
         private string _sessionToken;
         private int? _enteringRoomId;
         private long? _invitationAcceptanceUntil;
@@ -41,6 +39,7 @@ namespace TLMG.Client.Communication
         {
             _interfaceDispatcher = interfaceDispatcher;
             _friendsChannel = new FriendsChannel(OnServerChannelEnded, OpenConnection);
+            _lobbyChannel = new LobbyChannel(OnServerChannelEnded, OpenConnection);
             _chatChannel = new ChatChannel(OnServerChannelEnded, OpenConnection);
             _chatConnection = new ChatConnection(this, _chatChannel, _heartbeatClock);
             _friendsNotifications = new FriendsNotifications(this, _friendsState);
@@ -132,14 +131,10 @@ namespace TLMG.Client.Communication
             _moderationChannel.Close();
             StopHeartbeat();
             ResetRecovery();
-            UnwatchChannel(_lobbyChannel);
             _friendsChannel.Close();
-            CloseClientSafely(_lobbyClient);
+            _lobbyChannel.Close();
             _friendsSubscriptionUntil = null;
-            _lobbyClient = null;
-            _lobbyChannel = null;
             _lobbyBoundRoomId = null;
-            _lobbyCallback = null;
             _pendingLeaveRequests = 0;
             _finishedLeaveRoomId = null;
             _finishedLeaveMatchId = null;
@@ -173,7 +168,7 @@ namespace TLMG.Client.Communication
         {
             void SendRoomCreation()
             {
-                _lobbyClient.CreateRoom(_sessionToken);
+                _lobbyChannel.Client.CreateRoom(_sessionToken);
             }
 
             bool wasCreateRoomSent = false;
@@ -194,7 +189,7 @@ namespace TLMG.Client.Communication
         {
             void SendRoomEntry()
             {
-                _lobbyClient.EnterLobby(_sessionToken, roomId);
+                _lobbyChannel.Client.EnterLobby(_sessionToken, roomId);
             }
 
             bool wasRequestEnterLobbySent = false;
@@ -220,7 +215,7 @@ namespace TLMG.Client.Communication
         {
             void SendRoomDeparture()
             {
-                _lobbyClient.LeaveLobby(_sessionToken);
+                _lobbyChannel.Client.LeaveLobby(_sessionToken);
             }
 
             bool wasRequestLeaveLobbySent = false;
@@ -243,7 +238,7 @@ namespace TLMG.Client.Communication
         {
             void SendMatchDeparture()
             {
-                _lobbyClient.LeaveLobby(_sessionToken);
+                _lobbyChannel.Client.LeaveLobby(_sessionToken);
             }
 
             bool wasSent = false;
@@ -273,9 +268,9 @@ namespace TLMG.Client.Communication
             RunOnInterface(DeliverCurrentNotification);
         }
 
-        internal void NotifyPlayerExpelled(ServerCallback callback, int roomId)
+        internal void NotifyPlayerExpelled(LobbyCallback callback, int roomId)
         {
-            bool isCurrentRoom = callback != null && ReferenceEquals(callback, _lobbyCallback)
+            bool isCurrentRoom = callback != null && ReferenceEquals(callback, _lobbyChannel.Callback)
                 && CurrentRoom != null && CurrentRoom.RoomId == roomId && HasSession;
 
             if (isCurrentRoom)
@@ -292,7 +287,8 @@ namespace TLMG.Client.Communication
             }
             else
             {
-                _log.WarnFormat("Ignored expulsion notification for room {0}: no matching current lobby context.", roomId);
+                _log.WarnFormat("Ignored expulsion notification for room {0}: no matching current lobby context.",
+                    roomId);
             }
         }
 
@@ -462,7 +458,8 @@ namespace TLMG.Client.Communication
         private void RunIfCurrentCallback(IHeartbeatCallback callback, Action notification)
         {
             bool isCurrentCallback = callback != null
-                && (ReferenceEquals(callback, _friendsChannel.Callback) || ReferenceEquals(callback, _lobbyCallback));
+                && (ReferenceEquals(callback, _friendsChannel.Callback)
+                    || ReferenceEquals(callback, _lobbyChannel.Callback));
 
             if (isCurrentCallback)
             {
@@ -546,7 +543,7 @@ namespace TLMG.Client.Communication
 
         private bool OpenLobbyChannel()
         {
-            bool isLobbyChannelOpen = _lobbyClient != null;
+            bool isLobbyChannelOpen = _lobbyChannel.IsAvailable;
 
             if (!isLobbyChannelOpen && HasSession)
             {
@@ -567,11 +564,7 @@ namespace TLMG.Client.Communication
 
             try
             {
-                _lobbyCallback = new ServerCallback(this);
-                _lobbyClient = new LobbyManagerClient(new InstanceContext(_lobbyCallback));
-                _lobbyChannel = _lobbyClient.InnerChannel;
-                WatchChannel(_lobbyChannel);
-                OpenConnection(_lobbyClient);
+                _lobbyChannel.Open(new LobbyCallback(this));
                 wasLobbyChannelOpened = true;
             }
             catch (CommunicationException communicationException)
@@ -597,7 +590,8 @@ namespace TLMG.Client.Communication
             }
             catch (CommunicationException communicationException)
             {
-                _log.Error(string.Format("Error de comunicación al {0}.", operationDescription), communicationException);
+                _log.Error(string.Format("Error de comunicación al {0}.", operationDescription),
+                    communicationException);
                 onFailure();
             }
             catch (TimeoutException timeoutException)
@@ -607,21 +601,6 @@ namespace TLMG.Client.Communication
             }
 
             return wasSent;
-        }
-
-        private void WatchChannel(ICommunicationObject channel)
-        {
-            channel.Closed += OnServerChannelEnded;
-            channel.Faulted += OnServerChannelEnded;
-        }
-
-        private void UnwatchChannel(ICommunicationObject channel)
-        {
-            if (channel != null)
-            {
-                channel.Closed -= OnServerChannelEnded;
-                channel.Faulted -= OnServerChannelEnded;
-            }
         }
 
         private void OnServerChannelEnded(object sender, EventArgs eventArguments)
@@ -637,7 +616,7 @@ namespace TLMG.Client.Communication
         private void DisconnectIfCurrentChannelEnded(object channel)
         {
             bool isFriendsChannel = ReferenceEquals(channel, _friendsChannel.Channel);
-            bool isCurrentChannel = isFriendsChannel || ReferenceEquals(channel, _lobbyChannel);
+            bool isCurrentChannel = isFriendsChannel || ReferenceEquals(channel, _lobbyChannel.Channel);
             bool isChatChannel = _chatChannel.IsAvailable && ReferenceEquals(channel, _chatChannel.Channel);
 
             if (isChatChannel)
@@ -656,13 +635,8 @@ namespace TLMG.Client.Communication
 
         private void CloseLobbyChannel()
         {
-            LobbyManagerClient client = _lobbyClient;
             bool wasEntryPending = _roomEntryUntil.HasValue;
             _roomEntryUntil = null;
-            UnwatchChannel(_lobbyChannel);
-            _lobbyClient = null;
-            _lobbyCallback = null;
-            _lobbyChannel = null;
             _lobbyBoundRoomId = null;
             IsRoomCreationPending = false;
             _enteringRoomId = null;
@@ -670,7 +644,7 @@ namespace TLMG.Client.Communication
             _pendingLeaveRequests = 0;
             _finishedLeaveRoomId = null;
             _finishedLeaveMatchId = null;
-            client?.Abort();
+            _lobbyChannel.Abort();
             if (CurrentRoom?.MatchId.HasValue == true)
             {
                 RequestRecovery();

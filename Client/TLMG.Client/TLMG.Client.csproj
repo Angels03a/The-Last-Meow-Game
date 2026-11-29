@@ -92,6 +92,8 @@
 		<Compile Include="Communication\Match\ServerConnectionManager.Match.cs" />
 		<Compile Include="Communication\Accounts\IPasswordConnection.cs" />
 		<Compile Include="Communication\Accounts\IProfileConnection.cs" />
+		<Compile Include="Communication\Lobby\LobbyCallback.cs" />
+		<Compile Include="Communication\Lobby\LobbyChannel.cs" />
 		<Compile Include="Communication\Lobby\LobbyCountdown.cs" />
 		<Compile Include="Communication\OperationResultNormalizer.cs" />
 		<Compile Include="Communication\RequestSender.cs" />

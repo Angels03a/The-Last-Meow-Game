@@ -14,7 +14,7 @@ namespace TLMG.Client.Communication
         public bool ChangePlayerReadiness(bool isReadyToStartMatch)
         {
             bool wasChangePlayerReadinessSent = false;
-            bool hasLobbyChannel = CurrentRoom != null && _lobbyClient != null;
+            bool hasLobbyChannel = CurrentRoom != null && _lobbyChannel.IsAvailable;
 
             if (hasLobbyChannel)
             {
@@ -24,8 +24,14 @@ namespace TLMG.Client.Communication
                         RoomId = CurrentRoom.RoomId,
                         IsReady = isReadyToStartMatch
                     };
+
+                void SendReadiness()
+                {
+                    _lobbyChannel.Client.ChangePlayerReadiness(_sessionToken, changePlayerReadinessRequest);
+                }
+
                 wasChangePlayerReadinessSent = TrySend(
-                    () => _lobbyClient.ChangePlayerReadiness(_sessionToken, changePlayerReadinessRequest),
+                    SendReadiness,
                     "cambiar el estado Listo", CloseLobbyChannel);
             }
 
@@ -59,7 +65,7 @@ namespace TLMG.Client.Communication
 
         private void OnCountdownStartRequested(object sender, ServerEventArgs<long> eventArguments)
         {
-            bool hasLobbyChannel = CurrentRoom != null && _lobbyClient != null;
+            bool hasLobbyChannel = CurrentRoom != null && _lobbyChannel.IsAvailable;
 
             if (hasLobbyChannel)
             {
@@ -72,8 +78,14 @@ namespace TLMG.Client.Communication
                         RoomId = CurrentRoom.RoomId,
                         CountdownId = eventArguments.Payload
                     };
+
+                    void SendMatchStart()
+                    {
+                        _lobbyChannel.Client.RequestMatchStart(_sessionToken, requestMatchStartResult);
+                    }
+
                     TrySend(
-                        () => _lobbyClient.RequestMatchStart(_sessionToken, requestMatchStartResult),
+                        SendMatchStart,
                         "solicitar el inicio autorizado de partida", CloseLobbyChannel);
                 }
             }
