@@ -150,7 +150,7 @@ namespace TLMG.Client.Communication
 
         private void CloseExpiredPrimaryRecoveryChannels(long now)
         {
-            if (_matchSubscriptionUntil.HasValue && now >= _matchSubscriptionUntil.Value)
+            if (_matchState.SubscriptionUntil.HasValue && now >= _matchState.SubscriptionUntil.Value)
             {
                 CloseMatchChannel();
             }
@@ -196,7 +196,7 @@ namespace TLMG.Client.Communication
         {
             bool isIdleWithContext = _recoveryContext != null
                 && !_recoveryLobbyUntil.HasValue
-                && !_matchSubscriptionUntil.HasValue
+                && !_matchState.SubscriptionUntil.HasValue
                 && !_lobbyRoomState.EnteringRoomId.HasValue;
             bool isReady = isIdleWithContext && IsMatchLinkBoundToRecoveryContext();
 
@@ -221,7 +221,7 @@ namespace TLMG.Client.Communication
             {
                 CloseLobbyChannel();
             }
-            if (_matchSubscriptionUntil.HasValue)
+            if (_matchState.SubscriptionUntil.HasValue)
             {
                 CloseMatchChannel();
             }
@@ -302,7 +302,7 @@ namespace TLMG.Client.Communication
 
         private bool IsMatchRecoveryStepInFlight()
         {
-            bool hasPendingChannelTimeout = _recoveryLobbyUntil.HasValue || _matchSubscriptionUntil.HasValue;
+            bool hasPendingChannelTimeout = _recoveryLobbyUntil.HasValue || _matchState.SubscriptionUntil.HasValue;
             bool isInFlight = hasPendingChannelTimeout || _lobbyRoomState.EnteringRoomId.HasValue;
 
             return isInFlight;

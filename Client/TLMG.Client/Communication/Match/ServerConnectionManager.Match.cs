@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Diagnostics;
 using System.ServiceModel;
 
 using TLMG.Client.UsersManagerReference;
@@ -11,10 +10,7 @@ namespace TLMG.Client.Communication
     {
         private const string NotInMatchErrorKey = "Match_NotInMatchError";
         private readonly MatchChannel _matchChannel;
-        private long? _matchSubscriptionUntil;
-        private bool _matchSubscriptionAccepted;
-        private MatchView _pendingMatchView;
-        private readonly Stopwatch _matchViewAge = new Stopwatch();
+        private readonly MatchState _matchState;
 
         public event EventHandler<ServerEventArgs<MatchView>> MatchViewChanged;
 
@@ -26,7 +22,7 @@ namespace TLMG.Client.Communication
 
         public event EventHandler MatchAvailabilityChanged;
 
-        public bool IsMatchSubscribed { get; private set; }
+        public bool IsMatchSubscribed { get { return _matchState.IsSubscribed; } }
 
         public bool CanSendGameplayAction => IsMatchSubscribed
             && !IsMatchRecoveryPending
@@ -34,9 +30,9 @@ namespace TLMG.Client.Communication
             && CurrentMatchView != null
             && CurrentRoom?.MatchId == CurrentMatchView.MatchId;
 
-        public MatchView CurrentMatchView { get; private set; }
+        public MatchView CurrentMatchView { get { return _matchState.CurrentView; } }
 
-        public TimeSpan CurrentMatchViewAge => _matchViewAge.Elapsed;
+        public TimeSpan CurrentMatchViewAge { get { return _matchState.ViewAge; } }
 
         public bool SubscribeToCurrentMatch()
         {
@@ -44,14 +40,14 @@ namespace TLMG.Client.Communication
 
             if (HasAuthorizedMatch())
             {
-                if (IsMatchSubscribed || _matchSubscriptionUntil.HasValue)
+                if (IsMatchSubscribed || _matchState.SubscriptionUntil.HasValue)
                 {
                     wasSubscriptionSent = true;
                 }
                 else if (OpenMatchChannel())
                 {
                     Guid matchId = CurrentRoom.MatchId.Value;
-                    _matchSubscriptionUntil = _heartbeatClock.ElapsedMilliseconds + RecoveryReplyMilliseconds;
+                    _matchState.BeginSubscription(_heartbeatClock.ElapsedMilliseconds + RecoveryReplyMilliseconds);
                     void Subscribe()
                     {
                         _matchChannel.Client.SubscribeToMatch(_sessionToken, matchId);
@@ -197,12 +193,13 @@ namespace TLMG.Client.Communication
 
         internal void NotifyMatchSubscriptionResult(MatchCallback callback, OperationResult subscriptionResult)
         {
-            if (IsCurrentMatchCallback(callback) && IsMatchSubscriptionPending())
+            if (IsCurrentMatchCallback(callback)
+                && _matchState.IsSubscriptionPending())
             {
                 subscriptionResult = NormalizeOperationResult(subscriptionResult);
                 if (subscriptionResult.IsSuccess)
                 {
-                    _matchSubscriptionAccepted = true;
+                    _matchState.AcceptSubscription();
                     ConfirmMatchLink(callback);
                 }
                 else
@@ -250,9 +247,8 @@ namespace TLMG.Client.Communication
                 {
                     PublishNewMatchView(matchView);
                 }
-                else if (ShouldBufferPendingMatchView(matchView))
+                else if (_matchState.BufferView(matchView))
                 {
-                    _pendingMatchView = matchView;
                     ConfirmMatchLink(callback);
                 }
             }
@@ -296,32 +292,12 @@ namespace TLMG.Client.Communication
             return isForCurrentMatch;
         }
 
-        private bool ShouldBufferPendingMatchView(MatchView matchView)
-        {
-            bool isVersionCompatible = CurrentMatchView == null
-                || matchView.Version >= CurrentMatchView.Version;
-            bool isNewerThanPending = MatchViewVersionHelper.ShouldDisplay(_pendingMatchView, matchView);
-            bool shouldBuffer = IsMatchSubscriptionPending() && isVersionCompatible && isNewerThanPending;
-
-            return shouldBuffer;
-        }
-
-        private bool IsMatchSubscriptionPending()
-        {
-            bool isPending = _matchSubscriptionUntil.HasValue
-                && _heartbeatClock.ElapsedMilliseconds < _matchSubscriptionUntil.Value;
-
-            return isPending;
-        }
-
         private void ConfirmMatchLink(MatchCallback callback)
         {
-            if (_matchSubscriptionAccepted && _pendingMatchView != null)
+            MatchView view = _matchState.ConfirmSubscription();
+
+            if (view != null)
             {
-                MatchView view = _pendingMatchView;
-                _pendingMatchView = null;
-                _matchSubscriptionUntil = null;
-                IsMatchSubscribed = true;
                 PublishNewMatchView(view);
                 if (IsCurrentMatchCallback(callback))
                 {
@@ -332,10 +308,8 @@ namespace TLMG.Client.Communication
 
         private void PublishNewMatchView(MatchView view)
         {
-            if (MatchViewVersionHelper.ShouldDisplay(CurrentMatchView, view))
+            if (_matchState.ApplyView(view))
             {
-                CurrentMatchView = view;
-                _matchViewAge.Restart();
                 MatchViewChanged?.Invoke(this, new ServerEventArgs<MatchView>(view));
             }
         }
@@ -374,10 +348,7 @@ namespace TLMG.Client.Communication
         private void CloseMatchChannel()
         {
             bool hadClient = _matchChannel.IsAvailable;
-            IsMatchSubscribed = false;
-            _matchSubscriptionUntil = null;
-            _matchSubscriptionAccepted = false;
-            _pendingMatchView = null;
+            _matchState.ResetSubscription();
             _matchChannel.Abort();
 
             if (hadClient)

@@ -88,6 +88,7 @@
 		<Compile Include="Communication\HeartbeatLink.cs" />
 		<Compile Include="Communication\Moderation\IModerationConnection.cs" />
 		<Compile Include="Communication\Match\MatchViewVersionHelper.cs" />
+		<Compile Include="Communication\Match\MatchState.cs" />
 		<Compile Include="Communication\Moderation\ModerationCallback.cs" />
 		<Compile Include="Communication\Moderation\ModerationChannel.cs" />
 		<Compile Include="Communication\Moderation\ModerationConnection.cs" />

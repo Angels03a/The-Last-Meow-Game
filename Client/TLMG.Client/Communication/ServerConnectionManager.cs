@@ -39,6 +39,7 @@ namespace TLMG.Client.Communication
             _friendsChannel = new FriendsChannel(OnServerChannelEnded, OpenConnection);
             _lobbyChannel = new LobbyChannel(OnServerChannelEnded, OpenConnection);
             _matchChannel = new MatchChannel(OnMatchChannelEnded, OpenConnection);
+            _matchState = new MatchState(_heartbeatClock);
             _chatChannel = new ChatChannel(OnServerChannelEnded, OpenConnection);
             _chatConnection = new ChatConnection(this, _chatChannel, _heartbeatClock);
             _lobbyRoomState = new LobbyRoomState(this, _chatConnection);
@@ -297,8 +298,7 @@ namespace TLMG.Client.Communication
             {
                 CloseLobbyChannel();
             }
-            CurrentMatchView = null;
-            _matchViewAge.Reset();
+            _matchState.ClearView();
             _chatConnection.Close();
             CloseMatchChannel();
             _lobbyRoomState.Countdown.ResetTimerForMatchStart();
