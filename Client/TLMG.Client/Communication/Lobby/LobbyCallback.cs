@@ -30,7 +30,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                _connection.NotifyChangeCardsPerPlayerResultReceived(result);
+                _connection.LobbySettings.NotifyCardsPerPlayerResult(result);
             }
 
             _connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
@@ -90,7 +90,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                _connection.NotifyReadinessResultReceived(changePlayerReadinessResult);
+                _connection.LobbySettings.NotifyReadinessResult(changePlayerReadinessResult);
             }
 
             _connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
@@ -100,7 +100,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                _connection.NotifyMatchStartResultReceived(result);
+                _connection.LobbySettings.NotifyMatchStartResult(result);
             }
 
             _connection.RunOnInterfaceIfCurrent(this, DeliverNotification);

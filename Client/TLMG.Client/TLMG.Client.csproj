@@ -95,13 +95,14 @@
 		<Compile Include="Communication\Lobby\LobbyCallback.cs" />
 		<Compile Include="Communication\Lobby\LobbyChannel.cs" />
 		<Compile Include="Communication\Lobby\LobbyCountdown.cs" />
+		<Compile Include="Communication\Lobby\LobbyRoomState.cs" />
+		<Compile Include="Communication\Lobby\LobbySettingsConnection.cs" />
 		<Compile Include="Communication\OperationResultNormalizer.cs" />
 		<Compile Include="Communication\RequestSender.cs" />
 		<Compile Include="Communication\ServerConnectionManager.Heartbeat.cs" />
 		<Compile Include="Communication\ServerConnectionManager.Recovery.cs" />
 		<Compile Include="Communication\Leaderboard\ServerConnectionManager.Leaderboard.cs" />
 		<Compile Include="Communication\Lobby\ServerConnectionManager.Lobby.cs" />
-		<Compile Include="Communication\Lobby\ServerConnectionManager.Readiness.cs" />
 		<Compile Include="Communication\Chat\ChatCallback.cs" />
 		<Compile Include="Communication\Chat\ChatChannel.cs" />
 		<Compile Include="Communication\Chat\ChatConnection.cs" />

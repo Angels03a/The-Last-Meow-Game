@@ -358,7 +358,7 @@ namespace TLMG.Client.Communication
                 if (IsMatchingRecoveryLobbyResult(result))
                 {
                     _lobbyBoundRoomId = result.Room.RoomId;
-                    ApplyRoomSnapshot(result.Room, publish: false);
+                    _lobbyRoomState.Apply(result.Room, publish: false);
                 }
                 else
                 {

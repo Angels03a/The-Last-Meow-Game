@@ -6,10 +6,12 @@ using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
 {
-    /// <summary>Uses elapsed time to display the server's countdown. Only the server can authorize a match.</summary>
     internal sealed class LobbyCountdown
     {
         private const int CountdownRefreshMilliseconds = 100;
+        private const int NoCountdownSeconds = 0;
+        private const int NoRoomId = 0;
+        private const long NoCountdownId = 0;
 
         private readonly DispatcherTimer _timer;
         private readonly Stopwatch _elapsed = new Stopwatch();
@@ -18,9 +20,7 @@ namespace TLMG.Client.Communication
         private bool _hasRequestedMatchStart;
         private bool _hasRetriedStart;
         private bool _isRetryScheduled;
-        private int _defaultSeconds = 0;
 
-        /// <summary>Sets up timing on the UI dispatcher.</summary>
         public LobbyCountdown()
         {
             _timer = new DispatcherTimer
@@ -30,27 +30,16 @@ namespace TLMG.Client.Communication
             _timer.Tick += OnCountdownTick;
         }
 
-        /// <summary>Raised when the displayed countdown changes.</summary>
         public event EventHandler Changed;
 
-        /// <summary>
-        /// Requests a check of the current countdown generation at zero or when its one retry is due.
-        /// </summary>
         public event EventHandler<ServerEventArgs<long>> StartRequested;
 
-        /// <summary>Whether the server snapshot shows an active countdown.</summary>
         public bool IsVisible { get; private set; }
 
-        /// <summary>Current countdown generation.</summary>
         public long CountdownId { get; private set; }
 
-        /// <summary>Estimated seconds left, rounded up.</summary>
         public int SecondsRemaining { get; private set; }
 
-        /// <summary>
-        /// Applies a snapshot whose version has been checked. A new generation restarts the countdown.
-        /// </summary>
-        /// <param name="lobbyRoom">Current snapshot, or null when leaving.</param>
         public void ApplyRoom(LobbyRoom lobbyRoom)
         {
             bool hasRoomCountdown = lobbyRoom != null && lobbyRoom.CountdownEndsAtUtc.HasValue;
@@ -81,8 +70,6 @@ namespace TLMG.Client.Communication
             }
         }
 
-        /// <summary>Schedules at most one retry for the same generation using the interval in the contract.</summary>
-        /// <param name="matchStartRequestResult">Server's decision on the pending request.</param>
         public void ApplyMatchStartResult(OperationRequestMatchStartResult matchStartRequestResult)
         {
             bool canRetryMatchStart = CanRetryMatchStart(matchStartRequestResult);
@@ -100,9 +87,9 @@ namespace TLMG.Client.Communication
             _timer.Stop();
             _elapsed.Reset();
             IsVisible = false;
-            SecondsRemaining = 0;
-            _roomId = 0;
-            CountdownId = 0;
+            SecondsRemaining = NoCountdownSeconds;
+            _roomId = NoRoomId;
+            CountdownId = NoCountdownId;
             _hasRequestedMatchStart = false;
             _hasRetriedStart = false;
             _isRetryScheduled = false;
@@ -115,12 +102,12 @@ namespace TLMG.Client.Communication
 
             if (matchStartRequestResult != null)
             {
-                bool hasSuccessfullRoom = matchStartRequestResult.IsSuccess && matchStartRequestResult.Room != null;
+                bool hasSuccessfulRoom = matchStartRequestResult.IsSuccess && matchStartRequestResult.Room != null;
 
-                if (hasSuccessfullRoom)
+                if (hasSuccessfulRoom)
                 {
                     bool isCurrentResponse = IsCurrentCountdownResponse(matchStartRequestResult.Room);
-                    bool hasRetryInterval = matchStartRequestResult.RetryAfterSeconds > _defaultSeconds;
+                    bool hasRetryInterval = matchStartRequestResult.RetryAfterSeconds > NoCountdownSeconds;
                     bool hasRetryAvailable = _hasRequestedMatchStart && !_hasRetriedStart;
                     canRetry = isCurrentResponse && hasRetryInterval && hasRetryAvailable;
                 }
@@ -149,7 +136,7 @@ namespace TLMG.Client.Communication
         private void UpdateSecondsRemaining()
         {
             double remainingSeconds = (_remainingAtReceipt - _elapsed.Elapsed).TotalSeconds;
-            SecondsRemaining = (int)Math.Ceiling(Math.Max(0, remainingSeconds));
+            SecondsRemaining = (int)Math.Ceiling(Math.Max(NoCountdownSeconds, remainingSeconds));
         }
 
         private void OnCountdownTick(object sender, EventArgs eventArguments)
@@ -157,7 +144,7 @@ namespace TLMG.Client.Communication
             UpdateSecondsRemaining();
             Changed?.Invoke(this, EventArgs.Empty);
 
-            if (SecondsRemaining == _defaultSeconds)
+            if (SecondsRemaining == NoCountdownSeconds)
             {
                 _timer.Stop();
                 bool shouldRequestStart = !_hasRequestedMatchStart || _isRetryScheduled;

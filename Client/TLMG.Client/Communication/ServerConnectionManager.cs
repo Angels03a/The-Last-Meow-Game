@@ -27,6 +27,8 @@ namespace TLMG.Client.Communication
         private readonly FriendsConnection _friendsConnection;
         private readonly FriendsNotifications _friendsNotifications;
         private readonly LobbyChannel _lobbyChannel;
+        private readonly LobbyRoomState _lobbyRoomState;
+        private readonly LobbySettingsConnection _lobbySettingsConnection;
         private string _sessionToken;
         private int? _enteringRoomId;
         private long? _invitationAcceptanceUntil;
@@ -42,15 +44,13 @@ namespace TLMG.Client.Communication
             _lobbyChannel = new LobbyChannel(OnServerChannelEnded, OpenConnection);
             _chatChannel = new ChatChannel(OnServerChannelEnded, OpenConnection);
             _chatConnection = new ChatConnection(this, _chatChannel, _heartbeatClock);
+            _lobbyRoomState = new LobbyRoomState(this, _chatConnection);
+            _lobbySettingsConnection = new LobbySettingsConnection(this, _lobbyChannel, _lobbyRoomState);
             _friendsNotifications = new FriendsNotifications(this, _friendsState);
             _friendsConnection = new FriendsConnection(this, _friendsChannel, _friendsNotifications);
             _moderationChannel = new ModerationChannel(interfaceDispatcher, _heartbeatClock);
             _moderationConnection = new ModerationConnection(this, _moderationChannel);
-            Countdown.StartRequested += OnCountdownStartRequested;
         }
-
-        public event EventHandler<ServerEventArgs<OperationLobbyRoomResult>>
-            ChangeCardsPerPlayerResultReceived;
 
         public event EventHandler<ServerEventArgs<RoomInvitation>> RoomInvitationReceived;
 
@@ -60,8 +60,6 @@ namespace TLMG.Client.Communication
         public event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> CreateRoomResultReceived;
 
         public event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> EnterLobbyResultReceived;
-
-        public event EventHandler<ServerEventArgs<LobbyRoom>> LobbyRoomChanged;
 
         public event EventHandler<ServerEventArgs<OperationResult>> FinishedMatchLeaveResultReceived;
 
@@ -73,12 +71,14 @@ namespace TLMG.Client.Communication
 
         internal FriendsNotifications FriendsNotifications { get { return _friendsNotifications; } }
 
+        internal LobbySettingsConnection LobbySettings { get { return _lobbySettingsConnection; } }
+
         public string SessionToken { get { return _sessionToken; } }
         public bool HasSession { get { return !string.IsNullOrEmpty(_sessionToken); } }
         public bool IsGuestSession { get; private set; }
         public bool HasRegisteredSession { get { return HasSession && !IsGuestSession; } }
 
-        public LobbyRoom CurrentRoom { get; private set; }
+        public LobbyRoom CurrentRoom { get { return _lobbyRoomState.CurrentRoom; } }
 
         public bool IsRoomCreationPending { get; private set; }
 
@@ -292,22 +292,6 @@ namespace TLMG.Client.Communication
             }
         }
 
-        internal void NotifyChangeCardsPerPlayerResultReceived(OperationLobbyRoomResult result)
-        {
-            result = NormalizeOperationResult(result);
-            if (result != null)
-            {
-                if (result.Room != null)
-                {
-                    NotifyLobbyRoomChanged(result.Room);
-                }
-
-                ChangeCardsPerPlayerResultReceived?.Invoke(
-                    this,
-                    new ServerEventArgs<OperationLobbyRoomResult>(result));
-            }
-        }
-
         internal void NotifyRoomInvitationReceived(RoomInvitation roomInvitation)
         {
             RoomInvitationReceived?.Invoke(this, new ServerEventArgs<RoomInvitation>(roomInvitation));
@@ -351,7 +335,7 @@ namespace TLMG.Client.Communication
             if (IsRoomCreationPending && operationCreateRoomResult.IsSuccess)
             {
                 _lobbyBoundRoomId = operationCreateRoomResult.Room?.RoomId;
-                ApplyRoomSnapshot(operationCreateRoomResult.Room);
+                _lobbyRoomState.Apply(operationCreateRoomResult.Room);
             }
 
             IsRoomCreationPending = false;
@@ -384,7 +368,7 @@ namespace TLMG.Client.Communication
                     if (isExpectedEntry)
                     {
                         _lobbyBoundRoomId = enteredRoom.RoomId;
-                        ApplyRoomSnapshot(enteredRoom);
+                        _lobbyRoomState.Apply(enteredRoom);
                     }
                     else if (operationEnterLobbyResult.IsSuccess)
                     {
@@ -443,12 +427,12 @@ namespace TLMG.Client.Communication
 
         internal void NotifyLobbyRoomChanged(LobbyRoom lobbyRoom)
         {
-            bool isCurrentRoom = IsSameRoom(CurrentRoom, lobbyRoom);
+            bool isCurrentRoom = _lobbyRoomState.IsCurrentRoom(lobbyRoom);
             bool isEnteringRoom = IsEnteringRoom(lobbyRoom);
 
             if (isCurrentRoom || isEnteringRoom)
             {
-                ApplyRoomSnapshot(lobbyRoom);
+                _lobbyRoomState.Apply(lobbyRoom);
             }
             else
             {
@@ -476,7 +460,7 @@ namespace TLMG.Client.Communication
             bool wasRecoveringLobby = _recoveryLobbyUntil.HasValue;
             CancelMatchRecovery();
             _lobbyBoundRoomId = null;
-            CurrentRoom = null;
+            _lobbyRoomState.Clear();
             if (wasRecoveringLobby)
             {
                 CloseLobbyChannel();
@@ -489,14 +473,6 @@ namespace TLMG.Client.Communication
             IsRoomCreationPending = false;
             _enteringRoomId = null;
             _roomEntryUntil = null;
-        }
-
-        private static bool IsSameRoom(LobbyRoom firstRoom, LobbyRoom secondRoom)
-        {
-            bool areBothRooms = firstRoom != null && secondRoom != null;
-            bool isSameRoom = areBothRooms && firstRoom.RoomId == secondRoom.RoomId;
-
-            return isSameRoom;
         }
 
         private bool IsEnteringRoom(LobbyRoom lobbyRoom)
@@ -633,7 +609,7 @@ namespace TLMG.Client.Communication
             }
         }
 
-        private void CloseLobbyChannel()
+        internal void CloseLobbyChannel()
         {
             bool wasEntryPending = _roomEntryUntil.HasValue;
             _roomEntryUntil = null;
