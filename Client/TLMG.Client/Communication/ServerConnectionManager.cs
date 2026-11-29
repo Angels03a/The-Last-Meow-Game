@@ -19,6 +19,7 @@ namespace TLMG.Client.Communication
         private static readonly ILog _log = LogManager.GetLogger(typeof(ServerConnectionManager));
 
         private readonly Dispatcher _interfaceDispatcher;
+        private readonly FriendsState _friendsState = new FriendsState();
         private readonly ModerationConnection _moderationConnection;
         private readonly ModerationChannel _moderationChannel;
         private FriendsManagerClient _friendsClient;
@@ -97,7 +98,7 @@ namespace TLMG.Client.Communication
             && !_invitationAcceptanceUntil.HasValue && !_enteringRoomId.HasValue
             && !IsMatchRecoveryPending && !IsMatchRecoveryExhausted;
 
-        public IReadOnlyList<Friend> FriendList { get; private set; }
+        public IReadOnlyList<Friend> FriendList { get { return _friendsState.Friends; } }
 
         public int PlayerUserId { get; private set; }
 
@@ -160,8 +161,7 @@ namespace TLMG.Client.Communication
             IsGuestSession = false;
             PlayerUserId = NoUserId;
             PlayerNickname = null;
-            FriendList = null;
-            _pendingFriendRequests = null;
+            _friendsState.Reset();
             ClearCurrentRoom();
         }
 
@@ -368,8 +368,8 @@ namespace TLMG.Client.Communication
             {
                 _friendsSubscriptionUntil = null;
                 _friendsRecoveryAttempts = 0;
-                FriendList = operationSubscribeToFriendsResult.Friends ?? Array.Empty<Friend>();
-                StorePendingFriendRequests(operationSubscribeToFriendsResult.PendingFriendRequests);
+                _friendsState.Load(operationSubscribeToFriendsResult.Friends,
+                    operationSubscribeToFriendsResult.PendingFriendRequests);
             }
 
             FriendListReceived?.Invoke(
@@ -383,11 +383,11 @@ namespace TLMG.Client.Communication
 
             if (isGuestGoneOffline)
             {
-                RemoveGuestFriend(friend.UserId);
+                _friendsState.RemoveGuest(friend.UserId);
             }
             else
             {
-                UpdateFriendPresence(friend);
+                _friendsState.UpdatePresence(friend);
             }
 
             FriendPresenceChanged?.Invoke(this, new ServerEventArgs<Friend>(friend));
@@ -397,7 +397,7 @@ namespace TLMG.Client.Communication
         {
             if (friendRequest != null)
             {
-                AddPendingFriendRequest(friendRequest);
+                _friendsState.AddPendingRequest(friendRequest);
                 FriendRequestReceived?.Invoke(this, new ServerEventArgs<FriendRequest>(friendRequest));
             }
         }
@@ -406,7 +406,7 @@ namespace TLMG.Client.Communication
         {
             if (friend != null)
             {
-                AddFriendToList(friend);
+                _friendsState.AddFriend(friend);
                 FriendAdded?.Invoke(this, new ServerEventArgs<Friend>(friend));
             }
         }
@@ -418,12 +418,12 @@ namespace TLMG.Client.Communication
             {
                 if (result.IsSuccess && result.SentFriendRequest != null)
                 {
-                    AddPendingFriendRequest(result.SentFriendRequest);
+                    _friendsState.AddPendingRequest(result.SentFriendRequest);
                 }
 
                 if (result.IsSuccess && result.NewFriend != null)
                 {
-                    AddFriendToList(result.NewFriend);
+                    _friendsState.AddFriend(result.NewFriend);
                 }
 
                 SendFriendRequestResultReceived?.Invoke(
@@ -439,12 +439,12 @@ namespace TLMG.Client.Communication
             {
                 if (result.IsSuccess)
                 {
-                    RemovePendingFriendRequest(result.FriendRequestId);
+                    _friendsState.RemovePendingRequest(result.FriendRequestId);
                 }
 
                 if (result.IsSuccess && result.NewFriend != null)
                 {
-                    AddFriendToList(result.NewFriend);
+                    _friendsState.AddFriend(result.NewFriend);
                 }
 
                 AcceptFriendRequestResultReceived?.Invoke(
@@ -460,7 +460,7 @@ namespace TLMG.Client.Communication
             {
                 if (result.IsSuccess)
                 {
-                    RemovePendingFriendRequest(result.FriendRequestId);
+                    _friendsState.RemovePendingRequest(result.FriendRequestId);
                 }
 
                 DeclineFriendRequestResultReceived?.Invoke(
@@ -654,40 +654,6 @@ namespace TLMG.Client.Communication
             {
                 _log.Debug("Se ignoró un aviso de un canal con el servidor que ya no está vigente.");
             }
-        }
-
-        private void UpdateFriendPresence(Friend friend)
-        {
-            if (FriendList != null && friend != null)
-            {
-                foreach (Friend listedFriend in FriendList)
-                {
-                    if (listedFriend.UserId == friend.UserId)
-                    {
-                        listedFriend.IsOnline = friend.IsOnline;
-                    }
-                }
-            }
-        }
-
-        private void RemoveGuestFriend(int guestUserId)
-        {
-            if (FriendList != null)
-            {
-                List<Friend> remainingFriends = new List<Friend>();
-
-                foreach (Friend listedFriend in FriendList)
-                {
-                    if (listedFriend.UserId != guestUserId)
-                    {
-                        remainingFriends.Add(listedFriend);
-                    }
-                }
-
-                FriendList = remainingFriends;
-            }
-
-            RemovePendingFriendRequestsOfUser(guestUserId);
         }
 
         private void ClearCurrentRoom()
@@ -922,7 +888,7 @@ namespace TLMG.Client.Communication
             _friendsChannel = null;
             _friendsCallback = null;
             _friendsSubscriptionUntil = null;
-            FriendList = null;
+            _friendsState.ClearFriends();
             client?.Abort();
 
             if (wasAcceptancePending && HasSession)
