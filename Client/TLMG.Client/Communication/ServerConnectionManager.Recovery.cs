@@ -142,7 +142,7 @@ namespace TLMG.Client.Communication
             {
                 hasAdvanced = HandleExpiredRecoveryWindow();
             }
-            else if (now >= _nextHeartbeatSendAt && now >= _nextRecoveryStepAt)
+            else if (now >= _heartbeatMonitor.NextSendAt && now >= _nextRecoveryStepAt)
             {
                 hasAdvanced = AdvanceScheduledRecoveryStep();
             }
@@ -413,7 +413,7 @@ namespace TLMG.Client.Communication
             Stopwatch elapsed = Stopwatch.StartNew();
             channel.OperationTimeout = _recoveryRequestTimeout;
             send();
-            RestoreOperationTimeoutIfOpened(channel, originalTimeout);
+            HeartbeatMonitor.RestoreOperationTimeoutIfOpened(channel, originalTimeout);
             _log.DebugFormat(
                 "Solicitud WCF de vinculación o contexto: {0:F2} ms.",
                 elapsed.Elapsed.TotalMilliseconds);

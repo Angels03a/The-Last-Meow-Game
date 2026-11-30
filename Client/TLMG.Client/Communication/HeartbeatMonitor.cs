@@ -1,0 +1,165 @@
+﻿using System;
+using System.Diagnostics;
+using System.ServiceModel;
+
+using log4net;
+
+namespace TLMG.Client.Communication
+{
+    internal sealed class HeartbeatMonitor
+    {
+        internal const int IntervalMilliseconds = 3000;
+        private const int HeartbeatSilenceMilliseconds = 9000;
+        private const int HeartbeatSendSpacingDivisor = 6;
+        internal const int SendSpacingMilliseconds = IntervalMilliseconds / HeartbeatSendSpacingDivisor;
+        private const int NoHeartbeatSequence = 0;
+        private static readonly TimeSpan _heartbeatOperationTimeout = TimeSpan.FromMilliseconds(250);
+        private static readonly ILog _log = LogManager.GetLogger(typeof(HeartbeatMonitor));
+
+        private readonly IRegisteredSessionContext _session;
+        private readonly Stopwatch _clock;
+        private readonly Func<IHeartbeatCallback, bool> _isKnownCallback;
+
+        internal HeartbeatMonitor(IRegisteredSessionContext session, Stopwatch clock,
+            Func<IHeartbeatCallback, bool> isKnownCallback)
+        {
+            _session = session;
+            _clock = clock;
+            _isKnownCallback = isKnownCallback;
+        }
+
+        internal long NextSendAt { get; set; }
+
+        internal bool PulseLink(HeartbeatLink link)
+        {
+            bool wasPulsed = false;
+
+            if (IsLinkReadyForHeartbeat(link))
+            {
+                long now = _clock.ElapsedMilliseconds;
+                InitializeHeartbeatScheduleIfNeeded(link.Callback, link.OffsetMilliseconds, now);
+
+                if (now - link.Callback.Heartbeat.LastHeartbeatEchoAt >= HeartbeatSilenceMilliseconds)
+                {
+                    _log.WarnFormat("Se agotó el plazo de confirmación del heartbeat de {0}; se cerrará el canal.",
+                        link.Send.Method.Name);
+                    link.Channel.Abort();
+                    link.Close();
+                    wasPulsed = true;
+                }
+                else if (now >= link.Callback.Heartbeat.HeartbeatDue.Value && now >= NextSendAt)
+                {
+                    SendHeartbeatPacket(link, now);
+                    wasPulsed = true;
+                }
+            }
+
+            return wasPulsed;
+        }
+
+        private static bool IsLinkReadyForHeartbeat(HeartbeatLink link)
+        {
+            bool hasCallbackAndSender = link.Callback != null && link.Send != null;
+            bool isChannelOpened = link.Channel != null && link.Channel.State == CommunicationState.Opened;
+            bool isReady = hasCallbackAndSender && isChannelOpened;
+
+            return isReady;
+        }
+
+        private static void InitializeHeartbeatScheduleIfNeeded(IHeartbeatCallback callback, int offset, long now)
+        {
+            if (!callback.Heartbeat.HeartbeatDue.HasValue)
+            {
+                callback.Heartbeat.HeartbeatDue = now + offset;
+                callback.Heartbeat.LastHeartbeatEchoAt = now;
+            }
+        }
+
+        private void SendHeartbeatPacket(HeartbeatLink link, long now)
+        {
+            IHeartbeatCallback callback = link.Callback;
+            IClientChannel channel = link.Channel;
+            NextSendAt = now + SendSpacingMilliseconds;
+            callback.Heartbeat.HeartbeatDue = now + IntervalMilliseconds;
+            callback.Heartbeat.PendingHeartbeat = ++callback.Heartbeat.HeartbeatSequence;
+            int confirmed = callback.Heartbeat.ConfirmedHeartbeat;
+            callback.Heartbeat.ConfirmedHeartbeat = NoHeartbeatSequence;
+            TimeSpan originalTimeout = channel.OperationTimeout;
+
+            try
+            {
+                channel.OperationTimeout = _heartbeatOperationTimeout;
+                link.Send(_session.SessionToken, callback.Heartbeat.PendingHeartbeat, confirmed);
+            }
+            catch (CommunicationException communicationException)
+            {
+                _log.Warn(string.Format("Falló la comunicación del heartbeat de {0}; se cerrará el canal.",
+                    link.Send.Method.Name), communicationException);
+                channel.Abort();
+                link.Close();
+            }
+            catch (TimeoutException timeoutException)
+            {
+                HandleHeartbeatTimeout(link, timeoutException);
+            }
+            finally
+            {
+                RestoreOperationTimeoutIfOpened(channel, originalTimeout);
+            }
+        }
+
+        private static void HandleHeartbeatTimeout(HeartbeatLink link, TimeoutException timeoutException)
+        {
+            if (link.Channel.State != CommunicationState.Opened)
+            {
+                _log.Warn(string.Format("Se agotó el tiempo del heartbeat de {0}; se cerrará el canal.",
+                    link.Send.Method.Name), timeoutException);
+                link.Channel.Abort();
+                link.Close();
+            }
+            else
+            {
+                _log.Debug(string.Format("Se agotó el tiempo del heartbeat de {0}; el canal permanece abierto.",
+                    link.Send.Method.Name), timeoutException);
+            }
+        }
+
+        internal static void RestoreOperationTimeoutIfOpened(IClientChannel channel, TimeSpan originalTimeout)
+        {
+            if (channel.State == CommunicationState.Opened)
+            {
+                channel.OperationTimeout = originalTimeout;
+            }
+        }
+
+        internal bool TryAcceptEcho(IHeartbeatCallback callback, int sequence, string errorKey)
+        {
+            long now = _clock.ElapsedMilliseconds;
+            bool isExpected = IsExpectedHeartbeatEcho(callback, sequence, now);
+
+            if (isExpected)
+            {
+                callback.Heartbeat.PendingHeartbeat = NoHeartbeatSequence;
+
+                if (string.IsNullOrEmpty(errorKey))
+                {
+                    callback.Heartbeat.ConfirmedHeartbeat = sequence;
+                    callback.Heartbeat.LastHeartbeatEchoAt = now;
+                }
+            }
+
+            return isExpected;
+        }
+
+        private bool IsExpectedHeartbeatEcho(IHeartbeatCallback callback, int sequence, long now)
+        {
+            bool isMatchingSequence = callback != null && sequence > NoHeartbeatSequence
+                && callback.Heartbeat.PendingHeartbeat == sequence;
+            bool isWithinDeadline = callback != null && callback.Heartbeat.HeartbeatDue.HasValue
+                && now < callback.Heartbeat.HeartbeatDue.Value;
+            bool isExpected = isMatchingSequence && isWithinDeadline && _isKnownCallback(callback);
+
+            return isExpected;
+        }
+    }
+}

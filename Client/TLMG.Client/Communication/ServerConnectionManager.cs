@@ -61,6 +61,10 @@ namespace TLMG.Client.Communication
             _friendsConnection = new FriendsConnection(this, _friendsChannel, _friendsNotifications);
             _moderationChannel = new ModerationChannel(interfaceDispatcher, _heartbeatClock);
             _moderationConnection = new ModerationConnection(this, _moderationChannel);
+            _heartbeatMonitor = new HeartbeatMonitor(_sessionState, _heartbeatClock, IsKnownHeartbeatCallback);
+            _heartbeatSupervisor = new HeartbeatSupervisor(interfaceDispatcher, _heartbeatClock, _sessionState,
+                _heartbeatMonitor, _moderationChannel.CheckTimeout, AdvanceConnectionRecovery, ScheduleRecovery,
+                PulseNextActiveLink);
         }
 
         public event EventHandler<ServerEventArgs<RoomInvitation>> RoomInvitationReceived;
@@ -139,7 +143,7 @@ namespace TLMG.Client.Communication
                 DiscoverRecoveryContext(notifyMatchContextEnded: false);
                 if (HasSession)
                 {
-                    StartHeartbeat();
+                    _heartbeatSupervisor.Start();
                 }
                 else
                 {
@@ -159,7 +163,7 @@ namespace TLMG.Client.Communication
             _invitationAcceptanceUntil = null;
             _lobbyRoomState.RoomEntryUntil = null;
             _moderationChannel.Close();
-            StopHeartbeat();
+            _heartbeatSupervisor.Stop();
             ResetRecovery();
             _friendsChannel.Close();
             _lobbyChannel.Close();

@@ -79,6 +79,8 @@
 		<Compile Include="Communication\Friends\FriendsState.cs" />
 		<Compile Include="Communication\Friends\IFriendsConnection.cs" />
 		<Compile Include="Communication\HeartbeatState.cs" />
+		<Compile Include="Communication\HeartbeatMonitor.cs" />
+		<Compile Include="Communication\HeartbeatSupervisor.cs" />
 		<Compile Include="Communication\IHeartbeatCallback.cs" />
 		<Compile Include="Communication\Leaderboard\ILeaderboardConnection.cs" />
 		<Compile Include="Communication\Lobby\ILobbyConnection.cs" />
