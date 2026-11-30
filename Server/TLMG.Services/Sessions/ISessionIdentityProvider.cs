@@ -12,10 +12,11 @@
         /// <returns>True when the session exists.</returns>
         bool TryGetUserId(string sessionToken, out int userId);
 
-        /// <summary>Keeps the in-memory nickname equal to the stored one so rooms and invitations show the new name.</summary>
+        /// <summary>Synchronizes the session identity with the persisted profile.</summary>
         /// <param name="sessionToken">Token issued at log in.</param>
         /// <param name="nickname">Nickname already saved in the database.</param>
+        /// <param name="avatarKey">Avatar key already saved in the database.</param>
         /// <returns>True when the session exists and was updated.</returns>
-        bool TryUpdateNickname(string sessionToken, string nickname);
+        bool TryUpdateProfile(string sessionToken, string nickname, string avatarKey);
     }
 }

@@ -34,7 +34,8 @@ namespace TLMG.Services.Accounts
             {
                 ErrorKey = ErrorKeys.Common.Unexpected
             };
-            SessionAuthorization authorization = _sessionAuthorizer.Authorize(sessionToken, SystemPermission.ManageProfile);
+            SessionAuthorization authorization = _sessionAuthorizer.Authorize(
+                sessionToken, SystemPermission.ManageProfile);
 
             if (authorization.Status != AuthorizationStatus.Granted)
             {
@@ -70,13 +71,13 @@ namespace TLMG.Services.Accounts
         {
             OperationResult updateResult = new OperationResult { ErrorKey = ErrorKeys.Common.Unexpected };
             PlayerProfileUpdate profileUpdate = CreateProfileUpdate(updateProfileRequest);
-            string validationErrorKey = PlayerProfileValidator.ValidateProfileUpdate(profileUpdate);
+            string validationErrorKey;
 
-            if (updateProfileRequest != null && validationErrorKey == string.Empty)
+            if (PlayerProfileValidator.TryValidateProfileUpdate(profileUpdate, out validationErrorKey))
             {
                 updateResult = SaveProfileUpdate(updateProfileRequest.SessionToken, profileUpdate);
             }
-            else if (!string.IsNullOrWhiteSpace(validationErrorKey))
+            else
             {
                 updateResult.ErrorKey = validationErrorKey;
             }
@@ -131,7 +132,8 @@ namespace TLMG.Services.Accounts
         private OperationResult SaveProfileUpdate(string sessionToken, PlayerProfileUpdate profileUpdate)
         {
             OperationResult updateResult = new OperationResult { ErrorKey = ErrorKeys.Common.Unexpected };
-            SessionAuthorization authorization = _sessionAuthorizer.Authorize(sessionToken, SystemPermission.ManageProfile);
+            SessionAuthorization authorization = _sessionAuthorizer.Authorize(
+                sessionToken, SystemPermission.ManageProfile);
 
             if (authorization.Status != AuthorizationStatus.Granted)
             {
@@ -167,7 +169,8 @@ namespace TLMG.Services.Accounts
 
             if (updateStatus == PlayerProfileUpdateStatus.Updated)
             {
-                if (!_sessionIdentityProvider.TryUpdateNickname(sessionToken, profileUpdate.Nickname))
+                if (!_sessionIdentityProvider.TryUpdateProfile(sessionToken, profileUpdate.Nickname,
+                    profileUpdate.AvatarKey))
                 {
                     _log.Info("El perfil se guardó después de finalizar la sesión.");
                 }

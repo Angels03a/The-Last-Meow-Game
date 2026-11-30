@@ -9,10 +9,6 @@ using TLMG.Services.Helpers;
 
 namespace TLMG.Services.Sessions
 {
-    /// <summary>
-    /// Protects shared session, room, match and friendship state with one lock.
-    /// Database calls and notifications are performed outside the session lock.
-    /// </summary>
     public partial class SessionRegistry : ISessionRegistry, IMatchRegistry, ILobbyRegistry, IChatRegistry,
         IFriendsChannelRegistry, IRoomInvitationRegistry
     {
@@ -25,7 +21,6 @@ namespace TLMG.Services.Sessions
             new Dictionary<string, PlayerSession>();
         private readonly Dictionary<int, string> _tokensByUserId = new Dictionary<int, string>();
 
-        /// <summary>Creates the registry with the system UTC clock.</summary>
         public SessionRegistry() : this(ReadSystemUtcNow)
         {
         }
@@ -40,11 +35,18 @@ namespace TLMG.Services.Sessions
             _pickRandomIndex = pickRandomIndex;
         }
 
-        /// <inheritdoc />
-        public string StartRegisteredSession(int userId, string nickname, out SessionEnd replacedSession)
+        internal string StartRegisteredSession(int userId, string nickname, out SessionEnd replacedSession)
         {
-            string sessionToken = SessionTokenHelper.GenerateSessionToken();
             PlayerSession newSession = PlayerSession.CreateRegistered(userId, nickname);
+            string sessionToken = StartRegisteredSession(newSession, out replacedSession);
+
+            return sessionToken;
+        }
+
+        public string StartRegisteredSession(PlayerSession newSession, out SessionEnd replacedSession)
+        {
+            int userId = newSession.UserId;
+            string sessionToken = SessionTokenHelper.GenerateSessionToken();
             replacedSession = null;
 
             lock (_sessionsLock)
@@ -76,7 +78,6 @@ namespace TLMG.Services.Sessions
             return sessionToken;
         }
 
-        /// <inheritdoc />
         public bool TryFindSessionByToken(string sessionToken, out PlayerSession playerSession)
         {
             bool wasFound = false;
@@ -98,7 +99,6 @@ namespace TLMG.Services.Sessions
             return wasFound;
         }
 
-        /// <inheritdoc />
         public bool EndSession(string sessionToken, out SessionEnd sessionEnd)
         {
             bool wasEnded = EndSession(sessionToken, false, out sessionEnd, out _);
@@ -106,7 +106,6 @@ namespace TLMG.Services.Sessions
             return wasEnded;
         }
 
-        /// <inheritdoc />
         public bool TryLogOut(string sessionToken, out SessionEnd sessionEnd, out bool hasActiveParticipation)
         {
             bool wasEnded = EndSession(sessionToken, true, out sessionEnd, out hasActiveParticipation);

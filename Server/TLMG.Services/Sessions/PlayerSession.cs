@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 
 using TLMG.Domain.Authorization;
+using TLMG.Domain.Constants;
 
 namespace TLMG.Services.Sessions
 {
@@ -36,9 +37,16 @@ namespace TLMG.Services.Sessions
 
         public string Nickname { get; internal set; }
 
-        internal static PlayerSession CreateRegistered(int userId, string nickname)
+        internal string AvatarKey { get; set; } = AvatarCatalog.DefaultAvatarKey;
+
+        internal static PlayerSession CreateRegistered(int userId, string nickname,
+            string avatarKey = AvatarCatalog.DefaultAvatarKey)
         {
-            PlayerSession session = new PlayerSession(userId, nickname) { Role = AccountRole.RegisteredPlayer };
+            PlayerSession session = new PlayerSession(userId, nickname)
+            {
+                Role = AccountRole.RegisteredPlayer,
+                AvatarKey = AvatarCatalog.NormalizeKey(avatarKey)
+            };
 
             return session;
         }

@@ -59,8 +59,9 @@ namespace TLMG.Services.Accounts
 
                     if (TryAuthenticatePlayer(credentials, playerLogin.Password, out authenticationErrorKey))
                     {
-                        string sessionToken = _sessionRegistry.StartRegisteredSession(
-                            credentials.UserId, credentials.Nickname, out replacedSession);
+                        PlayerSession newSession = PlayerSession.CreateRegistered(
+                            credentials.UserId, credentials.Nickname, credentials.AvatarKey);
+                        string sessionToken = _sessionRegistry.StartRegisteredSession(newSession, out replacedSession);
 
                         if (!string.IsNullOrWhiteSpace(sessionToken))
                         {
@@ -145,7 +146,8 @@ namespace TLMG.Services.Accounts
 
                 if (isActive || wasSuspensionLifted)
                 {
-                    bool wasLogInTimeUpdated = _playerRepository.UpdateLastLogInTime(credentials.UserId, DateTime.UtcNow);
+                    bool wasLogInTimeUpdated = _playerRepository.UpdateLastLogInTime(
+                        credentials.UserId, DateTime.UtcNow);
                     if (wasLogInTimeUpdated)
                     {
                         isAuthenticated = true;

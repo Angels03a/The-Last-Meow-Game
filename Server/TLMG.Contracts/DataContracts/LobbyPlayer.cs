@@ -16,6 +16,10 @@ namespace TLMG.Contracts.DataContracts
         [DataMember]
         public string Nickname { get; set; }
 
+        /// <summary>Player's public avatar key; guests use the default avatar.</summary>
+        [DataMember]
+        public string AvatarKey { get; set; }
+
         /// <summary>Whether the player is ready. Always false on entry.</summary>
         [DataMember]
         public bool IsReady { get; set; }

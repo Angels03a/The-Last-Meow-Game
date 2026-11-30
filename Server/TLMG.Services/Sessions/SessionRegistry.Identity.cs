@@ -18,7 +18,7 @@ namespace TLMG.Services.Sessions
             return wasFound;
         }
 
-        public bool TryUpdateNickname(string sessionToken, string nickname)
+        public bool TryUpdateProfile(string sessionToken, string nickname, string avatarKey)
         {
             bool wasUpdated = false;
 
@@ -31,6 +31,7 @@ namespace TLMG.Services.Sessions
                     if (_sessionsByToken.TryGetValue(sessionToken, out playerSession))
                     {
                         playerSession.Nickname = nickname;
+                        playerSession.AvatarKey = avatarKey;
                         wasUpdated = true;
                     }
                 }

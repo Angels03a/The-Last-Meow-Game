@@ -1,5 +1,8 @@
 using System;
 using Xunit;
+using TLMG.Contracts.DataContracts;
+using TLMG.Domain.Constants;
+using TLMG.Services.Helpers;
 using TLMG.Services.Sessions;
 using TLMG.Services.Moderation;
 
@@ -102,16 +105,75 @@ namespace TLMG.Services.Tests
             Assert.False(found);
         }
 
-        [Fact]
-        public void CreateRoom_WithSession_AddsCreator()
+        [Theory]
+        [InlineData("AVATAR_LION", "AVATAR_LION")]
+        [InlineData(null, AvatarCatalog.DefaultAvatarKey)]
+        [InlineData("AVATAR_UNKNOWN", AvatarCatalog.DefaultAvatarKey)]
+        public void CreateRoom_WithSession_AddsCreatorAndAvatar(string storedAvatarKey, string expectedAvatarKey)
         {
+            const int playerUserId = 1;
             SessionRegistry registry = new SessionRegistry();
-            string token = registry.StartRegisteredSession(1, PlayerNickname, out SessionEnd replacedSession);
+            PlayerSession session = PlayerSession.CreateRegistered(playerUserId, PlayerNickname, storedAvatarKey);
+            string token = registry.StartRegisteredSession(session, out SessionEnd replacedSession);
             SessionChannelCaller caller = new SessionChannelCaller(token, LobbyChannelId);
 
             LobbyMembershipChange change = registry.CreateRoom(caller, null);
+            LobbyRoom room = LobbyRoomHelper.ConvertToLobbyRoom(change.Room);
 
-            Assert.Single(change.Room.Players);
+            LobbyPlayer player = Assert.Single(room.Players);
+            Assert.Equal(playerUserId, player.UserId);
+            Assert.Equal(expectedAvatarKey, player.AvatarKey);
+        }
+
+        [Fact]
+        public void TryUpdateProfile_WithSavedProfile_PropagatesAvatarToRoom()
+        {
+            const int playerUserId = 1;
+            const string updatedAvatarKey = "AVATAR_ROCKET";
+            const string updatedNickname = "Updated";
+            SessionRegistry registry = new SessionRegistry();
+            string token = registry.StartRegisteredSession(
+                playerUserId, PlayerNickname, out SessionEnd replacedSession);
+            SessionChannelCaller caller = new SessionChannelCaller(token, LobbyChannelId);
+
+            bool wasUpdated = registry.TryUpdateProfile(token, updatedNickname, updatedAvatarKey);
+            LobbyMembershipChange change = registry.CreateRoom(caller, null);
+            LobbyRoom room = LobbyRoomHelper.ConvertToLobbyRoom(change.Room);
+
+            Assert.True(wasUpdated);
+            LobbyPlayer player = Assert.Single(room.Players);
+            Assert.Equal(updatedNickname, player.Nickname);
+            Assert.Equal(updatedAvatarKey, player.AvatarKey);
+        }
+
+        [Fact]
+        public void TryUpdateProfile_WithUnknownToken_DoesNotChangeActiveSession()
+        {
+            const int playerUserId = 1;
+            const string unknownToken = "unknown";
+            const string updatedNickname = "Updated";
+            const string updatedAvatarKey = "AVATAR_ROCKET";
+            SessionRegistry registry = new SessionRegistry();
+            PlayerSession session = PlayerSession.CreateRegistered(playerUserId, PlayerNickname);
+            registry.StartRegisteredSession(session, out SessionEnd replacedSession);
+
+            bool wasUpdated = registry.TryUpdateProfile(unknownToken, updatedNickname, updatedAvatarKey);
+
+            Assert.False(wasUpdated);
+            Assert.Equal(PlayerNickname, session.Nickname);
+            Assert.Equal(AvatarCatalog.DefaultAvatarKey, session.AvatarKey);
+        }
+
+        [Fact]
+        public void StartGuestSession_WithAvailableGuestNumber_UsesDefaultAvatar()
+        {
+            SessionRegistry registry = new SessionRegistry();
+
+            GuestSessionStart guestStart = registry.StartGuestSession();
+
+            Assert.True(guestStart.IsStarted);
+            Assert.True(registry.TryFindSessionByToken(guestStart.SessionToken, out PlayerSession session));
+            Assert.Equal(AvatarCatalog.DefaultAvatarKey, session.AvatarKey);
         }
 
         [Fact]

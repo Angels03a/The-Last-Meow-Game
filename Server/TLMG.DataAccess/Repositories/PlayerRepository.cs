@@ -49,7 +49,9 @@ namespace TLMG.DataAccess.Repositories
             {
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
                 {
-                    bool playerExists = (from user in context.User where user.nickname == nickname select user.id_user).Any();
+                    bool playerExists = (from user in context.User
+                                         where user.nickname == nickname
+                                         select user.id_user).Any();
                     playerExistenceLookupStatus = ConvertToExistenceStatus(playerExists);
                 }
             }
@@ -107,6 +109,7 @@ namespace TLMG.DataAccess.Repositories
                                              Status = CredentialsLookupStatus.Found,
                                              UserId = user.id_user,
                                              Nickname = user.nickname,
+                                             AvatarKey = user.profile_image,
                                              PasswordHash = user.password_hash,
                                              State = user.state
                                          })
@@ -142,7 +145,9 @@ namespace TLMG.DataAccess.Repositories
             {
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
                 {
-                    User existingUser = (from user in context.User where user.id_user == userId select user).FirstOrDefault();
+                    User existingUser = (from user in context.User
+                                         where user.id_user == userId
+                                         select user).FirstOrDefault();
 
                     if (existingUser != null)
                     {
@@ -178,7 +183,8 @@ namespace TLMG.DataAccess.Repositories
             try
             {
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
-                using (DbContextTransaction transaction = context.Database.BeginTransaction(IsolationLevel.Serializable))
+                using (DbContextTransaction transaction =
+                    context.Database.BeginTransaction(IsolationLevel.Serializable))
                 {
                     IQueryable<RankedPlayer> rankedPlayersQuery =
                         from player in context.Player.AsNoTracking()

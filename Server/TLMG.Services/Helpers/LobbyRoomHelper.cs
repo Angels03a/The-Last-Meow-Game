@@ -30,6 +30,7 @@ namespace TLMG.Services.Helpers
                 {
                     UserId = playerSession.UserId,
                     Nickname = playerSession.Nickname,
+                    AvatarKey = playerSession.AvatarKey,
                     IsReady = lobbyRoomSnapshot.Start.ReadyUserIds.Contains(playerSession.UserId)
                 });
             }

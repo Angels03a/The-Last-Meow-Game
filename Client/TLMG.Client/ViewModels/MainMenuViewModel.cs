@@ -2,60 +2,57 @@
 using System.Windows.Input;
 
 using CommunityToolkit.Mvvm.Input;
+using log4net;
 
 using TLMG.Client.Communication;
+using TLMG.Client.Models;
 using TLMG.Client.Navigation;
 using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.ViewModels
 {
-    /// <summary>Provides navigation and the localized identity of the current player.</summary>
     public class MainMenuViewModel : ViewModelBase
     {
+        private static readonly ILog _log = LogManager.GetLogger(typeof(MainMenuViewModel));
         private readonly IAccountsConnection _accountsConnection;
+        private readonly IProfileConnection _profileConnection;
         private readonly INavigationManager _navigationManager;
         private readonly IDialogManager _dialogs;
+        private string _avatarEmoji = AvatarCatalog.FindEmoji(AvatarCatalog.DefaultAvatarKey);
 
-        public MainMenuViewModel(
-            IAccountsConnection accountsConnection,
-            INavigationManager navigationManager,
-            IDialogManager dialogs)
+        public MainMenuViewModel(IAccountsConnection accountsConnection, INavigationManager navigationManager,
+            IDialogManager dialogs, IProfileConnection profileConnection)
         {
             _accountsConnection = accountsConnection;
+            _profileConnection = profileConnection;
             _navigationManager = navigationManager;
             _dialogs = dialogs;
 
             IsGuest = _accountsConnection.IsGuestSession;
             IsRegisteredPlayer = !IsGuest;
 
-            NavigateToLobbyCommand = new RelayCommand(ExecuteNavigateToLobby);
-            NavigateToFriendsCommand = new RelayCommand(ExecuteNavigateToFriends);
-            NavigateToProfileCommand = new RelayCommand(ExecuteNavigateToProfile);
-            NavigateToHowToPlayCommand = new RelayCommand(ExecuteNavigateToHowToPlay);
-            NavigateToLeaderboardCommand = new RelayCommand(ExecuteNavigateToLeaderboard);
-            NavigateToOptionsCommand = new RelayCommand(ExecuteNavigateToOptions);
+            NavigateCommand = new RelayCommand<ScreenId>(_navigationManager.NavigateTo);
             LogOutCommand = new RelayCommand(ExecuteLogOut);
         }
 
-        /// <summary>Opens the lobby.</summary>
-        public ICommand NavigateToLobbyCommand { get; }
-
-        public ICommand NavigateToFriendsCommand { get; }
-
-        public ICommand NavigateToProfileCommand { get; }
-
-        public ICommand NavigateToHowToPlayCommand { get; }
-
-        /// <summary>Opens the leaderboard.</summary>
-        public ICommand NavigateToLeaderboardCommand { get; }
-
-        public ICommand NavigateToOptionsCommand { get; }
+        public ICommand NavigateCommand { get; }
 
         public ICommand LogOutCommand { get; }
 
-        public string PlayerNickname => DisplayNameHelper.Resolve(
-            _accountsConnection.PlayerUserId,
-            _accountsConnection.PlayerNickname ?? string.Empty);
+        public string PlayerNickname
+        {
+            get
+            {
+                return DisplayNameHelper.Resolve(_accountsConnection.PlayerUserId,
+                    _accountsConnection.PlayerNickname ?? string.Empty);
+            }
+        }
+
+        public string AvatarEmoji
+        {
+            get { return _avatarEmoji; }
+            private set { SetProperty(ref _avatarEmoji, value); }
+        }
 
         public bool IsGuest { get; }
 
@@ -66,6 +63,20 @@ namespace TLMG.Client.ViewModels
             Deactivate();
             LanguageManager.LanguageChanged += OnLanguageChanged;
             OnPropertyChanged(nameof(PlayerNickname));
+            AvatarEmoji = AvatarCatalog.FindEmoji(AvatarCatalog.DefaultAvatarKey);
+
+            if (IsRegisteredPlayer)
+            {
+                OperationPlayerProfileResult profileResult = _profileConnection.GetPlayerProfile();
+                if (profileResult.IsSuccess)
+                {
+                    AvatarEmoji = AvatarCatalog.FindEmoji(profileResult.AvatarKey);
+                }
+                else
+                {
+                    _log.Warn("No se pudo obtener el avatar del jugador para el menú principal.");
+                }
+            }
         }
 
         public void Deactivate()
@@ -82,36 +93,6 @@ namespace TLMG.Client.ViewModels
         private void OnLanguageChanged(object sender, EventArgs eventArguments)
         {
             OnPropertyChanged(nameof(PlayerNickname));
-        }
-
-        private void ExecuteNavigateToLobby()
-        {
-            _navigationManager.NavigateTo(ScreenId.Lobby);
-        }
-
-        private void ExecuteNavigateToFriends()
-        {
-            _navigationManager.NavigateTo(ScreenId.Friends);
-        }
-
-        private void ExecuteNavigateToProfile()
-        {
-            _navigationManager.NavigateTo(ScreenId.Profile);
-        }
-
-        private void ExecuteNavigateToHowToPlay()
-        {
-            _navigationManager.NavigateTo(ScreenId.HowToPlay);
-        }
-
-        private void ExecuteNavigateToLeaderboard()
-        {
-            _navigationManager.NavigateTo(ScreenId.Leaderboard);
-        }
-
-        private void ExecuteNavigateToOptions()
-        {
-            _navigationManager.NavigateTo(ScreenId.Options);
         }
 
         private void ExecuteLogOut()

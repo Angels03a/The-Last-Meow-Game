@@ -12,12 +12,6 @@ using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Tests of PlayerProfileService. The repository and the session identity are local doubles that record their
-    /// calls. The validator and the avatar catalog are the real domain classes, because they are pure logic; the
-    /// exact formats they accept are tested in TLMG.Domain.Tests, so here only the representative invalid values are
-    /// used to prove that the service rejects before touching the repository.
-    /// </summary>
     public class PlayerProfileServiceTests
     {
         private const string ValidToken = "valid-token";
@@ -36,7 +30,6 @@ namespace TLMG.Services.Tests
         [Fact]
         public void GetProfile_WithValidSession_ReturnsTheStoredProfileOfThatPlayer()
         {
-            // Arrange
             PlayerProfileService service = CreateService();
             DateTime passwordChangedAtUtc = new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc);
             _repository.Lookup = new PlayerProfileLookup
@@ -49,10 +42,8 @@ namespace TLMG.Services.Tests
                 PasswordChangedAtUtc = passwordChangedAtUtc
             };
 
-            // Act
             OperationPlayerProfileResult result = service.GetProfile(ValidToken);
 
-            // Assert
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
             Assert.Equal(Nickname, result.Nickname);
@@ -68,14 +59,11 @@ namespace TLMG.Services.Tests
         [InlineData("AVATAR_OLD")]
         public void GetProfile_WithMissingOrUnknownStoredAvatar_ReturnsTheDefaultAvatar(string storedAvatarKey)
         {
-            // Arrange
             PlayerProfileService service = CreateService();
             _repository.Lookup = CreateFoundLookup(storedAvatarKey);
 
-            // Act
             OperationPlayerProfileResult result = service.GetProfile(ValidToken);
 
-            // Assert
             Assert.True(result.IsSuccess);
             Assert.Equal(AvatarCatalog.DefaultAvatarKey, result.AvatarKey);
         }
@@ -86,13 +74,10 @@ namespace TLMG.Services.Tests
         [InlineData("unknown-token")]
         public void GetProfile_WithInvalidToken_RejectsWithInvalidSessionWithoutReadingTheProfile(string token)
         {
-            // Arrange
             PlayerProfileService service = CreateService();
 
-            // Act
             OperationPlayerProfileResult result = service.GetProfile(token);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
             Assert.Empty(_repository.LookedUpUserIds);
@@ -101,14 +86,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void GetProfile_WhenTheProfileDoesNotExist_RejectsWithInvalidSessionAndNoData()
         {
-            // Arrange
             PlayerProfileService service = CreateService();
             _repository.Lookup = new PlayerProfileLookup { Status = PlayerProfileLookupStatus.NotFound };
 
-            // Act
             OperationPlayerProfileResult result = service.GetProfile(ValidToken);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
             Assert.Null(result.Nickname);
@@ -119,15 +101,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void GetProfile_WhenTheQueryFails_RejectsWithDataModelErrorAndDoesNotLeakTheLookupData()
         {
-            // Arrange
             PlayerProfileService service = CreateService();
             _repository.Lookup = CreateFoundLookup(AvatarKey);
             _repository.Lookup.Status = PlayerProfileLookupStatus.DataFailure;
 
-            // Act
             OperationPlayerProfileResult result = service.GetProfile(ValidToken);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Profile.DataModel, result.ErrorKey);
             Assert.Null(result.Nickname);
@@ -138,15 +117,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void GetProfile_WhenTheLookupStatusIsNotRecognized_RejectsWithUnexpectedError()
         {
-            // Arrange
             PlayerProfileService service = CreateService();
             _repository.Lookup = CreateFoundLookup(AvatarKey);
             _repository.Lookup.Status = (PlayerProfileLookupStatus)99;
 
-            // Act
             OperationPlayerProfileResult result = service.GetProfile(ValidToken);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Common.Unexpected, result.ErrorKey);
             Assert.Null(result.Nickname);
@@ -155,14 +131,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void GetProfile_WhenLookupIsNull_RejectsWithoutProfileData()
         {
-            // Arrange
             PlayerProfileService service = CreateService();
             _repository.Lookup = null;
 
-            // Act
             OperationPlayerProfileResult result = service.GetProfile(ValidToken);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Profile.DataModel, result.ErrorKey);
             Assert.Null(result.Nickname);
@@ -173,13 +146,10 @@ namespace TLMG.Services.Tests
         [Fact]
         public void UpdateProfile_WithValidRequest_SavesTheProfileAndSynchronizesTheSessionNickname()
         {
-            // Arrange
             PlayerProfileService service = CreateService();
 
-            // Act
             OperationResult result = service.UpdateProfile(CreateRequest(ValidToken, Nickname, AvatarKey));
 
-            // Assert
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
             ProfileRepositoryDouble.NicknameCheck check = Assert.Single(_repository.NicknameChecks);
@@ -189,21 +159,19 @@ namespace TLMG.Services.Tests
             Assert.Equal(PlayerUserId, update.UserId);
             Assert.Equal(Nickname, update.Update.Nickname);
             Assert.Equal(AvatarKey, update.Update.AvatarKey);
-            SessionIdentityDouble.NicknameSync sync = Assert.Single(_identity.NicknameSyncs);
+            SessionIdentityDouble.ProfileSync sync = Assert.Single(_identity.ProfileSyncs);
             Assert.Equal(ValidToken, sync.SessionToken);
             Assert.Equal(Nickname, sync.Nickname);
+            Assert.Equal(AvatarKey, sync.AvatarKey);
         }
 
         [Fact]
         public void UpdateProfile_WithNullRequest_RejectsWithUnexpectedErrorWithoutTouchingTheRepository()
         {
-            // Arrange
             PlayerProfileService service = CreateService();
 
-            // Act
             OperationResult result = service.UpdateProfile(null);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Common.Unexpected, result.ErrorKey);
             AssertNothingWrittenOrChecked();
@@ -218,13 +186,10 @@ namespace TLMG.Services.Tests
         public void UpdateProfile_WithInvalidNickname_RejectsWithNicknameFormatWithoutTouchingTheRepository(
             string nickname)
         {
-            // Arrange
             PlayerProfileService service = CreateService();
 
-            // Act
             OperationResult result = service.UpdateProfile(CreateRequest(ValidToken, nickname, AvatarKey));
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Profile.NicknameFormat, result.ErrorKey);
             AssertNothingWrittenOrChecked();
@@ -237,13 +202,10 @@ namespace TLMG.Services.Tests
         public void UpdateProfile_WithAvatarOutsideTheCatalog_RejectsWithAvatarErrorWithoutTouchingTheRepository(
             string avatarKey)
         {
-            // Arrange
             PlayerProfileService service = CreateService();
 
-            // Act
             OperationResult result = service.UpdateProfile(CreateRequest(ValidToken, Nickname, avatarKey));
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Profile.AvatarNotValid, result.ErrorKey);
             AssertNothingWrittenOrChecked();
@@ -252,13 +214,10 @@ namespace TLMG.Services.Tests
         [Fact]
         public void UpdateProfile_WithInvalidNicknameAndInvalidAvatar_ReportsTheNicknameErrorFirst()
         {
-            // Arrange
             PlayerProfileService service = CreateService();
 
-            // Act
             OperationResult result = service.UpdateProfile(CreateRequest(ValidToken, "ab", "AVATAR_UNKNOWN"));
 
-            // Assert
             Assert.Equal(ErrorKeys.Profile.NicknameFormat, result.ErrorKey);
         }
 
@@ -268,13 +227,10 @@ namespace TLMG.Services.Tests
         [InlineData("unknown-token")]
         public void UpdateProfile_WithInvalidToken_RejectsWithInvalidSessionWithoutTouchingTheRepository(string token)
         {
-            // Arrange
             PlayerProfileService service = CreateService();
 
-            // Act
             OperationResult result = service.UpdateProfile(CreateRequest(token, Nickname, AvatarKey));
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
             AssertNothingWrittenOrChecked();
@@ -283,49 +239,40 @@ namespace TLMG.Services.Tests
         [Fact]
         public void UpdateProfile_WithInvalidTokenAndInvalidNickname_ReportsTheNicknameErrorFirst()
         {
-            // Arrange
             PlayerProfileService service = CreateService();
 
-            // Act
             OperationResult result = service.UpdateProfile(CreateRequest("unknown-token", "ab", AvatarKey));
 
-            // Assert
             Assert.Equal(ErrorKeys.Profile.NicknameFormat, result.ErrorKey);
         }
 
         [Fact]
         public void UpdateProfile_WhenAnotherPlayerUsesTheNickname_RejectsWithNicknameTakenWithoutSaving()
         {
-            // Arrange
             PlayerProfileService service = CreateService();
             _repository.NicknameStatus = PlayerExistenceLookupStatus.Exists;
 
-            // Act
             OperationResult result = service.UpdateProfile(CreateRequest(ValidToken, Nickname, AvatarKey));
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Profile.NicknameTaken, result.ErrorKey);
             Assert.Single(_repository.NicknameChecks);
             Assert.Empty(_repository.Updates);
-            Assert.Empty(_identity.NicknameSyncs);
+            Assert.Empty(_identity.ProfileSyncs);
         }
 
         [Fact]
         public void UpdateProfile_WhenTheNicknameCheckFails_RejectsWithDataModelErrorWithoutSaving()
         {
-            // Arrange
             PlayerProfileService service = CreateService();
             _repository.NicknameStatus = PlayerExistenceLookupStatus.DataFailure;
 
-            // Act
             OperationResult result = service.UpdateProfile(CreateRequest(ValidToken, Nickname, AvatarKey));
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Profile.DataModel, result.ErrorKey);
             Assert.Empty(_repository.Updates);
-            Assert.Empty(_identity.NicknameSyncs);
+            Assert.Empty(_identity.ProfileSyncs);
         }
 
         [Fact]
@@ -339,7 +286,7 @@ namespace TLMG.Services.Tests
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Common.Unexpected, result.ErrorKey);
             Assert.Empty(_repository.Updates);
-            Assert.Empty(_identity.NicknameSyncs);
+            Assert.Empty(_identity.ProfileSyncs);
         }
 
         [Theory]
@@ -351,35 +298,29 @@ namespace TLMG.Services.Tests
             PlayerProfileUpdateStatus updateStatus,
             string expectedErrorKey)
         {
-            // Arrange
             PlayerProfileService service = CreateService();
             _repository.UpdateStatus = updateStatus;
 
-            // Act
             OperationResult result = service.UpdateProfile(CreateRequest(ValidToken, Nickname, AvatarKey));
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(expectedErrorKey, result.ErrorKey);
             Assert.Single(_repository.Updates);
-            Assert.Empty(_identity.NicknameSyncs);
+            Assert.Empty(_identity.ProfileSyncs);
         }
 
         [Fact]
-        public void UpdateProfile_WhenTheSessionNicknameCannotBeSynchronized_StillReportsSuccessBecauseItWasSaved()
+        public void UpdateProfile_WhenTheSessionProfileCannotBeSynchronized_StillReportsSuccessBecauseItWasSaved()
         {
-            // Arrange
             PlayerProfileService service = CreateService();
             _identity.SyncSucceeds = false;
 
-            // Act
             OperationResult result = service.UpdateProfile(CreateRequest(ValidToken, Nickname, AvatarKey));
 
-            // Assert
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
             Assert.Single(_repository.Updates);
-            Assert.Single(_identity.NicknameSyncs);
+            Assert.Single(_identity.ProfileSyncs);
         }
 
         private PlayerProfileService CreateService()
@@ -416,7 +357,7 @@ namespace TLMG.Services.Tests
         {
             Assert.Empty(_repository.NicknameChecks);
             Assert.Empty(_repository.Updates);
-            Assert.Empty(_identity.NicknameSyncs);
+            Assert.Empty(_identity.ProfileSyncs);
         }
 
         private sealed class ProfileRepositoryDouble : IPlayerProfileRepository
@@ -487,7 +428,7 @@ namespace TLMG.Services.Tests
 
             internal bool SyncSucceeds { get; set; } = true;
 
-            internal List<NicknameSync> NicknameSyncs { get; } = new List<NicknameSync>();
+            internal List<ProfileSync> ProfileSyncs { get; } = new List<ProfileSync>();
 
             public bool TryGetUserId(string sessionToken, out int userId)
             {
@@ -496,24 +437,27 @@ namespace TLMG.Services.Tests
                 return sessionToken != null && TokenToUserId.TryGetValue(sessionToken, out userId);
             }
 
-            public bool TryUpdateNickname(string sessionToken, string nickname)
+            public bool TryUpdateProfile(string sessionToken, string nickname, string avatarKey)
             {
-                NicknameSyncs.Add(new NicknameSync(sessionToken, nickname));
+                ProfileSyncs.Add(new ProfileSync(sessionToken, nickname, avatarKey));
 
                 return SyncSucceeds;
             }
 
-            internal sealed class NicknameSync
+            internal sealed class ProfileSync
             {
-                internal NicknameSync(string sessionToken, string nickname)
+                internal ProfileSync(string sessionToken, string nickname, string avatarKey)
                 {
                     SessionToken = sessionToken;
                     Nickname = nickname;
+                    AvatarKey = avatarKey;
                 }
 
                 internal string SessionToken { get; }
 
                 internal string Nickname { get; }
+
+                internal string AvatarKey { get; }
             }
         }
     }

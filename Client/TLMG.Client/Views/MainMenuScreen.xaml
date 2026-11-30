@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:TLMG.Client.Views"
+             xmlns:navigation="clr-namespace:TLMG.Client.Navigation"
              mc:Ignorable="d"
              d:DesignHeight="720"
              d:DesignWidth="1280">
@@ -31,22 +32,22 @@
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0" Margin="24,32,24,16">
-                    <TextBlock Text="{DynamicResource MainMenu_Title}" 
+                    <TextBlock Text="{DynamicResource MainMenu_Title}"
                                Style="{StaticResource SidebarBrandTitleStyle}" />
-                    <TextBlock Text="{DynamicResource MainMenu_Version}" 
+                    <TextBlock Text="{DynamicResource MainMenu_Version}"
                                Style="{StaticResource SidebarVersionTextStyle}" />
 
                     <Border Style="{StaticResource SidebarDividerStyle}" />
 
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,24">
-                        <TextBlock Text="🐱" 
+                        <TextBlock Text="{Binding AvatarEmoji}"
                                    Style="{StaticResource SidebarProfileAvatarStyle}" />
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding PlayerNickname}"
                                        Style="{StaticResource SidebarProfileUsernameStyle}" />
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                 <Ellipse Style="{StaticResource StatusIndicatorDotStyle}" />
-                                <TextBlock Text="{DynamicResource MainMenu_StatusOnline}" 
+                                <TextBlock Text="{DynamicResource MainMenu_StatusOnline}"
                                            Style="{StaticResource StatusIndicatorTextStyle}" />
                             </StackPanel>
                         </StackPanel>
@@ -78,37 +79,43 @@
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="0,0,0,16">
-                        <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding NavigateToLobbyCommand}">
+                        <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding NavigateCommand}"
+                                CommandParameter="{x:Static navigation:ScreenId.Lobby}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="⚔️" Style="{StaticResource MenuButtonIconStyle}" />
                                 <TextBlock Text="{DynamicResource MainMenu_NavNewGame}" Style="{StaticResource MenuButtonTextStyle}" />
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding NavigateToHowToPlayCommand}">
+                        <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding NavigateCommand}"
+                                CommandParameter="{x:Static navigation:ScreenId.HowToPlay}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="📖" Style="{StaticResource MenuButtonIconStyle}" />
                                 <TextBlock Text="{DynamicResource MainMenu_NavHowToPlay}" Style="{StaticResource MenuButtonTextStyle}" />
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding NavigateToLeaderboardCommand}">
+                        <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding NavigateCommand}"
+                                CommandParameter="{x:Static navigation:ScreenId.Leaderboard}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="🏆" Style="{StaticResource MenuButtonIconStyle}" />
                                 <TextBlock Text="{DynamicResource MainMenu_NavLeaderboard}" Style="{StaticResource MenuButtonTextStyle}" />
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding NavigateToFriendsCommand}">
+                        <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding NavigateCommand}"
+                                CommandParameter="{x:Static navigation:ScreenId.Friends}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="👥" Style="{StaticResource MenuButtonIconStyle}" />
                                 <TextBlock Text="{DynamicResource MainMenu_NavFriends}" Style="{StaticResource MenuButtonTextStyle}" />
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding NavigateToProfileCommand}">
+                        <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding NavigateCommand}"
+                                CommandParameter="{x:Static navigation:ScreenId.Profile}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="🐱" Style="{StaticResource MenuButtonIconStyle}" />
                                 <TextBlock Text="{DynamicResource MainMenu_NavProfile}" Style="{StaticResource MenuButtonTextStyle}" />
                             </StackPanel>
                         </Button>
-                        <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding NavigateToOptionsCommand}">
+                        <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding NavigateCommand}"
+                                CommandParameter="{x:Static navigation:ScreenId.Options}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="⚙️" Style="{StaticResource MenuButtonIconStyle}" />
                                 <TextBlock Text="{DynamicResource MainMenu_NavOptions}" Style="{StaticResource MenuButtonTextStyle}" />
@@ -162,7 +169,8 @@
                 <TextBlock Text="{DynamicResource MainMenu_Title}" Style="{StaticResource TitleLargeTextStyle}" HorizontalAlignment="Center" Margin="0,0,0,16" />
                 <TextBlock Text="{DynamicResource MainMenu_Slogan}" Style="{StaticResource MainMenuSloganTextStyle}" />
 
-                <Button Style="{StaticResource MainMenuPlayButtonStyle}" Command="{Binding NavigateToLobbyCommand}">
+                <Button Style="{StaticResource MainMenuPlayButtonStyle}" Command="{Binding NavigateCommand}"
+                        CommandParameter="{x:Static navigation:ScreenId.Lobby}">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock Text="⚔️" Style="{StaticResource MainMenuPlayButtonIconStyle}" />
                         <TextBlock Text="{DynamicResource MainMenu_PlayButton}" Style="{StaticResource MainMenuPlayButtonTextStyle}" />

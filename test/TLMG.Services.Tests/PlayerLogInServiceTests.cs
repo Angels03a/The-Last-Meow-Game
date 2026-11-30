@@ -12,11 +12,6 @@ using TLMG.Services.Moderation;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Tests of PlayerLogInService with the real password hasher and the real session registry, and a repository
-    /// double that records its calls. A rejected log-in must not create a session, replace an existing one or
-    /// update the last log-in time.
-    /// </summary>
     public class PlayerLogInServiceTests
     {
         private const string SyntheticPassword = "Synthetic12!";
@@ -31,16 +26,18 @@ namespace TLMG.Services.Tests
         private readonly SessionRegistry _registry = new SessionRegistry();
         private LoginReportRepository _reports;
 
-        [Fact]
-        public void LogIn_WithValidAccount_CreatesSessionForThatPlayerAndRecordsTheLogIn()
+        [Theory]
+        [InlineData("AVATAR_LION", "AVATAR_LION")]
+        [InlineData(null, AvatarCatalog.DefaultAvatarKey)]
+        [InlineData("AVATAR_UNKNOWN", AvatarCatalog.DefaultAvatarKey)]
+        public void LogIn_WithValidAccount_CreatesSessionForThatPlayerAndRecordsTheLogIn(
+            string storedAvatarKey, string expectedAvatarKey)
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
+            _repository.Credentials.AvatarKey = storedAvatarKey;
 
-            // Act
             ResultWithNotification<OperationLogInResult> result = service.LogIn(CreateRequest(SyntheticPassword));
 
-            // Assert
             Assert.True(result.OperationResult.IsSuccess);
             Assert.Equal(string.Empty, result.OperationResult.ErrorKey);
             Assert.Equal(PlayerUserId, result.OperationResult.UserId);
@@ -49,6 +46,7 @@ namespace TLMG.Services.Tests
                 result.OperationResult.SessionToken, out PlayerSession session));
             Assert.Equal(PlayerUserId, session.UserId);
             Assert.Equal(PlayerNickname, session.Nickname);
+            Assert.Equal(expectedAvatarKey, session.AvatarKey);
             Assert.Equal(new[] { PlayerUserId }, _repository.UpdatedLogInUserIds);
             Assert.Empty(result.Notifications);
         }
@@ -56,7 +54,6 @@ namespace TLMG.Services.Tests
         [Fact]
         public void LogIn_WithEmailInOtherCaseAndSpaces_LooksUpTheNormalizedEmail()
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
             OperationLogInRequest request = new OperationLogInRequest
             {
@@ -64,10 +61,8 @@ namespace TLMG.Services.Tests
                 Password = SyntheticPassword
             };
 
-            // Act
             OperationLogInResult result = service.LogIn(request).OperationResult;
 
-            // Assert
             Assert.True(result.IsSuccess);
             Assert.Equal(new[] { SyntheticEmail }, _repository.LookedUpEmails);
         }
@@ -86,14 +81,11 @@ namespace TLMG.Services.Tests
             string password,
             string expectedErrorKey)
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
             OperationLogInRequest request = new OperationLogInRequest { Email = email, Password = password };
 
-            // Act
             OperationLogInResult result = service.LogIn(request).OperationResult;
 
-            // Assert
             AssertRejectedWithoutSideEffects(result, expectedErrorKey);
             Assert.Empty(_repository.LookedUpEmails);
         }
@@ -101,13 +93,10 @@ namespace TLMG.Services.Tests
         [Fact]
         public void LogIn_WithNullRequest_RejectsWithIncompleteFields()
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
 
-            // Act
             OperationLogInResult result = service.LogIn(null).OperationResult;
 
-            // Assert
             AssertRejectedWithoutSideEffects(result, ErrorKeys.Login.IncompleteFields);
             Assert.Empty(_repository.LookedUpEmails);
         }
@@ -115,27 +104,21 @@ namespace TLMG.Services.Tests
         [Fact]
         public void LogIn_WithUnknownEmail_RejectsWithInvalidCredentials()
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
             _repository.Credentials.Status = CredentialsLookupStatus.NotFound;
 
-            // Act
             OperationLogInResult result = service.LogIn(CreateRequest(SyntheticPassword)).OperationResult;
 
-            // Assert
             AssertRejectedWithoutSideEffects(result, ErrorKeys.Login.InvalidCredentials);
         }
 
         [Fact]
         public void LogIn_WithWrongPassword_RejectsWithSameErrorAsUnknownEmail()
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
 
-            // Act
             OperationLogInResult result = service.LogIn(CreateRequest(IncorrectPassword)).OperationResult;
 
-            // Assert
             AssertRejectedWithoutSideEffects(result, ErrorKeys.Login.InvalidCredentials);
         }
 
@@ -145,48 +128,40 @@ namespace TLMG.Services.Tests
         [InlineData(null)]
         public void LogIn_WithCorrectPasswordButAccountNotActive_RejectsWithInvalidCredentials(string accountState)
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
             _repository.Credentials.State = accountState;
 
-            // Act
             OperationLogInResult result = service.LogIn(CreateRequest(SyntheticPassword)).OperationResult;
 
-            // Assert
             AssertRejectedWithoutSideEffects(result, ErrorKeys.Login.InvalidCredentials);
         }
 
         [Theory]
-        [InlineData(ValidationRules.SuspendedUserState, SuspensionLiftStatus.StillSuspended, "Login_AccountSuspendedError")]
+        [InlineData(ValidationRules.SuspendedUserState, SuspensionLiftStatus.StillSuspended,
+            "Login_AccountSuspendedError")]
         [InlineData(ValidationRules.BannedUserState, SuspensionLiftStatus.NotSuspended, "Login_AccountBannedError")]
         [InlineData(ValidationRules.SuspendedUserState, SuspensionLiftStatus.DataFailure, ErrorKeys.Login.DataModel)]
         public void LogIn_WithSanctionOrPersistenceFailure_RejectsWithoutSession(
             string accountState, SuspensionLiftStatus status, string expectedErrorKey)
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
             _repository.Credentials.State = accountState;
             _reports.StatusOverride = status;
 
-            // Act
             OperationLogInResult result = service.LogIn(CreateRequest(SyntheticPassword)).OperationResult;
 
-            // Assert
             AssertRejectedWithoutSideEffects(result, expectedErrorKey);
         }
 
         [Fact]
         public void LogIn_WithExpiredSuspension_GrantsSessionAfterLift()
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
             _repository.Credentials.State = ValidationRules.SuspendedUserState;
             _reports.StatusOverride = SuspensionLiftStatus.Lifted;
 
-            // Act
             OperationLogInResult result = service.LogIn(CreateRequest(SyntheticPassword)).OperationResult;
 
-            // Assert
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
             Assert.True(_registry.TryFindSessionByToken(result.SessionToken, out PlayerSession session));
@@ -197,28 +172,22 @@ namespace TLMG.Services.Tests
         [Fact]
         public void LogIn_WhenCredentialsLookupFails_RejectsWithDataModelError()
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
             _repository.Credentials.Status = CredentialsLookupStatus.DataFailure;
 
-            // Act
             OperationLogInResult result = service.LogIn(CreateRequest(SyntheticPassword)).OperationResult;
 
-            // Assert
             AssertRejectedWithoutSideEffects(result, ErrorKeys.Login.DataModel);
         }
 
         [Fact]
         public void LogIn_WhenLookupIsNull_RejectsWithoutSession()
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
             _repository.Credentials = null;
 
-            // Act
             OperationLogInResult result = service.LogIn(CreateRequest(SyntheticPassword)).OperationResult;
 
-            // Assert
             AssertRejectedWithoutSideEffects(result, ErrorKeys.Login.DataModel);
         }
 
@@ -229,31 +198,25 @@ namespace TLMG.Services.Tests
         [InlineData(3)]
         public void LogIn_WhenLookupIsIncompleteOrUnknown_RejectsWithoutSession(int scenario)
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
             if (scenario == 0) _repository.Credentials.PasswordHash = null;
             if (scenario == 1) _repository.Credentials.Nickname = null;
             if (scenario == 2) _repository.Credentials.UserId = 0;
             if (scenario == 3) _repository.Credentials.Status = (CredentialsLookupStatus)999;
 
-            // Act
             OperationLogInResult result = service.LogIn(CreateRequest(SyntheticPassword)).OperationResult;
 
-            // Assert
             AssertRejectedWithoutSideEffects(result, ErrorKeys.Login.DataModel);
         }
 
         [Fact]
         public void LogIn_WhenLastLogInUpdateFails_RejectsWithDataModelErrorAndNoSession()
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
             _repository.UpdateSucceeds = false;
 
-            // Act
             OperationLogInResult result = service.LogIn(CreateRequest(SyntheticPassword)).OperationResult;
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Login.DataModel, result.ErrorKey);
             Assert.Null(result.SessionToken);
@@ -263,29 +226,26 @@ namespace TLMG.Services.Tests
         [Fact]
         public void LogIn_WhenTheRepositoryThrows_PropagatesTheExceptionWithoutSession()
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
             _repository.ThrowOnLookup = true;
 
-            // Act
-            Action logIn = () => service.LogIn(CreateRequest(SyntheticPassword));
+            void LogIn()
+            {
+                service.LogIn(CreateRequest(SyntheticPassword));
+            }
 
-            // Assert
-            Assert.Throws<InvalidOperationException>(logIn);
+            Assert.Throws<InvalidOperationException>(LogIn);
             Assert.Empty(_repository.UpdatedLogInUserIds);
         }
 
         [Fact]
         public void LogIn_ForPlayerWithOpenSession_InvalidatesTheOldTokenAndIssuesANewOne()
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
             string oldToken = service.LogIn(CreateRequest(SyntheticPassword)).OperationResult.SessionToken;
 
-            // Act
             OperationLogInResult second = service.LogIn(CreateRequest(SyntheticPassword)).OperationResult;
 
-            // Assert
             Assert.True(second.IsSuccess);
             Assert.NotEqual(oldToken, second.SessionToken);
             Assert.False(_registry.TryFindSessionByToken(oldToken, out _));
@@ -295,14 +255,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void LogIn_WithWrongPasswordForPlayerWithOpenSession_KeepsTheOpenSession()
         {
-            // Arrange
             PlayerLogInService service = CreateServiceWithActiveAccount();
             string openToken = service.LogIn(CreateRequest(SyntheticPassword)).OperationResult.SessionToken;
 
-            // Act
             OperationLogInResult rejected = service.LogIn(CreateRequest(IncorrectPassword)).OperationResult;
 
-            // Assert
             Assert.False(rejected.IsSuccess);
             Assert.True(_registry.TryFindSessionByToken(openToken, out _));
             Assert.Equal(new[] { PlayerUserId }, _repository.UpdatedLogInUserIds);

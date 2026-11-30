@@ -48,6 +48,7 @@ namespace TLMG.Client.Navigation
         private readonly IPasswordConnection _passwordConnection;
         private readonly IModerationConnection _moderationConnection;
         private VerificationNavigationParameter _activeRecoveryParameter;
+
         public ScreenFactory(
             INavigationManager navigation,
             IDialogManager dialogs,
@@ -71,6 +72,7 @@ namespace TLMG.Client.Navigation
             _passwordConnection = passwordConnection;
             _moderationConnection = moderationConnection;
         }
+
         public ScreenEntry Create(ScreenId screenId, object parameter)
         {
             ScreenEntry screenEntry;
@@ -115,7 +117,8 @@ namespace TLMG.Client.Navigation
             {
                 ForgotPasswordViewModel forgotPasswordViewModel = new ForgotPasswordViewModel(
                     _navigationManager, _passwordConnection);
-                screenEntry = new ScreenEntry(new ForgotPasswordScreen(forgotPasswordViewModel), forgotPasswordViewModel);
+                screenEntry = new ScreenEntry(new ForgotPasswordScreen(forgotPasswordViewModel),
+                    forgotPasswordViewModel);
             }
             else if (screenId == ScreenId.Profile)
             {
@@ -134,14 +137,15 @@ namespace TLMG.Client.Navigation
                 }
                 else
                 {
-                    _log.Warn("Missing password recovery navigation parameter.");
+                    _log.Warn("Falta el parámetro de navegación para recuperar la contraseña.");
                 }
             }
             else if (screenId == ScreenId.ChangePassword)
             {
                 ChangePasswordViewModel changePasswordViewModel = new ChangePasswordViewModel(
                     _navigationManager, _passwordConnection, _profileConnection);
-                screenEntry = new ScreenEntry(new ChangePasswordScreen(changePasswordViewModel), changePasswordViewModel);
+                screenEntry = new ScreenEntry(new ChangePasswordScreen(changePasswordViewModel),
+                    changePasswordViewModel);
             }
             else
             {
@@ -185,11 +189,12 @@ namespace TLMG.Client.Navigation
                 {
                     FugitiveKittenViewModel fugitiveKittenViewModel = new FugitiveKittenViewModel(
                         _navigationManager, _matchConnection, _lobbyConnection, matchId);
-                    screenEntry = new ScreenEntry(new FugitiveKittenScreen(fugitiveKittenViewModel), fugitiveKittenViewModel);
+                    screenEntry = new ScreenEntry(new FugitiveKittenScreen(fugitiveKittenViewModel),
+                        fugitiveKittenViewModel);
                 }
                 else
                 {
-                    _log.Warn("Missing fugitive kitten match identifier.");
+                    _log.Warn("Falta el identificador de la partida para el gatito fugitivo.");
                 }
             }
             else if (screenId == ScreenId.MatchClosed)
@@ -212,7 +217,7 @@ namespace TLMG.Client.Navigation
             if (screenId == ScreenId.MainMenu)
             {
                 MainMenuViewModel mainMenuViewModel = new MainMenuViewModel(
-                    _accountsConnection, _navigationManager, _dialogManager);
+                    _accountsConnection, _navigationManager, _dialogManager, _profileConnection);
                 screenEntry = new ScreenEntry(new MainMenuScreen(mainMenuViewModel), mainMenuViewModel);
             }
             else if (screenId == ScreenId.Friends)
@@ -236,7 +241,7 @@ namespace TLMG.Client.Navigation
             else if (screenId == ScreenId.Leaderboard)
             {
                 LeaderboardViewModel leaderboardViewModel = new LeaderboardViewModel(
-                    _leaderboardConnection, _navigationManager, _dialogManager);
+                    _leaderboardConnection, _navigationManager, _dialogManager, _profileConnection);
                 screenEntry = new ScreenEntry(new LeaderboardScreen(leaderboardViewModel), leaderboardViewModel);
             }
             else if (screenId == ScreenId.Moderation)
@@ -246,17 +251,18 @@ namespace TLMG.Client.Navigation
                 if (moderationParameter != null)
                 {
                     ModerationViewModel moderationViewModel = new ModerationViewModel(
-                        _navigationManager, _moderationConnection, _dialogManager, moderationParameter, _lobbyConnection);
+                        _navigationManager, _moderationConnection, _dialogManager, moderationParameter,
+                        _lobbyConnection);
                     screenEntry = new ScreenEntry(new ModerationScreen(moderationViewModel), moderationViewModel);
                 }
                 else
                 {
-                    _log.Warn("Missing moderation navigation parameter.");
+                    _log.Warn("Falta el parámetro de navegación para moderación.");
                 }
             }
             else
             {
-                _log.WarnFormat("No screen is registered for destination {0}.", screenId);
+                _log.WarnFormat("No existe una pantalla registrada para el destino {0}.", screenId);
                 screenEntry = new ScreenEntry(null, null);
             }
 
@@ -269,7 +275,7 @@ namespace TLMG.Client.Navigation
 
             if (verificationParameter == null)
             {
-                _log.Warn("Missing verification navigation parameter.");
+                _log.Warn("Falta el parámetro de navegación para verificación.");
                 screenEntry = new ScreenEntry(null, null);
             }
             else if (verificationParameter.VerificationFlow == VerificationFlow.AccountRegistration)
@@ -291,7 +297,7 @@ namespace TLMG.Client.Navigation
             }
             else
             {
-                _log.WarnFormat("No verification screen is registered for flow {0}.",
+                _log.WarnFormat("No existe una pantalla de verificación registrada para el flujo {0}.",
                     verificationParameter.VerificationFlow);
                 screenEntry = new ScreenEntry(null, null);
             }

@@ -8,6 +8,8 @@
 
         public string Nickname { get; set; }
 
+        public string AvatarKey { get; set; }
+
         public string PasswordHash { get; set; }
 
         public string State { get; set; }

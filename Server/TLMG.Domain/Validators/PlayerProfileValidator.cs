@@ -5,45 +5,29 @@ namespace TLMG.Domain.Validators
 {
     public static class PlayerProfileValidator
     {
-        public static string ValidateProfileUpdate(PlayerProfileUpdate profileUpdate)
+        public static bool TryValidateProfileUpdate(PlayerProfileUpdate profileUpdate, out string errorKey)
         {
-            string errorKey = ErrorKeys.Common.Unexpected;
+            bool isValid = false;
+            errorKey = ErrorKeys.Common.Unexpected;
 
             if (profileUpdate != null)
             {
-                errorKey = ValidateNickname(profileUpdate.Nickname);
-
-                if (errorKey == string.Empty)
+                if (!AccountFieldValidator.IsNicknameValid(profileUpdate.Nickname))
                 {
-                    errorKey = ValidateAvatar(profileUpdate.AvatarKey);
+                    errorKey = ErrorKeys.Profile.NicknameFormat;
+                }
+                else if (!AvatarCatalog.IsValidKey(profileUpdate.AvatarKey))
+                {
+                    errorKey = ErrorKeys.Profile.AvatarNotValid;
+                }
+                else
+                {
+                    isValid = true;
+                    errorKey = string.Empty;
                 }
             }
 
-            return errorKey;
-        }
-
-        private static string ValidateNickname(string nickname)
-        {
-            string errorKey = string.Empty;
-
-            if (!AccountFieldValidator.IsNicknameValid(nickname))
-            {
-                errorKey = ErrorKeys.Profile.NicknameFormat;
-            }
-
-            return errorKey;
-        }
-
-        private static string ValidateAvatar(string avatarKey)
-        {
-            string errorKey = string.Empty;
-
-            if (!AvatarCatalog.IsValidKey(avatarKey))
-            {
-                errorKey = ErrorKeys.Profile.AvatarNotValid;
-            }
-
-            return errorKey;
+            return isValid;
         }
     }
 }
