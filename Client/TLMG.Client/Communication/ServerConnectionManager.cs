@@ -6,9 +6,9 @@ using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
 {
-    internal sealed partial class ServerConnectionManager : IProfileSessionContext, IAccountSessionContext
+    internal sealed partial class ServerConnectionManager : IAccountSessionContext
     {
-        internal const int NoUserId = 0;
+        internal const int NoUserId = SessionState.NoUserId;
         private const int RoomOperationConfirmationMilliseconds = 10000;
         private const int NoInvitationId = 0;
         private const string RoomOperationErrorKey = "Common_UnexpectedError";
@@ -35,7 +35,7 @@ namespace TLMG.Client.Communication
         private readonly LobbySettingsConnection _lobbySettingsConnection;
         private readonly LobbyMembershipNotifications _lobbyMembershipNotifications;
         private readonly LobbyConnection _lobbyConnection;
-        private string _sessionToken;
+        private readonly SessionState _sessionState = new SessionState();
         private long? _invitationAcceptanceUntil;
 
         public ServerConnectionManager(Dispatcher interfaceDispatcher)
@@ -90,10 +90,12 @@ namespace TLMG.Client.Communication
 
         internal LobbySettingsConnection LobbySettings { get { return _lobbySettingsConnection; } }
 
-        public string SessionToken { get { return _sessionToken; } }
-        public bool HasSession { get { return !string.IsNullOrEmpty(_sessionToken); } }
-        public bool IsGuestSession { get; private set; }
-        public bool HasRegisteredSession { get { return HasSession && !IsGuestSession; } }
+        internal IProfileSessionContext Session { get { return _sessionState; } }
+
+        public string SessionToken { get { return _sessionState.SessionToken; } }
+        public bool HasSession { get { return _sessionState.HasSession; } }
+        public bool IsGuestSession { get { return _sessionState.IsGuestSession; } }
+        public bool HasRegisteredSession { get { return _sessionState.HasRegisteredSession; } }
 
         public LobbyRoom CurrentRoom { get { return _lobbyRoomState.CurrentRoom; } }
 
@@ -121,21 +123,17 @@ namespace TLMG.Client.Communication
 
         public bool HasCurrentRoom { get { return CurrentRoom != null; } }
 
-        public int PlayerUserId { get; private set; }
+        public int PlayerUserId { get { return _sessionState.PlayerUserId; } }
 
-        public string PlayerNickname { get; private set; }
+        public string PlayerNickname { get { return _sessionState.PlayerNickname; } }
 
         public bool StartRegisteredSession(OperationLogInResult operationLogInResult)
         {
             bool wasRegisterSessionStarted = false;
             Disconnect();
 
-            if (IsRegisteredSessionResult(operationLogInResult))
+            if (_sessionState.TryStart(operationLogInResult))
             {
-                _sessionToken = operationLogInResult.SessionToken;
-                IsGuestSession = operationLogInResult.IsGuest;
-                PlayerUserId = operationLogInResult.UserId;
-                PlayerNickname = operationLogInResult.Nickname;
                 wasRegisterSessionStarted = true;
                 RequestRecovery();
                 DiscoverRecoveryContext(notifyMatchContextEnded: false);
@@ -170,10 +168,7 @@ namespace TLMG.Client.Communication
             _lobbyRoomState.PendingLeaveRequests = LobbyRoomState.NoPendingLeaveRequests;
             _lobbyRoomState.FinishedLeaveRoomId = null;
             _lobbyRoomState.FinishedLeaveMatchId = null;
-            _sessionToken = null;
-            IsGuestSession = false;
-            PlayerUserId = NoUserId;
-            PlayerNickname = null;
+            _sessionState.Reset();
             _friendsState.Reset();
             ClearCurrentRoom();
         }
@@ -325,14 +320,6 @@ namespace TLMG.Client.Communication
             _lobbyRoomState.IsRoomCreationPending = false;
             _lobbyRoomState.EnteringRoomId = null;
             _lobbyRoomState.RoomEntryUntil = null;
-        }
-
-        private bool IsRegisteredSessionResult(OperationLogInResult operationLogInResult)
-        {
-            bool hasSuccess = operationLogInResult != null && operationLogInResult.IsSuccess;
-            bool hasToken = hasSuccess && !string.IsNullOrEmpty(operationLogInResult.SessionToken);
-
-            return hasToken;
         }
 
         private bool TryOpenFriendsChannel()
@@ -510,11 +497,6 @@ namespace TLMG.Client.Communication
         {
             Disconnect();
             ConnectionLost?.Invoke(this, EventArgs.Empty);
-        }
-
-        void IProfileSessionContext.UpdateNickname(string nickname)
-        {
-            PlayerNickname = nickname;
         }
 
         private static ResultType CreateFailedResult<ResultType>(string errorKey)

@@ -17,7 +17,7 @@ namespace TLMG.Client.Communication
 
             void RequestRecoveryContext()
             {
-                context = usersClient.GetRecoveryContext(_sessionToken);
+                context = usersClient.GetRecoveryContext(SessionToken);
             }
 
             try

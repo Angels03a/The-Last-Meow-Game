@@ -344,7 +344,7 @@ namespace TLMG.Client.Communication
                 _recoveryLobbyUntil = _heartbeatClock.ElapsedMilliseconds + RecoveryReplyMilliseconds;
                 void EnterRoom()
                 {
-                    _lobbyChannel.EnterLobby(_sessionToken, roomId);
+                    _lobbyChannel.EnterLobby(SessionToken, roomId);
                 }
 
                 void SendRebind()

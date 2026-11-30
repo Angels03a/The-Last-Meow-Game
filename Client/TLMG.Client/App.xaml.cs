@@ -34,9 +34,10 @@ namespace TLMG.Client
             NavigationManager navigationManager = new NavigationManager(mainWindowViewModel);
             _dialogs = new DialogManager();
             IAccountsConnection accountsConnection = new AccountsConnection(ServerConnection);
-            IPasswordConnection passwordConnection = new PasswordConnection(ServerConnection);
-            IProfileConnection profileConnection = new ProfileConnection(ServerConnection);
-            ILeaderboardConnection leaderboardConnection = new LeaderboardConnection(ServerConnection, Dispatcher);
+            IProfileSessionContext session = ServerConnection.Session;
+            IPasswordConnection passwordConnection = new PasswordConnection(session);
+            IProfileConnection profileConnection = new ProfileConnection(session);
+            ILeaderboardConnection leaderboardConnection = new LeaderboardConnection(session, Dispatcher);
             navigationManager.ScreenFactory = new ScreenFactory(
                 navigationManager,
                 _dialogs,

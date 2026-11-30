@@ -69,6 +69,7 @@
 		<Compile Include="Communication\Accounts\IRegisteredSessionContext.cs" />
 		<Compile Include="Communication\Accounts\PasswordConnection.cs" />
 		<Compile Include="Communication\Accounts\ProfileConnection.cs" />
+		<Compile Include="Communication\Accounts\SessionState.cs" />
 		<Compile Include="Communication\ChannelCloser.cs" />
 		<Compile Include="Communication\Friends\FriendsCallback.cs" />
 		<Compile Include="Communication\Friends\FriendsChannel.cs" />

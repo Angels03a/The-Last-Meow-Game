@@ -162,7 +162,7 @@ namespace TLMG.Client.Communication
             try
             {
                 channel.OperationTimeout = _heartbeatOperationTimeout;
-                link.Send(_sessionToken, callback.Heartbeat.PendingHeartbeat, confirmed);
+                link.Send(SessionToken, callback.Heartbeat.PendingHeartbeat, confirmed);
             }
             catch (CommunicationException communicationException)
             {
