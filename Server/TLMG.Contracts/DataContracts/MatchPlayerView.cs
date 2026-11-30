@@ -17,6 +17,10 @@ namespace TLMG.Contracts.DataContracts
         [DataMember]
         public string Nickname { get; set; }
 
+        /// <summary>Public avatar key recorded at match start.</summary>
+        [DataMember]
+        public string AvatarKey { get; set; }
+
         /// <summary>Cards remaining in hand.</summary>
         [DataMember]
         public int HandCardCount { get; set; }

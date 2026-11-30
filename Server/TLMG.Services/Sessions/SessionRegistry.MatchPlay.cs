@@ -16,20 +16,8 @@ namespace TLMG.Services.Sessions
         private readonly Dictionary<int, MatchChannel> _matchChannelsByUserId = new Dictionary<int, MatchChannel>();
         private readonly Dictionary<string, int> _matchUserIdsByChannelId = new Dictionary<string, int>();
 
-        /// <summary>
-        /// Authorized match action applied under _sessionsLock after checking deadlines. Returns null on acceptance or
-        /// the rejection ErrorKey.
-        /// </summary>
         private delegate string MatchAction(MatchRecord matchRecord, int userId, DateTime nowUtc);
 
-        /// <summary>
-        /// Authorizes and registers the subscription under _sessionsLock, replacing the player's previous subscription.
-        /// Checks expired deadlines before building the player's view.
-        /// </summary>
-        /// <param name="caller">Current session token and match channel.</param>
-        /// <param name="matchId">Match requested by the client.</param>
-        /// <param name="callback">Match channel callback.</param>
-        /// <returns>Player's view on acceptance, otherwise the error key.</returns>
         public MatchDelivery SubscribeToMatch(SessionChannelCaller caller, Guid matchId, IMatchManagerCallback callback)
         {
             MatchDelivery matchDelivery;
@@ -55,81 +43,72 @@ namespace TLMG.Services.Sessions
             return matchDelivery;
         }
 
-        /// <summary>
-        /// Authorizes placement in the subscribed match using the session's userId. Acceptance increases the version
-        /// and builds one view per subscriber. Rejection leaves the action unapplied.
-        /// </summary>
-        /// <param name="caller">Current token and subscribed match channel.</param>
-        /// <param name="card">Card type the player wants to place.</param>
-        /// <returns>All subscribers' views on acceptance, otherwise the error key.</returns>
         public MatchDelivery PlaceCard(SessionChannelCaller caller, MatchCardKind card)
         {
-            MatchAction placeCardAction =
-                (matchRecord, userId, nowUtc) => PlaceCardInEngineInLock(matchRecord, userId, card);
-            MatchDelivery matchDelivery = RunMatchAction(caller, placeCardAction);
+            string PlaceCardAction(MatchRecord matchRecord, int userId, DateTime nowUtc)
+            {
+                string errorKey = PlaceCardInEngineInLock(matchRecord, userId, card);
+
+                return errorKey;
+            }
+
+            MatchDelivery matchDelivery = RunMatchAction(caller, PlaceCardAction);
 
             return matchDelivery;
         }
 
-        /// <summary>
-        /// Authorizes a bid. Raises an existing bid or tries to open a new one. Opening clears the previous challenge
-        /// outcome.
-        /// </summary>
-        /// <param name="caller">Current token and subscribed match channel.</param>
-        /// <param name="betValue">Number of cards the player claims they can reveal.</param>
-        /// <returns>All subscribers' views on acceptance, otherwise the error key.</returns>
         public MatchDelivery PlaceBet(SessionChannelCaller caller, int betValue)
         {
-            MatchAction placeBetAction =
-                (matchRecord, userId, nowUtc) => PlaceBetInEngineInLock(matchRecord, userId, betValue);
-            MatchDelivery matchDelivery = RunMatchAction(caller, placeBetAction);
+            string PlaceBetAction(MatchRecord matchRecord, int userId, DateTime nowUtc)
+            {
+                string errorKey = PlaceBetInEngineInLock(matchRecord, userId, betValue);
+
+                return errorKey;
+            }
+
+            MatchDelivery matchDelivery = RunMatchAction(caller, PlaceBetAction);
 
             return matchDelivery;
         }
 
-        /// <summary>
-        /// Authorizes folding. If one bidder remains, the challenge becomes ready and the registry starts recording its
-        /// outcome.
-        /// </summary>
-        /// <param name="caller">Current token and subscribed match channel.</param>
-        /// <returns>All subscribers' views on acceptance, otherwise the error key.</returns>
         public MatchDelivery WithdrawFromBet(SessionChannelCaller caller)
         {
-            MatchAction withdrawAction =
-                (matchRecord, userId, nowUtc) => WithdrawFromBetInEngineInLock(matchRecord, userId);
-            MatchDelivery matchDelivery = RunMatchAction(caller, withdrawAction);
+            string WithdrawAction(MatchRecord matchRecord, int userId, DateTime nowUtc)
+            {
+                string errorKey = WithdrawFromBetInEngineInLock(matchRecord, userId);
+
+                return errorKey;
+            }
+
+            MatchDelivery matchDelivery = RunMatchAction(caller, WithdrawAction);
 
             return matchDelivery;
         }
 
-        /// <summary>
-        /// Authorizes revealing the top card of the chosen pile. Records each reveal, then the outcome and punishment,
-        /// since the engine immediately advances or ends the match.
-        /// </summary>
-        /// <param name="caller">Current token and subscribed match channel.</param>
-        /// <param name="pileOwnerUserId">Account of the player whose pile supplies the card.</param>
-        /// <returns>All subscribers' views on acceptance, otherwise the error key.</returns>
         public MatchDelivery RevealCard(SessionChannelCaller caller, int pileOwnerUserId)
         {
-            MatchAction revealAction = (matchRecord, userId, nowUtc) =>
-                RevealCardInEngineInLock(matchRecord, userId, pileOwnerUserId, nowUtc);
-            MatchDelivery matchDelivery = RunMatchAction(caller, revealAction);
+            string RevealAction(MatchRecord matchRecord, int userId, DateTime nowUtc)
+            {
+                string errorKey = RevealCardInEngineInLock(matchRecord, userId, pileOwnerUserId, nowUtc);
+
+                return errorKey;
+            }
+
+            MatchDelivery matchDelivery = RunMatchAction(caller, RevealAction);
 
             return matchDelivery;
         }
 
-        /// <summary>
-        /// Authorizes the punishment choice and removes the card. For a blind choice, the server translates the slot
-        /// using its own shuffled order. An expired deadline is applied first and the late choice is rejected.
-        /// </summary>
-        /// <param name="caller">Current token and subscribed match channel.</param>
-        /// <param name="cardIndex">Displayed slot for a blind choice or hand position for a visible choice.</param>
-        /// <returns>All subscribers' views on acceptance, otherwise the error key.</returns>
         public MatchDelivery ChoosePunishmentCard(SessionChannelCaller caller, int cardIndex)
         {
-            MatchAction chooseAction = (matchRecord, userId, nowUtc) =>
-                ChoosePunishmentCardInEngineInLock(matchRecord, userId, cardIndex, nowUtc);
-            MatchDelivery matchDelivery = RunMatchAction(caller, chooseAction);
+            string ChooseAction(MatchRecord matchRecord, int userId, DateTime nowUtc)
+            {
+                string errorKey = ChoosePunishmentCardInEngineInLock(matchRecord, userId, cardIndex, nowUtc);
+
+                return errorKey;
+            }
+
+            MatchDelivery matchDelivery = RunMatchAction(caller, ChooseAction);
 
             return matchDelivery;
         }
@@ -190,7 +169,9 @@ namespace TLMG.Services.Sessions
 
         private static int FindHandCardCount(MatchState matchState, int playerId)
         {
-            MatchPlayer player = matchState.Players.First(matchPlayer => matchPlayer.PlayerId == playerId);
+            MatchPlayer player = (from matchPlayer in matchState.Players
+                                  where matchPlayer.PlayerId == playerId
+                                  select matchPlayer).First();
             int handCardCount = player.HandCards.Count;
 
             return handCardCount;
@@ -223,11 +204,6 @@ namespace TLMG.Services.Sessions
             return errorKey;
         }
 
-        /// <summary>
-        /// Runs game actions under _sessionsLock. Checks authorization and deadlines against server time before calling
-        /// the engine. A change from the action or a deadline increases the version once and builds a view per
-        /// subscriber. Rejecting the action still delivers views from an expired deadline.
-        /// </summary>
         private MatchDelivery RunMatchAction(SessionChannelCaller caller, MatchAction matchAction)
         {
             MatchDelivery matchDelivery;
@@ -302,14 +278,21 @@ namespace TLMG.Services.Sessions
             MatchDelivery matchDelivery;
             DateTime nowUtc = _readUtcNow();
             bool hasExpired = ExpireMatchDeadlinesInLock(matchRecord, nowUtc);
-            if (matchRecord.MatchState.Players.Any(player => player.PlayerId == userId && player.HasLeftMatch))
+            bool hasLeftMatch = (from player in matchRecord.MatchState.Players
+                                 where player.PlayerId == userId && player.HasLeftMatch
+                                 select player).Any();
+
+            if (hasLeftMatch)
             {
+                IReadOnlyList<MatchViewDelivery> rejectedViewDeliveries = _noMatchViewDeliveries;
+
                 if (hasExpired)
                 {
                     matchRecord.Version++;
+                    rejectedViewDeliveries = CreateViewDeliveriesInLock(matchRecord);
                 }
-                matchDelivery = MatchDelivery.CreateRejected(MatchErrorKeys.NotInMatch,
-                    hasExpired ? CreateViewDeliveriesInLock(matchRecord) : _noMatchViewDeliveries);
+
+                matchDelivery = MatchDelivery.CreateRejected(MatchErrorKeys.NotInMatch, rejectedViewDeliveries);
             }
             else
             {
@@ -423,9 +406,6 @@ namespace TLMG.Services.Sessions
             return errorKey;
         }
 
-        /// <summary>
-        /// Checks the current token, player identity and channel ownership using the match channel map, as for chat.
-        /// </summary>
         private string ValidateMatchIdentityInLock(SessionChannelCaller caller, out PlayerSession playerSession)
         {
             string errorKey = ErrorKeys.Common.InvalidSession;
@@ -447,10 +427,6 @@ namespace TLMG.Services.Sessions
             return errorKey;
         }
 
-        /// <summary>
-        /// Current participation requires an original participant still in the room whose MatchId matches this match
-        /// (AUD-002).
-        /// </summary>
         private string ValidateMatchParticipationInLock(int userId, MatchRecord matchRecord)
         {
             string errorKey = MatchErrorKeys.NotInMatch;
@@ -547,7 +523,6 @@ namespace TLMG.Services.Sessions
             return errorKey;
         }
 
-        /// <summary>Records the revealed card and, if the challenge ended, its result and punishment.</summary>
         private void RecordRevealInLock(MatchRecord matchRecord, ChallengeRevealStatus revealStatus)
         {
             ChallengeResolution resolution = matchRecord.MatchState.Resolution;
@@ -566,10 +541,6 @@ namespace TLMG.Services.Sessions
             }
         }
 
-        /// <summary>
-        /// Records punishment after failure. With one life the engine already removed the card without a choice.
-        /// Otherwise punishment is pending and the server shuffles slots for a blind choice.
-        /// </summary>
         private void RecordFailedChallengeInLock(MatchRecord matchRecord, MatchChallengeRecord challenge)
         {
             MatchState matchState = matchRecord.MatchState;
@@ -600,10 +571,6 @@ namespace TLMG.Services.Sessions
             }
         }
 
-        /// <summary>
-        /// Shuffles blind slots with Fisher-Yates and the supplied random source. The array position is the displayed
-        /// slot and its value is the actual hand index.
-        /// </summary>
         private int[] CreateBlindSlotOrder(int cardCount)
         {
             int[] slotOrder = Enumerable.Range(0, cardCount).ToArray();
@@ -680,6 +647,7 @@ namespace TLMG.Services.Sessions
                 matchRecord.Version,
                 matchRecord.MatchState,
                 matchRecord.ParticipantNicknames,
+                matchRecord.ParticipantAvatarKeys,
                 matchRecord.LastChallenge,
                 matchRecord.GuestUserIds);
             MatchView matchView = MatchViewHelper.CreateMatchView(viewContext, userId);

@@ -1,21 +1,20 @@
 using System;
 using System.Collections.Generic;
 
+using TLMG.Domain.Constants;
 using TLMG.Domain.Engine;
 using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Builds known states with a real four-card MatchState and players 1, 2 and 3 in turn order. Tests views without
-    /// the registry. The starting hand has the Fatal Cat first.
-    /// </summary>
     internal static class MatchStateScenarios
     {
         internal const int FirstPlayerId = 1;
         internal const int SecondPlayerId = 2;
         internal const int ThirdPlayerId = 3;
         internal const int CardsPerPlayerCount = 4;
+        internal const string FirstAvatarKey = "AVATAR_LION";
+        internal const string SecondAvatarKey = "AVATAR_ROCKET";
 
         private const int OneCardBet = 1;
         private const int TwoCardBet = 2;
@@ -28,7 +27,10 @@ namespace TLMG.Services.Tests
         {
             MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(CardsPerPlayerCount);
 
-            return new MatchState(modeRules, new List<int> { FirstPlayerId, SecondPlayerId, ThirdPlayerId });
+            MatchState matchState = new MatchState(modeRules,
+                new List<int> { FirstPlayerId, SecondPlayerId, ThirdPlayerId });
+
+            return matchState;
         }
 
         internal static MatchViewContext CreateContext(MatchState matchState, MatchChallengeRecord lastChallenge,
@@ -41,10 +43,19 @@ namespace TLMG.Services.Tests
                 { ThirdPlayerId, NicknamePrefix + ThirdPlayerId }
             };
 
-            return new MatchViewContext(Guid.NewGuid(), 1, matchState, nicknames, lastChallenge, guestUserIds);
+            const int initialMatchVersion = 1;
+            Dictionary<int, string> avatarKeys = new Dictionary<int, string>
+            {
+                { FirstPlayerId, FirstAvatarKey },
+                { SecondPlayerId, SecondAvatarKey },
+                { ThirdPlayerId, AvatarCatalog.DefaultAvatarKey }
+            };
+            MatchViewContext context = new MatchViewContext(Guid.NewGuid(), initialMatchVersion,
+                matchState, nicknames, avatarKeys, lastChallenge, guestUserIds);
+
+            return context;
         }
 
-        /// <summary>Each player places a card in turn. The test chooses the second player's card.</summary>
         internal static MatchState PlaceOneCardEach(CardKind secondPlayerCard)
         {
             MatchState matchState = CreateStarted();
@@ -55,7 +66,6 @@ namespace TLMG.Services.Tests
             return matchState;
         }
 
-        /// <summary>The first player opens at 2 and both others fold, leaving the challenge ready.</summary>
         internal static MatchState ReachChallengeReady(CardKind secondPlayerCard)
         {
             MatchState matchState = PlaceOneCardEach(secondPlayerCard);
@@ -66,9 +76,6 @@ namespace TLMG.Services.Tests
             return matchState;
         }
 
-        /// <summary>
-        /// The first player fails on the second player's Fatal Cat. The second player chooses blindly.
-        /// </summary>
         internal static MatchState ReachBlindPunishment()
         {
             MatchState matchState = ReachChallengeReady(CardKind.FatalCat);
@@ -78,7 +85,6 @@ namespace TLMG.Services.Tests
             return matchState;
         }
 
-        /// <summary>The first player fails on their own Fatal Cat and sees their cards when choosing.</summary>
         internal static MatchState ReachOwnPunishment()
         {
             MatchState matchState = CreateStarted();
@@ -93,7 +99,6 @@ namespace TLMG.Services.Tests
             return matchState;
         }
 
-        /// <summary>The first player wins two one-card challenges and wins the match.</summary>
         internal static MatchState ReachMatchFinished()
         {
             MatchState matchState = CreateStarted();

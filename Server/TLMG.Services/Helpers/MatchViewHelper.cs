@@ -8,10 +8,6 @@ using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Helpers
 {
-    /// <summary>
-    /// Builds private player views and maps engine cards, and phases to the contract. Copies values without
-    /// keeping references to MatchState or its lists.
-    /// </summary>
     internal static class MatchViewHelper
     {
         private const int NoUserId = 0;
@@ -40,25 +36,31 @@ namespace TLMG.Services.Helpers
                 { RoundPhase.MatchFinished, MatchRoundPhase.MatchFinished }
             };
 
-        /// <summary>
-        /// Builds public state plus only the recipient's hand, pile and available actions. The caller must hold
-        /// _sessionsLock while reading MatchState. Other players' hidden card types stay private (Rule No. 2).
-        /// </summary>
-        /// <param name="context">Engine state and match details stored separately by the registry.</param>
-        /// <param name="viewerUserId">Player receiving the view.</param>
-        /// <returns>New view without engine references.</returns>
         internal static MatchView CreateMatchView(MatchViewContext context, int viewerUserId)
         {
             MatchState matchState = context.MatchState;
-            MatchPlayer viewer = matchState.Players.FirstOrDefault(player => player.PlayerId == viewerUserId);
+            MatchPlayer viewer = (from player in matchState.Players
+                                  where player.PlayerId == viewerUserId
+                                  select player).FirstOrDefault();
+            int playerInTurnUserId = matchState.PlayerInTurn.PlayerId;
+
+            if (matchState.Phase == RoundPhase.PunishmentPending)
+            {
+                playerInTurnUserId = matchState.PendingPunishment.ChooserPlayerId;
+            }
+            else if (matchState.Phase == RoundPhase.MatchFinished)
+            {
+                playerInTurnUserId = NoUserId;
+            }
+
             MatchView matchView = new MatchView
             {
                 MatchId = context.MatchId,
                 Version = context.Version,
                 RoundNumber = matchState.RoundNumber,
                 Phase = ConvertToContractPhase(matchState.Phase),
-                PlayerInTurnUserId = FindPlayerInTurnUserId(matchState),
-                Players = CreatePlayerViews(matchState, context.NicknamesByUserId),
+                PlayerInTurnUserId = playerInTurnUserId,
+                Players = CreatePlayerViews(context),
                 OwnHandCards = ConvertToContractCards(viewer?.HandCards),
                 OwnPileCards = ConvertToContractCards(viewer?.PileCards),
                 CurrentBet = matchState.CurrentBet,
@@ -75,9 +77,6 @@ namespace TLMG.Services.Helpers
             return matchView;
         }
 
-        /// <summary>Maps an engine phase to the contract phase.</summary>
-        /// <param name="enginePhase">Engine phase.</param>
-        /// <returns>Equivalent contract phase.</returns>
         internal static MatchRoundPhase ConvertToContractPhase(RoundPhase enginePhase)
         {
             MatchRoundPhase contractPhase = _contractPhasesByEnginePhase[enginePhase];
@@ -85,9 +84,6 @@ namespace TLMG.Services.Helpers
             return contractPhase;
         }
 
-        /// <summary>Maps an engine card to the contract card type.</summary>
-        /// <param name="engineCard">Engine card.</param>
-        /// <returns>Equivalent contract card.</returns>
         internal static MatchCardKind ConvertToContractCard(CardKind engineCard)
         {
             MatchCardKind contractCard = _contractCardsByEngineCard[engineCard];
@@ -95,10 +91,6 @@ namespace TLMG.Services.Helpers
             return contractCard;
         }
 
-        /// <summary>Maps a client card type to its engine type.</summary>
-        /// <param name="contractCard">Received value, possibly outside the enum.</param>
-        /// <param name="engineCard">Engine type, valid only on success.</param>
-        /// <returns>True if the type exists.</returns>
         internal static bool TryConvertToEngineCard(MatchCardKind contractCard, out CardKind engineCard)
         {
             bool isValid = _engineCardsByContractCard.TryGetValue(contractCard, out engineCard);
@@ -106,10 +98,6 @@ namespace TLMG.Services.Helpers
             return isValid;
         }
 
-        /// <summary>
-        /// Builds final standings after the match ends. Guests retain their position and receive zero points.
-        /// Guest identities are supplied by the server, never by the client.
-        /// </summary>
         private static List<MatchStandingView> CreateFinalStandings(MatchViewContext context)
         {
             List<MatchStandingView> standingViews = null;
@@ -121,95 +109,57 @@ namespace TLMG.Services.Helpers
 
                 if (finalStandings.Status == FinalStandingsStatus.Calculated)
                 {
-                    standingViews = ConvertToStandingViews(finalStandings, context.NicknamesByUserId);
+                    standingViews = new List<MatchStandingView>();
+
+                    foreach (PlayerStanding standing in finalStandings.Standings)
+                    {
+                        string nickname;
+
+                        if (!context.NicknamesByUserId.TryGetValue(standing.PlayerId, out nickname))
+                        {
+                            nickname = string.Empty;
+                        }
+
+                        standingViews.Add(new MatchStandingView
+                        {
+                            UserId = standing.PlayerId,
+                            Nickname = nickname,
+                            AvatarKey = context.AvatarKeysByUserId[standing.PlayerId],
+                            Position = standing.Position,
+                            Points = standing.Points
+                        });
+                    }
                 }
             }
 
             return standingViews;
         }
 
-        private static List<MatchStandingView> ConvertToStandingViews(
-            FinalStandings finalStandings,
-            IReadOnlyDictionary<int, string> nicknamesByUserId)
-        {
-            List<MatchStandingView> standingViews = new List<MatchStandingView>();
-
-            foreach (PlayerStanding standing in finalStandings.Standings)
-            {
-                string nickname;
-
-                if (!nicknamesByUserId.TryGetValue(standing.PlayerId, out nickname))
-                {
-                    nickname = string.Empty;
-                }
-
-                standingViews.Add(new MatchStandingView
-                {
-                    UserId = standing.PlayerId,
-                    Nickname = nickname,
-                    Position = standing.Position,
-                    Points = standing.Points
-                });
-            }
-
-            return standingViews;
-        }
-
-        private static List<MatchPlayerView> CreatePlayerViews(
-            MatchState matchState,
-            IReadOnlyDictionary<int, string> nicknamesByUserId)
+        private static List<MatchPlayerView> CreatePlayerViews(MatchViewContext context)
         {
             List<MatchPlayerView> playerViews = new List<MatchPlayerView>();
 
-            foreach (MatchPlayer player in matchState.Players)
+            foreach (MatchPlayer player in context.MatchState.Players)
             {
                 playerViews.Add(new MatchPlayerView
                 {
                     UserId = player.PlayerId,
-                    Nickname = nicknamesByUserId[player.PlayerId],
+                    Nickname = context.NicknamesByUserId[player.PlayerId],
+                    AvatarKey = context.AvatarKeysByUserId[player.PlayerId],
                     HandCardCount = player.HandCards.Count,
                     PileCardCount = player.PileCards.Count,
                     IsEliminated = player.IsEliminated,
                     SuccessfulChallengeCount = player.SuccessfulChallengeCount,
                     HasWithdrawnFromBet = player.HasWithdrawnFromBet,
                     HasLeftMatch = player.HasLeftMatch,
-                    RevealedPileCards = ConvertToContractCards(FindRevealedPileCards(player))
+                    RevealedPileCards = player.PileCards.Reverse()
+                        .Take(player.RevealedCardCount)
+                        .Select(ConvertToContractCard)
+                        .ToList()
                 });
             }
 
             return playerViews;
-        }
-
-        /// <summary>
-        /// Player shown as active in the UI. Shows the current player, the chooser during punishment, or nobody after
-        /// the match ends.
-        /// </summary>
-        private static int FindPlayerInTurnUserId(MatchState matchState)
-        {
-            int playerInTurnUserId = matchState.PlayerInTurn.PlayerId;
-
-            if (matchState.Phase == RoundPhase.PunishmentPending)
-            {
-                playerInTurnUserId = matchState.PendingPunishment.ChooserPlayerId;
-            }
-            else if (matchState.Phase == RoundPhase.MatchFinished)
-            {
-                playerInTurnUserId = NoUserId;
-            }
-
-            return playerInTurnUserId;
-        }
-
-        /// <summary>Revealed cards in a player's pile from top to bottom, visible to everyone.</summary>
-        private static IReadOnlyList<CardKind> FindRevealedPileCards(MatchPlayer player)
-        {
-            IReadOnlyList<CardKind> revealedCards = player.PileCards
-                .Reverse()
-                .Take(player.RevealedCardCount)
-                .ToList()
-                .AsReadOnly();
-
-            return revealedCards;
         }
 
         private static MatchChallengeView CreateChallengeView(MatchChallengeRecord challengeRecord)
@@ -223,13 +173,12 @@ namespace TLMG.Services.Helpers
                     BettorUserId = challengeRecord.BettorUserId,
                     PromisedCount = challengeRecord.PromisedCount,
                     Outcome = challengeRecord.Outcome,
-                    RevealedCards = challengeRecord.RevealedCards
-                        .Select(card => new MatchRevealedCardView
-                        {
-                            PileOwnerUserId = card.PileOwnerUserId,
-                            Card = card.Card
-                        })
-                        .ToList(),
+                    RevealedCards = (from card in challengeRecord.RevealedCards
+                                     select new MatchRevealedCardView
+                                     {
+                                         PileOwnerUserId = card.PileOwnerUserId,
+                                         Card = card.Card
+                                     }).ToList(),
                     PunishedUserId = challengeRecord.PunishedUserId,
                     PunishmentChooserUserId = challengeRecord.PunishmentChooserUserId,
                     PunishmentResolution = challengeRecord.PunishmentResolution
@@ -239,9 +188,6 @@ namespace TLMG.Services.Helpers
             return challengeView;
         }
 
-        /// <summary>
-        /// Pending punishment with the chooser, punished player and number of choices. Contains no cards.
-        /// </summary>
         private static MatchPunishmentView CreatePunishmentView(MatchState matchState)
         {
             MatchPunishmentView punishmentView = null;
@@ -249,8 +195,9 @@ namespace TLMG.Services.Helpers
 
             if (pendingPunishment != null)
             {
-                MatchPlayer punishedPlayer = matchState.Players
-                    .First(player => player.PlayerId == pendingPunishment.PunishedPlayerId);
+                MatchPlayer punishedPlayer = (from player in matchState.Players
+                                              where player.PlayerId == pendingPunishment.PunishedPlayerId
+                                              select player).First();
                 punishmentView = new MatchPunishmentView
                 {
                     ChooserUserId = pendingPunishment.ChooserPlayerId,

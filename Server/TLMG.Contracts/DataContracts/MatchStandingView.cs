@@ -14,6 +14,10 @@ namespace TLMG.Contracts.DataContracts
         [DataMember]
         public string Nickname { get; set; }
 
+        /// <summary>Public avatar key recorded at match start.</summary>
+        [DataMember]
+        public string AvatarKey { get; set; }
+
         /// <summary>Final rank calculated by the engine.</summary>
         [DataMember]
         public int Position { get; set; }

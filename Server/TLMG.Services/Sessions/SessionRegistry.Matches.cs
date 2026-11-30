@@ -68,7 +68,8 @@ namespace TLMG.Services.Sessions
 
             PersistPendingMatchFinalizations();
             ResultWithNotification<OperationRecoveryContextResult> recoveryContext =
-                new ResultWithNotification<OperationRecoveryContextResult>(recoveryContextResult, notifications.AsReadOnly());
+                new ResultWithNotification<OperationRecoveryContextResult>(recoveryContextResult,
+                    notifications.AsReadOnly());
 
             return recoveryContext;
         }
@@ -134,7 +135,8 @@ namespace TLMG.Services.Sessions
                 if (activePlayerExits.Count == SingleExitCount)
                 {
                     KeyValuePair<int, PlayerExit> activePlayerExit = activePlayerExits.Single();
-                    exitStatus = match.MatchState.RemovePlayer(activePlayerExit.Key, activePlayerExit.Value, _pickRandomIndex);
+                    exitStatus = match.MatchState.RemovePlayer(activePlayerExit.Key,
+                        activePlayerExit.Value, _pickRandomIndex);
                 }
                 else
                 {
@@ -157,7 +159,8 @@ namespace TLMG.Services.Sessions
 
             if (wasGraceOpened)
             {
-                match.Disconnections.Add(userId, PlayerExit.CreateDisconnection(nowUtc, nowUtc.AddSeconds(ReconnectGraceSeconds)));
+                match.Disconnections.Add(userId, PlayerExit.CreateDisconnection(
+                    nowUtc, nowUtc.AddSeconds(ReconnectGraceSeconds)));
                 match.MatchState.SuspendPunishment(userId, nowUtc);
                 UpdateKittenClockInLock(match, nowUtc);
             }
@@ -310,7 +313,8 @@ namespace TLMG.Services.Sessions
             return wasExpired;
         }
 
-        private IReadOnlyList<MatchViewDelivery> ApplyImmediateMatchExitInLock(int userId, Guid matchId, PlayerExit playerExit)
+        private IReadOnlyList<MatchViewDelivery> ApplyImmediateMatchExitInLock(
+            int userId, Guid matchId, PlayerExit playerExit)
         {
             IReadOnlyList<MatchViewDelivery> viewDeliveries = _noMatchViewDeliveries;
             MatchRecord matchRecord;
@@ -349,6 +353,16 @@ namespace TLMG.Services.Sessions
                 .Where(GuestIdentity.IsGuestUserId)
                 .ToList()
                 .AsReadOnly();
+            Dictionary<int, string> nicknamesByUserId = new Dictionary<int, string>();
+            Dictionary<int, string> avatarKeysByUserId = new Dictionary<int, string>();
+
+            foreach (int userId in participantUserIds)
+            {
+                PlayerSession playerSession = _sessionsByToken[_tokensByUserId[userId]];
+                nicknamesByUserId.Add(userId, playerSession.Nickname);
+                avatarKeysByUserId.Add(userId, playerSession.AvatarKey);
+            }
+
             MatchState matchState = new MatchState(modeRules, participantUserIds);
             MatchRecord matchRecord = new MatchRecord(
                 matchId,
@@ -356,23 +370,12 @@ namespace TLMG.Services.Sessions
                 matchState,
                 participantUserIds,
                 cardsPerPlayerCount,
-                CopyNicknamesInLock(participantUserIds),
+                nicknamesByUserId,
+                avatarKeysByUserId,
                 guestUserIds,
                 nowUtc);
 
             return matchRecord;
-        }
-
-        private Dictionary<int, string> CopyNicknamesInLock(IReadOnlyList<int> participantUserIds)
-        {
-            Dictionary<int, string> nicknamesByUserId = new Dictionary<int, string>();
-
-            foreach (int userId in participantUserIds)
-            {
-                nicknamesByUserId[userId] = _sessionsByToken[_tokensByUserId[userId]].Nickname;
-            }
-
-            return nicknamesByUserId;
         }
 
         private sealed class MatchRecord
@@ -384,6 +387,7 @@ namespace TLMG.Services.Sessions
                 IReadOnlyList<int> participantUserIds,
                 int cardsPerPlayerCount,
                 IReadOnlyDictionary<int, string> participantNicknames,
+                IReadOnlyDictionary<int, string> participantAvatarKeys,
                 IReadOnlyList<int> guestUserIds,
                 DateTime nowUtc)
             {
@@ -393,6 +397,7 @@ namespace TLMG.Services.Sessions
                 ParticipantUserIds = participantUserIds;
                 CardsPerPlayerCount = cardsPerPlayerCount;
                 ParticipantNicknames = participantNicknames;
+                ParticipantAvatarKeys = participantAvatarKeys;
                 GuestUserIds = guestUserIds;
                 Version = InitialMatchVersion;
                 FirstLinkDeadlineUtc = nowUtc.AddSeconds(FirstMatchLinkSeconds);
@@ -415,6 +420,8 @@ namespace TLMG.Services.Sessions
             public int CardsPerPlayerCount { get; }
 
             public IReadOnlyDictionary<int, string> ParticipantNicknames { get; }
+
+            public IReadOnlyDictionary<int, string> ParticipantAvatarKeys { get; }
 
             public IReadOnlyList<int> GuestUserIds { get; }
 
