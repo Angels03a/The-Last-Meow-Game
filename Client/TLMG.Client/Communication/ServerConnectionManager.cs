@@ -9,9 +9,6 @@ namespace TLMG.Client.Communication
     internal sealed partial class ServerConnectionManager : IAccountSessionContext
     {
         internal const int NoUserId = SessionState.NoUserId;
-        private const int RoomOperationConfirmationMilliseconds = 10000;
-        private const int NoInvitationId = 0;
-        private const string RoomOperationErrorKey = "Common_UnexpectedError";
 
         private static readonly ILog _log = LogManager.GetLogger(typeof(ServerConnectionManager));
 
@@ -35,7 +32,7 @@ namespace TLMG.Client.Communication
         private readonly LobbyMembershipNotifications _lobbyMembershipNotifications;
         private readonly LobbyConnection _lobbyConnection;
         private readonly SessionState _sessionState = new SessionState();
-        private long? _invitationAcceptanceUntil;
+        private readonly RoomInvitationConnection _invitations;
 
         public ServerConnectionManager(Dispatcher interfaceDispatcher)
         {
@@ -59,6 +56,8 @@ namespace TLMG.Client.Communication
                 _lobbySettingsConnection, _lobbyMembershipNotifications, _chatConnection, _heartbeatClock);
             _friendsNotifications = new FriendsNotifications(this, _friendsState);
             _friendsConnection = new FriendsConnection(this, _friendsChannel, _friendsNotifications);
+            _invitations = new RoomInvitationConnection(this, _sessionState, _friendsChannel, _lobbyRoomState,
+                _recoveryState, _heartbeatClock, _friendsConnection.SendRoomAcceptance, CloseFriendsChannel);
             _moderationChannel = new ModerationChannel(interfaceDispatcher, _heartbeatClock);
             _moderationConnection = new ModerationConnection(this, _moderationChannel);
             _heartbeatMonitor = new HeartbeatMonitor(_sessionState, _heartbeatClock, IsKnownHeartbeatCallback);
@@ -70,24 +69,27 @@ namespace TLMG.Client.Communication
                 _recoveryContextConnection, ClearCurrentRoom, DisconnectAndNotifyConnectionLost,
                 _matchNotifications.PublishError);
 
-            long? GetInvitationDeadline()
-            {
-                return _invitationAcceptanceUntil;
-            }
-
             _recoveryCoordinator = new RecoveryCoordinator(_sessionState, _recoveryState, _matchRecovery,
                 _matchState, _matchSubscription, _lobbyRoomState, _friendsChannel, _chatChannel,
-                _chatConnection, _heartbeatMonitor, GetInvitationDeadline, TryOpenFriendsChannel,
+                _chatConnection, _heartbeatMonitor, _invitations, TryOpenFriendsChannel,
                 CloseFriendsChannel, CloseLobbyChannel);
             _heartbeatSupervisor = new HeartbeatSupervisor(interfaceDispatcher, _heartbeatClock, _sessionState,
                 _heartbeatMonitor, _moderationChannel.CheckTimeout, _recoveryCoordinator.Advance,
                 ScheduleRecovery, PulseNextActiveLink);
         }
 
-        public event EventHandler<ServerEventArgs<RoomInvitation>> RoomInvitationReceived;
+        public event EventHandler<ServerEventArgs<RoomInvitation>> RoomInvitationReceived
+        {
+            add { _invitations.RoomInvitationReceived += value; }
+            remove { _invitations.RoomInvitationReceived -= value; }
+        }
 
         public event EventHandler<ServerEventArgs<OperationAcceptRoomInvitationResult>>
-            AcceptInvitationResultReceived;
+            AcceptInvitationResultReceived
+        {
+            add { _invitations.AcceptInvitationResultReceived += value; }
+            remove { _invitations.AcceptInvitationResultReceived -= value; }
+        }
 
         public event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> EnterLobbyResultReceived
         {
@@ -132,13 +134,13 @@ namespace TLMG.Client.Communication
 
         internal LobbyMembershipNotifications LobbyMembership { get { return _lobbyMembershipNotifications; } }
 
-        internal bool IsInvitationAcceptancePending { get { return _invitationAcceptanceUntil.HasValue; } }
+        internal RoomInvitationConnection Invitations { get { return _invitations; } }
+
+        internal bool IsInvitationAcceptancePending { get { return _invitations.IsAcceptancePending; } }
 
         internal bool IsLobbyRecoveryPending { get { return _recoveryState.LobbyUntil.HasValue; } }
 
-        internal bool CanReceiveRoomInvitation => HasSession && _friendsChannel.IsAvailable
-            && _lobbyRoomState.CanRequestRoomEntry && !_invitationAcceptanceUntil.HasValue
-            && !IsMatchRecoveryPending && !IsMatchRecoveryExhausted;
+        internal bool CanReceiveRoomInvitation { get { return _invitations.CanReceive; } }
 
         public bool HasCurrentRoom { get { return CurrentRoom != null; } }
 
@@ -175,7 +177,7 @@ namespace TLMG.Client.Communication
 
         public void Disconnect()
         {
-            _invitationAcceptanceUntil = null;
+            _invitations.ClearAcceptance();
             _lobbyRoomState.RoomEntryUntil = null;
             _moderationChannel.Close();
             _heartbeatSupervisor.Stop();
@@ -194,20 +196,9 @@ namespace TLMG.Client.Communication
 
         public bool AcceptRoomInvitation(int invitationId)
         {
-            bool wasAcceptRoomInvitationSent = false;
+            bool wasSent = _invitations.Accept(invitationId);
 
-            if (CanReceiveRoomInvitation && invitationId > NoInvitationId)
-            {
-                wasAcceptRoomInvitationSent = _friendsConnection.SendRoomAcceptance(invitationId);
-
-                if (wasAcceptRoomInvitationSent)
-                {
-                    _invitationAcceptanceUntil = _heartbeatClock.ElapsedMilliseconds
-                        + RoomOperationConfirmationMilliseconds;
-                }
-            }
-
-            return wasAcceptRoomInvitationSent;
+            return wasSent;
         }
 
         public bool EnterLobby(int roomId)
@@ -252,34 +243,6 @@ namespace TLMG.Client.Communication
             {
                 _log.WarnFormat("Se ignoró la expulsión de la sala {0}: no coincide con la sala actual.",
                     roomId);
-            }
-        }
-
-        internal void NotifyRoomInvitationReceived(RoomInvitation roomInvitation)
-        {
-            RoomInvitationReceived?.Invoke(this, new ServerEventArgs<RoomInvitation>(roomInvitation));
-        }
-
-        internal void NotifyAcceptInvitationResultReceived(
-            OperationAcceptRoomInvitationResult operationAcceptRoomInvitationResult)
-        {
-            if (_invitationAcceptanceUntil.HasValue && HasSession)
-            {
-                if (_heartbeatClock.ElapsedMilliseconds >= _invitationAcceptanceUntil.Value)
-                {
-                    CloseFriendsChannel();
-                }
-                else
-                {
-                    _invitationAcceptanceUntil = null;
-                    operationAcceptRoomInvitationResult = NormalizeOperationResult(operationAcceptRoomInvitationResult);
-                    AcceptInvitationResultReceived?.Invoke(this,
-                        new ServerEventArgs<OperationAcceptRoomInvitationResult>(operationAcceptRoomInvitationResult));
-                }
-            }
-            else
-            {
-                _log.Warn("Se ignoró una confirmación de invitación sin una aceptación pendiente.");
             }
         }
 
@@ -500,17 +463,12 @@ namespace TLMG.Client.Communication
 
         internal void CloseFriendsChannel()
         {
-            bool wasAcceptancePending = _invitationAcceptanceUntil.HasValue;
-            _invitationAcceptanceUntil = null;
+            bool wasAcceptancePending = _invitations.ClearAcceptance();
             _recoveryCoordinator.FriendsSubscriptionUntil = null;
             _friendsState.ClearFriends();
             _friendsChannel.Abort();
 
-            if (wasAcceptancePending && HasSession)
-            {
-                AcceptInvitationResultReceived?.Invoke(this, new ServerEventArgs<OperationAcceptRoomInvitationResult>(
-                    CreateFailedResult<OperationAcceptRoomInvitationResult>(RoomOperationErrorKey)));
-            }
+            _invitations.NotifyChannelClosed(wasAcceptancePending);
         }
 
         private void DisconnectAndNotifyConnectionLost()
@@ -519,12 +477,6 @@ namespace TLMG.Client.Communication
             ConnectionLost?.Invoke(this, EventArgs.Empty);
         }
 
-        private static ResultType CreateFailedResult<ResultType>(string errorKey)
-            where ResultType : OperationResult, new()
-        {
-            ResultType failedResult = OperationResultNormalizer.CreateFailure<ResultType>(errorKey);
 
-            return failedResult;
-        }
     }
 }

@@ -19,7 +19,7 @@ namespace TLMG.Client.Communication
         private readonly ChatChannel _chatChannel;
         private readonly ChatConnection _chatConnection;
         private readonly HeartbeatMonitor _heartbeatMonitor;
-        private readonly Func<long?> _getInvitationDeadline;
+        private readonly RoomInvitationConnection _invitations;
         private readonly Func<bool> _openFriends;
         private readonly Action _closeFriends;
         private readonly Action _closeLobby;
@@ -27,7 +27,7 @@ namespace TLMG.Client.Communication
         internal RecoveryCoordinator(SessionState session, MatchRecoveryState state, MatchRecovery matchRecovery,
             MatchState matchState, MatchSubscription matchSubscription, LobbyRoomState roomState,
             FriendsChannel friendsChannel, ChatChannel chatChannel, ChatConnection chatConnection,
-            HeartbeatMonitor heartbeatMonitor, Func<long?> getInvitationDeadline, Func<bool> openFriends,
+            HeartbeatMonitor heartbeatMonitor, RoomInvitationConnection invitations, Func<bool> openFriends,
             Action closeFriends, Action closeLobby)
         {
             _session = session;
@@ -40,7 +40,7 @@ namespace TLMG.Client.Communication
             _chatChannel = chatChannel;
             _chatConnection = chatConnection;
             _heartbeatMonitor = heartbeatMonitor;
-            _getInvitationDeadline = getInvitationDeadline;
+            _invitations = invitations;
             _openFriends = openFriends;
             _closeFriends = closeFriends;
             _closeLobby = closeLobby;
@@ -88,11 +88,7 @@ namespace TLMG.Client.Communication
                 _closeLobby();
             }
 
-            long? invitationDeadline = _getInvitationDeadline();
-            if (invitationDeadline.HasValue && now >= invitationDeadline.Value)
-            {
-                _closeFriends();
-            }
+            _invitations.CloseIfExpired(now);
         }
 
         private void CloseExpiredPrimaryRecoveryChannels(long now)

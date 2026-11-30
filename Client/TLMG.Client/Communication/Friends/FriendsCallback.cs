@@ -35,7 +35,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifyAcceptInvitationResultReceived(operationAcceptRoomInvitationResult);
+                Connection.Invitations.NotifyAcceptance(operationAcceptRoomInvitationResult);
             }
 
             Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
@@ -45,7 +45,7 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifyRoomInvitationReceived(roomInvitation);
+                Connection.Invitations.NotifyReceived(roomInvitation);
             }
 
             Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);

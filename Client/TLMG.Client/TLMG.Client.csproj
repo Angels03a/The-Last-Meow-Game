@@ -72,6 +72,7 @@
 		<Compile Include="Communication\Accounts\SessionState.cs" />
 		<Compile Include="Communication\ChannelCloser.cs" />
 		<Compile Include="Communication\Friends\FriendsCallback.cs" />
+		<Compile Include="Communication\Friends\RoomInvitationConnection.cs" />
 		<Compile Include="Communication\Friends\FriendsChannel.cs" />
 		<Compile Include="Communication\Friends\FriendsConnection.cs" />
 		<Compile Include="Communication\Friends\FriendsNotifications.cs" />
