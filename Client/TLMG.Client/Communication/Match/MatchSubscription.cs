@@ -56,7 +56,7 @@ namespace TLMG.Client.Communication
                         ConnectionTimeouts.Send(_channel.Channel, SendMatchSubscription);
                     }
 
-                    wasSubscriptionSent = _connection.TrySend(
+                    wasSubscriptionSent = ConnectionSender.TrySend(
                         SendSubscription, "suscribirse a la partida", Close);
                 }
             }
@@ -133,7 +133,7 @@ namespace TLMG.Client.Communication
 
             if (!isMatchChannelOpen)
             {
-                isMatchChannelOpen = _connection.TrySend(OpenChannel, "abrir el canal de partida", Close);
+                isMatchChannelOpen = ConnectionSender.TrySend(OpenChannel, "abrir el canal de partida", Close);
             }
 
             return isMatchChannelOpen;

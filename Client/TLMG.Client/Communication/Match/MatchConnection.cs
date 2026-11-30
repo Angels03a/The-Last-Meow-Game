@@ -97,7 +97,7 @@ namespace TLMG.Client.Communication
                     _channel.Operations.TryCatchFugitiveKitten(_connection.SessionToken);
                 }
 
-                wasSent = _connection.TrySend(SendKittenCatch,
+                wasSent = ConnectionSender.TrySend(SendKittenCatch,
                     "intentar atrapar al gatito", _subscription.Close);
             }
 
@@ -115,7 +115,7 @@ namespace TLMG.Client.Communication
                     _channel.Operations.CheckFugitiveKittenDeadline(_connection.SessionToken);
                 }
 
-                wasSent = _connection.TrySend(SendKittenDeadlineCheck,
+                wasSent = ConnectionSender.TrySend(SendKittenDeadlineCheck,
                     "comprobar el gatito", _subscription.Close);
             }
 
@@ -133,7 +133,7 @@ namespace TLMG.Client.Communication
                     _channel.Operations.PlaceCard(_connection.SessionToken, cardKind);
                 }
 
-                wasCardSent = _connection.TrySend(SendCard,
+                wasCardSent = ConnectionSender.TrySend(SendCard,
                     "colocar una carta", _subscription.Close);
             }
 
@@ -151,7 +151,7 @@ namespace TLMG.Client.Communication
                     _channel.Operations.PlaceBet(_connection.SessionToken, betValue);
                 }
 
-                wasSent = _connection.TrySend(SendBet,
+                wasSent = ConnectionSender.TrySend(SendBet,
                     "apostar", _subscription.Close);
             }
 
@@ -169,7 +169,7 @@ namespace TLMG.Client.Communication
                     _channel.Operations.WithdrawFromBet(_connection.SessionToken);
                 }
 
-                wasSent = _connection.TrySend(SendWithdrawal,
+                wasSent = ConnectionSender.TrySend(SendWithdrawal,
                     "retirarse de la apuesta", _subscription.Close);
             }
 
@@ -187,7 +187,7 @@ namespace TLMG.Client.Communication
                     _channel.Operations.RevealCard(_connection.SessionToken, pileOwnerUserId);
                 }
 
-                wasSent = _connection.TrySend(SendReveal,
+                wasSent = ConnectionSender.TrySend(SendReveal,
                     "revelar una carta", _subscription.Close);
             }
 
@@ -205,7 +205,7 @@ namespace TLMG.Client.Communication
                     _channel.Operations.ChoosePunishmentCard(_connection.SessionToken, cardIndex);
                 }
 
-                wasSent = _connection.TrySend(SendPunishmentChoice,
+                wasSent = ConnectionSender.TrySend(SendPunishmentChoice,
                     "elegir una carta", _subscription.Close);
             }
 

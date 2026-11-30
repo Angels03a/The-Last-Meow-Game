@@ -14,11 +14,10 @@ namespace TLMG.Client.Communication
         private readonly LobbyChannel _channel;
         private readonly Func<bool> _openLobby;
         private readonly Action _closeLobby;
-        private readonly Func<Action, string, Action, bool> _trySend;
 
         internal LobbyRecovery(SessionState session, Stopwatch clock, MatchRecoveryState state,
             LobbyRoomState roomState, LobbyChannel channel, Func<bool> openLobby,
-            Action closeLobby, Func<Action, string, Action, bool> trySend)
+            Action closeLobby)
         {
             _session = session;
             _clock = clock;
@@ -27,7 +26,6 @@ namespace TLMG.Client.Communication
             _channel = channel;
             _openLobby = openLobby;
             _closeLobby = closeLobby;
-            _trySend = trySend;
         }
 
         internal bool NeedsRebind()
@@ -56,7 +54,7 @@ namespace TLMG.Client.Communication
                     ConnectionTimeouts.Send(_channel.Channel, EnterRoom);
                 }
 
-                _trySend(SendRebind, "revincular la sala", _closeLobby);
+                ConnectionSender.TrySend(SendRebind, "revincular la sala", _closeLobby);
             }
         }
 

@@ -6,7 +6,6 @@ namespace TLMG.Client.Communication
 {
     internal sealed partial class ServerConnectionManager
     {
-        private const int NoFriendsRecoveryAttempts = 0;
         private readonly MatchRecoveryState _recoveryState;
         private readonly MatchRecovery _matchRecovery;
         private readonly LobbyRecovery _lobbyRecovery;
@@ -51,13 +50,12 @@ namespace TLMG.Client.Communication
 
         internal void RequestFriendsRecovery()
         {
-            _recoveryCoordinator.FriendsRecoveryAttempts = NoFriendsRecoveryAttempts;
+            _friendsSubscription.RequestRecovery();
         }
 
         internal void ConfirmFriendsSubscription()
         {
-            _recoveryCoordinator.FriendsSubscriptionUntil = null;
-            _recoveryCoordinator.FriendsRecoveryAttempts = NoFriendsRecoveryAttempts;
+            _friendsSubscription.ResetRecovery();
         }
 
         internal void CompleteRecoveryLobby(OperationLobbyRoomResult result)

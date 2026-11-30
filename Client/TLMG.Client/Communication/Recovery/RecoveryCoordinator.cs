@@ -6,7 +6,6 @@ namespace TLMG.Client.Communication
     {
         internal const int ReplyMilliseconds = 2000;
         private const int SecondaryRecoveryAttemptLimit = 3;
-        private const int NoRecoveryAttempts = 0;
         private const long NoScheduledRecovery = 0;
 
         private readonly SessionState _session;
@@ -15,20 +14,17 @@ namespace TLMG.Client.Communication
         private readonly MatchState _matchState;
         private readonly MatchSubscription _matchSubscription;
         private readonly LobbyRoomState _roomState;
-        private readonly FriendsChannel _friendsChannel;
+        private readonly FriendsSubscription _friendsSubscription;
         private readonly ChatChannel _chatChannel;
         private readonly ChatConnection _chatConnection;
         private readonly HeartbeatMonitor _heartbeatMonitor;
         private readonly RoomInvitationConnection _invitations;
-        private readonly Func<bool> _openFriends;
-        private readonly Action _closeFriends;
         private readonly Action _closeLobby;
 
         internal RecoveryCoordinator(SessionState session, MatchRecoveryState state, MatchRecovery matchRecovery,
             MatchState matchState, MatchSubscription matchSubscription, LobbyRoomState roomState,
-            FriendsChannel friendsChannel, ChatChannel chatChannel, ChatConnection chatConnection,
-            HeartbeatMonitor heartbeatMonitor, RoomInvitationConnection invitations, Func<bool> openFriends,
-            Action closeFriends, Action closeLobby)
+            FriendsSubscription friendsSubscription, ChatChannel chatChannel, ChatConnection chatConnection,
+            HeartbeatMonitor heartbeatMonitor, RoomInvitationConnection invitations, Action closeLobby)
         {
             _session = session;
             _state = state;
@@ -36,27 +32,22 @@ namespace TLMG.Client.Communication
             _matchState = matchState;
             _matchSubscription = matchSubscription;
             _roomState = roomState;
-            _friendsChannel = friendsChannel;
+            _friendsSubscription = friendsSubscription;
             _chatChannel = chatChannel;
             _chatConnection = chatConnection;
             _heartbeatMonitor = heartbeatMonitor;
             _invitations = invitations;
-            _openFriends = openFriends;
-            _closeFriends = closeFriends;
             _closeLobby = closeLobby;
         }
 
         internal long NextStepAt { get; set; }
-        internal long? FriendsSubscriptionUntil { get; set; }
-        internal int FriendsRecoveryAttempts { get; set; }
 
         internal void Reset()
         {
             _state.Cancel();
             NextStepAt = NoScheduledRecovery;
             _roomState.BoundRoomId = null;
-            FriendsRecoveryAttempts = NoRecoveryAttempts;
-            FriendsSubscriptionUntil = null;
+            _friendsSubscription.ResetRecovery();
             _chatConnection.ResetRecovery();
         }
 
@@ -106,10 +97,7 @@ namespace TLMG.Client.Communication
 
         private void CloseExpiredSecondaryChannels(long now)
         {
-            if (FriendsSubscriptionUntil.HasValue && now >= FriendsSubscriptionUntil.Value)
-            {
-                _closeFriends();
-            }
+            _friendsSubscription.CloseIfExpired(now);
             if (_chatConnection.SubscriptionUntil.HasValue && now >= _chatConnection.SubscriptionUntil.Value)
             {
                 _chatConnection.Close();
@@ -166,10 +154,8 @@ namespace TLMG.Client.Communication
             {
                 hasAdvanced = _matchRecovery.Advance();
             }
-            else if (!_friendsChannel.IsAvailable && FriendsRecoveryAttempts < SecondaryRecoveryAttemptLimit)
+            else if (_friendsSubscription.TryRecover())
             {
-                FriendsRecoveryAttempts++;
-                _openFriends();
                 hasAdvanced = true;
             }
             else if (_session.HasRegisteredSession && _roomState.CurrentRoom != null

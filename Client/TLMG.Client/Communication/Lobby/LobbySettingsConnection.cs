@@ -48,7 +48,7 @@ namespace TLMG.Client.Communication
                     _channel.SendSettings(SendSettings);
                 }
 
-                wasSent = _connection.TrySend(SendCardsPerPlayer,
+                wasSent = ConnectionSender.TrySend(SendCardsPerPlayer,
                     "cambiar las cartas por jugador", _connection.CloseLobbyChannel);
             }
 
@@ -78,7 +78,7 @@ namespace TLMG.Client.Communication
                     _channel.SendSettings(SendSettings);
                 }
 
-                wasSent = _connection.TrySend(SendReadiness,
+                wasSent = ConnectionSender.TrySend(SendReadiness,
                     "cambiar el estado Listo", _connection.CloseLobbyChannel);
             }
 
@@ -136,7 +136,7 @@ namespace TLMG.Client.Communication
                     _channel.SendSettings(SendSettings);
                 }
 
-                _connection.TrySend(SendMatchStart,
+                ConnectionSender.TrySend(SendMatchStart,
                     "solicitar el inicio autorizado de partida", _connection.CloseLobbyChannel);
             }
         }

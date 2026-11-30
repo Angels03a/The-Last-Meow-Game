@@ -33,6 +33,8 @@ namespace TLMG.Client.Communication
         private readonly LobbyConnection _lobbyConnection;
         private readonly SessionState _sessionState = new SessionState();
         private readonly RoomInvitationConnection _invitations;
+        private readonly FriendsSubscription _friendsSubscription;
+        private readonly LobbyLifecycle _lobbyLifecycle;
 
         public ServerConnectionManager(Dispatcher interfaceDispatcher)
         {
@@ -58,21 +60,39 @@ namespace TLMG.Client.Communication
             _friendsConnection = new FriendsConnection(this, _friendsChannel, _friendsNotifications);
             _invitations = new RoomInvitationConnection(this, _sessionState, _friendsChannel, _lobbyRoomState,
                 _recoveryState, _heartbeatClock, _friendsConnection.SendRoomAcceptance, CloseFriendsChannel);
+            FriendsCallback CreateFriendsCallback()
+            {
+                FriendsCallback callback = new FriendsCallback(this);
+
+                return callback;
+            }
+
+            LobbyCallback CreateLobbyCallback()
+            {
+                LobbyCallback callback = new LobbyCallback(this);
+
+                return callback;
+            }
+
+            _friendsSubscription = new FriendsSubscription(_friendsChannel, _friendsState, _invitations,
+                _heartbeatClock, CreateFriendsCallback, _friendsConnection.SendSubscription);
+            _lobbyLifecycle = new LobbyLifecycle(_sessionState, _lobbyChannel, _lobbyRoomState, _recoveryState,
+                _matchState, _chatConnection, _matchSubscription, _lobbyMembershipNotifications,
+                CreateLobbyCallback, RequestRecovery);
             _moderationChannel = new ModerationChannel(interfaceDispatcher, _heartbeatClock);
             _moderationConnection = new ModerationConnection(this, _moderationChannel);
             _heartbeatMonitor = new HeartbeatMonitor(_sessionState, _heartbeatClock, IsKnownHeartbeatCallback);
             _recoveryContextConnection = new RecoveryContextConnection(_sessionState);
             _lobbyRecovery = new LobbyRecovery(_sessionState, _heartbeatClock, _recoveryState,
-                _lobbyRoomState, _lobbyChannel, OpenLobbyChannel, CloseLobbyChannel, TrySend);
+                _lobbyRoomState, _lobbyChannel, _lobbyLifecycle.Open, _lobbyLifecycle.Close);
             _matchRecovery = new MatchRecovery(_sessionState, _heartbeatClock, _recoveryState,
                 _lobbyRoomState, _matchState, _matchSubscription, _lobbyRecovery,
-                _recoveryContextConnection, ClearCurrentRoom, DisconnectAndNotifyConnectionLost,
+                _recoveryContextConnection, _lobbyLifecycle.ClearRoom, DisconnectAndNotifyConnectionLost,
                 _matchNotifications.PublishError);
 
             _recoveryCoordinator = new RecoveryCoordinator(_sessionState, _recoveryState, _matchRecovery,
-                _matchState, _matchSubscription, _lobbyRoomState, _friendsChannel, _chatChannel,
-                _chatConnection, _heartbeatMonitor, _invitations, TryOpenFriendsChannel,
-                CloseFriendsChannel, CloseLobbyChannel);
+                _matchState, _matchSubscription, _lobbyRoomState, _friendsSubscription, _chatChannel,
+                _chatConnection, _heartbeatMonitor, _invitations, _lobbyLifecycle.Close);
             _heartbeatSupervisor = new HeartbeatSupervisor(interfaceDispatcher, _heartbeatClock, _sessionState,
                 _heartbeatMonitor, _moderationChannel.CheckTimeout, _recoveryCoordinator.Advance,
                 ScheduleRecovery, PulseNextActiveLink);
@@ -184,7 +204,7 @@ namespace TLMG.Client.Communication
             _recoveryCoordinator.Reset();
             _friendsChannel.Close();
             _lobbyChannel.Close();
-            _recoveryCoordinator.FriendsSubscriptionUntil = null;
+            _friendsSubscription.ClearPending();
             _lobbyRoomState.BoundRoomId = null;
             _lobbyRoomState.PendingLeaveRequests = LobbyRoomState.NoPendingLeaveRequests;
             _lobbyRoomState.FinishedLeaveRoomId = null;
@@ -287,111 +307,14 @@ namespace TLMG.Client.Communication
 
         internal void ClearCurrentRoom()
         {
-            bool wasRecoveringLobby = _recoveryState.LobbyUntil.HasValue;
-            _recoveryState.Cancel();
-            _lobbyRoomState.BoundRoomId = null;
-            _lobbyRoomState.Clear();
-            if (wasRecoveringLobby)
-            {
-                CloseLobbyChannel();
-            }
-            _matchState.ClearView();
-            _chatConnection.Close();
-            _matchSubscription.Close();
-            _lobbyRoomState.Countdown.ResetTimerForMatchStart();
-            _lobbyRoomState.IsRoomCreationPending = false;
-            _lobbyRoomState.EnteringRoomId = null;
-            _lobbyRoomState.RoomEntryUntil = null;
-        }
-
-        private bool TryOpenFriendsChannel()
-        {
-            bool wasFriendsChannelOpened = false;
-
-            try
-            {
-                _friendsChannel.Open(new FriendsCallback(this));
-                _recoveryCoordinator.FriendsSubscriptionUntil = _heartbeatClock.ElapsedMilliseconds
-                    + RecoveryCoordinator.ReplyMilliseconds;
-                ConnectionTimeouts.Send(_friendsChannel.Channel, _friendsConnection.SendSubscription);
-                wasFriendsChannelOpened = true;
-            }
-            catch (CommunicationException communicationException)
-            {
-                _log.Error("Error de comunicación al abrir el canal de amigos.", communicationException);
-            }
-            catch (TimeoutException timeoutException)
-            {
-                _log.Error("Se agotó el tiempo al abrir el canal de amigos.", timeoutException);
-            }
-
-            if (!wasFriendsChannelOpened)
-            {
-                CloseFriendsChannel();
-            }
-            return wasFriendsChannelOpened;
+            _lobbyLifecycle.ClearRoom();
         }
 
         internal bool OpenLobbyChannel()
         {
-            bool isLobbyChannelOpen = _lobbyChannel.IsAvailable;
+            bool isOpen = _lobbyLifecycle.Open();
 
-            if (!isLobbyChannelOpen && HasSession)
-            {
-                isLobbyChannelOpen = TryOpenLobbyChannel();
-
-                if (!isLobbyChannelOpen)
-                {
-                    CloseLobbyChannel();
-                }
-            }
-
-            return isLobbyChannelOpen;
-        }
-
-        private bool TryOpenLobbyChannel()
-        {
-            bool wasLobbyChannelOpened = false;
-
-            try
-            {
-                _lobbyChannel.Open(new LobbyCallback(this));
-                wasLobbyChannelOpened = true;
-            }
-            catch (CommunicationException communicationException)
-            {
-                _log.Error("Error de comunicación al abrir el canal de lobby.", communicationException);
-            }
-            catch (TimeoutException timeoutException)
-            {
-                _log.Error("Se agotó el tiempo al abrir el canal de lobby.", timeoutException);
-            }
-
-            return wasLobbyChannelOpened;
-        }
-
-        internal bool TrySend(Action sendOperation, string operationDescription, Action onFailure)
-        {
-            bool wasSent = false;
-
-            try
-            {
-                sendOperation();
-                wasSent = true;
-            }
-            catch (CommunicationException communicationException)
-            {
-                _log.Error(string.Format("Error de comunicación al {0}.", operationDescription),
-                    communicationException);
-                onFailure();
-            }
-            catch (TimeoutException timeoutException)
-            {
-                _log.Error(string.Format("Se agotó el tiempo al {0}.", operationDescription), timeoutException);
-                onFailure();
-            }
-
-            return wasSent;
+            return isOpen;
         }
 
         private void OnMatchChannelEnded(object sender, EventArgs eventArguments)
@@ -436,39 +359,12 @@ namespace TLMG.Client.Communication
 
         internal void CloseLobbyChannel()
         {
-            bool wasEntryPending = _lobbyRoomState.RoomEntryUntil.HasValue;
-            _lobbyRoomState.RoomEntryUntil = null;
-            _lobbyRoomState.BoundRoomId = null;
-            _lobbyRoomState.IsRoomCreationPending = false;
-            _lobbyRoomState.EnteringRoomId = null;
-            _recoveryState.LobbyUntil = null;
-            _lobbyRoomState.PendingLeaveRequests = LobbyRoomState.NoPendingLeaveRequests;
-            _lobbyRoomState.FinishedLeaveRoomId = null;
-            _lobbyRoomState.FinishedLeaveMatchId = null;
-            _lobbyChannel.Abort();
-            if (CurrentRoom?.MatchId.HasValue == true)
-            {
-                RequestRecovery();
-            }
-            else if (CurrentRoom != null)
-            {
-                ClearCurrentRoom();
-            }
-
-            if (wasEntryPending && HasSession)
-            {
-                _lobbyMembershipNotifications.NotifyEntryFailure();
-            }
+            _lobbyLifecycle.Close();
         }
 
         internal void CloseFriendsChannel()
         {
-            bool wasAcceptancePending = _invitations.ClearAcceptance();
-            _recoveryCoordinator.FriendsSubscriptionUntil = null;
-            _friendsState.ClearFriends();
-            _friendsChannel.Abort();
-
-            _invitations.NotifyChannelClosed(wasAcceptancePending);
+            _friendsSubscription.Close();
         }
 
         private void DisconnectAndNotifyConnectionLost()

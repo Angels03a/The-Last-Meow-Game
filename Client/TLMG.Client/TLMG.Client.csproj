@@ -71,8 +71,10 @@
 		<Compile Include="Communication\Accounts\ProfileConnection.cs" />
 		<Compile Include="Communication\Accounts\SessionState.cs" />
 		<Compile Include="Communication\ChannelCloser.cs" />
+		<Compile Include="Communication\ConnectionSender.cs" />
 		<Compile Include="Communication\Friends\FriendsCallback.cs" />
 		<Compile Include="Communication\Friends\RoomInvitationConnection.cs" />
+		<Compile Include="Communication\Friends\FriendsSubscription.cs" />
 		<Compile Include="Communication\Friends\FriendsChannel.cs" />
 		<Compile Include="Communication\Friends\FriendsConnection.cs" />
 		<Compile Include="Communication\Friends\FriendsNotifications.cs" />
@@ -104,6 +106,7 @@
 		<Compile Include="Communication\Accounts\IProfileConnection.cs" />
 		<Compile Include="Communication\Lobby\LobbyCallback.cs" />
 		<Compile Include="Communication\Lobby\LobbyChannel.cs" />
+		<Compile Include="Communication\Lobby\LobbyLifecycle.cs" />
 		<Compile Include="Communication\Lobby\LobbyCountdown.cs" />
 		<Compile Include="Communication\Lobby\LobbyRoomState.cs" />
 		<Compile Include="Communication\Lobby\LobbySettingsConnection.cs" />

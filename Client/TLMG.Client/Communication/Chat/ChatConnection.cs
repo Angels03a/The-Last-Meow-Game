@@ -50,7 +50,7 @@ namespace TLMG.Client.Communication
                     _channel.SendMessage(_connection.SessionToken, request);
                 }
 
-                wasSent = _connection.TrySend(Send, "enviar un mensaje de chat", Close);
+                wasSent = ConnectionSender.TrySend(Send, "enviar un mensaje de chat", Close);
             }
 
             return wasSent;
@@ -134,11 +134,11 @@ namespace TLMG.Client.Communication
             bool needsChannel = !_channel.IsAvailable && _connection.HasRegisteredSession;
             if (needsChannel && _connection.CurrentRoom != null)
             {
-                bool wasOpened = _connection.TrySend(OpenChannel, "abrir el canal de chat", Close);
+                bool wasOpened = ConnectionSender.TrySend(OpenChannel, "abrir el canal de chat", Close);
                 if (wasOpened)
                 {
                     SubscriptionUntil = _clock.ElapsedMilliseconds + replyMilliseconds;
-                    _connection.TrySend(SendSubscription, "suscribirse al chat", Close);
+                    ConnectionSender.TrySend(SendSubscription, "suscribirse al chat", Close);
                 }
             }
         }

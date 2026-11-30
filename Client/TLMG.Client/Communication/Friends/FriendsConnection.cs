@@ -86,7 +86,7 @@ namespace TLMG.Client.Communication
             {
                 if (_channel.IsAvailable)
                 {
-                    wasRequested = _connection.TrySend(SendSubscription,
+                    wasRequested = ConnectionSender.TrySend(SendSubscription,
                         "pedir la lista de amigos", _connection.CloseFriendsChannel);
                 }
                 else
@@ -107,7 +107,7 @@ namespace TLMG.Client.Communication
             }
 
             bool wasSent = _channel.IsAvailable && HasSession
-                && _connection.TrySend(SendInvitation, "invitar a un amigo a la sala",
+                && ConnectionSender.TrySend(SendInvitation, "invitar a un amigo a la sala",
                     _connection.CloseFriendsChannel);
 
             return wasSent;
@@ -121,7 +121,7 @@ namespace TLMG.Client.Communication
             }
 
             bool wasSent = _channel.IsAvailable && HasRegisteredSession
-                && _connection.TrySend(SendRequest, "enviar una solicitud de amistad",
+                && ConnectionSender.TrySend(SendRequest, "enviar una solicitud de amistad",
                     _connection.CloseFriendsChannel);
 
             return wasSent;
@@ -135,7 +135,7 @@ namespace TLMG.Client.Communication
             }
 
             bool wasSent = _channel.IsAvailable && HasSession
-                && _connection.TrySend(AcceptRequest, "aceptar una solicitud de amistad",
+                && ConnectionSender.TrySend(AcceptRequest, "aceptar una solicitud de amistad",
                     _connection.CloseFriendsChannel);
 
             return wasSent;
@@ -149,7 +149,7 @@ namespace TLMG.Client.Communication
             }
 
             bool wasSent = _channel.IsAvailable && HasSession
-                && _connection.TrySend(DeclineRequest, "rechazar una solicitud de amistad",
+                && ConnectionSender.TrySend(DeclineRequest, "rechazar una solicitud de amistad",
                     _connection.CloseFriendsChannel);
 
             return wasSent;
@@ -162,7 +162,7 @@ namespace TLMG.Client.Communication
                 _channel.Client.AcceptRoomInvitation(_connection.SessionToken, invitationId);
             }
 
-            bool wasSent = _connection.TrySend(AcceptInvitation, "aceptar una invitación a la sala",
+            bool wasSent = ConnectionSender.TrySend(AcceptInvitation, "aceptar una invitación a la sala",
                 _connection.CloseFriendsChannel);
 
             return wasSent;
