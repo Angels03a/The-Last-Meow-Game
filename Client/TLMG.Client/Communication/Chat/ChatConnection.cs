@@ -128,7 +128,7 @@ namespace TLMG.Client.Communication
 
             void SendSubscription()
             {
-                ServerConnectionManager.SendConnectionRequest(_channel.Channel, Subscribe);
+                ConnectionTimeouts.Send(_channel.Channel, Subscribe);
             }
 
             bool needsChannel = !_channel.IsAvailable && _connection.HasRegisteredSession;

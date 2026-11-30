@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Diagnostics;
 using System.ServiceModel;
 using System.Windows.Threading;
@@ -43,23 +44,23 @@ namespace TLMG.Client.Communication
                     _callback = new ModerationCallback(this);
                     _client = new ModerationManagerClient(new InstanceContext(_callback));
                     _pendingOperation = operation;
-                    ServerConnectionManager.OpenConnection(_client);
+                    ConnectionTimeouts.Open(_client);
                     _client.InnerChannel.OperationTimeout = _sendTimeout;
                     send(_client, sessionToken);
                     _confirmationDeadline = _clock.ElapsedMilliseconds + ConfirmationTimeoutMilliseconds;
                     wasSent = true;
                 }
-                catch (CommunicationException exception)
+                catch (CommunicationException communicationException)
                 {
-                    _log.Error("Could not send the moderation operation.", exception);
+                    _log.Error("No se pudo enviar la operación de moderación.", communicationException);
                 }
-                catch (TimeoutException exception)
+                catch (TimeoutException timeoutException)
                 {
-                    _log.Error("The moderation operation timed out.", exception);
+                    _log.Error("Se agotó el tiempo de la operación de moderación.", timeoutException);
                 }
-                catch (ObjectDisposedException exception)
+                catch (ObjectDisposedException objectDisposedException)
                 {
-                    _log.Error("The moderation channel was disposed.", exception);
+                    _log.Error("El canal de moderación fue liberado.", objectDisposedException);
                 }
                 finally
                 {
@@ -106,7 +107,7 @@ namespace TLMG.Client.Communication
                     string errorKey = normalizedResult.ErrorKey;
                     if (normalizedResult.IsSuccess)
                     {
-                        _log.Warn("The server returned an invalid blocked-player list.");
+                        _log.Warn("El servidor devolvió una lista de jugadores bloqueados inválida.");
                         errorKey = UnexpectedErrorKey;
                     }
 
@@ -124,7 +125,7 @@ namespace TLMG.Client.Communication
                     || _client.State == CommunicationState.Faulted
                     || _client.State == CommunicationState.Closed))
             {
-                _log.Warn("The moderation operation was not confirmed by the server.");
+                _log.Warn("El servidor no confirmó la operación de moderación.");
                 Complete(_callback, _pendingOperation,
                     new OperationResult { IsSuccess = false, ErrorKey = UnexpectedErrorKey });
             }

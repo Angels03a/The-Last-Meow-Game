@@ -104,7 +104,7 @@ namespace TLMG.Client.Communication
             }
             finally
             {
-                RestoreOperationTimeoutIfOpened(channel, originalTimeout);
+                ConnectionTimeouts.RestoreIfOpened(channel, originalTimeout);
             }
         }
 
@@ -121,14 +121,6 @@ namespace TLMG.Client.Communication
             {
                 _log.Debug(string.Format("Se agotó el tiempo del heartbeat de {0}; el canal permanece abierto.",
                     link.Send.Method.Name), timeoutException);
-            }
-        }
-
-        internal static void RestoreOperationTimeoutIfOpened(IClientChannel channel, TimeSpan originalTimeout)
-        {
-            if (channel.State == CommunicationState.Opened)
-            {
-                channel.OperationTimeout = originalTimeout;
             }
         }
 

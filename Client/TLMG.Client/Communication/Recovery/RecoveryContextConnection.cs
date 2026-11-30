@@ -1,30 +1,40 @@
 ﻿using System;
 using System.ServiceModel;
 
+using log4net;
+
 using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
 {
-    internal sealed partial class ServerConnectionManager
+    internal sealed class RecoveryContextConnection
     {
         private const string RecoveryConnectionErrorKey = "Login_NetworkError";
         private const string RecoveryUnexpectedErrorKey = "Login_DataModelError";
 
-        public OperationRecoveryContextResult GetRecoveryContext()
+        private static readonly ILog _log = LogManager.GetLogger(typeof(RecoveryContextConnection));
+        private readonly IRegisteredSessionContext _session;
+
+        internal RecoveryContextConnection(IRegisteredSessionContext session)
+        {
+            _session = session;
+        }
+
+        internal OperationRecoveryContextResult GetRecoveryContext()
         {
             UsersManagerClient usersClient = null;
             OperationRecoveryContextResult context = null;
 
             void RequestRecoveryContext()
             {
-                context = usersClient.GetRecoveryContext(SessionToken);
+                context = usersClient.GetRecoveryContext(_session.SessionToken);
             }
 
             try
             {
                 usersClient = new UsersManagerClient();
-                OpenConnection(usersClient);
-                SendConnectionRequest(usersClient.InnerChannel, RequestRecoveryContext);
+                ConnectionTimeouts.Open(usersClient);
+                ConnectionTimeouts.Send(usersClient.InnerChannel, RequestRecoveryContext);
             }
             catch (FaultException<SystemFault> systemFault)
             {

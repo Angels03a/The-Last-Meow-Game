@@ -53,7 +53,7 @@ namespace TLMG.Client.Communication
 
                     void SendSubscription()
                     {
-                        ServerConnectionManager.SendConnectionRequest(_channel.Channel, SendMatchSubscription);
+                        ConnectionTimeouts.Send(_channel.Channel, SendMatchSubscription);
                     }
 
                     wasSubscriptionSent = _connection.TrySend(

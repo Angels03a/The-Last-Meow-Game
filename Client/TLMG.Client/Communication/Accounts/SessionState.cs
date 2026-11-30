@@ -5,6 +5,7 @@ namespace TLMG.Client.Communication
     internal sealed class SessionState : IProfileSessionContext
     {
         internal const int NoUserId = 0;
+        internal const string InvalidSessionErrorKey = "Common_InvalidSessionError";
 
         public string SessionToken { get; private set; }
 

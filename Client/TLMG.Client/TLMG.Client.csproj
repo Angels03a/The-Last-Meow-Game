@@ -121,7 +121,12 @@
 		<Compile Include="Communication\Chat\ChatEntryHelper.cs" />
 		<Compile Include="Communication\Chat\ChatInputHelper.cs" />
 		<Compile Include="Communication\ServerConnectionManager.cs" />
-		<Compile Include="Communication\ServerConnectionManager.RecoveryContext.cs" />
+		<Compile Include="Communication\ConnectionTimeouts.cs" />
+		<Compile Include="Communication\Recovery\MatchRecoveryState.cs" />
+		<Compile Include="Communication\Recovery\RecoveryContextConnection.cs" />
+		<Compile Include="Communication\Recovery\LobbyRecovery.cs" />
+		<Compile Include="Communication\Recovery\MatchRecovery.cs" />
+		<Compile Include="Communication\Recovery\RecoveryCoordinator.cs" />
 		<Compile Include="Communication\ServerEventArgs.cs" />
 		<Compile Include="Connected Services\UsersManagerReference\Reference.cs">
 			<AutoGen>True</AutoGen>

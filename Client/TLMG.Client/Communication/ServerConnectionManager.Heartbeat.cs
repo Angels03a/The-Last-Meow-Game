@@ -61,7 +61,7 @@ namespace TLMG.Client.Communication
         {
             bool isExpected = _heartbeatMonitor.TryAcceptEcho(callback, sequence, errorKey);
 
-            if (isExpected && errorKey == InvalidSessionErrorKey)
+            if (isExpected && errorKey == SessionState.InvalidSessionErrorKey)
             {
                 DisconnectAndNotifyConnectionLost();
             }
@@ -69,7 +69,7 @@ namespace TLMG.Client.Communication
 
         private void ScheduleRecovery(long nextStepAt)
         {
-            _nextRecoveryStepAt = nextStepAt;
+            _recoveryCoordinator.NextStepAt = nextStepAt;
         }
 
         private bool IsKnownHeartbeatCallback(IHeartbeatCallback callback)
