@@ -7,48 +7,54 @@ namespace TLMG.Client.Communication
     [CallbackBehavior(UseSynchronizationContext = false)]
     public sealed class FriendsCallback : FriendshipCallback, IFriendsManagerCallback
     {
-        internal FriendsCallback(ServerConnectionManager connection) : base(connection)
+        private readonly HeartbeatConnections _heartbeat;
+        private readonly RoomInvitationConnection _invitations;
+
+        internal FriendsCallback(ChannelNotifications dispatch, FriendsNotifications notifications,
+            HeartbeatConnections heartbeat, RoomInvitationConnection invitations) : base(dispatch, notifications)
         {
+            _heartbeat = heartbeat;
+            _invitations = invitations;
         }
 
         public void FriendsHeartbeatEcho(int sequence, string errorKey)
         {
             void DeliverNotification()
             {
-                Connection.NotifyHeartbeatEcho(this, sequence, errorKey);
+                _heartbeat.NotifyHeartbeatEcho(this, sequence, errorKey);
             }
 
-            Connection.RunOnInterface(DeliverNotification);
+            Dispatch.RunOnInterface(DeliverNotification);
         }
 
         public void InviteFriendToRoomResult(OperationResult operationInviteFriendToRoomResult)
         {
             void DeliverNotification()
             {
-                Connection.FriendsNotifications.NotifyInviteFriendResultReceived(operationInviteFriendToRoomResult);
+                Notifications.NotifyInviteFriendResultReceived(operationInviteFriendToRoomResult);
             }
 
-            Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
+            Dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
 
         public void AcceptRoomInvitationResult(OperationAcceptRoomInvitationResult operationAcceptRoomInvitationResult)
         {
             void DeliverNotification()
             {
-                Connection.Invitations.NotifyAcceptance(operationAcceptRoomInvitationResult);
+                _invitations.NotifyAcceptance(operationAcceptRoomInvitationResult);
             }
 
-            Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
+            Dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
 
         public void OnRoomInvitationReceived(RoomInvitation roomInvitation)
         {
             void DeliverNotification()
             {
-                Connection.Invitations.NotifyReceived(roomInvitation);
+                _invitations.NotifyReceived(roomInvitation);
             }
 
-            Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
+            Dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
     }
 }

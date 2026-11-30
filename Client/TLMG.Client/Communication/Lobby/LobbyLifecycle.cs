@@ -18,11 +18,12 @@ namespace TLMG.Client.Communication
         private readonly LobbyMembershipNotifications _notifications;
         private readonly Func<LobbyCallback> _createCallback;
         private readonly Action _requestRecovery;
+        private readonly Func<int, bool> _notifyExpelled;
 
         internal LobbyLifecycle(SessionState session, LobbyChannel channel, LobbyRoomState roomState,
             MatchRecoveryState recoveryState, MatchState matchState, ChatConnection chatConnection,
             MatchSubscription matchSubscription, LobbyMembershipNotifications notifications,
-            Func<LobbyCallback> createCallback, Action requestRecovery)
+            Func<LobbyCallback> createCallback, Action requestRecovery, Func<int, bool> notifyExpelled)
         {
             _session = session;
             _channel = channel;
@@ -34,6 +35,7 @@ namespace TLMG.Client.Communication
             _notifications = notifications;
             _createCallback = createCallback;
             _requestRecovery = requestRecovery;
+            _notifyExpelled = notifyExpelled;
         }
 
         internal bool Open()
@@ -118,6 +120,30 @@ namespace TLMG.Client.Communication
             _roomState.IsRoomCreationPending = false;
             _roomState.EnteringRoomId = null;
             _roomState.RoomEntryUntil = null;
+        }
+
+        internal void NotifyPlayerExpelled(LobbyCallback callback, int roomId)
+        {
+            bool isCurrentRoom = callback != null && ReferenceEquals(callback, _channel.Callback)
+                && _roomState.CurrentRoom != null && _roomState.CurrentRoom.RoomId == roomId && _session.HasSession;
+
+            if (isCurrentRoom)
+            {
+                bool wasInMatch = _roomState.CurrentRoom.MatchId.HasValue;
+                ClearRoom();
+                Close();
+                bool hasExpulsionSubscribers = _notifyExpelled(roomId);
+
+                if (wasInMatch && !hasExpulsionSubscribers)
+                {
+                    _recoveryState.NotifyContextEnded();
+                }
+            }
+            else
+            {
+                _log.WarnFormat("Se ignoró la expulsión de la sala {0}: no coincide con la sala actual.",
+                    roomId);
+            }
         }
     }
 }

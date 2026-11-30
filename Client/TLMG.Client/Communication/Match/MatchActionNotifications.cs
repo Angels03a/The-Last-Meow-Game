@@ -6,12 +6,13 @@ namespace TLMG.Client.Communication
 {
     internal sealed class MatchActionNotifications
     {
-        private readonly ServerConnectionManager _connection;
+        private const string UnexpectedErrorKey = "Common_UnexpectedError";
+        private readonly object _eventSender;
         private readonly MatchChannel _channel;
 
-        internal MatchActionNotifications(ServerConnectionManager connection, MatchChannel channel)
+        internal MatchActionNotifications(object eventSender, MatchChannel channel)
         {
-            _connection = connection;
+            _eventSender = eventSender;
             _channel = channel;
         }
 
@@ -25,7 +26,7 @@ namespace TLMG.Client.Communication
         {
             if (_channel.IsCurrentCallback(callback))
             {
-                actionResult = ServerConnectionManager.NormalizeOperationResult(actionResult);
+                actionResult = OperationResultNormalizer.Normalize(actionResult, UnexpectedErrorKey);
                 if (!actionResult.IsSuccess)
                 {
                     PublishError(actionResult.ErrorKey);
@@ -37,15 +38,15 @@ namespace TLMG.Client.Communication
         {
             if (_channel.IsCurrentCallback(callback))
             {
-                result = ServerConnectionManager.NormalizeOperationResult(result);
+                result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
                 ServerEventArgs<OperationResult> eventArgs = new ServerEventArgs<OperationResult>(result);
                 if (isCatch)
                 {
-                    FugitiveKittenCatchResultReceived?.Invoke(_connection, eventArgs);
+                    FugitiveKittenCatchResultReceived?.Invoke(_eventSender, eventArgs);
                 }
                 else
                 {
-                    FugitiveKittenDeadlineResultReceived?.Invoke(_connection, eventArgs);
+                    FugitiveKittenDeadlineResultReceived?.Invoke(_eventSender, eventArgs);
                 }
                 NotifyMatchActionResult(callback, result);
             }
@@ -53,7 +54,7 @@ namespace TLMG.Client.Communication
 
         internal void PublishError(string errorKey)
         {
-            MatchErrorReceived?.Invoke(_connection, new ServerEventArgs<string>(errorKey));
+            MatchErrorReceived?.Invoke(_eventSender, new ServerEventArgs<string>(errorKey));
         }
     }
 }

@@ -1,5 +1,7 @@
 ﻿using System;
 
+using log4net;
+
 using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
@@ -8,13 +10,14 @@ namespace TLMG.Client.Communication
     {
         internal const int NoPendingLeaveRequests = 0;
 
-        private readonly ServerConnectionManager _connection;
-        private readonly ChatConnection _chatConnection;
+        private static readonly ILog _log = LogManager.GetLogger(typeof(LobbyRoomState));
+        private readonly object _eventSender;
+        private readonly Action _resetChatRecoveryAttempts;
 
-        internal LobbyRoomState(ServerConnectionManager connection, ChatConnection chatConnection)
+        internal LobbyRoomState(object eventSender, Action resetChatRecoveryAttempts)
         {
-            _connection = connection;
-            _chatConnection = chatConnection;
+            _eventSender = eventSender;
+            _resetChatRecoveryAttempts = resetChatRecoveryAttempts;
         }
 
         internal event EventHandler<ServerEventArgs<LobbyRoom>> Changed;
@@ -63,14 +66,14 @@ namespace TLMG.Client.Communication
             {
                 if (!IsCurrentRoom(lobbyRoom))
                 {
-                    _chatConnection.RecoveryAttempts = 0;
+                    _resetChatRecoveryAttempts();
                 }
 
                 CurrentRoom = lobbyRoom;
                 Countdown.ApplyRoom(lobbyRoom);
                 if (publish)
                 {
-                    Changed?.Invoke(_connection, new ServerEventArgs<LobbyRoom>(lobbyRoom));
+                    Changed?.Invoke(_eventSender, new ServerEventArgs<LobbyRoom>(lobbyRoom));
                 }
             }
         }
@@ -90,6 +93,21 @@ namespace TLMG.Client.Communication
             }
 
             return isNewer;
+        }
+
+        internal void NotifyRoomChanged(LobbyRoom lobbyRoom)
+        {
+            bool isCurrentRoom = IsCurrentRoom(lobbyRoom);
+            bool isEnteringRoom = IsEnteringRoom(lobbyRoom);
+
+            if (isCurrentRoom || isEnteringRoom)
+            {
+                Apply(lobbyRoom);
+            }
+            else
+            {
+                _log.Debug("Se ignoró el aviso de una sala que no es la sala actual del jugador.");
+            }
         }
     }
 }

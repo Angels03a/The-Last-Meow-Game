@@ -16,19 +16,19 @@ namespace TLMG.Client.Communication
         private readonly RoomInvitationConnection _invitations;
         private readonly Stopwatch _clock;
         private readonly Func<FriendsCallback> _createCallback;
-        private readonly Action _sendSubscription;
+        private readonly SessionState _session;
         private int _recoveryAttempts;
 
         internal FriendsSubscription(FriendsChannel channel, FriendsState friendsState,
             RoomInvitationConnection invitations, Stopwatch clock, Func<FriendsCallback> createCallback,
-            Action sendSubscription)
+            SessionState session)
         {
             _channel = channel;
             _friendsState = friendsState;
             _invitations = invitations;
             _clock = clock;
             _createCallback = createCallback;
-            _sendSubscription = sendSubscription;
+            _session = session;
         }
 
         private long? SubscriptionUntil { get; set; }
@@ -79,7 +79,7 @@ namespace TLMG.Client.Communication
                 _channel.Open(_createCallback());
                 SubscriptionUntil = _clock.ElapsedMilliseconds
                     + RecoveryCoordinator.ReplyMilliseconds;
-                ConnectionTimeouts.Send(_channel.Channel, _sendSubscription);
+                ConnectionTimeouts.Send(_channel.Channel, SendSubscription);
                 wasFriendsChannelOpened = true;
             }
             catch (CommunicationException communicationException)
@@ -105,6 +105,11 @@ namespace TLMG.Client.Communication
             _channel.Abort();
 
             _invitations.NotifyChannelClosed(wasAcceptancePending);
+        }
+
+        internal void SendSubscription()
+        {
+            _channel.Client.SubscribeToFriends(_session.SessionToken);
         }
     }
 }

@@ -6,12 +6,17 @@ namespace TLMG.Client.Communication
 {
     internal sealed class ModerationConnection : IModerationConnection
     {
-        private readonly ServerConnectionManager _connection;
+        private readonly SessionState _session;
+        private readonly LobbyRoomState _roomState;
+        private readonly IFriendsConnection _friends;
         private readonly ModerationChannel _channel;
 
-        internal ModerationConnection(ServerConnectionManager connection, ModerationChannel channel)
+        internal ModerationConnection(SessionState session, LobbyRoomState roomState, IFriendsConnection friends,
+            ModerationChannel channel)
         {
-            _connection = connection;
+            _session = session;
+            _roomState = roomState;
+            _friends = friends;
             _channel = channel;
             _channel.Completed += OnCompleted;
         }
@@ -26,7 +31,7 @@ namespace TLMG.Client.Communication
         public bool BlockPlayer(int targetUserId)
         {
             bool wasSent = CanModerateRegisteredPlayer(targetUserId)
-                && _channel.Send(ModerationOperation.Block, _connection.SessionToken, SendBlock);
+                && _channel.Send(ModerationOperation.Block, _session.SessionToken, SendBlock);
 
             void SendBlock(ModerationManagerClient client, string sessionToken)
             {
@@ -39,7 +44,7 @@ namespace TLMG.Client.Communication
         public bool UnblockPlayer(int targetUserId)
         {
             bool wasSent = CanModerateRegisteredPlayer(targetUserId)
-                && _channel.Send(ModerationOperation.Unblock, _connection.SessionToken, SendUnblock);
+                && _channel.Send(ModerationOperation.Unblock, _session.SessionToken, SendUnblock);
 
             void SendUnblock(ModerationManagerClient client, string sessionToken)
             {
@@ -51,8 +56,8 @@ namespace TLMG.Client.Communication
 
         public bool GetBlockedPlayers()
         {
-            bool wasSent = _connection.HasRegisteredSession
-                && _channel.Send(ModerationOperation.GetBlockedPlayers, _connection.SessionToken, SendLookup);
+            bool wasSent = _session.HasRegisteredSession
+                && _channel.Send(ModerationOperation.GetBlockedPlayers, _session.SessionToken, SendLookup);
 
             void SendLookup(ModerationManagerClient client, string sessionToken)
             {
@@ -64,9 +69,9 @@ namespace TLMG.Client.Communication
 
         public bool ReportPlayer(ReportSubmission submission)
         {
-            bool wasSent = _connection.CurrentRoom != null && submission != null
+            bool wasSent = _roomState.CurrentRoom != null && submission != null
                 && CanModerateRegisteredPlayer(submission.TargetUserId)
-                && _channel.Send(ModerationOperation.Report, _connection.SessionToken, SendReport);
+                && _channel.Send(ModerationOperation.Report, _session.SessionToken, SendReport);
 
             void SendReport(ModerationManagerClient client, string sessionToken)
             {
@@ -78,11 +83,11 @@ namespace TLMG.Client.Communication
 
         public bool VoteToKick(KickVote vote)
         {
-            bool wasSent = _connection.HasSession && _connection.CurrentRoom != null && vote != null
-                && vote.RoomId == _connection.CurrentRoom.RoomId
-                && vote.TargetUserId != ServerConnectionManager.NoUserId
-                && vote.TargetUserId != _connection.PlayerUserId
-                && _channel.Send(ModerationOperation.VoteToKick, _connection.SessionToken, SendVote);
+            bool wasSent = _session.HasSession && _roomState.CurrentRoom != null && vote != null
+                && vote.RoomId == _roomState.CurrentRoom.RoomId
+                && vote.TargetUserId != SessionState.NoUserId
+                && vote.TargetUserId != _session.PlayerUserId
+                && _channel.Send(ModerationOperation.VoteToKick, _session.SessionToken, SendVote);
 
             void SendVote(ModerationManagerClient client, string sessionToken)
             {
@@ -94,9 +99,9 @@ namespace TLMG.Client.Communication
 
         private bool CanModerateRegisteredPlayer(int targetUserId)
         {
-            bool isAllowed = _connection.HasRegisteredSession
-                && targetUserId > ServerConnectionManager.NoUserId
-                && targetUserId != _connection.PlayerUserId;
+            bool isAllowed = _session.HasRegisteredSession
+                && targetUserId > SessionState.NoUserId
+                && targetUserId != _session.PlayerUserId;
 
             return isAllowed;
         }
@@ -116,12 +121,12 @@ namespace TLMG.Client.Communication
 
         private void OnCompleted(ModerationOperation operation, OperationResult result)
         {
-            if (_connection.HasSession)
+            if (_session.HasSession)
             {
                 if (result.IsSuccess && (operation == ModerationOperation.Block
                     || operation == ModerationOperation.Unblock))
                 {
-                    _connection.Friends.RequestFriendList();
+                    _friends.RequestFriendList();
                 }
 
                 if (operation == ModerationOperation.Block)

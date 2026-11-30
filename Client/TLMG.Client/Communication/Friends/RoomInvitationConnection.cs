@@ -19,13 +19,12 @@ namespace TLMG.Client.Communication
         private readonly LobbyRoomState _roomState;
         private readonly MatchRecoveryState _recoveryState;
         private readonly Stopwatch _clock;
-        private readonly Func<int, bool> _sendAcceptance;
         private readonly Action _closeFriends;
         private long? _acceptanceUntil;
 
         internal RoomInvitationConnection(object eventSender, SessionState session, FriendsChannel channel,
             LobbyRoomState roomState, MatchRecoveryState recoveryState, Stopwatch clock,
-            Func<int, bool> sendAcceptance, Action closeFriends)
+            Action closeFriends)
         {
             _eventSender = eventSender;
             _session = session;
@@ -33,7 +32,6 @@ namespace TLMG.Client.Communication
             _roomState = roomState;
             _recoveryState = recoveryState;
             _clock = clock;
-            _sendAcceptance = sendAcceptance;
             _closeFriends = closeFriends;
         }
 
@@ -59,7 +57,12 @@ namespace TLMG.Client.Communication
 
             if (CanReceive && invitationId > NoInvitationId)
             {
-                wasSent = _sendAcceptance(invitationId);
+                void SendAcceptance()
+                {
+                    _channel.Client.AcceptRoomInvitation(_session.SessionToken, invitationId);
+                }
+
+                wasSent = ConnectionSender.TrySend(SendAcceptance, "aceptar una invitación a la sala", _closeFriends);
 
                 if (wasSent)
                 {

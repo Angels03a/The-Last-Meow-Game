@@ -96,7 +96,7 @@ namespace TLMG.Client.Communication
 
         private static OperationResult NormalizeCompletion(ModerationOperation operation, OperationResult result)
         {
-            OperationResult normalizedResult = ServerConnectionManager.NormalizeOperationResult(result);
+            OperationResult normalizedResult = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
 
             if (operation == ModerationOperation.GetBlockedPlayers)
             {

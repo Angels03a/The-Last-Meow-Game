@@ -7,14 +7,18 @@ namespace TLMG.Client.Communication
 {
     internal sealed class FriendsConnection : IFriendsConnection
     {
-        private readonly ServerConnectionManager _connection;
+        private readonly SessionState _session;
+        private readonly LobbyRoomState _roomState;
+        private readonly FriendsSubscription _subscription;
         private readonly FriendsChannel _channel;
         private readonly FriendsNotifications _notifications;
 
-        internal FriendsConnection(ServerConnectionManager connection, FriendsChannel channel,
-            FriendsNotifications notifications)
+        internal FriendsConnection(SessionState session, LobbyRoomState roomState, FriendsChannel channel,
+            FriendsNotifications notifications, FriendsSubscription subscription)
         {
-            _connection = connection;
+            _session = session;
+            _roomState = roomState;
+            _subscription = subscription;
             _channel = channel;
             _notifications = notifications;
         }
@@ -68,11 +72,11 @@ namespace TLMG.Client.Communication
             remove { _notifications.InviteFriendResultReceived -= value; }
         }
 
-        public bool HasSession { get { return _connection.HasSession; } }
+        public bool HasSession { get { return _session.HasSession; } }
 
-        public bool HasRegisteredSession { get { return _connection.HasRegisteredSession; } }
+        public bool HasRegisteredSession { get { return _session.HasRegisteredSession; } }
 
-        public bool HasCurrentRoom { get { return _connection.HasCurrentRoom; } }
+        public bool HasCurrentRoom { get { return _roomState.CurrentRoom != null; } }
 
         public IReadOnlyList<Friend> FriendList { get { return _notifications.Friends; } }
 
@@ -86,12 +90,12 @@ namespace TLMG.Client.Communication
             {
                 if (_channel.IsAvailable)
                 {
-                    wasRequested = ConnectionSender.TrySend(SendSubscription,
-                        "pedir la lista de amigos", _connection.CloseFriendsChannel);
+                    wasRequested = ConnectionSender.TrySend(_subscription.SendSubscription,
+                        "pedir la lista de amigos", _subscription.Close);
                 }
                 else
                 {
-                    _connection.RequestFriendsRecovery();
+                    _subscription.RequestRecovery();
                     wasRequested = true;
                 }
             }
@@ -103,12 +107,12 @@ namespace TLMG.Client.Communication
         {
             void SendInvitation()
             {
-                _channel.Client.InviteFriendToRoom(_connection.SessionToken, friendUserId);
+                _channel.Client.InviteFriendToRoom(_session.SessionToken, friendUserId);
             }
 
             bool wasSent = _channel.IsAvailable && HasSession
                 && ConnectionSender.TrySend(SendInvitation, "invitar a un amigo a la sala",
-                    _connection.CloseFriendsChannel);
+                    _subscription.Close);
 
             return wasSent;
         }
@@ -117,12 +121,12 @@ namespace TLMG.Client.Communication
         {
             void SendRequest()
             {
-                _channel.Client.SendFriendRequest(_connection.SessionToken, friendNickname);
+                _channel.Client.SendFriendRequest(_session.SessionToken, friendNickname);
             }
 
             bool wasSent = _channel.IsAvailable && HasRegisteredSession
                 && ConnectionSender.TrySend(SendRequest, "enviar una solicitud de amistad",
-                    _connection.CloseFriendsChannel);
+                    _subscription.Close);
 
             return wasSent;
         }
@@ -131,12 +135,12 @@ namespace TLMG.Client.Communication
         {
             void AcceptRequest()
             {
-                _channel.Client.AcceptFriendRequest(_connection.SessionToken, friendRequestId);
+                _channel.Client.AcceptFriendRequest(_session.SessionToken, friendRequestId);
             }
 
             bool wasSent = _channel.IsAvailable && HasSession
                 && ConnectionSender.TrySend(AcceptRequest, "aceptar una solicitud de amistad",
-                    _connection.CloseFriendsChannel);
+                    _subscription.Close);
 
             return wasSent;
         }
@@ -145,32 +149,16 @@ namespace TLMG.Client.Communication
         {
             void DeclineRequest()
             {
-                _channel.Client.DeclineFriendRequest(_connection.SessionToken, friendRequestId);
+                _channel.Client.DeclineFriendRequest(_session.SessionToken, friendRequestId);
             }
 
             bool wasSent = _channel.IsAvailable && HasSession
                 && ConnectionSender.TrySend(DeclineRequest, "rechazar una solicitud de amistad",
-                    _connection.CloseFriendsChannel);
+                    _subscription.Close);
 
             return wasSent;
         }
 
-        internal bool SendRoomAcceptance(int invitationId)
-        {
-            void AcceptInvitation()
-            {
-                _channel.Client.AcceptRoomInvitation(_connection.SessionToken, invitationId);
-            }
 
-            bool wasSent = ConnectionSender.TrySend(AcceptInvitation, "aceptar una invitación a la sala",
-                _connection.CloseFriendsChannel);
-
-            return wasSent;
-        }
-
-        internal void SendSubscription()
-        {
-            _channel.Client.SubscribeToFriends(_connection.SessionToken);
-        }
     }
 }

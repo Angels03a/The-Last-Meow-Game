@@ -6,16 +6,23 @@ namespace TLMG.Client.Communication
 {
     internal sealed class MatchConnection : IMatchConnection
     {
-        private readonly ServerConnectionManager _connection;
+        private readonly SessionState _session;
+        private readonly LobbyRoomState _roomState;
+        private readonly MatchRecoveryState _recoveryState;
+        private readonly MatchRecovery _recovery;
         private readonly MatchChannel _channel;
         private readonly MatchState _state;
         private readonly MatchSubscription _subscription;
         private readonly MatchActionNotifications _notifications;
 
-        internal MatchConnection(ServerConnectionManager connection, MatchChannel channel, MatchState state,
+        internal MatchConnection(SessionState session, LobbyRoomState roomState, MatchRecoveryState recoveryState,
+            MatchRecovery recovery, MatchChannel channel, MatchState state,
             MatchSubscription subscription, MatchActionNotifications notifications)
         {
-            _connection = connection;
+            _session = session;
+            _roomState = roomState;
+            _recoveryState = recoveryState;
+            _recovery = recovery;
             _channel = channel;
             _state = state;
             _subscription = subscription;
@@ -24,8 +31,8 @@ namespace TLMG.Client.Communication
 
         public event EventHandler RecoveryStateChanged
         {
-            add { _connection.RecoveryStateChanged += value; }
-            remove { _connection.RecoveryStateChanged -= value; }
+            add { _recoveryState.Changed += value; }
+            remove { _recoveryState.Changed -= value; }
         }
 
         public event EventHandler<ServerEventArgs<MatchView>> MatchViewChanged
@@ -58,9 +65,9 @@ namespace TLMG.Client.Communication
             remove { _subscription.MatchAvailabilityChanged -= value; }
         }
 
-        public bool IsMatchRecoveryPending { get { return _connection.IsMatchRecoveryPending; } }
+        public bool IsMatchRecoveryPending { get { return _recoveryState.IsPending; } }
 
-        public bool IsMatchRecoveryExhausted { get { return _connection.IsMatchRecoveryExhausted; } }
+        public bool IsMatchRecoveryExhausted { get { return _recoveryState.IsExhausted; } }
 
         public bool IsMatchSubscribed { get { return _state.IsSubscribed; } }
 
@@ -72,11 +79,11 @@ namespace TLMG.Client.Communication
             && !IsMatchRecoveryPending
             && !IsMatchRecoveryExhausted
             && CurrentMatchView != null
-            && _connection.CurrentRoom?.MatchId == CurrentMatchView.MatchId;
+            && _roomState.CurrentRoom?.MatchId == CurrentMatchView.MatchId;
 
         public void RetryMatchRecovery()
         {
-            _connection.RetryMatchRecovery();
+            _recovery.Retry();
         }
 
         public bool SubscribeToCurrentMatch()
@@ -94,7 +101,7 @@ namespace TLMG.Client.Communication
             {
                 void SendKittenCatch()
                 {
-                    _channel.Operations.TryCatchFugitiveKitten(_connection.SessionToken);
+                    _channel.Operations.TryCatchFugitiveKitten(_session.SessionToken);
                 }
 
                 wasSent = ConnectionSender.TrySend(SendKittenCatch,
@@ -112,7 +119,7 @@ namespace TLMG.Client.Communication
             {
                 void SendKittenDeadlineCheck()
                 {
-                    _channel.Operations.CheckFugitiveKittenDeadline(_connection.SessionToken);
+                    _channel.Operations.CheckFugitiveKittenDeadline(_session.SessionToken);
                 }
 
                 wasSent = ConnectionSender.TrySend(SendKittenDeadlineCheck,
@@ -130,7 +137,7 @@ namespace TLMG.Client.Communication
             {
                 void SendCard()
                 {
-                    _channel.Operations.PlaceCard(_connection.SessionToken, cardKind);
+                    _channel.Operations.PlaceCard(_session.SessionToken, cardKind);
                 }
 
                 wasCardSent = ConnectionSender.TrySend(SendCard,
@@ -148,7 +155,7 @@ namespace TLMG.Client.Communication
             {
                 void SendBet()
                 {
-                    _channel.Operations.PlaceBet(_connection.SessionToken, betValue);
+                    _channel.Operations.PlaceBet(_session.SessionToken, betValue);
                 }
 
                 wasSent = ConnectionSender.TrySend(SendBet,
@@ -166,7 +173,7 @@ namespace TLMG.Client.Communication
             {
                 void SendWithdrawal()
                 {
-                    _channel.Operations.WithdrawFromBet(_connection.SessionToken);
+                    _channel.Operations.WithdrawFromBet(_session.SessionToken);
                 }
 
                 wasSent = ConnectionSender.TrySend(SendWithdrawal,
@@ -184,7 +191,7 @@ namespace TLMG.Client.Communication
             {
                 void SendReveal()
                 {
-                    _channel.Operations.RevealCard(_connection.SessionToken, pileOwnerUserId);
+                    _channel.Operations.RevealCard(_session.SessionToken, pileOwnerUserId);
                 }
 
                 wasSent = ConnectionSender.TrySend(SendReveal,
@@ -202,7 +209,7 @@ namespace TLMG.Client.Communication
             {
                 void SendPunishmentChoice()
                 {
-                    _channel.Operations.ChoosePunishmentCard(_connection.SessionToken, cardIndex);
+                    _channel.Operations.ChoosePunishmentCard(_session.SessionToken, cardIndex);
                 }
 
                 wasSent = ConnectionSender.TrySend(SendPunishmentChoice,

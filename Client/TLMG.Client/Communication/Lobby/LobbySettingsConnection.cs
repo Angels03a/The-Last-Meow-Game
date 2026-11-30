@@ -6,14 +6,19 @@ namespace TLMG.Client.Communication
 {
     internal sealed class LobbySettingsConnection
     {
-        private readonly ServerConnectionManager _connection;
+        private const string UnexpectedErrorKey = "Common_UnexpectedError";
+        private readonly object _eventSender;
+        private readonly SessionState _session;
+        private readonly LobbyLifecycle _lifecycle;
         private readonly LobbyChannel _channel;
         private readonly LobbyRoomState _roomState;
 
-        internal LobbySettingsConnection(ServerConnectionManager connection, LobbyChannel channel,
-            LobbyRoomState roomState)
+        internal LobbySettingsConnection(object eventSender, SessionState session, LobbyChannel channel,
+            LobbyRoomState roomState, LobbyLifecycle lifecycle)
         {
-            _connection = connection;
+            _eventSender = eventSender;
+            _session = session;
+            _lifecycle = lifecycle;
             _channel = channel;
             _roomState = roomState;
             _roomState.Countdown.StartRequested += OnCountdownStartRequested;
@@ -40,7 +45,7 @@ namespace TLMG.Client.Communication
 
                 void SendSettings(LobbyManagerClient client)
                 {
-                    client.ChangeCardsPerPlayer(_connection.SessionToken, request);
+                    client.ChangeCardsPerPlayer(_session.SessionToken, request);
                 }
 
                 void SendCardsPerPlayer()
@@ -49,7 +54,7 @@ namespace TLMG.Client.Communication
                 }
 
                 wasSent = ConnectionSender.TrySend(SendCardsPerPlayer,
-                    "cambiar las cartas por jugador", _connection.CloseLobbyChannel);
+                    "cambiar las cartas por jugador", _lifecycle.Close);
             }
 
             return wasSent;
@@ -70,7 +75,7 @@ namespace TLMG.Client.Communication
 
                 void SendSettings(LobbyManagerClient client)
                 {
-                    client.ChangePlayerReadiness(_connection.SessionToken, request);
+                    client.ChangePlayerReadiness(_session.SessionToken, request);
                 }
 
                 void SendReadiness()
@@ -79,7 +84,7 @@ namespace TLMG.Client.Communication
                 }
 
                 wasSent = ConnectionSender.TrySend(SendReadiness,
-                    "cambiar el estado Listo", _connection.CloseLobbyChannel);
+                    "cambiar el estado Listo", _lifecycle.Close);
             }
 
             return wasSent;
@@ -87,29 +92,29 @@ namespace TLMG.Client.Communication
 
         internal void NotifyCardsPerPlayerResult(OperationLobbyRoomResult result)
         {
-            result = ServerConnectionManager.NormalizeOperationResult(result);
+            result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
             if (result.Room != null)
             {
-                _connection.NotifyLobbyRoomChanged(result.Room);
+                _roomState.NotifyRoomChanged(result.Room);
             }
 
-            ChangeCardsPerPlayerResultReceived?.Invoke(_connection,
+            ChangeCardsPerPlayerResultReceived?.Invoke(_eventSender,
                 new ServerEventArgs<OperationLobbyRoomResult>(result));
         }
 
         internal void NotifyReadinessResult(OperationLobbyRoomResult result)
         {
-            result = ServerConnectionManager.NormalizeOperationResult(result);
-            _connection.NotifyLobbyRoomChanged(result.Room);
-            ReadinessResultReceived?.Invoke(_connection, new ServerEventArgs<OperationLobbyRoomResult>(result));
+            result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
+            _roomState.NotifyRoomChanged(result.Room);
+            ReadinessResultReceived?.Invoke(_eventSender, new ServerEventArgs<OperationLobbyRoomResult>(result));
         }
 
         internal void NotifyMatchStartResult(OperationRequestMatchStartResult result)
         {
-            result = ServerConnectionManager.NormalizeOperationResult(result);
-            _connection.NotifyLobbyRoomChanged(result.Room);
+            result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
+            _roomState.NotifyRoomChanged(result.Room);
             _roomState.Countdown.ApplyMatchStartResult(result);
-            MatchStartResultReceived?.Invoke(_connection,
+            MatchStartResultReceived?.Invoke(_eventSender,
                 new ServerEventArgs<OperationRequestMatchStartResult>(result));
         }
 
@@ -128,7 +133,7 @@ namespace TLMG.Client.Communication
 
                 void SendSettings(LobbyManagerClient client)
                 {
-                    client.RequestMatchStart(_connection.SessionToken, request);
+                    client.RequestMatchStart(_session.SessionToken, request);
                 }
 
                 void SendMatchStart()
@@ -137,7 +142,7 @@ namespace TLMG.Client.Communication
                 }
 
                 ConnectionSender.TrySend(SendMatchStart,
-                    "solicitar el inicio autorizado de partida", _connection.CloseLobbyChannel);
+                    "solicitar el inicio autorizado de partida", _lifecycle.Close);
             }
         }
     }

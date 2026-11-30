@@ -10,16 +10,28 @@ namespace TLMG.Client.Communication
     internal sealed class MatchSubscription
     {
         private static readonly ILog _log = LogManager.GetLogger(typeof(MatchSubscription));
-        private readonly ServerConnectionManager _connection;
+        private const string UnexpectedErrorKey = "Common_UnexpectedError";
+        private readonly object _eventSender;
+        private readonly SessionState _session;
+        private readonly LobbyRoomState _roomState;
+        private readonly Func<MatchCallback> _createCallback;
+        private readonly Action _requestRecovery;
+        private readonly Action<string> _handleRejectedSubscription;
         private readonly MatchChannel _channel;
         private readonly MatchState _state;
         private readonly Stopwatch _clock;
         private readonly int _replyMilliseconds;
 
-        internal MatchSubscription(ServerConnectionManager connection, MatchChannel channel, MatchState state,
-            Stopwatch clock, int replyMilliseconds)
+        internal MatchSubscription(object eventSender, SessionState session, LobbyRoomState roomState,
+            MatchChannel channel, MatchState state, Stopwatch clock, int replyMilliseconds,
+            Func<MatchCallback> createCallback, Action requestRecovery, Action<string> handleRejectedSubscription)
         {
-            _connection = connection;
+            _eventSender = eventSender;
+            _session = session;
+            _roomState = roomState;
+            _createCallback = createCallback;
+            _requestRecovery = requestRecovery;
+            _handleRejectedSubscription = handleRejectedSubscription;
             _channel = channel;
             _state = state;
             _clock = clock;
@@ -34,7 +46,7 @@ namespace TLMG.Client.Communication
         {
             bool wasSubscriptionSent = false;
 
-            bool hasAuthorizedMatch = _connection.HasSession && _connection.CurrentRoom?.MatchId.HasValue == true;
+            bool hasAuthorizedMatch = _session.HasSession && _roomState.CurrentRoom?.MatchId.HasValue == true;
 
             if (hasAuthorizedMatch)
             {
@@ -44,11 +56,11 @@ namespace TLMG.Client.Communication
                 }
                 else if (OpenMatchChannel())
                 {
-                    Guid matchId = _connection.CurrentRoom.MatchId.Value;
+                    Guid matchId = _roomState.CurrentRoom.MatchId.Value;
                     _state.BeginSubscription(_clock.ElapsedMilliseconds + _replyMilliseconds);
                     void SendMatchSubscription()
                     {
-                        _channel.Operations.SubscribeToMatch(_connection.SessionToken, matchId);
+                        _channel.Operations.SubscribeToMatch(_session.SessionToken, matchId);
                     }
 
                     void SendSubscription()
@@ -69,7 +81,7 @@ namespace TLMG.Client.Communication
             if (_channel.IsCurrentCallback(callback)
                 && _state.IsSubscriptionPending())
             {
-                subscriptionResult = ServerConnectionManager.NormalizeOperationResult(subscriptionResult);
+                subscriptionResult = OperationResultNormalizer.Normalize(subscriptionResult, UnexpectedErrorKey);
                 if (subscriptionResult.IsSuccess)
                 {
                     _state.AcceptSubscription();
@@ -77,7 +89,7 @@ namespace TLMG.Client.Communication
                 }
                 else
                 {
-                    _connection.HandleRejectedMatchSubscription(subscriptionResult.ErrorKey);
+                    _handleRejectedSubscription(subscriptionResult.ErrorKey);
                 }
             }
         }
@@ -85,7 +97,7 @@ namespace TLMG.Client.Communication
         internal void NotifyMatchViewReceived(MatchCallback callback, MatchView matchView)
         {
             bool isForCurrentMatch = _channel.IsCurrentCallback(callback) && matchView != null
-                && _connection.CurrentRoom != null && _connection.CurrentRoom.MatchId == matchView.MatchId;
+                && _roomState.CurrentRoom != null && _roomState.CurrentRoom.MatchId == matchView.MatchId;
 
             if (isForCurrentMatch)
             {
@@ -109,7 +121,7 @@ namespace TLMG.Client.Communication
                 PublishNewMatchView(view);
                 if (_channel.IsCurrentCallback(callback))
                 {
-                    MatchAvailabilityChanged?.Invoke(_connection, EventArgs.Empty);
+                    MatchAvailabilityChanged?.Invoke(_eventSender, EventArgs.Empty);
                 }
             }
         }
@@ -118,7 +130,7 @@ namespace TLMG.Client.Communication
         {
             if (_state.ApplyView(view))
             {
-                MatchViewChanged?.Invoke(_connection, new ServerEventArgs<MatchView>(view));
+                MatchViewChanged?.Invoke(_eventSender, new ServerEventArgs<MatchView>(view));
             }
         }
 
@@ -126,7 +138,7 @@ namespace TLMG.Client.Communication
         {
             void OpenChannel()
             {
-                _channel.Open(new MatchCallback(_connection));
+                _channel.Open(_createCallback());
             }
 
             bool isMatchChannelOpen = _channel.IsAvailable;
@@ -147,11 +159,11 @@ namespace TLMG.Client.Communication
 
             if (hadClient)
             {
-                if (_connection.CurrentRoom?.MatchId.HasValue == true)
+                if (_roomState.CurrentRoom?.MatchId.HasValue == true)
                 {
-                    _connection.RequestRecovery();
+                    _requestRecovery();
                 }
-                MatchAvailabilityChanged?.Invoke(_connection, EventArgs.Empty);
+                MatchAvailabilityChanged?.Invoke(_eventSender, EventArgs.Empty);
             }
         }
 

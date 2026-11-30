@@ -7,8 +7,14 @@ namespace TLMG.Client.Communication
     [CallbackBehavior(UseSynchronizationContext = false)]
     public sealed class MatchCallback : MatchActionCallback, IMatchManagerCallback, IHeartbeatCallback
     {
-        internal MatchCallback(ServerConnectionManager connection) : base(connection)
+        private readonly HeartbeatConnections _heartbeat;
+        private readonly MatchSubscription _subscription;
+
+        internal MatchCallback(ChannelNotifications dispatch, MatchActionNotifications notifications,
+            HeartbeatConnections heartbeat, MatchSubscription subscription) : base(dispatch, notifications)
         {
+            _heartbeat = heartbeat;
+            _subscription = subscription;
         }
 
         HeartbeatState IHeartbeatCallback.Heartbeat { get; } = new HeartbeatState();
@@ -17,50 +23,50 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.NotifyHeartbeatEcho(this, sequence, errorKey);
+                _heartbeat.NotifyHeartbeatEcho(this, sequence, errorKey);
             }
 
-            Connection.RunOnInterface(DeliverNotification);
+            Dispatch.RunOnInterface(DeliverNotification);
         }
 
         public void SubscribeToMatchResult(OperationResult operationSubscribeToMatchResult)
         {
             void DeliverNotification()
             {
-                Connection.MatchSubscription.NotifyMatchSubscriptionResult(this, operationSubscribeToMatchResult);
+                _subscription.NotifyMatchSubscriptionResult(this, operationSubscribeToMatchResult);
             }
 
-            Connection.RunOnInterface(DeliverNotification);
+            Dispatch.RunOnInterface(DeliverNotification);
         }
 
         public void TryCatchFugitiveKittenResult(OperationResult result)
         {
             void DeliverNotification()
             {
-                Connection.MatchNotifications.NotifyFugitiveKittenResult(this, result, true);
+                Notifications.NotifyFugitiveKittenResult(this, result, true);
             }
 
-            Connection.RunOnInterface(DeliverNotification);
+            Dispatch.RunOnInterface(DeliverNotification);
         }
 
         public void CheckFugitiveKittenDeadlineResult(OperationResult result)
         {
             void DeliverNotification()
             {
-                Connection.MatchNotifications.NotifyFugitiveKittenResult(this, result, false);
+                Notifications.NotifyFugitiveKittenResult(this, result, false);
             }
 
-            Connection.RunOnInterface(DeliverNotification);
+            Dispatch.RunOnInterface(DeliverNotification);
         }
 
         public void OnMatchViewChanged(MatchView matchView)
         {
             void DeliverNotification()
             {
-                Connection.MatchSubscription.NotifyMatchViewReceived(this, matchView);
+                _subscription.NotifyMatchViewReceived(this, matchView);
             }
 
-            Connection.RunOnInterface(DeliverNotification);
+            Dispatch.RunOnInterface(DeliverNotification);
         }
     }
 }

@@ -8,12 +8,14 @@ namespace TLMG.Client.Communication
     internal sealed class FriendsNotifications
     {
         private const string UnexpectedErrorKey = "Common_UnexpectedError";
-        private readonly ServerConnectionManager _connection;
+        private readonly object _eventSender;
         private readonly FriendsState _state;
+        private readonly FriendsSubscription _subscription;
 
-        internal FriendsNotifications(ServerConnectionManager connection, FriendsState state)
+        internal FriendsNotifications(object eventSender, FriendsState state, FriendsSubscription subscription)
         {
-            _connection = connection;
+            _eventSender = eventSender;
+            _subscription = subscription;
             _state = state;
         }
 
@@ -46,19 +48,19 @@ namespace TLMG.Client.Communication
                 UnexpectedErrorKey);
             if (operationSubscribeToFriendsResult.IsSuccess)
             {
-                _connection.ConfirmFriendsSubscription();
+                _subscription.ResetRecovery();
                 _state.Load(operationSubscribeToFriendsResult.Friends,
                     operationSubscribeToFriendsResult.PendingFriendRequests);
             }
 
             FriendListReceived?.Invoke(
-                _connection,
+                _eventSender,
                 new ServerEventArgs<OperationSubscribeToFriendsResult>(operationSubscribeToFriendsResult));
         }
 
         internal void NotifyFriendPresenceChanged(Friend friend)
         {
-            bool isGuestGoneOffline = friend != null && friend.UserId < ServerConnectionManager.NoUserId
+            bool isGuestGoneOffline = friend != null && friend.UserId < SessionState.NoUserId
                 && !friend.IsOnline;
 
             if (isGuestGoneOffline)
@@ -70,7 +72,7 @@ namespace TLMG.Client.Communication
                 _state.UpdatePresence(friend);
             }
 
-            FriendPresenceChanged?.Invoke(_connection, new ServerEventArgs<Friend>(friend));
+            FriendPresenceChanged?.Invoke(_eventSender, new ServerEventArgs<Friend>(friend));
         }
 
         internal void NotifyFriendRequestReceived(FriendRequest friendRequest)
@@ -78,7 +80,7 @@ namespace TLMG.Client.Communication
             if (friendRequest != null)
             {
                 _state.AddPendingRequest(friendRequest);
-                FriendRequestReceived?.Invoke(_connection, new ServerEventArgs<FriendRequest>(friendRequest));
+                FriendRequestReceived?.Invoke(_eventSender, new ServerEventArgs<FriendRequest>(friendRequest));
             }
         }
 
@@ -87,7 +89,7 @@ namespace TLMG.Client.Communication
             if (friend != null)
             {
                 _state.AddFriend(friend);
-                FriendAdded?.Invoke(_connection, new ServerEventArgs<Friend>(friend));
+                FriendAdded?.Invoke(_eventSender, new ServerEventArgs<Friend>(friend));
             }
         }
 
@@ -105,7 +107,7 @@ namespace TLMG.Client.Communication
             }
 
             SendFriendRequestResultReceived?.Invoke(
-                _connection,
+                _eventSender,
                 new ServerEventArgs<OperationSendFriendRequestResult>(result));
         }
 
@@ -123,7 +125,7 @@ namespace TLMG.Client.Communication
             }
 
             AcceptFriendRequestResultReceived?.Invoke(
-                _connection,
+                _eventSender,
                 new ServerEventArgs<OperationAcceptFriendRequestResult>(result));
         }
 
@@ -136,7 +138,7 @@ namespace TLMG.Client.Communication
             }
 
             DeclineFriendRequestResultReceived?.Invoke(
-                _connection,
+                _eventSender,
                 new ServerEventArgs<OperationDeclineFriendRequestResult>(result));
         }
 
@@ -146,7 +148,7 @@ namespace TLMG.Client.Communication
             operationInviteFriendToRoomResult = OperationResultNormalizer.Normalize(operationInviteFriendToRoomResult,
                 UnexpectedErrorKey);
             InviteFriendResultReceived?.Invoke(
-                _connection,
+                _eventSender,
                 new ServerEventArgs<OperationResult>(operationInviteFriendToRoomResult));
         }
     }

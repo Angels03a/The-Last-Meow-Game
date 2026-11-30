@@ -8,13 +8,20 @@ namespace TLMG.Client.Communication
     internal sealed class ChatConnection
     {
         private const string UnexpectedErrorKey = "Common_UnexpectedError";
-        private readonly ServerConnectionManager _connection;
+        private readonly object _eventSender;
+        private readonly SessionState _session;
+        private readonly LobbyRoomState _roomState;
+        private readonly Func<ChatCallback> _createCallback;
         private readonly ChatChannel _channel;
         private readonly Stopwatch _clock;
 
-        internal ChatConnection(ServerConnectionManager connection, ChatChannel channel, Stopwatch clock)
+        internal ChatConnection(object eventSender, SessionState session, LobbyRoomState roomState,
+            ChatChannel channel, Stopwatch clock, Func<ChatCallback> createCallback)
         {
-            _connection = connection;
+            _eventSender = eventSender;
+            _session = session;
+            _roomState = roomState;
+            _createCallback = createCallback;
             _channel = channel;
             _clock = clock;
         }
@@ -34,20 +41,20 @@ namespace TLMG.Client.Communication
         internal bool SendMessage(string messageText)
         {
             bool wasSent = false;
-            bool hasChatRoom = _connection.CurrentRoom != null && IsSubscribed;
+            bool hasChatRoom = _roomState.CurrentRoom != null && IsSubscribed;
 
             if (hasChatRoom && _channel.IsAvailable)
             {
                 OperationSendChatMessageRequest request = new OperationSendChatMessageRequest
                 {
                     ClientMessageId = Guid.NewGuid(),
-                    RoomId = _connection.CurrentRoom.RoomId,
+                    RoomId = _roomState.CurrentRoom.RoomId,
                     Text = messageText
                 };
 
                 void Send()
                 {
-                    _channel.SendMessage(_connection.SessionToken, request);
+                    _channel.SendMessage(_session.SessionToken, request);
                 }
 
                 wasSent = ConnectionSender.TrySend(Send, "enviar un mensaje de chat", Close);
@@ -60,7 +67,7 @@ namespace TLMG.Client.Communication
         {
             if (IsCurrentCallback(callback))
             {
-                result = ServerConnectionManager.NormalizeOperationResult(result);
+                result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
                 IsSubscribed = result.IsSuccess;
                 SubscriptionUntil = null;
 
@@ -69,12 +76,12 @@ namespace TLMG.Client.Communication
                     RecoveryAttempts = 0;
                 }
 
-                ChatAvailabilityChanged?.Invoke(_connection, EventArgs.Empty);
+                ChatAvailabilityChanged?.Invoke(_eventSender, EventArgs.Empty);
 
                 if (!result.IsSuccess)
                 {
                     Close();
-                    ChatErrorReceived?.Invoke(_connection, new ServerEventArgs<string>(result.ErrorKey));
+                    ChatErrorReceived?.Invoke(_eventSender, new ServerEventArgs<string>(result.ErrorKey));
                 }
             }
         }
@@ -83,7 +90,7 @@ namespace TLMG.Client.Communication
         {
             if (IsCurrentCallback(callback) && result != null)
             {
-                result = ServerConnectionManager.NormalizeOperationResult(result);
+                result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
                 string errorKey = result.ErrorKey;
 
                 if (result.IsSuccess)
@@ -91,7 +98,7 @@ namespace TLMG.Client.Communication
                     errorKey = UnexpectedErrorKey;
                 }
 
-                ChatErrorReceived?.Invoke(_connection, new ServerEventArgs<string>(errorKey));
+                ChatErrorReceived?.Invoke(_eventSender, new ServerEventArgs<string>(errorKey));
             }
         }
 
@@ -99,16 +106,16 @@ namespace TLMG.Client.Communication
         {
             if (IsCurrentCallback(callback) && message != null)
             {
-                if (message.RoomId == _connection.CurrentRoom.RoomId)
+                if (message.RoomId == _roomState.CurrentRoom.RoomId)
                 {
-                    ChatMessageReceived?.Invoke(_connection, new ServerEventArgs<ChatMessage>(message));
+                    ChatMessageReceived?.Invoke(_eventSender, new ServerEventArgs<ChatMessage>(message));
                 }
             }
         }
 
         internal void Retry()
         {
-            if (!_channel.IsAvailable && _connection.HasRegisteredSession && _connection.CurrentRoom != null)
+            if (!_channel.IsAvailable && _session.HasRegisteredSession && _roomState.CurrentRoom != null)
             {
                 RecoveryAttempts = 0;
             }
@@ -118,12 +125,12 @@ namespace TLMG.Client.Communication
         {
             void OpenChannel()
             {
-                _channel.Open(new ChatCallback(_connection, this));
+                _channel.Open(_createCallback());
             }
 
             void Subscribe()
             {
-                _channel.Subscribe(_connection.SessionToken);
+                _channel.Subscribe(_session.SessionToken);
             }
 
             void SendSubscription()
@@ -131,8 +138,8 @@ namespace TLMG.Client.Communication
                 ConnectionTimeouts.Send(_channel.Channel, Subscribe);
             }
 
-            bool needsChannel = !_channel.IsAvailable && _connection.HasRegisteredSession;
-            if (needsChannel && _connection.CurrentRoom != null)
+            bool needsChannel = !_channel.IsAvailable && _session.HasRegisteredSession;
+            if (needsChannel && _roomState.CurrentRoom != null)
             {
                 bool wasOpened = ConnectionSender.TrySend(OpenChannel, "abrir el canal de chat", Close);
                 if (wasOpened)
@@ -148,7 +155,7 @@ namespace TLMG.Client.Communication
             IsSubscribed = false;
             SubscriptionUntil = null;
             _channel.Abort();
-            ChatAvailabilityChanged?.Invoke(_connection, EventArgs.Empty);
+            ChatAvailabilityChanged?.Invoke(_eventSender, EventArgs.Empty);
         }
 
         internal void ResetRecovery()
@@ -160,7 +167,7 @@ namespace TLMG.Client.Communication
         private bool IsCurrentCallback(ChatCallback callback)
         {
             bool isCurrentCallback = ReferenceEquals(callback, _channel.Callback) && _channel.IsAvailable;
-            bool hasCurrentRoom = isCurrentCallback && _connection.CurrentRoom != null;
+            bool hasCurrentRoom = isCurrentCallback && _roomState.CurrentRoom != null;
 
             return hasCurrentRoom;
         }

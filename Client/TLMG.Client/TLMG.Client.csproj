@@ -71,6 +71,9 @@
 		<Compile Include="Communication\Accounts\ProfileConnection.cs" />
 		<Compile Include="Communication\Accounts\SessionState.cs" />
 		<Compile Include="Communication\ChannelCloser.cs" />
+		<Compile Include="Communication\ChannelNotifications.cs" />
+		<Compile Include="Communication\HeartbeatConnections.cs" />
+		<Compile Include="Communication\Accounts\SessionLifecycle.cs" />
 		<Compile Include="Communication\ConnectionSender.cs" />
 		<Compile Include="Communication\Friends\FriendsCallback.cs" />
 		<Compile Include="Communication\Friends\RoomInvitationConnection.cs" />
@@ -112,8 +115,6 @@
 		<Compile Include="Communication\Lobby\LobbySettingsConnection.cs" />
 		<Compile Include="Communication\OperationResultNormalizer.cs" />
 		<Compile Include="Communication\RequestSender.cs" />
-		<Compile Include="Communication\ServerConnectionManager.Heartbeat.cs" />
-		<Compile Include="Communication\ServerConnectionManager.Recovery.cs" />
 		<Compile Include="Communication\Leaderboard\LeaderboardCallback.cs" />
 		<Compile Include="Communication\Leaderboard\LeaderboardConnection.cs" />
 		<Compile Include="Communication\Lobby\LobbyConnection.cs" />
@@ -121,7 +122,6 @@
 		<Compile Include="Communication\Chat\ChatCallback.cs" />
 		<Compile Include="Communication\Chat\ChatChannel.cs" />
 		<Compile Include="Communication\Chat\ChatConnection.cs" />
-		<Compile Include="Communication\Chat\ServerConnectionManager.Chat.cs" />
 		<Compile Include="Communication\Chat\ChatEntryHelper.cs" />
 		<Compile Include="Communication\Chat\ChatInputHelper.cs" />
 		<Compile Include="Communication\ServerConnectionManager.cs" />

@@ -4,12 +4,15 @@ namespace TLMG.Client.Communication
 {
     public abstract class MatchActionCallback
     {
-        internal MatchActionCallback(ServerConnectionManager connection)
+        internal MatchActionCallback(ChannelNotifications dispatch, MatchActionNotifications notifications)
         {
-            Connection = connection;
+            Dispatch = dispatch;
+            Notifications = notifications;
         }
 
-        internal ServerConnectionManager Connection { get; }
+        internal ChannelNotifications Dispatch { get; }
+
+        internal MatchActionNotifications Notifications { get; }
 
         public void PlaceCardResult(OperationResult operationPlaceCardResult)
         {
@@ -40,10 +43,10 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.MatchNotifications.NotifyMatchActionResult(this, result);
+                Notifications.NotifyMatchActionResult(this, result);
             }
 
-            Connection.RunOnInterface(DeliverNotification);
+            Dispatch.RunOnInterface(DeliverNotification);
         }
     }
 }

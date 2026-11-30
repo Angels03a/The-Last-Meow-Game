@@ -4,12 +4,15 @@ namespace TLMG.Client.Communication
 {
     public abstract class FriendshipCallback : IHeartbeatCallback
     {
-        internal FriendshipCallback(ServerConnectionManager connection)
+        internal FriendshipCallback(ChannelNotifications dispatch, FriendsNotifications notifications)
         {
-            Connection = connection;
+            Dispatch = dispatch;
+            Notifications = notifications;
         }
 
-        internal ServerConnectionManager Connection { get; }
+        internal ChannelNotifications Dispatch { get; }
+
+        internal FriendsNotifications Notifications { get; }
 
         HeartbeatState IHeartbeatCallback.Heartbeat { get; } = new HeartbeatState();
 
@@ -17,40 +20,40 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.FriendsNotifications.NotifyFriendListReceived(operationSubscribeToFriendsResult);
+                Notifications.NotifyFriendListReceived(operationSubscribeToFriendsResult);
             }
 
-            Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
+            Dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
 
         public void OnFriendPresenceChanged(Friend friend)
         {
             void DeliverNotification()
             {
-                Connection.FriendsNotifications.NotifyFriendPresenceChanged(friend);
+                Notifications.NotifyFriendPresenceChanged(friend);
             }
 
-            Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
+            Dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
 
         public void OnFriendRequestReceived(FriendRequest friendRequest)
         {
             void DeliverNotification()
             {
-                Connection.FriendsNotifications.NotifyFriendRequestReceived(friendRequest);
+                Notifications.NotifyFriendRequestReceived(friendRequest);
             }
 
-            Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
+            Dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
 
         public void OnFriendAdded(Friend friend)
         {
             void DeliverNotification()
             {
-                Connection.FriendsNotifications.NotifyFriendAdded(friend);
+                Notifications.NotifyFriendAdded(friend);
             }
 
-            Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
+            Dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
 
         public void SendFriendRequestResult(
@@ -58,10 +61,10 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.FriendsNotifications.NotifySendFriendRequestResultReceived(operationSendFriendRequestResult);
+                Notifications.NotifySendFriendRequestResultReceived(operationSendFriendRequestResult);
             }
 
-            Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
+            Dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
 
         public void AcceptFriendRequestResult(
@@ -69,11 +72,11 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.FriendsNotifications.NotifyAcceptFriendRequestResultReceived(
+                Notifications.NotifyAcceptFriendRequestResultReceived(
                     operationAcceptFriendRequestResult);
             }
 
-            Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
+            Dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
 
         public void DeclineFriendRequestResult(
@@ -81,11 +84,11 @@ namespace TLMG.Client.Communication
         {
             void DeliverNotification()
             {
-                Connection.FriendsNotifications.NotifyDeclineFriendRequestResultReceived(
+                Notifications.NotifyDeclineFriendRequestResultReceived(
                     operationDeclineFriendRequestResult);
             }
 
-            Connection.RunOnInterfaceIfCurrent(this, DeliverNotification);
+            Dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
     }
 }

@@ -11,14 +11,23 @@ namespace TLMG.Client.Communication
         private const int LastPendingLeaveRequest = 1;
         private const string RoomOperationErrorKey = "Common_UnexpectedError";
         private static readonly ILog _log = LogManager.GetLogger(typeof(LobbyMembershipNotifications));
-        private readonly ServerConnectionManager _connection;
+        private readonly object _eventSender;
+        private readonly MatchRecoveryState _recoveryState;
+        private readonly Action<OperationLobbyRoomResult> _completeRecovery;
+        private readonly Action _closeLobby;
+        private readonly Action _clearRoom;
         private readonly LobbyRoomState _roomState;
         private readonly Stopwatch _clock;
 
-        internal LobbyMembershipNotifications(ServerConnectionManager connection, LobbyRoomState roomState,
-            Stopwatch clock)
+        internal LobbyMembershipNotifications(object eventSender, LobbyRoomState roomState,
+            Stopwatch clock, MatchRecoveryState recoveryState, Action<OperationLobbyRoomResult> completeRecovery,
+            Action closeLobby, Action clearRoom)
         {
-            _connection = connection;
+            _eventSender = eventSender;
+            _recoveryState = recoveryState;
+            _completeRecovery = completeRecovery;
+            _closeLobby = closeLobby;
+            _clearRoom = clearRoom;
             _roomState = roomState;
             _clock = clock;
         }
@@ -29,7 +38,8 @@ namespace TLMG.Client.Communication
 
         internal void NotifyCreateRoomResultReceived(OperationLobbyRoomResult operationCreateRoomResult)
         {
-            operationCreateRoomResult = ServerConnectionManager.NormalizeOperationResult(operationCreateRoomResult);
+            operationCreateRoomResult = OperationResultNormalizer.Normalize(
+                operationCreateRoomResult, RoomOperationErrorKey);
             if (_roomState.IsRoomCreationPending && operationCreateRoomResult.IsSuccess)
             {
                 _roomState.BoundRoomId = operationCreateRoomResult.Room?.RoomId;
@@ -39,22 +49,23 @@ namespace TLMG.Client.Communication
             _roomState.IsRoomCreationPending = false;
 
             CreateRoomResultReceived?.Invoke(
-                _connection,
+                _eventSender,
                 new ServerEventArgs<OperationLobbyRoomResult>(operationCreateRoomResult));
         }
 
         internal void NotifyEnterLobbyResultReceived(OperationLobbyRoomResult operationEnterLobbyResult)
         {
-            operationEnterLobbyResult = ServerConnectionManager.NormalizeOperationResult(operationEnterLobbyResult);
-            if (_connection.IsLobbyRecoveryPending)
+            operationEnterLobbyResult = OperationResultNormalizer.Normalize(
+                operationEnterLobbyResult, RoomOperationErrorKey);
+            if (_recoveryState.LobbyUntil.HasValue)
             {
-                _connection.CompleteRecoveryLobby(operationEnterLobbyResult);
+                _completeRecovery(operationEnterLobbyResult);
             }
             else if (_roomState.EnteringRoomId.HasValue && _roomState.RoomEntryUntil.HasValue)
             {
                 if (_clock.ElapsedMilliseconds >= _roomState.RoomEntryUntil.Value)
                 {
-                    _connection.CloseLobbyChannel();
+                    _closeLobby();
                 }
                 else
                 {
@@ -73,10 +84,10 @@ namespace TLMG.Client.Communication
                     {
                         operationEnterLobbyResult =
                             OperationResultNormalizer.CreateFailure<OperationLobbyRoomResult>(RoomOperationErrorKey);
-                        _connection.CloseLobbyChannel();
+                        _closeLobby();
                     }
 
-                    EnterLobbyResultReceived?.Invoke(_connection,
+                    EnterLobbyResultReceived?.Invoke(_eventSender,
                         new ServerEventArgs<OperationLobbyRoomResult>(operationEnterLobbyResult));
                 }
             }
@@ -88,7 +99,8 @@ namespace TLMG.Client.Communication
 
         internal void NotifyLeaveLobbyResultReceived(OperationResult operationLeaveLobbyResult)
         {
-            operationLeaveLobbyResult = ServerConnectionManager.NormalizeOperationResult(operationLeaveLobbyResult);
+            operationLeaveLobbyResult = OperationResultNormalizer.Normalize(
+                operationLeaveLobbyResult, RoomOperationErrorKey);
             bool isFinishedLeave = _roomState.FinishedLeaveRoomId.HasValue
                 && _roomState.PendingLeaveRequests == LastPendingLeaveRequest;
             if (_roomState.PendingLeaveRequests > LobbyRoomState.NoPendingLeaveRequests)
@@ -105,7 +117,7 @@ namespace TLMG.Client.Communication
                 _roomState.FinishedLeaveMatchId = null;
                 if (operationLeaveLobbyResult.IsSuccess && isSameRoom)
                 {
-                    _connection.ClearCurrentRoom();
+                    _clearRoom();
                 }
                 else if (!isSameRoom)
                 {
@@ -114,7 +126,7 @@ namespace TLMG.Client.Communication
                 }
 
                 FinishedMatchLeaveResultReceived?.Invoke(
-                    _connection, new ServerEventArgs<OperationResult>(operationLeaveLobbyResult));
+                    _eventSender, new ServerEventArgs<OperationResult>(operationLeaveLobbyResult));
             }
             else if (!operationLeaveLobbyResult.IsSuccess)
             {
@@ -128,7 +140,7 @@ namespace TLMG.Client.Communication
         {
             OperationLobbyRoomResult result = OperationResultNormalizer.CreateFailure<OperationLobbyRoomResult>(
                 RoomOperationErrorKey);
-            EnterLobbyResultReceived?.Invoke(_connection, new ServerEventArgs<OperationLobbyRoomResult>(result));
+            EnterLobbyResultReceived?.Invoke(_eventSender, new ServerEventArgs<OperationLobbyRoomResult>(result));
         }
     }
 }
