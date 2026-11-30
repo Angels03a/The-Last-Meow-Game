@@ -61,7 +61,8 @@ namespace TLMG.Services.Moderation
                 {
                     BlockListLookup blocks = _blockPolicy.FindBlocks(sessionAuthorization.UserId);
 
-                    if (blocks.WasLookupSuccessful && TryFillBlockedPlayers(blocks, sessionAuthorization.UserId, blockedPlayers))
+                    if (blocks.WasLookupSuccessful
+                        && TryFillBlockedPlayers(blocks, sessionAuthorization.UserId, blockedPlayers))
                     {
                         blockedPlayers.IsSuccess = true;
                         blockedPlayers.ErrorKey = string.Empty;
@@ -169,7 +170,8 @@ namespace TLMG.Services.Moderation
                         result.Players.Add(new BlockedPlayer
                         {
                             UserId = relationship.BlockedUserId,
-                            Nickname = relationship.BlockedNickname
+                            Nickname = relationship.BlockedNickname,
+                            AvatarKey = AvatarCatalog.NormalizeKey(relationship.BlockedAvatarKey)
                         });
                     }
                 }

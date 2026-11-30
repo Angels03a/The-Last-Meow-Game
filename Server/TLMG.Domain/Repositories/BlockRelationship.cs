@@ -7,5 +7,7 @@
         public int BlockedUserId { get; set; }
 
         public string BlockedNickname { get; set; }
+
+        public string BlockedAvatarKey { get; set; }
     }
 }

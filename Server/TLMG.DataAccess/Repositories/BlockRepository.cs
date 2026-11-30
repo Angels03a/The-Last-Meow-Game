@@ -46,7 +46,8 @@ namespace TLMG.DataAccess.Repositories
                         {
                             BlockerUserId = block.id_user_blocker,
                             BlockedUserId = block.id_user_blocked,
-                            BlockedNickname = blockedUser.nickname
+                            BlockedNickname = blockedUser.nickname,
+                            BlockedAvatarKey = blockedUser.profile_image
                         };
 
                     blockListLookup.Relationships = blocksQuery.ToList();
