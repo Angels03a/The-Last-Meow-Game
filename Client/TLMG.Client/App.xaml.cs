@@ -36,6 +36,7 @@ namespace TLMG.Client
             IAccountsConnection accountsConnection = new AccountsConnection(ServerConnection);
             IPasswordConnection passwordConnection = new PasswordConnection(ServerConnection);
             IProfileConnection profileConnection = new ProfileConnection(ServerConnection);
+            ILeaderboardConnection leaderboardConnection = new LeaderboardConnection(ServerConnection, Dispatcher);
             navigationManager.ScreenFactory = new ScreenFactory(
                 navigationManager,
                 _dialogs,
@@ -43,7 +44,7 @@ namespace TLMG.Client
                 ServerConnection.Friends,
                 ServerConnection.Lobby,
                 ServerConnection.Match,
-                ServerConnection,
+                leaderboardConnection,
                 profileConnection,
                 passwordConnection,
                 ServerConnection.Moderation);
@@ -56,7 +57,7 @@ namespace TLMG.Client
 
         private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs eventArguments)
         {
-            _log.Error("Unexpected user interface failure.", eventArguments.Exception);
+            _log.Error("Fallo inesperado en la interfaz de usuario.", eventArguments.Exception);
             ServerConnection.Disconnect();
             Navigation.ClearHistory();
             Navigation.NavigateToWithoutHistory(ScreenId.Login);

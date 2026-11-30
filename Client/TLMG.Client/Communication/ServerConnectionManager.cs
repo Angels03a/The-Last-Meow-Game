@@ -524,10 +524,5 @@ namespace TLMG.Client.Communication
 
             return failedResult;
         }
-
-        private static void CloseClientSafely(ICommunicationObject client)
-        {
-            ChannelCloser.Close(client);
-        }
     }
 }

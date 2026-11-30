@@ -107,7 +107,8 @@
 		<Compile Include="Communication\RequestSender.cs" />
 		<Compile Include="Communication\ServerConnectionManager.Heartbeat.cs" />
 		<Compile Include="Communication\ServerConnectionManager.Recovery.cs" />
-		<Compile Include="Communication\Leaderboard\ServerConnectionManager.Leaderboard.cs" />
+		<Compile Include="Communication\Leaderboard\LeaderboardCallback.cs" />
+		<Compile Include="Communication\Leaderboard\LeaderboardConnection.cs" />
 		<Compile Include="Communication\Lobby\LobbyConnection.cs" />
 		<Compile Include="Communication\Lobby\LobbyMembershipNotifications.cs" />
 		<Compile Include="Communication\Chat\ChatCallback.cs" />
@@ -116,7 +117,6 @@
 		<Compile Include="Communication\Chat\ServerConnectionManager.Chat.cs" />
 		<Compile Include="Communication\Chat\ChatEntryHelper.cs" />
 		<Compile Include="Communication\Chat\ChatInputHelper.cs" />
-		<Compile Include="Communication\ServerCallback.cs" />
 		<Compile Include="Communication\ServerConnectionManager.cs" />
 		<Compile Include="Communication\ServerConnectionManager.RecoveryContext.cs" />
 		<Compile Include="Communication\ServerEventArgs.cs" />

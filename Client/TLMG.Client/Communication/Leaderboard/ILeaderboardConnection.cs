@@ -5,9 +5,8 @@ using TLMG.Client.UsersManagerReference;
 namespace TLMG.Client.Communication
 {
     /// <summary>
-    /// Provides leaderboard access for LeaderboardViewModel (D-70). ServerConnectionManager implements this interface
-    /// (D-60). Guests can query the leaderboard without a session. The result event runs on the UI thread and carries
-    /// the server's ErrorKey. The screen translates the key.
+    /// Provides leaderboard access for presentation components. Guests can query the leaderboard without a session.
+    /// Results are delivered on the UI thread. The screen translates the server's error key.
     /// </summary>
     public interface ILeaderboardConnection
     {
