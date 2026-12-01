@@ -1,20 +1,21 @@
 ﻿namespace TLMG.Domain.Repositories
 {
-    /// <summary>
-    /// Solicitud de amistad pendiente vista desde un jugador: la otra persona y si la recibió o la envió.
-    /// </summary>
+    /// <summary>A pending request viewed from the requesting account.</summary>
     public class PendingFriendRequest
     {
-        /// <summary>Id de la fila de Friendship.</summary>
+        /// <summary>Identifier used to answer the request.</summary>
         public int FriendshipId { get; set; }
 
-        /// <summary>Id de la cuenta de la otra persona.</summary>
+        /// <summary>Account identifier of the other participant.</summary>
         public int OtherUserId { get; set; }
 
-        /// <summary>Nickname de la otra persona.</summary>
+        /// <summary>Stored display name of the other participant.</summary>
         public string OtherNickname { get; set; }
 
-        /// <summary>true si el jugador la recibió; false si la envió.</summary>
+        /// <summary>Stored avatar key of the other participant, possibly unavailable.</summary>
+        public string OtherAvatarKey { get; set; }
+
+        /// <summary>True when the requesting account received the request.</summary>
         public bool IsIncoming { get; set; }
     }
 }

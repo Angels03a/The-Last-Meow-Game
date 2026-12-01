@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Data;
-using System.Data.Entity.Core;
 using System.Data.SqlClient;
 using System.Linq;
 
@@ -12,9 +11,6 @@ using TLMG.Domain.Repositories;
 
 namespace TLMG.DataAccess.Repositories
 {
-    /// <summary>
-    /// Implementación de la persistencia del chat con Entity Framework 6 y el procedimiento InsertChatMessage.
-    /// </summary>
     public class ChatMessageRepository : IChatMessageRepository
     {
         private const string InsertChatMessageCommand =
@@ -55,13 +51,13 @@ namespace TLMG.DataAccess.Repositories
                     sqlException);
                 chatMessageSaveStatus = ChatMessageSaveStatus.DataFailure;
             }
-            catch (EntityException entityException)
+            catch (DataException dataException)
             {
                 _log.Error(
                     string.Format(
                         "La base de datos falló al guardar un mensaje de chat del jugador {0}.",
                         chatMessageRecord.UserId),
-                    entityException);
+                    dataException);
                 chatMessageSaveStatus = ChatMessageSaveStatus.DataFailure;
             }
 
@@ -70,21 +66,22 @@ namespace TLMG.DataAccess.Repositories
 
         private static ChatMessageSaveStatus ExecuteInsert(ChatMessageRecord chatMessageRecord)
         {
-            string procedureStatus = null;
+            string chatMessageInsertStatus = null;
 
             using (TLMG_DBEntities context = new TLMG_DBEntities())
             {
-                ChatInsertOutcome chatInsertOutcome = context.Database
-                    .SqlQuery<ChatInsertOutcome>(InsertChatMessageCommand, CreateInsertParameters(chatMessageRecord))
+                InsertChatMessageResult insertChatMessageResult = context.Database
+                    .SqlQuery<InsertChatMessageResult>(
+                        InsertChatMessageCommand, CreateInsertParameters(chatMessageRecord))
                     .FirstOrDefault();
 
-                if (chatInsertOutcome != null)
+                if (insertChatMessageResult != null)
                 {
-                    procedureStatus = chatInsertOutcome.Status;
+                    chatMessageInsertStatus = insertChatMessageResult.Status;
                 }
             }
 
-            ChatMessageSaveStatus chatMessageSaveStatus = ConvertToSaveStatus(procedureStatus);
+            ChatMessageSaveStatus chatMessageSaveStatus = ConvertToSaveStatus(chatMessageInsertStatus);
 
             return chatMessageSaveStatus;
         }
@@ -137,48 +134,49 @@ namespace TLMG.DataAccess.Repositories
 
         private static string ConvertToScopeText(ChatMessageScope chatMessageScope)
         {
-            string scopeText;
+            string scopeText = LobbyScopeText;
 
-            switch (chatMessageScope)
+            if (chatMessageScope == ChatMessageScope.Match)
             {
-                case ChatMessageScope.Match:
-                    scopeText = MatchScopeText;
-                    break;
-                default:
-                    scopeText = LobbyScopeText;
-                    break;
+                scopeText = MatchScopeText;
             }
 
             return scopeText;
         }
 
-        private static ChatMessageSaveStatus ConvertToSaveStatus(string procedureStatus)
+        private static ChatMessageSaveStatus ConvertToSaveStatus(string chatMessageInsertStatus)
         {
-            ChatMessageSaveStatus chatMessageSaveStatus;
+            ChatMessageSaveStatus chatMessageSaveStatus = ChatMessageSaveStatus.DataFailure;
 
-            switch (procedureStatus)
+            if (chatMessageInsertStatus == SavedStatusText)
             {
-                case SavedStatusText:
-                    chatMessageSaveStatus = ChatMessageSaveStatus.Saved;
-                    break;
-                case InvalidTextStatusText:
-                    chatMessageSaveStatus = ChatMessageSaveStatus.InvalidText;
-                    break;
-                case UserNotFoundStatusText:
-                    chatMessageSaveStatus = ChatMessageSaveStatus.UserNotFound;
-                    break;
-                case InvalidContextStatusText:
-                    chatMessageSaveStatus = ChatMessageSaveStatus.InvalidContext;
-                    break;
-                default:
-                    _log.WarnFormat(
-                        "El procedimiento InsertChatMessage devolvió un estado en blanco: {0}.",
-                        procedureStatus);
-                    chatMessageSaveStatus = ChatMessageSaveStatus.DataFailure;
-                    break;
+                chatMessageSaveStatus = ChatMessageSaveStatus.Saved;
+            }
+            else if (chatMessageInsertStatus == InvalidTextStatusText)
+            {
+                chatMessageSaveStatus = ChatMessageSaveStatus.InvalidText;
+            }
+            else if (chatMessageInsertStatus == UserNotFoundStatusText)
+            {
+                chatMessageSaveStatus = ChatMessageSaveStatus.UserNotFound;
+            }
+            else if (chatMessageInsertStatus == InvalidContextStatusText)
+            {
+                chatMessageSaveStatus = ChatMessageSaveStatus.InvalidContext;
+            }
+            else
+            {
+                _log.WarnFormat(
+                    "El procedimiento InsertChatMessage devolvió un estado no reconocido: {0}.",
+                    chatMessageInsertStatus);
             }
 
             return chatMessageSaveStatus;
+        }
+
+        private sealed class InsertChatMessageResult
+        {
+            public string Status { get; set; }
         }
     }
 }

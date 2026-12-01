@@ -1,14 +1,15 @@
 ﻿namespace TLMG.Domain.Repositories
 {
-    /// <summary>
-    /// Datos mínimos de un amigo aceptado; no expone la entidad de Entity Framework.
-    /// </summary>
+    /// <summary>Public identity of an accepted friend returned by the repository.</summary>
     public class AcceptedFriend
     {
-        /// <summary>Identificador de la cuenta del amigo (el mismo de Friendship).</summary>
+        /// <summary>Account identifier used for friendship operations.</summary>
         public int UserId { get; set; }
 
-        /// <summary>Nickname del amigo.</summary>
+        /// <summary>Stored display name.</summary>
         public string Nickname { get; set; }
+
+        /// <summary>Stored avatar key, which may be null or a legacy value.</summary>
+        public string AvatarKey { get; set; }
     }
 }

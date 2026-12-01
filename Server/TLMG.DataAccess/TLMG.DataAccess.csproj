@@ -101,7 +101,6 @@
     </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Repositories\BlockRepository.cs" />
-    <Compile Include="Repositories\ChatInsertOutcome.cs" />
     <Compile Include="Repositories\ChatMessageRepository.cs" />
     <Compile Include="Repositories\FriendshipRepository.cs" />
     <Compile Include="Repositories\GameHistoryRepository.cs" />

@@ -1,10 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Data.Entity.Infrastructure;
 using System.Data.SqlClient;
 using System.Linq;
+
 using log4net;
+
 using TLMG.DataAccess.DatabaseModel;
 using TLMG.Domain.Constants;
 using TLMG.Domain.Repositories;
@@ -13,11 +14,6 @@ namespace TLMG.DataAccess.Repositories
 {
     public class FriendshipRepository : IFriendshipRepository
     {
-        private const int UniqueConstraintViolationNumber = 2627;
-        private const int UniqueIndexViolationNumber = 2601;
-        private const int StateColumnLength = 30;
-        private const int SingleAffectedRow = 1;
-
         private static readonly ILog _log = LogManager.GetLogger(typeof(FriendshipRepository));
 
         public FriendListLookup FindAcceptedFriends(int userId)
@@ -28,26 +24,30 @@ namespace TLMG.DataAccess.Repositories
             {
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
                 {
-                    IQueryable<int> sentFriendIds = context.Friendship.AsNoTracking()
-                        .Where(friendship => friendship.state == ValidationRules.AcceptedFriendshipState
-                            && friendship.id_user_sender == userId)
-                        .Select(friendship => friendship.id_user_receiver);
+                    IQueryable<int> sentFriendIds =
+                        from friendship in context.Friendship.AsNoTracking()
+                        where friendship.state == ValidationRules.AcceptedFriendshipState
+                            && friendship.id_user_sender == userId
+                        select friendship.id_user_receiver;
 
-                    IQueryable<int> receivedFriendIds = context.Friendship.AsNoTracking()
-                        .Where(friendship => friendship.state == ValidationRules.AcceptedFriendshipState
-                            && friendship.id_user_receiver == userId)
-                        .Select(friendship => friendship.id_user_sender);
+                    IQueryable<int> receivedFriendIds =
+                        from friendship in context.Friendship.AsNoTracking()
+                        where friendship.state == ValidationRules.AcceptedFriendshipState
+                            && friendship.id_user_receiver == userId
+                        select friendship.id_user_sender;
 
                     IQueryable<int> friendIds = sentFriendIds.Union(receivedFriendIds);
 
-                    IQueryable<AcceptedFriend> friendsQuery = from user in context.User.AsNoTracking()
-                                                              where friendIds.Contains(user.id_user)
-                                                              orderby user.nickname
-                                                              select new AcceptedFriend
-                                                              {
-                                                                  UserId = user.id_user,
-                                                                  Nickname = user.nickname
-                                                              };
+                    IQueryable<AcceptedFriend> friendsQuery =
+                        from user in context.User.AsNoTracking()
+                        where friendIds.Contains(user.id_user)
+                        orderby user.nickname
+                        select new AcceptedFriend
+                        {
+                            UserId = user.id_user,
+                            Nickname = user.nickname,
+                            AvatarKey = user.profile_image
+                        };
 
                     friendListLookup = new FriendListLookup
                     {
@@ -58,15 +58,15 @@ namespace TLMG.DataAccess.Repositories
             }
             catch (SqlException sqlException)
             {
-                _log.Error(string.Format("Error de conexiónal consultar los amigos del jugador {0}.", userId),
+                _log.Error(string.Format("Error de conexión al consultar los amigos del jugador {0}.", userId),
                     sqlException);
-                friendListLookup = CreateFailedFriendListLookup();
+                friendListLookup = new FriendListLookup();
             }
             catch (DataException dataException)
             {
                 _log.Error(string.Format(
                     "La base de datos falló al consultar los amigos del jugador {0}.", userId), dataException);
-                friendListLookup = CreateFailedFriendListLookup();
+                friendListLookup = new FriendListLookup();
             }
 
             return friendListLookup;
@@ -80,13 +80,15 @@ namespace TLMG.DataAccess.Repositories
             {
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
                 {
-                    bool areAcceptedFriends = context.Friendship.AsNoTracking()
-                        .Where(friendship => friendship.state == ValidationRules.AcceptedFriendshipState)
-                        .Where(friendship => friendship.id_user_sender == userId
-                            || friendship.id_user_sender == otherUserId)
-                        .Where(friendship => friendship.id_user_receiver == userId
-                            || friendship.id_user_receiver == otherUserId)
-                        .Any();
+                    IQueryable<Friendship> acceptedFriendships =
+                        from friendship in context.Friendship.AsNoTracking()
+                        where friendship.state == ValidationRules.AcceptedFriendshipState
+                            && (friendship.id_user_sender == userId
+                                || friendship.id_user_sender == otherUserId)
+                            && (friendship.id_user_receiver == userId
+                                || friendship.id_user_receiver == otherUserId)
+                        select friendship;
+                    bool areAcceptedFriends = acceptedFriendships.Any();
 
                     if (areAcceptedFriends)
                     {
@@ -129,16 +131,23 @@ namespace TLMG.DataAccess.Repositories
             {
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
                 {
-                    AcceptedFriend candidate = context.User.AsNoTracking()
-                        .Where(user => user.nickname == nickname)
-                        .Select(user => new AcceptedFriend { UserId = user.id_user, Nickname = user.nickname })
-                        .FirstOrDefault();
+                    IQueryable<AcceptedFriend> candidates =
+                        from user in context.User.AsNoTracking()
+                        where user.nickname == nickname
+                        select new AcceptedFriend
+                        {
+                            UserId = user.id_user,
+                            Nickname = user.nickname,
+                            AvatarKey = user.profile_image
+                        };
+                    AcceptedFriend candidate = candidates.FirstOrDefault();
 
                     if (candidate != null)
                     {
                         friendCandidateLookup.Status = FriendLookupStatus.Found;
                         friendCandidateLookup.UserId = candidate.UserId;
                         friendCandidateLookup.Nickname = candidate.Nickname;
+                        friendCandidateLookup.AvatarKey = candidate.AvatarKey;
                     }
                 }
             }
@@ -164,12 +173,12 @@ namespace TLMG.DataAccess.Repositories
             {
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
                 {
-                    FriendshipRow row = CreateFriendshipRowQuery(context)
-                        .Where(candidateRow =>
-                            (candidateRow.SenderUserId == userId && candidateRow.ReceiverUserId == otherUserId)
-                            || (candidateRow.SenderUserId == otherUserId && candidateRow.ReceiverUserId == userId))
-                        .FirstOrDefault();
-                    friendshipRecordLookup = CreateRecordLookup(row);
+                    IQueryable<FriendshipRow> rows =
+                        from candidateRow in FriendshipRow.CreateQuery(context)
+                        where (candidateRow.SenderUserId == userId && candidateRow.ReceiverUserId == otherUserId)
+                            || (candidateRow.SenderUserId == otherUserId && candidateRow.ReceiverUserId == userId)
+                        select candidateRow;
+                    friendshipRecordLookup = FriendshipRow.CreateRecordLookup(rows.FirstOrDefault());
                 }
             }
             catch (SqlException sqlException)
@@ -178,7 +187,7 @@ namespace TLMG.DataAccess.Repositories
                     "Error de conexión al buscar la amistad entre los jugadores {0} y {1}.",
                     userId,
                     otherUserId), sqlException);
-                friendshipRecordLookup = CreateFailedRecordLookup();
+                friendshipRecordLookup = new FriendshipRecordLookup();
             }
             catch (DataException dataException)
             {
@@ -186,7 +195,7 @@ namespace TLMG.DataAccess.Repositories
                     "La base de datos falló al buscar la amistad entre los jugadores {0} y {1}.",
                     userId,
                     otherUserId), dataException);
-                friendshipRecordLookup = CreateFailedRecordLookup();
+                friendshipRecordLookup = new FriendshipRecordLookup();
             }
 
             return friendshipRecordLookup;
@@ -200,23 +209,24 @@ namespace TLMG.DataAccess.Repositories
             {
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
                 {
-                    FriendshipRow row = CreateFriendshipRowQuery(context)
-                        .Where(candidateRow => candidateRow.FriendshipId == friendshipId)
-                        .FirstOrDefault();
-                    friendshipRecordLookup = CreateRecordLookup(row);
+                    IQueryable<FriendshipRow> rows =
+                        from candidateRow in FriendshipRow.CreateQuery(context)
+                        where candidateRow.FriendshipId == friendshipId
+                        select candidateRow;
+                    friendshipRecordLookup = FriendshipRow.CreateRecordLookup(rows.FirstOrDefault());
                 }
             }
             catch (SqlException sqlException)
             {
                 _log.Error(string.Format(
                     "Error de conexión al buscar la solicitud de amistad {0}.", friendshipId), sqlException);
-                friendshipRecordLookup = CreateFailedRecordLookup();
+                friendshipRecordLookup = new FriendshipRecordLookup();
             }
             catch (DataException dataException)
             {
                 _log.Error(string.Format(
                     "La base de datos falló al buscar la solicitud de amistad {0}.", friendshipId), dataException);
-                friendshipRecordLookup = CreateFailedRecordLookup();
+                friendshipRecordLookup = new FriendshipRecordLookup();
             }
 
             return friendshipRecordLookup;
@@ -230,16 +240,17 @@ namespace TLMG.DataAccess.Repositories
             {
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
                 {
-                    List<FriendshipRow> pendingRows = CreateFriendshipRowQuery(context)
-                        .Where(row => row.State == ValidationRules.PendingFriendshipState
-                            && (row.SenderUserId == userId || row.ReceiverUserId == userId))
-                        .OrderBy(row => row.RequestDate)
-                        .ToList();
+                    IQueryable<FriendshipRow> pendingRows =
+                        from row in FriendshipRow.CreateQuery(context)
+                        where row.State == ValidationRules.PendingFriendshipState
+                            && (row.SenderUserId == userId || row.ReceiverUserId == userId)
+                        orderby row.RequestDate
+                        select row;
 
                     pendingFriendRequestsLookup = new PendingFriendRequestsLookup
                     {
                         WasLookupSuccessful = true,
-                        Requests = ConvertToPendingRequests(pendingRows, userId)
+                        Requests = FriendshipRow.ConvertToPendingRequests(pendingRows.ToList(), userId)
                     };
                 }
             }
@@ -248,14 +259,14 @@ namespace TLMG.DataAccess.Repositories
                 _log.Error(string.Format(
                     "Error de conexión al consultar las solicitudes pendientes del jugador {0}.", userId),
                     sqlException);
-                pendingFriendRequestsLookup = CreateFailedPendingLookup();
+                pendingFriendRequestsLookup = new PendingFriendRequestsLookup();
             }
             catch (DataException dataException)
             {
                 _log.Error(string.Format(
                     "La base de datos falló al consultar las solicitudes pendientes del jugador {0}.", userId),
                     dataException);
-                pendingFriendRequestsLookup = CreateFailedPendingLookup();
+                pendingFriendRequestsLookup = new PendingFriendRequestsLookup();
             }
 
             return pendingFriendRequestsLookup;
@@ -292,7 +303,7 @@ namespace TLMG.DataAccess.Repositories
             }
             catch (DataException dataException)
             {
-                if (dataException is DbUpdateException && IsDuplicateKeyViolation(dataException))
+                if (FriendshipWriteCommands.IsDuplicateKeyViolation(dataException))
                 {
                     _log.Warn(string.Format(
                         "La pareja de jugadores {0} y {1} ya tenía una solicitud de amistad.",
@@ -324,15 +335,15 @@ namespace TLMG.DataAccess.Repositories
 
             SqlParameter[] parameters =
             {
-                CreateStateParameter("@pendingState", ValidationRules.PendingFriendshipState),
+                FriendshipWriteCommands.CreateStateParameter("@pendingState", ValidationRules.PendingFriendshipState),
                 new SqlParameter("@senderUserId", SqlDbType.Int) { Value = senderUserId },
                 new SqlParameter("@receiverUserId", SqlDbType.Int) { Value = receiverUserId },
                 new SqlParameter("@requestDate", SqlDbType.DateTime2) { Value = DateTime.UtcNow },
                 new SqlParameter("@friendshipId", SqlDbType.Int) { Value = friendshipId },
-                CreateStateParameter("@rejectedState", ValidationRules.RejectedFriendshipState)
+                FriendshipWriteCommands.CreateStateParameter("@rejectedState", ValidationRules.RejectedFriendshipState)
             };
 
-            FriendshipWriteStatus friendshipWriteStatus = ExecuteFriendshipUpdate(
+            FriendshipWriteStatus friendshipWriteStatus = FriendshipWriteCommands.ExecuteFriendshipUpdate(
                 command,
                 parameters,
                 string.Format("reactivar la solicitud de amistad {0}", friendshipId));
@@ -353,207 +364,19 @@ namespace TLMG.DataAccess.Repositories
 
             SqlParameter[] parameters =
             {
-                CreateStateParameter("@newState", ConvertToStateText(newState)),
+                FriendshipWriteCommands.CreateStateParameter(
+                    "@newState", FriendshipWriteCommands.ConvertToStateText(newState)),
                 new SqlParameter("@friendshipId", SqlDbType.Int) { Value = friendshipId },
                 new SqlParameter("@receiverUserId", SqlDbType.Int) { Value = receiverUserId },
-                CreateStateParameter("@pendingState", ValidationRules.PendingFriendshipState)
+                FriendshipWriteCommands.CreateStateParameter("@pendingState", ValidationRules.PendingFriendshipState)
             };
 
-            FriendshipWriteStatus friendshipWriteStatus = ExecuteFriendshipUpdate(
+            FriendshipWriteStatus friendshipWriteStatus = FriendshipWriteCommands.ExecuteFriendshipUpdate(
                 command,
                 parameters,
                 string.Format("responder la solicitud de amistad {0}", friendshipId));
 
             return friendshipWriteStatus;
-        }
-
-        private static FriendshipWriteStatus ExecuteFriendshipUpdate(
-            string updateCommand,
-            SqlParameter[] commandParameters,
-            string operationDescription)
-        {
-            FriendshipWriteStatus friendshipWriteStatus;
-
-            try
-            {
-                using (TLMG_DBEntities context = new TLMG_DBEntities())
-                {
-                    int affectedRows = context.Database.ExecuteSqlCommand(updateCommand, commandParameters);
-
-                    if (affectedRows == SingleAffectedRow)
-                    {
-                        friendshipWriteStatus = FriendshipWriteStatus.Applied;
-                    }
-                    else
-                    {
-                        friendshipWriteStatus = FriendshipWriteStatus.StateChanged;
-                    }
-                }
-            }
-            catch (SqlException sqlException)
-            {
-                _log.Error(string.Format("Error de conexión al {0}.", operationDescription), sqlException);
-                friendshipWriteStatus = FriendshipWriteStatus.DataFailure;
-            }
-            catch (DataException dataException)
-            {
-                _log.Error(string.Format("La base de datos falló al {0}.", operationDescription), dataException);
-                friendshipWriteStatus = FriendshipWriteStatus.DataFailure;
-            }
-
-            return friendshipWriteStatus;
-        }
-
-        private static IQueryable<FriendshipRow> CreateFriendshipRowQuery(TLMG_DBEntities context)
-        {
-            IQueryable<FriendshipRow> friendshipRows =
-                from friendship in context.Friendship.AsNoTracking()
-                join sender in context.User.AsNoTracking() on friendship.id_user_sender equals sender.id_user
-                join receiver in context.User.AsNoTracking() on friendship.id_user_receiver equals receiver.id_user
-                select new FriendshipRow
-                {
-                    FriendshipId = friendship.id_friendship,
-                    SenderUserId = friendship.id_user_sender,
-                    ReceiverUserId = friendship.id_user_receiver,
-                    SenderNickname = sender.nickname,
-                    ReceiverNickname = receiver.nickname,
-                    State = friendship.state,
-                    RequestDate = friendship.request_date
-                };
-
-            return friendshipRows;
-        }
-
-        private static FriendshipRecordLookup CreateRecordLookup(FriendshipRow row)
-        {
-            FriendshipRecordLookup friendshipRecordLookup = new FriendshipRecordLookup
-            {
-                Status = FriendLookupStatus.NotFound
-            };
-
-            if (row != null)
-            {
-                friendshipRecordLookup.Status = FriendLookupStatus.Found;
-                friendshipRecordLookup.Record = new FriendshipRecord
-                {
-                    FriendshipId = row.FriendshipId,
-                    SenderUserId = row.SenderUserId,
-                    ReceiverUserId = row.ReceiverUserId,
-                    SenderNickname = row.SenderNickname,
-                    ReceiverNickname = row.ReceiverNickname,
-                    State = ConvertToFriendshipState(row.State)
-                };
-            }
-
-            return friendshipRecordLookup;
-        }
-
-        private static FriendshipRecordLookup CreateFailedRecordLookup()
-        {
-            FriendshipRecordLookup friendshipRecordLookup = new FriendshipRecordLookup
-            {
-                Status = FriendLookupStatus.DataFailure
-            };
-
-            return friendshipRecordLookup;
-        }
-
-        private static PendingFriendRequestsLookup CreateFailedPendingLookup()
-        {
-            PendingFriendRequestsLookup pendingFriendRequestsLookup = new PendingFriendRequestsLookup
-            {
-                WasLookupSuccessful = false,
-                Requests = new List<PendingFriendRequest>()
-            };
-
-            return pendingFriendRequestsLookup;
-        }
-
-        private static List<PendingFriendRequest> ConvertToPendingRequests(List<FriendshipRow> rows, int userId)
-        {
-            List<PendingFriendRequest> pendingRequests = new List<PendingFriendRequest>();
-
-            foreach (FriendshipRow row in rows)
-            {
-                bool isIncoming = row.ReceiverUserId == userId;
-                int otherUserId = row.ReceiverUserId;
-                string otherNickname = row.ReceiverNickname;
-
-                if (isIncoming)
-                {
-                    otherUserId = row.SenderUserId;
-                    otherNickname = row.SenderNickname;
-                }
-
-                pendingRequests.Add(new PendingFriendRequest
-                {
-                    FriendshipId = row.FriendshipId,
-                    OtherUserId = otherUserId,
-                    OtherNickname = otherNickname,
-                    IsIncoming = isIncoming
-                });
-            }
-
-            return pendingRequests;
-        }
-
-        private static SqlParameter CreateStateParameter(string parameterName, string stateText)
-        {
-            SqlParameter stateParameter = new SqlParameter(parameterName, SqlDbType.VarChar, StateColumnLength)
-            {
-                Value = stateText
-            };
-
-            return stateParameter;
-        }
-
-        private static string ConvertToStateText(FriendshipState friendshipState)
-        {
-            string stateText = ValidationRules.PendingFriendshipState;
-
-            if (friendshipState == FriendshipState.Accepted)
-            {
-                stateText = ValidationRules.AcceptedFriendshipState;
-            }
-            else if (friendshipState == FriendshipState.Rejected)
-            {
-                stateText = ValidationRules.RejectedFriendshipState;
-            }
-
-            return stateText;
-        }
-
-        private static FriendshipState ConvertToFriendshipState(string stateText)
-        {
-            FriendshipState friendshipState = FriendshipState.Pending;
-
-            if (stateText == ValidationRules.AcceptedFriendshipState)
-            {
-                friendshipState = FriendshipState.Accepted;
-            }
-            else if (stateText == ValidationRules.RejectedFriendshipState)
-            {
-                friendshipState = FriendshipState.Rejected;
-            }
-
-            return friendshipState;
-        }
-
-        private static bool IsDuplicateKeyViolation(Exception exception)
-        {
-            bool isDuplicateKey = false;
-            Exception currentException = exception;
-
-            while (currentException != null && !isDuplicateKey)
-            {
-                SqlException sqlException = currentException as SqlException;
-                isDuplicateKey = sqlException != null
-                    && (sqlException.Number == UniqueConstraintViolationNumber
-                        || sqlException.Number == UniqueIndexViolationNumber);
-                currentException = currentException.InnerException;
-            }
-
-            return isDuplicateKey;
         }
 
         private sealed class FriendshipRow
@@ -568,20 +391,197 @@ namespace TLMG.DataAccess.Repositories
 
             public string ReceiverNickname { get; set; }
 
+            public string SenderAvatarKey { get; set; }
+
+            public string ReceiverAvatarKey { get; set; }
+
             public string State { get; set; }
 
             public DateTime RequestDate { get; set; }
+
+            internal static IQueryable<FriendshipRow> CreateQuery(TLMG_DBEntities context)
+            {
+                IQueryable<FriendshipRow> friendshipRows =
+                    from friendship in context.Friendship.AsNoTracking()
+                    join sender in context.User.AsNoTracking() on friendship.id_user_sender equals sender.id_user
+                    join receiver in context.User.AsNoTracking() on friendship.id_user_receiver equals receiver.id_user
+                    select new FriendshipRow
+                    {
+                        FriendshipId = friendship.id_friendship,
+                        SenderUserId = friendship.id_user_sender,
+                        ReceiverUserId = friendship.id_user_receiver,
+                        SenderNickname = sender.nickname,
+                        ReceiverNickname = receiver.nickname,
+                        SenderAvatarKey = sender.profile_image,
+                        ReceiverAvatarKey = receiver.profile_image,
+                        State = friendship.state,
+                        RequestDate = friendship.request_date
+                    };
+
+                return friendshipRows;
+            }
+
+            internal static FriendshipRecordLookup CreateRecordLookup(FriendshipRow row)
+            {
+                FriendshipRecordLookup friendshipRecordLookup = new FriendshipRecordLookup
+                {
+                    Status = FriendLookupStatus.NotFound
+                };
+
+                if (row != null)
+                {
+                    friendshipRecordLookup.Status = FriendLookupStatus.Found;
+                    friendshipRecordLookup.Record = new FriendshipRecord
+                    {
+                        FriendshipId = row.FriendshipId,
+                        SenderUserId = row.SenderUserId,
+                        ReceiverUserId = row.ReceiverUserId,
+                        SenderNickname = row.SenderNickname,
+                        ReceiverNickname = row.ReceiverNickname,
+                        SenderAvatarKey = row.SenderAvatarKey,
+                        ReceiverAvatarKey = row.ReceiverAvatarKey,
+                        State = ConvertToFriendshipState(row.State)
+                    };
+                }
+
+                return friendshipRecordLookup;
+            }
+
+            internal static List<PendingFriendRequest> ConvertToPendingRequests(List<FriendshipRow> rows, int userId)
+            {
+                List<PendingFriendRequest> pendingRequests = new List<PendingFriendRequest>();
+
+                foreach (FriendshipRow row in rows)
+                {
+                    bool isIncoming = row.ReceiverUserId == userId;
+                    int otherUserId = row.ReceiverUserId;
+                    string otherNickname = row.ReceiverNickname;
+                    string otherAvatarKey = row.ReceiverAvatarKey;
+
+                    if (isIncoming)
+                    {
+                        otherUserId = row.SenderUserId;
+                        otherNickname = row.SenderNickname;
+                        otherAvatarKey = row.SenderAvatarKey;
+                    }
+
+                    pendingRequests.Add(new PendingFriendRequest
+                    {
+                        FriendshipId = row.FriendshipId,
+                        OtherUserId = otherUserId,
+                        OtherNickname = otherNickname,
+                        OtherAvatarKey = otherAvatarKey,
+                        IsIncoming = isIncoming
+                    });
+                }
+
+                return pendingRequests;
+            }
+
+            private static FriendshipState ConvertToFriendshipState(string stateText)
+            {
+                FriendshipState friendshipState = FriendshipState.Pending;
+
+                if (stateText == ValidationRules.AcceptedFriendshipState)
+                {
+                    friendshipState = FriendshipState.Accepted;
+                }
+                else if (stateText == ValidationRules.RejectedFriendshipState)
+                {
+                    friendshipState = FriendshipState.Rejected;
+                }
+
+                return friendshipState;
+            }
         }
 
-        private static FriendListLookup CreateFailedFriendListLookup()
+        private static class FriendshipWriteCommands
         {
-            FriendListLookup friendListLookup = new FriendListLookup
-            {
-                WasFriendListLookupSuccessful = false,
-                Friends = new List<AcceptedFriend>()
-            };
+            private const int UniqueConstraintViolationNumber = 2627;
+            private const int UniqueIndexViolationNumber = 2601;
+            private const int StateColumnLength = 30;
+            private const int SingleAffectedRow = 1;
 
-            return friendListLookup;
+            internal static FriendshipWriteStatus ExecuteFriendshipUpdate(
+                string updateCommand,
+                SqlParameter[] commandParameters,
+                string operationDescription)
+            {
+                FriendshipWriteStatus friendshipWriteStatus;
+
+                try
+                {
+                    using (TLMG_DBEntities context = new TLMG_DBEntities())
+                    {
+                        int affectedRows = context.Database.ExecuteSqlCommand(updateCommand, commandParameters);
+
+                        if (affectedRows == SingleAffectedRow)
+                        {
+                            friendshipWriteStatus = FriendshipWriteStatus.Applied;
+                        }
+                        else
+                        {
+                            friendshipWriteStatus = FriendshipWriteStatus.StateChanged;
+                        }
+                    }
+                }
+                catch (SqlException sqlException)
+                {
+                    _log.Error(string.Format("Error de conexión al {0}.", operationDescription), sqlException);
+                    friendshipWriteStatus = FriendshipWriteStatus.DataFailure;
+                }
+                catch (DataException dataException)
+                {
+                    _log.Error(string.Format("La base de datos falló al {0}.", operationDescription), dataException);
+                    friendshipWriteStatus = FriendshipWriteStatus.DataFailure;
+                }
+
+                return friendshipWriteStatus;
+            }
+
+            internal static SqlParameter CreateStateParameter(string parameterName, string stateText)
+            {
+                SqlParameter stateParameter = new SqlParameter(parameterName, SqlDbType.VarChar, StateColumnLength)
+                {
+                    Value = stateText
+                };
+
+                return stateParameter;
+            }
+
+            internal static string ConvertToStateText(FriendshipState friendshipState)
+            {
+                string stateText = ValidationRules.PendingFriendshipState;
+
+                if (friendshipState == FriendshipState.Accepted)
+                {
+                    stateText = ValidationRules.AcceptedFriendshipState;
+                }
+                else if (friendshipState == FriendshipState.Rejected)
+                {
+                    stateText = ValidationRules.RejectedFriendshipState;
+                }
+
+                return stateText;
+            }
+
+            internal static bool IsDuplicateKeyViolation(DataException dataException)
+            {
+                DataException currentDataException = dataException;
+                SqlException sqlException = null;
+
+                while (currentDataException != null && sqlException == null)
+                {
+                    sqlException = currentDataException.InnerException as SqlException;
+                    currentDataException = currentDataException.InnerException as DataException;
+                }
+
+                bool isDuplicateKey = sqlException != null
+                    && (sqlException.Number == UniqueConstraintViolationNumber
+                        || sqlException.Number == UniqueIndexViolationNumber);
+
+                return isDuplicateKey;
+            }
         }
     }
 }

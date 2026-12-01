@@ -1,17 +1,18 @@
 ﻿namespace TLMG.Domain.Repositories
 {
-    /// <summary>
-    /// Resultado de buscar por nickname al jugador al que se quiere solicitar amistad.
-    /// </summary>
+    /// <summary>Result of resolving an account by its nickname.</summary>
     public class FriendCandidateLookup
     {
-        /// <summary>Si se encontró, no existe o la base de datos falló.</summary>
+        /// <summary>Distinguishes a found account, a missing account and a data failure.</summary>
         public FriendLookupStatus Status { get; set; } = FriendLookupStatus.DataFailure;
 
-        /// <summary>Id de la cuenta encontrada; 0 si no se encontró.</summary>
+        /// <summary>Account identifier; zero when no account was found.</summary>
         public int UserId { get; set; }
 
-        /// <summary>Nickname tal como está guardado; null si no se encontró.</summary>
+        /// <summary>Stored display name; null when no account was found.</summary>
         public string Nickname { get; set; }
+
+        /// <summary>Stored avatar key; null when unavailable.</summary>
+        public string AvatarKey { get; set; }
     }
 }

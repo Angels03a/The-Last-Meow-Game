@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Data;
-using System.Data.Entity.Core;
 using System.Data.SqlClient;
 using System.Linq;
 
@@ -22,11 +21,6 @@ namespace TLMG.DataAccess.Repositories
         private const string UserNotFoundStatus = "UserNotFound";
 
         private static readonly ILog _log = LogManager.GetLogger(typeof(PasswordRepository));
-
-        private class PasswordProcedureRow
-        {
-            public string status { get; set; }
-        }
 
         public PasswordHashLookup FindPasswordHashByUserId(int userId)
         {
@@ -54,11 +48,11 @@ namespace TLMG.DataAccess.Repositories
                     sqlException);
                 hashLookup.Status = CredentialsLookupStatus.DataFailure;
             }
-            catch (EntityException entityException)
+            catch (DataException dataException)
             {
                 _log.Error(
                     string.Format("La base de datos falló al leer la contraseña del jugador {0}.", userId),
-                    entityException);
+                    dataException);
                 hashLookup.Status = CredentialsLookupStatus.DataFailure;
             }
 
@@ -74,8 +68,8 @@ namespace TLMG.DataAccess.Repositories
             {
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
                 {
-                    PasswordProcedureRow row = context.Database
-                        .SqlQuery<PasswordProcedureRow>(
+                    PasswordWriteResult changePasswordResult = context.Database
+                        .SqlQuery<PasswordWriteResult>(
                             command,
                             new SqlParameter("@id_user", SqlDbType.Int) { Value = userId },
                             CreateHashParameter("@current_hash", currentHash),
@@ -83,7 +77,7 @@ namespace TLMG.DataAccess.Repositories
                             CreateNowParameter())
                         .FirstOrDefault();
 
-                    changeStatus = ConvertChangeStatus(row);
+                    changeStatus = ConvertChangeStatus(changePasswordResult);
                 }
             }
             catch (SqlException sqlException)
@@ -92,11 +86,11 @@ namespace TLMG.DataAccess.Repositories
                     string.Format("Error SQL al cambiar la contraseña del jugador {0}.", userId),
                     sqlException);
             }
-            catch (EntityException entityException)
+            catch (DataException dataException)
             {
                 _log.Error(
                     string.Format("La base de datos falló al cambiar la contraseña del jugador {0}.", userId),
-                    entityException);
+                    dataException);
             }
 
             return changeStatus;
@@ -115,8 +109,8 @@ namespace TLMG.DataAccess.Repositories
             {
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
                 {
-                    PasswordProcedureRow row = context.Database
-                        .SqlQuery<PasswordProcedureRow>(
+                    PasswordWriteResult resetPasswordResult = context.Database
+                        .SqlQuery<PasswordWriteResult>(
                             command,
                             new SqlParameter("@email", SqlDbType.VarChar, EmailLength) { Value = email },
                             CreateHashParameter("@code_hash", codeHash),
@@ -124,69 +118,72 @@ namespace TLMG.DataAccess.Repositories
                             CreateNowParameter())
                         .FirstOrDefault();
 
-                    resetStatus = ConvertResetStatus(row);
+                    resetStatus = ConvertResetStatus(resetPasswordResult);
                 }
             }
             catch (SqlException sqlException)
             {
                 _log.Error("Error SQL al restablecer una contraseña con código.", sqlException);
             }
-            catch (EntityException entityException)
+            catch (DataException dataException)
             {
-                _log.Error("La base de datos falló al restablecer una contraseña con código.", entityException);
+                _log.Error("La base de datos falló al restablecer una contraseña con código.", dataException);
             }
 
             return resetStatus;
         }
 
-        private static PasswordChangeStatus ConvertChangeStatus(PasswordProcedureRow row)
+        private static PasswordChangeStatus ConvertChangeStatus(PasswordWriteResult changePasswordResult)
         {
             PasswordChangeStatus changeStatus = PasswordChangeStatus.DataFailure;
 
-            if (row != null)
+            if (changePasswordResult != null)
             {
-                switch (row.status)
+                if (changePasswordResult.status == ChangedStatus)
                 {
-                    case ChangedStatus:
-                        changeStatus = PasswordChangeStatus.Changed;
-                        break;
-                    case StaleCredentialsStatus:
-                        changeStatus = PasswordChangeStatus.StaleCredentials;
-                        break;
-                    case UserNotFoundStatus:
-                        changeStatus = PasswordChangeStatus.UserNotFound;
-                        break;
-                    default:
-                        _log.ErrorFormat("dbo.ChangePassword devolvió un estado desconocido: {0}.", row.status);
-                        break;
+                    changeStatus = PasswordChangeStatus.Changed;
+                }
+                else if (changePasswordResult.status == StaleCredentialsStatus)
+                {
+                    changeStatus = PasswordChangeStatus.StaleCredentials;
+                }
+                else if (changePasswordResult.status == UserNotFoundStatus)
+                {
+                    changeStatus = PasswordChangeStatus.UserNotFound;
+                }
+                else
+                {
+                    _log.ErrorFormat(
+                        "dbo.ChangePassword devolvió un estado desconocido: {0}.", changePasswordResult.status);
                 }
             }
 
             return changeStatus;
         }
 
-        private static PasswordResetStatus ConvertResetStatus(PasswordProcedureRow row)
+        private static PasswordResetStatus ConvertResetStatus(PasswordWriteResult resetPasswordResult)
         {
             PasswordResetStatus resetStatus = PasswordResetStatus.DataFailure;
 
-            if (row != null)
+            if (resetPasswordResult != null)
             {
-                switch (row.status)
+                if (resetPasswordResult.status == ResetStatus)
                 {
-                    case ResetStatus:
-                        resetStatus = PasswordResetStatus.Reset;
-                        break;
-                    case NoVerifiedCodeStatus:
-                        resetStatus = PasswordResetStatus.NoVerifiedCode;
-                        break;
-                    case UserNotFoundStatus:
-                        resetStatus = PasswordResetStatus.UserNotFound;
-                        break;
-                    default:
-                        _log.ErrorFormat(
-                            "dbo.ResetPasswordWithVerifiedCode devolvió un estado desconocido: {0}.",
-                            row.status);
-                        break;
+                    resetStatus = PasswordResetStatus.Reset;
+                }
+                else if (resetPasswordResult.status == NoVerifiedCodeStatus)
+                {
+                    resetStatus = PasswordResetStatus.NoVerifiedCode;
+                }
+                else if (resetPasswordResult.status == UserNotFoundStatus)
+                {
+                    resetStatus = PasswordResetStatus.UserNotFound;
+                }
+                else
+                {
+                    _log.ErrorFormat(
+                        "dbo.ResetPasswordWithVerifiedCode devolvió un estado desconocido: {0}.",
+                        resetPasswordResult.status);
                 }
             }
 
@@ -211,6 +208,11 @@ namespace TLMG.DataAccess.Repositories
             };
 
             return nowParameter;
+        }
+
+        private class PasswordWriteResult
+        {
+            public string status { get; set; }
         }
     }
 }

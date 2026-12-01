@@ -1,7 +1,5 @@
-﻿using System;
-using System.Data;
+﻿using System.Data;
 using System.Data.Entity;
-using System.Data.Entity.Infrastructure;
 using System.Data.SqlClient;
 using System.Linq;
 
@@ -57,7 +55,8 @@ namespace TLMG.DataAccess.Repositories
             }
             catch (DataException dataException)
             {
-                _log.Error(string.Format("No se pudieron leer los datos del perfil del jugador {0}.", userId), dataException);
+                _log.Error(string.Format("No se pudieron leer los datos del perfil del jugador {0}.",
+                    userId), dataException);
             }
 
             return profileLookup;
@@ -71,25 +70,23 @@ namespace TLMG.DataAccess.Repositories
             {
                 updateStatus = SaveProfileChanges(userId, profileUpdate);
             }
-            catch (DbUpdateException dbUpdateException)
-            {
-                if (IsDuplicateKeyViolation(dbUpdateException))
-                {
-                    _log.WarnFormat("El apodo solicitado por el jugador {0} ya está en uso.", userId);
-                    updateStatus = PlayerProfileUpdateStatus.NicknameTaken;
-                }
-                else
-                {
-                    _log.Error(string.Format("No se pudo guardar el perfil del jugador {0}.", userId), dbUpdateException);
-                }
-            }
             catch (SqlException sqlException)
             {
                 _log.Error(string.Format("No se pudo guardar el perfil del jugador {0}.", userId), sqlException);
             }
             catch (DataException dataException)
             {
-                _log.Error(string.Format("No se pudieron guardar los datos del perfil del jugador {0}.", userId), dataException);
+                if (IsDuplicateKeyViolation(dataException))
+                {
+                    _log.Warn(string.Format("El apodo solicitado por el jugador {0} ya está en uso.",
+                        userId), dataException);
+                    updateStatus = PlayerProfileUpdateStatus.NicknameTaken;
+                }
+                else
+                {
+                    _log.Error(string.Format("No se pudieron guardar los datos del perfil del jugador {0}.",
+                        userId), dataException);
+                }
             }
 
             return updateStatus;
@@ -189,17 +186,18 @@ namespace TLMG.DataAccess.Repositories
             return updateStatus;
         }
 
-        private static bool IsDuplicateKeyViolation(Exception exception)
+        private static bool IsDuplicateKeyViolation(DataException dataException)
         {
-            bool isDuplicateKey = false;
-            Exception currentException = exception;
+            DataException currentDataException = dataException;
+            SqlException sqlException = null;
 
-            while (currentException != null && !isDuplicateKey)
+            while (currentDataException != null && sqlException == null)
             {
-                SqlException sqlException = currentException as SqlException;
-                isDuplicateKey = sqlException != null && IsUniqueViolationNumber(sqlException.Number);
-                currentException = currentException.InnerException;
+                sqlException = currentDataException.InnerException as SqlException;
+                currentDataException = currentDataException.InnerException as DataException;
             }
+
+            bool isDuplicateKey = sqlException != null && IsUniqueViolationNumber(sqlException.Number);
 
             return isDuplicateKey;
         }

@@ -1,26 +1,30 @@
 ﻿namespace TLMG.Domain.Repositories
 {
-    /// <summary>
-    /// Fila de Friendship con los nicknames de quien envió y de quien recibe la solicitud.
-    /// </summary>
+    /// <summary>Stored friendship and public identities of its two participants.</summary>
     public class FriendshipRecord
     {
-        /// <summary>Id de la fila; es el id de la solicitud que viaja al cliente.</summary>
+        /// <summary>Identifier used to answer or reopen the request.</summary>
         public int FriendshipId { get; set; }
 
-        /// <summary>Id de la cuenta que envió la solicitud.</summary>
+        /// <summary>Account that sent the request.</summary>
         public int SenderUserId { get; set; }
 
-        /// <summary>Id de la cuenta que la recibió.</summary>
+        /// <summary>Account that received the request.</summary>
         public int ReceiverUserId { get; set; }
 
-        /// <summary>Nickname de quien envió la solicitud.</summary>
+        /// <summary>Stored display name of the sender.</summary>
         public string SenderNickname { get; set; }
 
-        /// <summary>Nickname de quien la recibió.</summary>
+        /// <summary>Stored display name of the receiver.</summary>
         public string ReceiverNickname { get; set; }
 
-        /// <summary>Estado actual de la fila.</summary>
+        /// <summary>Stored avatar key of the sender, possibly unavailable.</summary>
+        public string SenderAvatarKey { get; set; }
+
+        /// <summary>Stored avatar key of the receiver, possibly unavailable.</summary>
+        public string ReceiverAvatarKey { get; set; }
+
+        /// <summary>Current persisted state.</summary>
         public FriendshipState State { get; set; }
     }
 }
