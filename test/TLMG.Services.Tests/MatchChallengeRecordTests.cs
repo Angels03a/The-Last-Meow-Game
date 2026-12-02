@@ -23,7 +23,7 @@ namespace TLMG.Services.Tests
             MatchChallengeRecord record = MatchChallengeRecord.Begin(BettorUserId, PromisedCount);
 
             // Assert
-            Assert.Equal(MatchChallengeOutcome.InProgress, record.Outcome);
+            Assert.Equal(MatchChallengeStatus.InProgress, record.ChallengeStatus);
             Assert.Equal(BettorUserId, record.BettorUserId);
             Assert.Equal(PromisedCount, record.PromisedCount);
             Assert.Empty(record.RevealedCards);
@@ -58,7 +58,7 @@ namespace TLMG.Services.Tests
             record.MarkSucceeded();
 
             // Assert
-            Assert.Equal(MatchChallengeOutcome.Succeeded, record.Outcome);
+            Assert.Equal(MatchChallengeStatus.Succeeded, record.ChallengeStatus);
             Assert.Equal(MatchPunishmentResolution.None, record.PunishmentResolution);
         }
 
@@ -74,7 +74,7 @@ namespace TLMG.Services.Tests
             record.ResolvePunishment(MatchPunishmentResolution.ChosenByChooser);
 
             // Assert
-            Assert.Equal(MatchChallengeOutcome.Failed, record.Outcome);
+            Assert.Equal(MatchChallengeStatus.Failed, record.ChallengeStatus);
             Assert.Equal(OtherUserId, record.PunishmentChooserUserId);
             Assert.Equal(BettorUserId, record.PunishedUserId);
             Assert.Equal(MatchPunishmentResolution.ChosenByChooser, record.PunishmentResolution);

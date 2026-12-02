@@ -37,7 +37,7 @@ namespace TLMG.Services.Tests
             };
             LobbyService service = new LobbyService(rooms, sessions, MatchHistoryStub.CreateCoordinator(sessions));
 
-            OperationLobbyRoomResult result = service.CreateRoom(new SessionChannelCaller(token, "creator"), null)
+            LobbyRoomTransition result = service.CreateRoom(new SessionChannelCaller(token, "creator"), null)
                 .OperationResult;
 
             Assert.False(result.IsSuccess);
@@ -52,7 +52,7 @@ namespace TLMG.Services.Tests
             registry.ConfigureBlockPolicy(new TLMG.Services.Moderation.BlockPolicy(new NoBlocksRepository()));
             LobbyService service = new LobbyService(registry, registry, MatchHistoryStub.CreateCoordinator(registry));
 
-            ResultWithNotification<OperationLobbyRoomResult> result =
+            ResultWithNotification<LobbyRoomTransition> result =
                 service.EnterLobby(new SessionChannelCaller("unknown", "lobby"), 1, null);
 
             Assert.False(result.OperationResult.IsSuccess);
@@ -88,7 +88,7 @@ namespace TLMG.Services.Tests
                 registry, registry, MatchHistoryStub.CreateCoordinator(registry));
 
             // Act
-            OperationLobbyRoomResult result = service.CreateRoom(new SessionChannelCaller(token, "creator"), null)
+            LobbyRoomTransition result = service.CreateRoom(new SessionChannelCaller(token, "creator"), null)
                 .OperationResult;
 
             // Assert
@@ -112,7 +112,7 @@ namespace TLMG.Services.Tests
                 LobbyReadinessHelper.CreatorChannelId);
 
             // Act
-            ResultWithNotification<OperationLobbyRoomResult> actual =
+            ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(
                     creatorCaller,
                     CreateRequest(scenario.RoomId, SixCardsPerPlayer));
@@ -141,7 +141,7 @@ namespace TLMG.Services.Tests
                 LobbyReadinessHelper.CreatorChannelId);
 
             // Act
-            ResultWithNotification<OperationLobbyRoomResult> actual =
+            ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(
                     creatorCaller,
                     CreateRequest(scenario.RoomId, SixCardsPerPlayer));
@@ -168,7 +168,7 @@ namespace TLMG.Services.Tests
             SessionChannelCaller secondCaller = new SessionChannelCaller(secondToken, SecondChannelId);
 
             // Act
-            ResultWithNotification<OperationLobbyRoomResult> actual =
+            ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(
                     secondCaller,
                     CreateRequest(scenario.RoomId, SixCardsPerPlayer));
@@ -193,7 +193,7 @@ namespace TLMG.Services.Tests
                 LobbyReadinessHelper.CreatorChannelId);
 
             // Act
-            ResultWithNotification<OperationLobbyRoomResult> actual =
+            ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(
                     creatorCaller,
                     CreateRequest(scenario.RoomId, DefaultCardsPerPlayer));
@@ -224,7 +224,7 @@ namespace TLMG.Services.Tests
                 creatorCaller, scenario.RoomId, false);
 
             // Act
-            ResultWithNotification<OperationLobbyRoomResult> actual =
+            ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(
                     creatorCaller,
                     CreateRequest(scenario.RoomId, cardsPerPlayerCount));
@@ -254,7 +254,7 @@ namespace TLMG.Services.Tests
             SessionChannelCaller invalidCaller = new SessionChannelCaller(token, LobbyReadinessHelper.CreatorChannelId);
 
             // Act
-            ResultWithNotification<OperationLobbyRoomResult> actual =
+            ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(
                     invalidCaller,
                     CreateRequest(scenario.RoomId, SixCardsPerPlayer));
@@ -276,7 +276,7 @@ namespace TLMG.Services.Tests
             SessionChannelCaller outsiderCaller = new SessionChannelCaller(outsiderToken, "outsider");
 
             // Act
-            ResultWithNotification<OperationLobbyRoomResult> actual =
+            ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(
                     outsiderCaller,
                     CreateRequest(scenario.RoomId, SixCardsPerPlayer));
@@ -299,7 +299,7 @@ namespace TLMG.Services.Tests
                 LobbyReadinessHelper.CreatorChannelId);
 
             // Act
-            ResultWithNotification<OperationLobbyRoomResult> actual =
+            ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(creatorCaller, null);
 
             // Assert
@@ -334,7 +334,7 @@ namespace TLMG.Services.Tests
             SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
 
             // Act
-            ResultWithNotification<OperationLobbyRoomResult> actual =
+            ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangePlayerReadiness(creatorCaller, null);
 
             // Assert
@@ -359,9 +359,9 @@ namespace TLMG.Services.Tests
             LobbyService service = scenario.Service;
 
             // Act
-            ResultWithNotification<OperationLobbyRoomResult> actual = service.ChangePlayerReadiness(
+            ResultWithNotification<LobbyRoomTransition> actual = service.ChangePlayerReadiness(
                 new SessionChannelCaller(thirdToken, ThirdChannelId),
-                new OperationChangePlayerReadinessRequest { RoomId = scenario.RoomId, IsReady = true });
+                new PlayerReadinessChange { RoomId = scenario.RoomId, IsReady = true });
             RunNotifications(actual.Notifications);
 
             // Assert
@@ -383,7 +383,7 @@ namespace TLMG.Services.Tests
             SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
 
             // Act
-            ResultWithNotification<OperationRequestMatchStartResult> actual =
+            ResultWithNotification<MatchStartAuthorization> actual =
                 service.RequestMatchStart(creatorCaller, null);
 
             // Assert
@@ -403,9 +403,9 @@ namespace TLMG.Services.Tests
             clock.Advance(TimeSpan.FromSeconds(CountdownSeconds - 1));
 
             // Act
-            ResultWithNotification<OperationRequestMatchStartResult> actual = service.RequestMatchStart(
+            ResultWithNotification<MatchStartAuthorization> actual = service.RequestMatchStart(
                 room.CreatorCaller,
-                new OperationMatchStartRequest { RoomId = room.Scenario.RoomId, CountdownId = room.CountdownId });
+                new MatchStartConfirmation { RoomId = room.Scenario.RoomId, CountdownId = room.CountdownId });
 
             // Assert
             Assert.True(actual.OperationResult.IsSuccess);
@@ -424,9 +424,9 @@ namespace TLMG.Services.Tests
             clock.Advance(TimeSpan.FromSeconds(CountdownSeconds));
 
             // Act
-            ResultWithNotification<OperationRequestMatchStartResult> actual = service.RequestMatchStart(
+            ResultWithNotification<MatchStartAuthorization> actual = service.RequestMatchStart(
                 room.CreatorCaller,
-                new OperationMatchStartRequest { RoomId = room.Scenario.RoomId, CountdownId = room.CountdownId });
+                new MatchStartConfirmation { RoomId = room.Scenario.RoomId, CountdownId = room.CountdownId });
             RunNotifications(actual.Notifications);
 
             // Assert
@@ -449,8 +449,8 @@ namespace TLMG.Services.Tests
             SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
 
             // Act
-            ResultWithNotification<OperationRequestMatchStartResult> actual = service.RequestMatchStart(
-                creatorCaller, new OperationMatchStartRequest { RoomId = scenario.RoomId, CountdownId = 0 });
+            ResultWithNotification<MatchStartAuthorization> actual = service.RequestMatchStart(
+                creatorCaller, new MatchStartConfirmation { RoomId = scenario.RoomId, CountdownId = 0 });
 
             // Assert
             Assert.True(actual.OperationResult.IsSuccess);
@@ -467,9 +467,9 @@ namespace TLMG.Services.Tests
             }
         }
 
-        private static OperationChangeCardsPerPlayerRequest CreateRequest(int roomId, int cardsPerPlayerCount)
+        private static CardsPerPlayerChange CreateRequest(int roomId, int cardsPerPlayerCount)
         {
-            OperationChangeCardsPerPlayerRequest request = new OperationChangeCardsPerPlayerRequest
+            CardsPerPlayerChange request = new CardsPerPlayerChange
             {
                 RoomId = roomId,
                 CardsPerPlayerCount = cardsPerPlayerCount

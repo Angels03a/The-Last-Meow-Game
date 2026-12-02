@@ -20,7 +20,7 @@ namespace TLMG.Contracts.DataContracts
 
         /// <summary>Challenge status or outcome.</summary>
         [DataMember]
-        public MatchChallengeOutcome Outcome { get; set; }
+        public MatchChallengeStatus ChallengeStatus { get; set; }
 
         /// <summary>Cards in reveal order. The last card stopped the reveal.</summary>
         [DataMember]

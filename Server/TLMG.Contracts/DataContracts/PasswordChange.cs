@@ -7,7 +7,7 @@ namespace TLMG.Contracts.DataContracts
     /// client-supplied user id, identifies the owner.
     /// </summary>
     [DataContract]
-    public class OperationChangePasswordRequest
+    public class PasswordChange
     {
         [DataMember]
         public string SessionToken { get; set; }

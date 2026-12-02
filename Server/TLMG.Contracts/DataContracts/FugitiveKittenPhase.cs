@@ -4,7 +4,7 @@ namespace TLMG.Contracts.DataContracts
 {
     /// <summary>Public minigame state and outcome.</summary>
     [DataContract]
-    public enum FugitiveKittenResult
+    public enum FugitiveKittenPhase
     {
         [EnumMember] InProgress,
         [EnumMember] Caught,

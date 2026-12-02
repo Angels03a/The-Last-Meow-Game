@@ -481,7 +481,7 @@ namespace TLMG.Services.Tests
             string token = scenario.Registry.StartRegisteredSession(userId, "Replacement", out _);
 
             // Act
-            OperationRecoveryContextResult result = scenario.Registry.GetRecoveryContext(token).OperationResult;
+            SessionRecovery result = scenario.Registry.GetRecoveryContext(token).OperationResult;
 
             // Assert
             Assert.True(result.IsSuccess);
@@ -508,7 +508,7 @@ namespace TLMG.Services.Tests
             string token = scenario.Registry.StartRegisteredSession(userId, "Replacement", out _);
 
             // Act
-            OperationRecoveryContextResult result = scenario.Registry.GetRecoveryContext(token).OperationResult;
+            SessionRecovery result = scenario.Registry.GetRecoveryContext(token).OperationResult;
 
             // Assert
             Assert.True(result.IsSuccess);
@@ -530,10 +530,10 @@ namespace TLMG.Services.Tests
             scenario.Clock.Advance(TimeSpan.FromSeconds(GraceSeconds - 1));
 
             // Act
-            ResultWithNotification<OperationRecoveryContextResult> insideGrace =
+            ResultWithNotification<SessionRecovery> insideGrace =
                 scenario.Registry.GetRecoveryContext(token);
             scenario.Clock.Advance(TimeSpan.FromSeconds(1));
-            OperationRecoveryContextResult expired = scenario.Registry.GetRecoveryContext(token).OperationResult;
+            SessionRecovery expired = scenario.Registry.GetRecoveryContext(token).OperationResult;
 
             // Assert
             Assert.Equal(scenario.MatchId, insideGrace.OperationResult.MatchId);
@@ -553,7 +553,7 @@ namespace TLMG.Services.Tests
             string unrelated = scenario.Registry.StartRegisteredSession(UnrelatedUserId, "Unrelated", out _);
 
             // Act
-            OperationRecoveryContextResult result = scenario.Registry.GetRecoveryContext(unrelated).OperationResult;
+            SessionRecovery result = scenario.Registry.GetRecoveryContext(unrelated).OperationResult;
 
             // Assert
             Assert.True(result.IsSuccess);
@@ -571,7 +571,7 @@ namespace TLMG.Services.Tests
             SessionRegistry otherRegistry = new SessionRegistry();
 
             // Act
-            OperationRecoveryContextResult result = otherRegistry
+            SessionRecovery result = otherRegistry
                 .GetRecoveryContext(scenario.TokenOf(scenario.CreatorUserId)).OperationResult;
 
             // Assert
@@ -595,7 +595,7 @@ namespace TLMG.Services.Tests
             int userId = scenario.CreatorUserId;
             scenario.CloseMatchChannelOf(userId);
             string token = scenario.Registry.StartRegisteredSession(userId, "Replacement", out _);
-            OperationRecoveryContextResult context = scenario.Registry.GetRecoveryContext(token).OperationResult;
+            SessionRecovery context = scenario.Registry.GetRecoveryContext(token).OperationResult;
             LobbyMembershipChange room = scenario.Registry.EnterRoom(
                 new SessionChannelCaller(token, "recovered-lobby"), context.RoomId.Value, scenario.LobbyCallbackOf(userId));
             MatchCallbackStub callback = new MatchCallbackStub();
@@ -621,7 +621,7 @@ namespace TLMG.Services.Tests
             scenario.SubscribeAll();
             int userId = scenario.CreatorUserId;
             string token = scenario.Registry.StartRegisteredSession(userId, "Replacement", out _);
-            OperationRecoveryContextResult context = scenario.Registry.GetRecoveryContext(token).OperationResult;
+            SessionRecovery context = scenario.Registry.GetRecoveryContext(token).OperationResult;
             LeaveRoomEveryPlayerExcept(scenario, userId);
 
             // Act
@@ -647,7 +647,7 @@ namespace TLMG.Services.Tests
             string replacement = registry.StartRegisteredSession(OrphanUserId, "Player", out _);
 
             // Act
-            OperationRecoveryContextResult result = registry.GetRecoveryContext(replacement).OperationResult;
+            SessionRecovery result = registry.GetRecoveryContext(replacement).OperationResult;
 
             // Assert
             Assert.True(result.IsSuccess);

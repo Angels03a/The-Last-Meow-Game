@@ -4,7 +4,7 @@ namespace TLMG.Contracts.DataContracts
 {
     /// <summary>Request to set the player's ready state.</summary>
     [DataContract]
-    public class OperationChangePlayerReadinessRequest
+    public class PlayerReadinessChange
     {
         /// <summary>Room for this request.</summary>
         [DataMember]

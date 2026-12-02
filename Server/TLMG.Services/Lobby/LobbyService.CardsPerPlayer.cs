@@ -8,14 +8,14 @@ namespace TLMG.Services.Lobby
 {
     public partial class LobbyService
     {
-        public ResultWithNotification<OperationLobbyRoomResult> ChangeCardsPerPlayer(
+        public ResultWithNotification<LobbyRoomTransition> ChangeCardsPerPlayer(
             SessionChannelCaller caller,
-            OperationChangeCardsPerPlayerRequest operationChangeCardsPerPlayerRequest)
+            CardsPerPlayerChange operationChangeCardsPerPlayerRequest)
         {
-            OperationLobbyRoomResult operationChangeCardsPerPlayerResult =
-                new OperationLobbyRoomResult();
+            LobbyRoomTransition operationChangeCardsPerPlayerResult =
+                new LobbyRoomTransition();
 
-            ResultWithNotification<OperationLobbyRoomResult> changeCardsPerPlayerResult;
+            ResultWithNotification<LobbyRoomTransition> changeCardsPerPlayerResult;
             string validationErrorKey = ValidateCardsPerPlayerRequest(operationChangeCardsPerPlayerRequest);
 
             if (validationErrorKey == null)
@@ -26,7 +26,7 @@ namespace TLMG.Services.Lobby
                 operationChangeCardsPerPlayerResult = CreateChangeCardsPerPlayerResult(
                     lobbyMembershipChange, operationChangeCardsPerPlayerRequest);
 
-                changeCardsPerPlayerResult = new ResultWithNotification<OperationLobbyRoomResult>(
+                changeCardsPerPlayerResult = new ResultWithNotification<LobbyRoomTransition>(
                     operationChangeCardsPerPlayerResult,
                     SessionNotificationHelper.CreateRoomNotifications(lobbyMembershipChange));
             }
@@ -34,13 +34,13 @@ namespace TLMG.Services.Lobby
             {
                 operationChangeCardsPerPlayerResult.ErrorKey = validationErrorKey;
                 changeCardsPerPlayerResult =
-                    new ResultWithNotification<OperationLobbyRoomResult>(operationChangeCardsPerPlayerResult);
+                    new ResultWithNotification<LobbyRoomTransition>(operationChangeCardsPerPlayerResult);
             }
 
             return changeCardsPerPlayerResult;
         }
 
-        private static string ValidateCardsPerPlayerRequest(OperationChangeCardsPerPlayerRequest operationChangeCardsPerPlayerRequest)
+        private static string ValidateCardsPerPlayerRequest(CardsPerPlayerChange operationChangeCardsPerPlayerRequest)
         {
             string errorKey;
 
@@ -65,12 +65,12 @@ namespace TLMG.Services.Lobby
             return errorKey;
         }
 
-        private static OperationLobbyRoomResult CreateChangeCardsPerPlayerResult(
+        private static LobbyRoomTransition CreateChangeCardsPerPlayerResult(
             LobbyMembershipChange lobbyMembershipChange,
-            OperationChangeCardsPerPlayerRequest operationChangeCardsPlayerRequest)
+            CardsPerPlayerChange operationChangeCardsPlayerRequest)
         {
-            OperationLobbyRoomResult operationChangeCardsPerPlayerResult =
-                new OperationLobbyRoomResult();
+            LobbyRoomTransition operationChangeCardsPerPlayerResult =
+                new LobbyRoomTransition();
             ApplyOutcome(operationChangeCardsPerPlayerResult, lobbyMembershipChange);
 
             if (operationChangeCardsPerPlayerResult.IsSuccess)

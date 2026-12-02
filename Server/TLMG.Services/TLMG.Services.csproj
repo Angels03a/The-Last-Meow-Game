@@ -165,7 +165,7 @@
 		<Compile Include="Sessions\SessionRegistry.Matches.cs" />
 		<Compile Include="Sessions\SessionRegistry.FugitiveKitten.cs" />
 		<Compile Include="Sessions\FugitiveKittenSnapshot.cs" />
-		<Compile Include="Sessions\FugitiveKittenOutcome.cs" />
+		<Compile Include="Sessions\FugitiveKittenStatus.cs" />
 		<Compile Include="Sessions\SessionRegistry.MatchPlay.cs" />
 		<Compile Include="Sessions\MatchChannel.cs" />
 		<Compile Include="Sessions\MatchChallengeRecord.cs" />

@@ -7,7 +7,7 @@ namespace TLMG.Contracts.DataContracts
     /// changes share one contract instead of one identical class each.
     /// </summary>
     [DataContract]
-    public class OperationLobbyRoomResult : OperationResult
+    public class LobbyRoomTransition : OperationResult
     {
         /// <summary>Current room after the operation; null when the operation failed.</summary>
         [DataMember]

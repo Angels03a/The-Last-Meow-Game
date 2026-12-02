@@ -326,7 +326,7 @@ namespace TLMG.Services.Tests
             // Assert
             Assert.Equal(First, challenge.BettorUserId);
             Assert.Equal(PromisedTwoCards, challenge.PromisedCount);
-            Assert.Equal(MatchChallengeOutcome.Failed, challenge.Outcome);
+            Assert.Equal(MatchChallengeStatus.Failed, challenge.ChallengeStatus);
             Assert.Equal(
                 new[] { First, Second },
                 challenge.RevealedCards.Select(card => card.PileOwnerUserId).ToArray());

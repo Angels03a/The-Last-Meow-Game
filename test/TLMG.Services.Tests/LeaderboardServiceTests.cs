@@ -34,7 +34,7 @@ namespace TLMG.Services.Tests
                 CreateRankedPlayer("Felix", string.Empty, 45, 3, 11));
 
             // Act
-            OperationGetLeaderboardResult result = service.GetLeaderboard(string.Empty);
+            LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
             // Assert
             Assert.True(result.IsSuccess);
@@ -56,7 +56,7 @@ namespace TLMG.Services.Tests
                 CreateRankedPlayer("Middle", "AVATAR_CAT", 40, 2, 4));
 
             // Act
-            OperationGetLeaderboardResult result = service.GetLeaderboard(string.Empty);
+            LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
             // Assert
             Assert.Equal(new[] { "Low", "High", "Middle" }, NicknamesOf(result.Players));
@@ -72,7 +72,7 @@ namespace TLMG.Services.Tests
                 CreateRankedPlayer("Amy", "AVATAR_CAT", 40, 2, 4));
 
             // Act
-            OperationGetLeaderboardResult result = service.GetLeaderboard(string.Empty);
+            LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
             // Assert
             Assert.Equal(new[] { "Zed", "Amy" }, NicknamesOf(result.Players));
@@ -86,7 +86,7 @@ namespace TLMG.Services.Tests
             _players.Leaderboard = CreateSuccessfulLookup();
 
             // Act
-            OperationGetLeaderboardResult result = service.GetLeaderboard(string.Empty);
+            LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
             // Assert
             Assert.True(result.IsSuccess);
@@ -107,7 +107,7 @@ namespace TLMG.Services.Tests
             };
 
             // Act
-            OperationGetLeaderboardResult result = service.GetLeaderboard(string.Empty);
+            LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
             // Assert
             Assert.False(result.IsSuccess);
@@ -123,7 +123,7 @@ namespace TLMG.Services.Tests
             _players.Leaderboard = null;
 
             // Act
-            OperationGetLeaderboardResult result = service.GetLeaderboard(string.Empty);
+            LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
             // Assert
             Assert.False(result.IsSuccess);
@@ -139,7 +139,7 @@ namespace TLMG.Services.Tests
             _players.Leaderboard = new LeaderboardLookup { WasLeaderboardLookupSuccessful = true, Players = null };
 
             // Act
-            OperationGetLeaderboardResult result = service.GetLeaderboard(string.Empty);
+            LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
             // Assert
             Assert.False(result.IsSuccess);

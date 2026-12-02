@@ -172,7 +172,7 @@ namespace TLMG.Services.Helpers
                 {
                     BettorUserId = challengeRecord.BettorUserId,
                     PromisedCount = challengeRecord.PromisedCount,
-                    Outcome = challengeRecord.Outcome,
+                    ChallengeStatus = challengeRecord.ChallengeStatus,
                     RevealedCards = (from card in challengeRecord.RevealedCards
                                      select new MatchRevealedCardView
                                      {

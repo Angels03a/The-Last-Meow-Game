@@ -49,12 +49,12 @@ namespace TLMG.Contracts
         /// <returns>The session data or the error key.</returns>
         [OperationContract]
         [FaultContract(typeof(SystemFault))]
-        OperationLogInResult LogIn(OperationLogInRequest operationLogInRequest);
+        SessionAuthentication LogIn(LogInCredentials operationLogInRequest);
 
         /// <summary>Revokes a session when the player has no active match participation.</summary>
         [OperationContract]
         [FaultContract(typeof(SystemFault))]
-        LogOutResult LogOut(string sessionToken);
+        SessionTermination LogOut(string sessionToken);
 
         [OperationContract]
         [FaultContract(typeof(SystemFault))]
@@ -63,20 +63,20 @@ namespace TLMG.Contracts
         /// <summary>Consulta las referencias recuperables de la cuenta autenticada.</summary>
         [OperationContract]
         [FaultContract(typeof(SystemFault))]
-        OperationRecoveryContextResult GetRecoveryContext(string sessionToken);
+        SessionRecovery GetRecoveryContext(string sessionToken);
 
         /// <summary>Returns the profile of the session owner so the screen shows server data, not client state.</summary>
         /// <param name="sessionToken">Token issued at log in that identifies the player.</param>
         /// <returns>The profile data or the error key so the client can translate it.</returns>
         [OperationContract]
         [FaultContract(typeof(SystemFault))]
-        OperationPlayerProfileResult GetPlayerProfile(string sessionToken);
+        PlayerProfile GetPlayerProfile(string sessionToken);
 
         /// <summary>Updates nickname and avatar of the session owner in a single request-reply operation.</summary>
         /// <param name="updateProfileRequest">Session token and the new profile values.</param>
         /// <returns>Success or the error key so the client can translate it.</returns>
         [OperationContract]
         [FaultContract(typeof(SystemFault))]
-        OperationResult UpdatePlayerProfile(OperationUpdatePlayerProfileRequest updateProfileRequest);
+        OperationResult UpdatePlayerProfile(PlayerProfileChanges updateProfileRequest);
     }
 }

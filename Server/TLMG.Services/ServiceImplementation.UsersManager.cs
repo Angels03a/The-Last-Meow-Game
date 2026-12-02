@@ -69,13 +69,13 @@ namespace TLMG.Services
             return operationResult;
         }
 
-        public OperationRecoveryContextResult GetRecoveryContext(string sessionToken)
+        public SessionRecovery GetRecoveryContext(string sessionToken)
         {
-            OperationRecoveryContextResult result;
+            SessionRecovery result;
 
             try
             {
-                ResultWithNotification<OperationRecoveryContextResult> recovery =
+                ResultWithNotification<SessionRecovery> recovery =
                     _sessionRegistry.GetRecoveryContext(sessionToken);
                 SafeNotifyAll(recovery.Notifications);
                 result = recovery.OperationResult;
@@ -118,9 +118,9 @@ namespace TLMG.Services
             return result;
         }
 
-        public LogOutResult LogOut(string sessionToken)
+        public SessionTermination LogOut(string sessionToken)
         {
-            LogOutResult result;
+            SessionTermination result;
 
             try
             {
@@ -142,7 +142,7 @@ namespace TLMG.Services
                     errorKey = ErrorKeys.Common.LogOutActiveMatch;
                 }
 
-                result = new LogOutResult
+                result = new SessionTermination
                 {
                     IsSuccess = wasRevoked,
                     ErrorKey = errorKey
@@ -157,14 +157,14 @@ namespace TLMG.Services
             return result;
         }
 
-        public OperationLogInResult LogIn(OperationLogInRequest operationLogInRequest)
+        public SessionAuthentication LogIn(LogInCredentials operationLogInRequest)
         {
-            OperationLogInResult result;
+            SessionAuthentication result;
 
             try
             {
                 SafeNotifyAll(_sessionRegistry.EvaluateConnectionDeadlines());
-                ResultWithNotification<OperationLogInResult> loginResult =
+                ResultWithNotification<SessionAuthentication> loginResult =
                     _playerLogInService.LogIn(operationLogInRequest);
 
                 SafeNotifyAll(loginResult.Notifications);
@@ -180,9 +180,9 @@ namespace TLMG.Services
             return result;
         }
 
-        public OperationPlayerProfileResult GetPlayerProfile(string sessionToken)
+        public PlayerProfile GetPlayerProfile(string sessionToken)
         {
-            OperationPlayerProfileResult profileResult;
+            PlayerProfile profileResult;
 
             try
             {
@@ -197,7 +197,7 @@ namespace TLMG.Services
             return profileResult;
         }
 
-        public OperationResult UpdatePlayerProfile(OperationUpdatePlayerProfileRequest updateProfileRequest)
+        public OperationResult UpdatePlayerProfile(PlayerProfileChanges updateProfileRequest)
         {
             OperationResult updateResult;
 

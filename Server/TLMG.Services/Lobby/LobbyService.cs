@@ -41,11 +41,11 @@ namespace TLMG.Services.Lobby
             _matchStartCoordinator = matchStartCoordinator;
         }
 
-        public ResultWithNotification<OperationLobbyRoomResult> CreateRoom(
+        public ResultWithNotification<LobbyRoomTransition> CreateRoom(
             SessionChannelCaller caller,
             ILobbyManagerCallback lobbyCallback)
         {
-            OperationLobbyRoomResult operationCreateRoomResult = new OperationLobbyRoomResult();
+            LobbyRoomTransition operationCreateRoomResult = new LobbyRoomTransition();
             SessionAuthorization authorization = _sessionAuthorizer.Authorize(
                 caller.SessionToken,
                 SystemPermission.CreateRoom);
@@ -63,8 +63,8 @@ namespace TLMG.Services.Lobby
                 ApplyRoomCreation(caller, lobbyCallback, operationCreateRoomResult);
             }
 
-            ResultWithNotification<OperationLobbyRoomResult> createRoomResult =
-                new ResultWithNotification<OperationLobbyRoomResult>(operationCreateRoomResult);
+            ResultWithNotification<LobbyRoomTransition> createRoomResult =
+                new ResultWithNotification<LobbyRoomTransition>(operationCreateRoomResult);
 
             if (operationCreateRoomResult.IsSuccess)
             {
@@ -77,7 +77,7 @@ namespace TLMG.Services.Lobby
         private void ApplyRoomCreation(
             SessionChannelCaller caller,
             ILobbyManagerCallback lobbyCallback,
-            OperationLobbyRoomResult operationCreateRoomResult)
+            LobbyRoomTransition operationCreateRoomResult)
         {
             LobbyMembershipChange lobbyMembershipChange = _sessionRegistry.CreateRoom(caller, lobbyCallback);
 
@@ -99,13 +99,13 @@ namespace TLMG.Services.Lobby
             }
         }
 
-        public ResultWithNotification<OperationLobbyRoomResult> EnterLobby(
+        public ResultWithNotification<LobbyRoomTransition> EnterLobby(
             SessionChannelCaller caller,
             int roomId,
             ILobbyManagerCallback lobbyCallback)
         {
             LobbyMembershipChange lobbyMembershipChange = _sessionRegistry.EnterRoom(caller, roomId, lobbyCallback);
-            OperationLobbyRoomResult operationEnterLobbyResult = new OperationLobbyRoomResult();
+            LobbyRoomTransition operationEnterLobbyResult = new LobbyRoomTransition();
             IReadOnlyList<Action> lobbyNotifications = Array.Empty<Action>();
 
             ApplyRoomOutcome(operationEnterLobbyResult, lobbyMembershipChange);
@@ -123,8 +123,8 @@ namespace TLMG.Services.Lobby
                 LogRejectedOperation("entrar a una sala", lobbyMembershipChange, roomId);
             }
 
-            ResultWithNotification<OperationLobbyRoomResult> enterLobbyResult =
-                new ResultWithNotification<OperationLobbyRoomResult>(
+            ResultWithNotification<LobbyRoomTransition> enterLobbyResult =
+                new ResultWithNotification<LobbyRoomTransition>(
                     operationEnterLobbyResult,
                     lobbyNotifications);
 
@@ -231,7 +231,7 @@ namespace TLMG.Services.Lobby
             return lobbyMembershipChange;
         }
 
-        private static void ApplyRoomOutcome(OperationLobbyRoomResult result, LobbyMembershipChange change)
+        private static void ApplyRoomOutcome(LobbyRoomTransition result, LobbyMembershipChange change)
         {
             ApplyOutcome(result, change);
             if (result.IsSuccess)

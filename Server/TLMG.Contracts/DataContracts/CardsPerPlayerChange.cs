@@ -4,7 +4,7 @@ namespace TLMG.Contracts.DataContracts
 {
     /// <summary>Requested number of cards per player for the room.</summary>
     [DataContract]
-    public class OperationChangeCardsPerPlayerRequest
+    public class CardsPerPlayerChange
     {
         /// <summary>Room for this request.</summary>
         [DataMember]

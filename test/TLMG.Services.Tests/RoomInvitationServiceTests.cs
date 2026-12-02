@@ -79,7 +79,7 @@ namespace TLMG.Services.Tests
                 _service.InviteFriendToRoom(_inviterToken, guest.UserId);
             FriendsScenario.Deliver(invitation.Notifications);
             RoomInvitation received = Assert.Single(callback.ReceivedInvitations);
-            OperationAcceptRoomInvitationResult accepted =
+            RoomInvitationAdmission accepted =
                 _service.AcceptRoomInvitation(guest.SessionToken, received.InvitationId).OperationResult;
 
             Assert.True(invitation.OperationResult.IsSuccess);
@@ -109,9 +109,9 @@ namespace TLMG.Services.Tests
             int invitationId = Assert.Single(_inviteeCallback.ReceivedInvitations).InvitationId;
             _registry.ConfigureBlockPolicy(new BlockPolicy(new BlockedInviterRepository()));
 
-            OperationAcceptRoomInvitationResult first =
+            RoomInvitationAdmission first =
                 _service.AcceptRoomInvitation(_inviteeToken, invitationId).OperationResult;
-            OperationAcceptRoomInvitationResult second =
+            RoomInvitationAdmission second =
                 _service.AcceptRoomInvitation(_inviteeToken, invitationId).OperationResult;
 
             Assert.False(first.IsSuccess);
@@ -204,9 +204,9 @@ namespace TLMG.Services.Tests
             int invitationId = _inviteeCallback.ReceivedInvitations[1].InvitationId;
 
             // Act
-            ResultWithNotification<OperationAcceptRoomInvitationResult> accepted =
+            ResultWithNotification<RoomInvitationAdmission> accepted =
                 _service.AcceptRoomInvitation(_inviteeToken, invitationId);
-            ResultWithNotification<OperationAcceptRoomInvitationResult> acceptedAgain =
+            ResultWithNotification<RoomInvitationAdmission> acceptedAgain =
                 _service.AcceptRoomInvitation(_inviteeToken, invitationId);
 
             // Assert
@@ -224,7 +224,7 @@ namespace TLMG.Services.Tests
             int invitationId = _inviteeCallback.ReceivedInvitations[0].InvitationId;
 
             // Act
-            ResultWithNotification<OperationAcceptRoomInvitationResult> actual =
+            ResultWithNotification<RoomInvitationAdmission> actual =
                 _service.AcceptRoomInvitation(_inviterToken, invitationId);
 
             // Assert
@@ -243,7 +243,7 @@ namespace TLMG.Services.Tests
 
             // Act
             ResultWithNotification<OperationResult> repeated = Invite();
-            ResultWithNotification<OperationAcceptRoomInvitationResult> accepted =
+            ResultWithNotification<RoomInvitationAdmission> accepted =
                 _service.AcceptRoomInvitation(_inviteeToken, invitationId);
 
             // Assert

@@ -7,7 +7,7 @@ namespace TLMG.Contracts.DataContracts
     /// Carries the session owner's profile and persisted personal statistics.
     /// </summary>
     [DataContract]
-    public class OperationPlayerProfileResult : OperationResult
+    public class PlayerProfile : OperationResult
     {
         [DataMember]
         public string Nickname { get; set; }

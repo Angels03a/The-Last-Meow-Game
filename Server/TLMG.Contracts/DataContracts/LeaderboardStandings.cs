@@ -7,7 +7,7 @@ namespace TLMG.Contracts.DataContracts
     /// Leaderboard query result with ranked players or an error key.
     /// </summary>
     [DataContract]
-    public class OperationGetLeaderboardResult : OperationResult
+    public class LeaderboardStandings : OperationResult
     {
         /// <summary>Players ordered by leaderboard position.</summary>
         [DataMember]

@@ -17,7 +17,7 @@ namespace TLMG.Services
             LogChannelOperation("Lobby", "CreateRoom", sessionToken);
             ILobbyManagerCallback callback = GetLobbyCallback();
 
-            ResultWithNotification<OperationLobbyRoomResult> createRoomResult =
+            ResultWithNotification<LobbyRoomTransition> createRoomResult =
                 _lobbyService.CreateRoom(CreateLobbyCaller(sessionToken), callback);
 
             SafeNotify(() => callback.CreateRoomResult(createRoomResult.OperationResult));
@@ -30,7 +30,7 @@ namespace TLMG.Services
             LogChannelOperation("Lobby", "EnterLobby", sessionToken);
             ILobbyManagerCallback callback = GetLobbyCallback();
 
-            ResultWithNotification<OperationLobbyRoomResult> enterLobbyResult =
+            ResultWithNotification<LobbyRoomTransition> enterLobbyResult =
                 _lobbyService.EnterLobby(CreateLobbyCaller(sessionToken), roomId, callback);
 
             SafeNotify(() => callback.EnterLobbyResult(enterLobbyResult.OperationResult));
@@ -51,24 +51,24 @@ namespace TLMG.Services
 
         public void ChangePlayerReadiness(
             string sessionToken,
-            OperationChangePlayerReadinessRequest changePlayerReadinessRequest)
+            PlayerReadinessChange changePlayerReadinessRequest)
         {
             LogChannelOperation("Lobby", "ChangePlayerReadiness", sessionToken);
             ILobbyManagerCallback callback = GetLobbyCallback();
 
-            ResultWithNotification<OperationLobbyRoomResult> changePlayerReadinessResult =
+            ResultWithNotification<LobbyRoomTransition> changePlayerReadinessResult =
                 _lobbyService.ChangePlayerReadiness(CreateLobbyCaller(sessionToken), changePlayerReadinessRequest);
 
             SafeNotify(() => callback.ChangePlayerReadinessResult(changePlayerReadinessResult.OperationResult));
             SafeNotifyAll(changePlayerReadinessResult.Notifications);
         }
 
-        public void RequestMatchStart(string sessionToken, OperationMatchStartRequest matchStartRequest)
+        public void RequestMatchStart(string sessionToken, MatchStartConfirmation matchStartRequest)
         {
             LogChannelOperation("Lobby", "RequestMatchStart", sessionToken);
             ILobbyManagerCallback callback = GetLobbyCallback();
 
-            ResultWithNotification<OperationRequestMatchStartResult> requestMatchStartResult =
+            ResultWithNotification<MatchStartAuthorization> requestMatchStartResult =
                 _lobbyService.RequestMatchStart(CreateLobbyCaller(sessionToken), matchStartRequest);
 
             SafeNotify(() => callback.RequestMatchStartResult(requestMatchStartResult.OperationResult));
@@ -77,12 +77,12 @@ namespace TLMG.Services
 
         public void ChangeCardsPerPlayer(
             string sessionToken,
-            OperationChangeCardsPerPlayerRequest changeCardsPerPlayerRequest)
+            CardsPerPlayerChange changeCardsPerPlayerRequest)
         {
             LogChannelOperation("Lobby", "ChangeCardsPerPlayer", sessionToken);
             ILobbyManagerCallback callback = GetLobbyCallback();
 
-            ResultWithNotification<OperationLobbyRoomResult>
+            ResultWithNotification<LobbyRoomTransition>
                 changeCardsPerPlayerResult = _lobbyService.ChangeCardsPerPlayer(
                     CreateLobbyCaller(sessionToken), changeCardsPerPlayerRequest);
 

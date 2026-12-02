@@ -16,7 +16,7 @@ namespace TLMG.Contracts
         /// <returns>Success or the error key so the client can translate it.</returns>
         [OperationContract]
         [FaultContract(typeof(SystemFault))]
-        OperationResult ChangePassword(OperationChangePasswordRequest changePasswordRequest);
+        OperationResult ChangePassword(PasswordChange changePasswordRequest);
 
         /// <summary>Sends a recovery code; it answers the same whether or not the email has an account.</summary>
         /// <param name="email">Email typed by the player.</param>
@@ -39,6 +39,6 @@ namespace TLMG.Contracts
         /// <returns>Success or the error key.</returns>
         [OperationContract]
         [FaultContract(typeof(SystemFault))]
-        OperationResult ResetPassword(OperationResetPasswordRequest resetPasswordRequest);
+        OperationResult ResetPassword(PasswordReset resetPasswordRequest);
     }
 }

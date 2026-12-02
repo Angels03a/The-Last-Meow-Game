@@ -18,7 +18,7 @@ namespace TLMG.Services
                 OperationContext.Current.GetCallbackChannel<IFriendsManagerCallback>();
             ObserveFriendsChannel();
 
-            ResultWithNotification<OperationSubscribeToFriendsResult> subscribeToFriendsResultWithNotification =
+            ResultWithNotification<FriendsSubscriptionSnapshot> subscribeToFriendsResultWithNotification =
                 _friendsService.SubscribeToFriends(sessionToken, _friendsChannelId, callback);
 
             SafeNotify(() => 
@@ -47,7 +47,7 @@ namespace TLMG.Services
             IFriendsManagerCallback callback = 
                 OperationContext.Current.GetCallbackChannel<IFriendsManagerCallback>();
 
-            ResultWithNotification<OperationAcceptRoomInvitationResult> acceptRoomInvitationResultWithNotification =
+            ResultWithNotification<RoomInvitationAdmission> acceptRoomInvitationResultWithNotification =
                 _roomInvitationService.AcceptRoomInvitation(sessionToken, invitationId);
 
             SafeNotify(() => 
@@ -61,7 +61,7 @@ namespace TLMG.Services
             IFriendsManagerCallback callback =
                 OperationContext.Current.GetCallbackChannel<IFriendsManagerCallback>();
 
-            ResultWithNotification<OperationSendFriendRequestResult> sendFriendRequestResultWithNotification =
+            ResultWithNotification<FriendRequestConfirmation> sendFriendRequestResultWithNotification =
                 _friendsService.SendFriendRequest(sessionToken, friendNickname);
 
             SafeNotify(() =>
@@ -75,7 +75,7 @@ namespace TLMG.Services
             IFriendsManagerCallback callback =
                 OperationContext.Current.GetCallbackChannel<IFriendsManagerCallback>();
 
-            ResultWithNotification<OperationAcceptFriendRequestResult> acceptFriendRequestResultWithNotification =
+            ResultWithNotification<FriendshipAcceptance> acceptFriendRequestResultWithNotification =
                 _friendsService.AcceptFriendRequest(sessionToken, friendRequestId);
 
             SafeNotify(() =>
@@ -89,7 +89,7 @@ namespace TLMG.Services
             IFriendsManagerCallback callback =
                 OperationContext.Current.GetCallbackChannel<IFriendsManagerCallback>();
 
-            ResultWithNotification<OperationDeclineFriendRequestResult> declineFriendRequestResultWithNotification =
+            ResultWithNotification<FriendshipDecline> declineFriendRequestResultWithNotification =
                 _friendsService.DeclineFriendRequest(sessionToken, friendRequestId);
 
             SafeNotify(() =>

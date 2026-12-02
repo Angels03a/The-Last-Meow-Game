@@ -59,10 +59,10 @@ namespace TLMG.Services.Tests
             service.SubscribeToChat(caller, _creatorCallback);
 
             _clock.Advance(TimeSpan.FromMilliseconds(999));
-            OperationSendChatMessageResult early =
+            ChatMessageRejection early =
                 service.SendChatMessage(caller, CreateRequest(_lobby.RoomId, ChatText)).OperationResult;
             _clock.Advance(TimeSpan.FromMilliseconds(1));
-            ResultWithNotification<OperationSendChatMessageResult> onTime =
+            ResultWithNotification<ChatMessageRejection> onTime =
                 service.SendChatMessage(caller, CreateRequest(_lobby.RoomId, ChatText));
 
             Assert.Equal(ErrorKeys.Lobby.ChatRateLimit, early.ErrorKey);
@@ -127,7 +127,7 @@ namespace TLMG.Services.Tests
             SubscribeRoomToChat(service);
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> result = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
 
             // Assert
@@ -147,7 +147,7 @@ namespace TLMG.Services.Tests
             DateTime beforeUtc = _clock.ReadUtcNow();
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> result = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
             ExecuteDeferredActions(result);
 
@@ -167,7 +167,7 @@ namespace TLMG.Services.Tests
             service.SubscribeToChat(ChatCallerOf(FirstGuestUserId), _firstGuestCallback);
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> result = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
             ExecuteDeferredActions(result);
 
@@ -185,7 +185,7 @@ namespace TLMG.Services.Tests
             SubscribeRoomToChat(service);
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> result = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
             ExecuteDeferredActions(result);
 
@@ -207,7 +207,7 @@ namespace TLMG.Services.Tests
             SubscribeRoomToChat(service);
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> result = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, "   " + ChatText + "  "));
             ExecuteDeferredActions(result);
 
@@ -225,7 +225,7 @@ namespace TLMG.Services.Tests
             _repository.SaveStatus = ChatMessageSaveStatus.DataFailure;
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> result = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
             ExecuteDeferredActions(result);
 
@@ -250,7 +250,7 @@ namespace TLMG.Services.Tests
             SubscribeRoomToChat(service);
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> result = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, text));
 
             // Assert
@@ -266,7 +266,7 @@ namespace TLMG.Services.Tests
             string tooLongText = new string('a', 161);
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> result = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, tooLongText));
 
             // Assert
@@ -282,7 +282,7 @@ namespace TLMG.Services.Tests
             string maximumText = new string('a', 160);
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> result = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, maximumText));
             ExecuteDeferredActions(result);
 
@@ -299,7 +299,7 @@ namespace TLMG.Services.Tests
             SubscribeRoomToChat(service);
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> result =
+            ResultWithNotification<ChatMessageRejection> result =
                 service.SendChatMessage(ChatCallerOf(CreatorUserId), null);
 
             // Assert
@@ -318,7 +318,7 @@ namespace TLMG.Services.Tests
             SubscribeRoomToChat(service);
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> result = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 new SessionChannelCaller("unknown-token", "chat-unknown"), CreateRequest(_lobby.RoomId, ChatText));
 
             // Assert
@@ -332,7 +332,7 @@ namespace TLMG.Services.Tests
             ChatService service = CreateService();
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> result = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
 
             // Assert
@@ -347,7 +347,7 @@ namespace TLMG.Services.Tests
             SubscribeRoomToChat(service);
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> result = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId + UnknownRoomOffset, ChatText));
 
             // Assert
@@ -367,9 +367,9 @@ namespace TLMG.Services.Tests
             service.SubscribeToChat(replacementCaller, replacementCallback);
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> rejected = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> rejected = service.SendChatMessage(
                 replacedCaller, CreateRequest(_lobby.RoomId, ChatText));
-            ResultWithNotification<OperationSendChatMessageResult> accepted = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> accepted = service.SendChatMessage(
                 replacementCaller, CreateRequest(_lobby.RoomId, ChatText));
             ExecuteDeferredActions(rejected);
             ExecuteDeferredActions(accepted);
@@ -387,12 +387,12 @@ namespace TLMG.Services.Tests
             // Arrange
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
-            ResultWithNotification<OperationSendChatMessageResult> first = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> first = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
             ExecuteDeferredActions(first);
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> second = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> second = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
             ExecuteDeferredActions(second);
 
@@ -411,12 +411,12 @@ namespace TLMG.Services.Tests
             // Arrange
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
-            ResultWithNotification<OperationSendChatMessageResult> first = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> first = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
             ExecuteDeferredActions(first);
 
             // Act
-            ResultWithNotification<OperationSendChatMessageResult> second = service.SendChatMessage(
+            ResultWithNotification<ChatMessageRejection> second = service.SendChatMessage(
                 ChatCallerOf(FirstGuestUserId), CreateRequest(_lobby.RoomId, "Meow"));
             ExecuteDeferredActions(second);
 
@@ -444,9 +444,9 @@ namespace TLMG.Services.Tests
             service.SubscribeToChat(ChatCallerOf(SecondGuestUserId), _secondGuestCallback);
         }
 
-        private static OperationSendChatMessageRequest CreateRequest(int roomId, string text)
+        private static ChatMessageSubmission CreateRequest(int roomId, string text)
         {
-            return new OperationSendChatMessageRequest
+            return new ChatMessageSubmission
             {
                 ClientMessageId = ClientMessageId,
                 RoomId = roomId,
@@ -477,7 +477,7 @@ namespace TLMG.Services.Tests
         }
 
         private void AssertRejectedWithoutSideEffects(
-            ResultWithNotification<OperationSendChatMessageResult> result,
+            ResultWithNotification<ChatMessageRejection> result,
             string expectedErrorKey)
         {
             Assert.False(result.OperationResult.IsSuccess);
@@ -518,7 +518,7 @@ namespace TLMG.Services.Tests
                 throw new NotSupportedException("The service does not answer through this callback.");
             }
 
-            public void SendChatMessageResult(OperationSendChatMessageResult operationSendChatMessageResult)
+            public void SendChatMessageResult(ChatMessageRejection operationSendChatMessageResult)
             {
                 throw new NotSupportedException("The service does not answer through this callback.");
             }

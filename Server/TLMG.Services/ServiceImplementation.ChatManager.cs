@@ -24,12 +24,12 @@ namespace TLMG.Services
                 callback.SubscribeToChatResult(subscribeToChatResultWithNotification.OperationResult));
         }
 
-        public void SendChatMessage(string sessionToken, OperationSendChatMessageRequest sendChatMessageRequest)
+        public void SendChatMessage(string sessionToken, ChatMessageSubmission sendChatMessageRequest)
         {
             LogChannelOperation("Chat", "SendChatMessage", sessionToken);
             IChatManagerCallback callback = GetChatCallback();
 
-            ResultWithNotification<OperationSendChatMessageResult> sendChatMessageResultWithNotification =
+            ResultWithNotification<ChatMessageRejection> sendChatMessageResultWithNotification =
                 _chatService.SendChatMessage(CreateChatCaller(sessionToken), sendChatMessageRequest);
 
             if (sendChatMessageResultWithNotification.OperationResult != null)

@@ -7,14 +7,14 @@ namespace TLMG.Services
 {
     public partial class ServiceImplementation : ISessionManager
     {
-        public OperationLogInResult StartGuestSession()
+        public SessionAuthentication StartGuestSession()
         {
-            OperationLogInResult result;
+            SessionAuthentication guestSessionAuthentication;
 
             try
             {
                 SafeNotifyAll(_sessionRegistry.EvaluateConnectionDeadlines());
-                result = _guestSessionService.StartGuestSession();
+                guestSessionAuthentication = _guestSessionService.StartGuestSession();
             }
             catch (OutOfMemoryException outOfMemoryException)
             {
@@ -22,7 +22,7 @@ namespace TLMG.Services
                 throw CreateOutOfMemoryFault();
             }
 
-            return result;
+            return guestSessionAuthentication;
         }
     }
 }

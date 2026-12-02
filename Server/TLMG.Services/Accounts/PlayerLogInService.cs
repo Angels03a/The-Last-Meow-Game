@@ -31,9 +31,9 @@ namespace TLMG.Services.Accounts
             _reportService = reportService;
         }
 
-        public ResultWithNotification<OperationLogInResult> LogIn(OperationLogInRequest operationLogInRequest)
+        public ResultWithNotification<SessionAuthentication> LogIn(LogInCredentials operationLogInRequest)
         {
-            OperationLogInResult operationLogInResult = new OperationLogInResult
+            SessionAuthentication operationLogInResult = new SessionAuthentication
             {
                 ErrorKey = ErrorKeys.Login.IncompleteFields,
                 UserId = ValidationRules.NoUserId,
@@ -89,8 +89,8 @@ namespace TLMG.Services.Accounts
                 operationLogInResult.ErrorKey = validationErrorKey;
             }
 
-            ResultWithNotification<OperationLogInResult> loginResult =
-                new ResultWithNotification<OperationLogInResult>(operationLogInResult,
+            ResultWithNotification<SessionAuthentication> loginResult =
+                new ResultWithNotification<SessionAuthentication>(operationLogInResult,
                     SessionNotificationHelper.CreateReplacedSessionNotifications(replacedSession));
 
             return loginResult;

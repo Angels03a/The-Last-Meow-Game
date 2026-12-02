@@ -151,15 +151,16 @@ namespace TLMG.Services.Moderation
             return operationBlock;
         }
 
-        private static bool TryFillBlockedPlayers(BlockListLookup lookup, int userId, BlockedPlayerList result)
+        private static bool TryFillBlockedPlayers(
+            BlockListLookup blockListLookup, int userId, BlockedPlayerList blockedPlayerList)
         {
             bool isValid = true;
 
             for (int relationshipIndex = 0;
-                isValid && relationshipIndex < lookup.Relationships.Count;
+                isValid && relationshipIndex < blockListLookup.Relationships.Count;
                 relationshipIndex++)
             {
-                BlockRelationship relationship = lookup.Relationships[relationshipIndex];
+                BlockRelationship relationship = blockListLookup.Relationships[relationshipIndex];
 
                 if (relationship.BlockerUserId == userId)
                 {
@@ -167,7 +168,7 @@ namespace TLMG.Services.Moderation
 
                     if (isValid)
                     {
-                        result.Players.Add(new BlockedPlayer
+                        blockedPlayerList.Players.Add(new BlockedPlayer
                         {
                             UserId = relationship.BlockedUserId,
                             Nickname = relationship.BlockedNickname,

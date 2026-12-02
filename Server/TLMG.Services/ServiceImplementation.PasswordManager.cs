@@ -7,7 +7,7 @@ namespace TLMG.Services
 {
     public partial class ServiceImplementation : IPasswordManager
     {
-        public OperationResult ChangePassword(OperationChangePasswordRequest changePasswordRequest)
+        public OperationResult ChangePassword(PasswordChange changePasswordRequest)
         {
             OperationResult changePasswordResult;
 
@@ -58,7 +58,7 @@ namespace TLMG.Services
             return verificationPasswordResetCode;
         }
 
-        public OperationResult ResetPassword(OperationResetPasswordRequest resetPasswordRequest)
+        public OperationResult ResetPassword(PasswordReset resetPasswordRequest)
         {
             OperationResult resetPassword;
 

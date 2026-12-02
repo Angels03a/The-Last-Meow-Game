@@ -13,6 +13,6 @@ namespace TLMG.Contracts
         /// <summary>Delivers the leaderboard to the client.</summary>
         /// <param name="operationGetLeaderboardResult">Players returned by the server, or an error key.</param>
         [OperationContract(IsOneWay = true)]
-        void GetLeaderboardResult(OperationGetLeaderboardResult operationGetLeaderboardResult);
+        void GetLeaderboardResult(LeaderboardStandings operationGetLeaderboardResult);
     }
 }

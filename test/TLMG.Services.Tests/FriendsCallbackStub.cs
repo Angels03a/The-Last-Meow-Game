@@ -18,7 +18,7 @@ namespace TLMG.Services.Tests
 
         internal int OtherCallCount { get; private set; }
 
-        public void SubscribeToFriendsResult(OperationSubscribeToFriendsResult operationSubscribeToFriendsResult)
+        public void SubscribeToFriendsResult(FriendsSubscriptionSnapshot operationSubscribeToFriendsResult)
         {
             OtherCallCount++;
         }
@@ -28,7 +28,7 @@ namespace TLMG.Services.Tests
             OtherCallCount++;
         }
 
-        public void AcceptRoomInvitationResult(OperationAcceptRoomInvitationResult operationAcceptRoomInvitationResult)
+        public void AcceptRoomInvitationResult(RoomInvitationAdmission operationAcceptRoomInvitationResult)
         {
             OtherCallCount++;
         }
@@ -45,17 +45,17 @@ namespace TLMG.Services.Tests
             OtherCallCount++;
         }
 
-        public void SendFriendRequestResult(OperationSendFriendRequestResult operationSendFriendRequestResult)
+        public void SendFriendRequestResult(FriendRequestConfirmation operationSendFriendRequestResult)
         {
             OtherCallCount++;
         }
 
-        public void AcceptFriendRequestResult(OperationAcceptFriendRequestResult operationAcceptFriendRequestResult)
+        public void AcceptFriendRequestResult(FriendshipAcceptance operationAcceptFriendRequestResult)
         {
             OtherCallCount++;
         }
 
-        public void DeclineFriendRequestResult(OperationDeclineFriendRequestResult operationDeclineFriendRequestResult)
+        public void DeclineFriendRequestResult(FriendshipDecline operationDeclineFriendRequestResult)
         {
             OtherCallCount++;
         }

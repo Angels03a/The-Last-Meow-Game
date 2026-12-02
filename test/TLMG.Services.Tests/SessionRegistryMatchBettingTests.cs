@@ -86,7 +86,7 @@ namespace TLMG.Services.Tests
             Assert.Equal(MatchRoundPhase.ChallengeReady, bettorView.Phase);
             Assert.True(bettorView.CanRevealCard);
             Assert.Equal(bettorUserId, bettorView.PlayerInTurnUserId);
-            Assert.Equal(MatchChallengeOutcome.InProgress, bettorView.Challenge.Outcome);
+            Assert.Equal(MatchChallengeStatus.InProgress, bettorView.Challenge.ChallengeStatus);
             Assert.Equal(bettorUserId, bettorView.Challenge.BettorUserId);
             Assert.Equal(TwoCards, bettorView.Challenge.PromisedCount);
             Assert.Empty(bettorView.Challenge.RevealedCards);

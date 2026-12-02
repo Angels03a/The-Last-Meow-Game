@@ -14,7 +14,7 @@ namespace TLMG.Contracts
         /// <summary>Entrega únicamente el rechazo de un envío.</summary>
         /// <param name="operationSendChatMessageResult">Correlación y clave de error.</param>
         [OperationContract(IsOneWay = true)]
-        void SendChatMessageResult(OperationSendChatMessageResult operationSendChatMessageResult);
+        void SendChatMessageResult(ChatMessageRejection operationSendChatMessageResult);
 
         /// <summary>Entrega un mensaje aceptado de la propia sala, incluido el eco al emisor.</summary>
         /// <param name="chatMessage">Mensaje aceptado por el servidor.</param>

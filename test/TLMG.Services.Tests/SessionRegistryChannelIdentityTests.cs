@@ -452,7 +452,7 @@ namespace TLMG.Services.Tests
             {
             }
 
-            public void SendChatMessageResult(OperationSendChatMessageResult operationSendChatMessageResult)
+            public void SendChatMessageResult(ChatMessageRejection operationSendChatMessageResult)
             {
             }
 

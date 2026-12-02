@@ -14,7 +14,7 @@ namespace TLMG.Services.Tests
         {
             GuestSessionService service = new GuestSessionService(new SessionRegistry());
 
-            OperationLogInResult result = service.StartGuestSession();
+            SessionAuthentication result = service.StartGuestSession();
 
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
@@ -29,7 +29,7 @@ namespace TLMG.Services.Tests
         {
             GuestSessionService service = new GuestSessionService(new RejectingRegistry());
 
-            OperationLogInResult result = service.StartGuestSession();
+            SessionAuthentication result = service.StartGuestSession();
 
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Login.GuestUnavailable, result.ErrorKey);

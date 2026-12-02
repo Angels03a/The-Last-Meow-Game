@@ -71,9 +71,9 @@ namespace TLMG.Services.Chat
             return subscribeToChatResult;
         }
 
-        public ResultWithNotification<OperationSendChatMessageResult> SendChatMessage(
+        public ResultWithNotification<ChatMessageRejection> SendChatMessage(
             SessionChannelCaller caller,
-            OperationSendChatMessageRequest sendChatMessageRequest)
+            ChatMessageSubmission sendChatMessageRequest)
         {
             string text = null;
             int roomId = LobbyMembershipChange.NoRoomId;
@@ -107,7 +107,7 @@ namespace TLMG.Services.Chat
                 errorKey = _sessionRegistry.AcceptChatMessage(caller, chatSubmission, out chatDelivery);
             }
 
-            ResultWithNotification<OperationSendChatMessageResult> sendChatMessageResult;
+            ResultWithNotification<ChatMessageRejection> sendChatMessageResult;
 
             if (errorKey == null && chatDelivery == null)
             {
@@ -122,8 +122,8 @@ namespace TLMG.Services.Chat
             if (errorKey != null)
             {
                 LogChatRejection(errorKey);
-                sendChatMessageResult = new ResultWithNotification<OperationSendChatMessageResult>(
-                    new OperationSendChatMessageResult
+                sendChatMessageResult = new ResultWithNotification<ChatMessageRejection>(
+                    new ChatMessageRejection
                     {
                         ClientMessageId = clientMessageId,
                         ErrorKey = errorKey
@@ -131,7 +131,7 @@ namespace TLMG.Services.Chat
             }
             else
             {
-                sendChatMessageResult = new ResultWithNotification<OperationSendChatMessageResult>(
+                sendChatMessageResult = new ResultWithNotification<ChatMessageRejection>(
                     null,
                     CreateChatActions(chatDelivery));
             }

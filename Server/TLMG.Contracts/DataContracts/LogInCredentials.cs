@@ -6,7 +6,7 @@ namespace TLMG.Contracts.DataContracts
     /// Credenciales que el jugador captura en la pantalla de inicio de sesión.
     /// </summary>
     [DataContract]
-    public class OperationLogInRequest
+    public class LogInCredentials
     {
         /// <summary>Correo de la cuenta.</summary>
         [DataMember]

@@ -4,7 +4,7 @@ namespace TLMG.Contracts.DataContracts
 {
     /// <summary>Challenge result decided by the server and displayed by the client.</summary>
     [DataContract]
-    public enum MatchChallengeOutcome
+    public enum MatchChallengeStatus
     {
         /// <summary>The bidder is still revealing cards.</summary>
         [EnumMember]

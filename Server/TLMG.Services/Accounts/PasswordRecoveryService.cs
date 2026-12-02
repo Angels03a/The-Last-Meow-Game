@@ -24,10 +24,6 @@ namespace TLMG.Services.Accounts
             _resetDispatcher = resetDispatcher;
         }
 
-        /// <summary>Sends a code if the account exists, without revealing whether it does.</summary>
-        /// <param name="email">Email typed by the player.</param>
-        /// <param name="cultureCode">Active client culture code.</param>
-        /// <returns>Success or the error key.</returns>
         public OperationResult RequestResetCode(string email, string cultureCode)
         {
             string normalizedEmail = AccountFieldValidator.NormalizeEmail(email);
@@ -42,20 +38,16 @@ namespace TLMG.Services.Accounts
                 errorKey = ErrorKeys.Password.DataModel;
             }
 
-            OperationResult result = CreateResult(errorKey);
+            OperationResult resetCodeRequestResult = CreateResult(errorKey);
 
-            if (result.IsSuccess)
+            if (resetCodeRequestResult.IsSuccess)
             {
-                result.ErrorKey = string.Empty;
+                resetCodeRequestResult.ErrorKey = string.Empty;
             }
 
-            return result;
+            return resetCodeRequestResult;
         }
 
-        /// <summary>Verifies the code; the database marks it as used so the reset step can rely on it.</summary>
-        /// <param name="email">Email typed by the player.</param>
-        /// <param name="verificationCode">Code typed by the player.</param>
-        /// <returns>Success or the error key.</returns>
         public OperationResult VerifyResetCode(string email, string verificationCode)
         {
             string errorKey = ErrorKeys.Verification.IncorrectCode;
@@ -80,10 +72,7 @@ namespace TLMG.Services.Accounts
             return new OperationResult { IsSuccess = isSuccess, ErrorKey = errorKey };
         }
 
-        /// <summary>Validates the new password, then lets the database check the verified code and apply it.</summary>
-        /// <param name="resetPasswordRequest">Email, verified code and new password.</param>
-        /// <returns>Success or the error key.</returns>
-        public OperationResult ResetPassword(OperationResetPasswordRequest resetPasswordRequest)
+        public OperationResult ResetPassword(PasswordReset resetPasswordRequest)
         {
             string errorKey = ErrorKeys.Common.Unexpected;
             bool isSuccess = false;
@@ -101,7 +90,7 @@ namespace TLMG.Services.Accounts
             return new OperationResult { IsSuccess = isSuccess, ErrorKey = errorKey };
         }
 
-        private string ApplyReset(OperationResetPasswordRequest resetPasswordRequest, out bool isSuccess)
+        private string ApplyReset(PasswordReset resetPasswordRequest, out bool isSuccess)
         {
             string errorKey = ErrorKeys.Verification.ExpiredCode;
             isSuccess = false;

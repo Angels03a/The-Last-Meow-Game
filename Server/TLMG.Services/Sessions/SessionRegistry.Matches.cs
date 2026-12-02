@@ -35,9 +35,9 @@ namespace TLMG.Services.Sessions
             return matchSnapshot;
         }
 
-        public ResultWithNotification<OperationRecoveryContextResult> GetRecoveryContext(string sessionToken)
+        public ResultWithNotification<SessionRecovery> GetRecoveryContext(string sessionToken)
         {
-            OperationRecoveryContextResult recoveryContextResult = new OperationRecoveryContextResult
+            SessionRecovery recoveryContextResult = new SessionRecovery
             {
                 ErrorKey = TLMG.Domain.Constants.ErrorKeys.Common.InvalidSession
             };
@@ -67,8 +67,8 @@ namespace TLMG.Services.Sessions
             }
 
             PersistPendingMatchFinalizations();
-            ResultWithNotification<OperationRecoveryContextResult> recoveryContext =
-                new ResultWithNotification<OperationRecoveryContextResult>(recoveryContextResult,
+            ResultWithNotification<SessionRecovery> recoveryContext =
+                new ResultWithNotification<SessionRecovery>(recoveryContextResult,
                     notifications.AsReadOnly());
 
             return recoveryContext;
@@ -204,7 +204,7 @@ namespace TLMG.Services.Sessions
 
             if (challenge != null)
             {
-                if (challenge.Outcome == MatchChallengeOutcome.InProgress && endsRound)
+                if (challenge.ChallengeStatus == MatchChallengeStatus.InProgress && endsRound)
                 {
                     matchRecord.LastChallenge = null;
                 }

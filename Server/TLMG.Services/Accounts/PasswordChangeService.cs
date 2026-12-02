@@ -33,7 +33,7 @@ namespace TLMG.Services.Accounts
         /// <param name="changePasswordRequest">Session token, current and new password.</param>
         /// <returns>Success or the corresponding error key.</returns>
         public OperationResult ChangePassword(
-            OperationChangePasswordRequest changePasswordRequest)
+            PasswordChange changePasswordRequest)
         {
             string errorKey = ErrorKeys.Common.Unexpected;
 
@@ -62,7 +62,7 @@ namespace TLMG.Services.Accounts
         }
 
         private string ChangeForSession(
-            OperationChangePasswordRequest changePasswordRequest)
+            PasswordChange changePasswordRequest)
         {
             SessionAuthorization authorization = _sessionAuthorizer.Authorize(
                 changePasswordRequest.SessionToken,
@@ -111,7 +111,7 @@ namespace TLMG.Services.Accounts
         private string VerifyAndChange(
             int userId,
             string storedHash,
-            OperationChangePasswordRequest changePasswordRequest)
+            PasswordChange changePasswordRequest)
         {
             string errorKey = ErrorKeys.Password.CurrentPasswordIncorrect;
 

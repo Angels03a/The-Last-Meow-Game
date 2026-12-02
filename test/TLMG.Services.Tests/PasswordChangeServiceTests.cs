@@ -226,12 +226,12 @@ namespace TLMG.Services.Tests
                 new IdentityAuthorizer(_identity));
         }
 
-        private static OperationChangePasswordRequest CreateRequest(
+        private static PasswordChange CreateRequest(
             string token,
             string currentPassword,
             string newPassword)
         {
-            return new OperationChangePasswordRequest
+            return new PasswordChange
             {
                 SessionToken = token,
                 CurrentPassword = currentPassword,

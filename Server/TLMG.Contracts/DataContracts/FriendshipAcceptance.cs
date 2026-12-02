@@ -4,7 +4,7 @@ namespace TLMG.Contracts.DataContracts
 {
     /// <summary>Resultado de aceptar una solicitud de amistad recibida.</summary>
     [DataContract]
-    public class OperationAcceptFriendRequestResult : OperationResult
+    public class FriendshipAcceptance : OperationResult
     {
         /// <summary>Identificador de la solicitud aceptada, para quitarla de las pendientes; 0 si falló.</summary>
         [DataMember]

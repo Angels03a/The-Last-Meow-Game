@@ -40,19 +40,19 @@ namespace TLMG.Services.Friends
             _blockPolicy = blockPolicy;
         }
 
-        public ResultWithNotification<OperationSubscribeToFriendsResult> SubscribeToFriends(
+        public ResultWithNotification<FriendsSubscriptionSnapshot> SubscribeToFriends(
             string sessionToken,
             string channelId,
             IFriendsManagerCallback friendsCallback)
         {
-            ResultWithNotification<OperationSubscribeToFriendsResult> subscribeToFriendsResult;
+            ResultWithNotification<FriendsSubscriptionSnapshot> subscribeToFriendsResult;
             PlayerSession playerSession;
 
             if (!_sessionRegistry.TryFindSessionByToken(sessionToken, out playerSession))
             {
                 LogRejectedOperation("suscribirse a los amigos", ValidationRules.NoUserId, "sesión no válida");
-                subscribeToFriendsResult = new ResultWithNotification<OperationSubscribeToFriendsResult>(
-                    new OperationSubscribeToFriendsResult { ErrorKey = ErrorKeys.Common.InvalidSession });
+                subscribeToFriendsResult = new ResultWithNotification<FriendsSubscriptionSnapshot>(
+                    new FriendsSubscriptionSnapshot { ErrorKey = ErrorKeys.Common.InvalidSession });
             }
             else
             {
@@ -69,11 +69,11 @@ namespace TLMG.Services.Friends
             return subscribeToFriendsResult;
         }
 
-        public ResultWithNotification<OperationSendFriendRequestResult> SendFriendRequest(
+        public ResultWithNotification<FriendRequestConfirmation> SendFriendRequest(
             string sessionToken,
             string friendNickname)
         {
-            ResultWithNotification<OperationSendFriendRequestResult> outcome;
+            ResultWithNotification<FriendRequestConfirmation> outcome;
             FriendRequestValidation validationResult = ValidateSendRequest(sessionToken, friendNickname);
 
             if (validationResult.IsValid)
@@ -88,12 +88,12 @@ namespace TLMG.Services.Friends
             return outcome;
         }
 
-        public ResultWithNotification<OperationAcceptFriendRequestResult> AcceptFriendRequest(
+        public ResultWithNotification<FriendshipAcceptance> AcceptFriendRequest(
             string sessionToken,
             int friendRequestId)
         {
-            OperationAcceptFriendRequestResult operationAcceptFriendRequestResult =
-                new OperationAcceptFriendRequestResult();
+            FriendshipAcceptance operationAcceptFriendRequestResult =
+                new FriendshipAcceptance();
             IReadOnlyList<Action> friendRequestNotifications = _noNotifications;
 
             FriendRequestAnswer friendRequestAnswer =
@@ -109,20 +109,20 @@ namespace TLMG.Services.Friends
                 friendRequestNotifications = friendRequestAnswer.Notifications;
             }
 
-            ResultWithNotification<OperationAcceptFriendRequestResult> acceptFriendRequestResult =
-                new ResultWithNotification<OperationAcceptFriendRequestResult>(
+            ResultWithNotification<FriendshipAcceptance> acceptFriendRequestResult =
+                new ResultWithNotification<FriendshipAcceptance>(
                     operationAcceptFriendRequestResult,
                     friendRequestNotifications);
 
             return acceptFriendRequestResult;
         }
 
-        public ResultWithNotification<OperationDeclineFriendRequestResult> DeclineFriendRequest(
+        public ResultWithNotification<FriendshipDecline> DeclineFriendRequest(
             string sessionToken,
             int friendRequestId)
         {
-            OperationDeclineFriendRequestResult operationDeclineFriendRequestResult =
-                new OperationDeclineFriendRequestResult();
+            FriendshipDecline operationDeclineFriendRequestResult =
+                new FriendshipDecline();
 
             FriendRequestAnswer friendRequestAnswer =
                 AnswerFriendRequest(sessionToken, friendRequestId, FriendshipState.Rejected);
@@ -135,8 +135,8 @@ namespace TLMG.Services.Friends
                 operationDeclineFriendRequestResult.FriendRequestId = friendRequestId;
             }
 
-            ResultWithNotification<OperationDeclineFriendRequestResult> declineFriendRequestResult =
-                new ResultWithNotification<OperationDeclineFriendRequestResult>(operationDeclineFriendRequestResult);
+            ResultWithNotification<FriendshipDecline> declineFriendRequestResult =
+                new ResultWithNotification<FriendshipDecline>(operationDeclineFriendRequestResult);
 
             return declineFriendRequestResult;
         }
@@ -364,11 +364,11 @@ namespace TLMG.Services.Friends
             return loaded;
         }
 
-        private ResultWithNotification<OperationSubscribeToFriendsResult> SubscribeFriendsChannel(
+        private ResultWithNotification<FriendsSubscriptionSnapshot> SubscribeFriendsChannel(
             SubscriptionChannelRequest request)
         {
-            OperationSubscribeToFriendsResult operationSubscribeToFriendsResult =
-                new OperationSubscribeToFriendsResult();
+            FriendsSubscriptionSnapshot operationSubscribeToFriendsResult =
+                new FriendsSubscriptionSnapshot();
             IReadOnlyList<Action> subscribeToFriendsNotifications = _noNotifications;
             FriendsSnapshot snapshot = LoadFriendsSnapshot(request.PlayerSession.UserId);
 
@@ -422,8 +422,8 @@ namespace TLMG.Services.Friends
                 }
             }
 
-            ResultWithNotification<OperationSubscribeToFriendsResult> subscribeToFriendsResult =
-                new ResultWithNotification<OperationSubscribeToFriendsResult>(
+            ResultWithNotification<FriendsSubscriptionSnapshot> subscribeToFriendsResult =
+                new ResultWithNotification<FriendsSubscriptionSnapshot>(
                     operationSubscribeToFriendsResult,
                     subscribeToFriendsNotifications);
 
@@ -470,17 +470,17 @@ namespace TLMG.Services.Friends
             return validationResult;
         }
 
-        private static ResultWithNotification<OperationSendFriendRequestResult> RejectFriendRequest(string errorKey)
+        private static ResultWithNotification<FriendRequestConfirmation> RejectFriendRequest(string errorKey)
         {
-            OperationSendFriendRequestResult result = new OperationSendFriendRequestResult { ErrorKey = errorKey };
-            return new ResultWithNotification<OperationSendFriendRequestResult>(result);
+            FriendRequestConfirmation result = new FriendRequestConfirmation { ErrorKey = errorKey };
+            return new ResultWithNotification<FriendRequestConfirmation>(result);
         }
 
-        private ResultWithNotification<OperationSendFriendRequestResult> ApplySendFriendRequest(
+        private ResultWithNotification<FriendRequestConfirmation> ApplySendFriendRequest(
             PlayerSession senderSession,
             string nickname)
         {
-            ResultWithNotification<OperationSendFriendRequestResult> outcome;
+            ResultWithNotification<FriendRequestConfirmation> outcome;
             int guestUserId;
             string guestNickname;
 
@@ -500,11 +500,11 @@ namespace TLMG.Services.Friends
             return outcome;
         }
 
-        private ResultWithNotification<OperationSendFriendRequestResult> ApplyGuestFriendRequest(
+        private ResultWithNotification<FriendRequestConfirmation> ApplyGuestFriendRequest(
             PlayerSession senderSession,
             int guestUserId)
         {
-            OperationSendFriendRequestResult result = new OperationSendFriendRequestResult();
+            FriendRequestConfirmation result = new FriendRequestConfirmation();
             IReadOnlyList<Action> friendRequestNotifications = _noNotifications;
             GuestFriendshipChange guestFriendshipChange =
                 _sessionAccess.CreateGuestFriendRequest(senderSession.UserId, guestUserId);
@@ -550,14 +550,14 @@ namespace TLMG.Services.Friends
                     guestFriendshipChange.Status.ToString());
             }
 
-            return new ResultWithNotification<OperationSendFriendRequestResult>(result, friendRequestNotifications);
+            return new ResultWithNotification<FriendRequestConfirmation>(result, friendRequestNotifications);
         }
 
-        private ResultWithNotification<OperationSendFriendRequestResult> ApplyDatabaseFriendRequest(
+        private ResultWithNotification<FriendRequestConfirmation> ApplyDatabaseFriendRequest(
             PlayerSession senderSession,
             string nickname)
         {
-            ResultWithNotification<OperationSendFriendRequestResult> outcome;
+            ResultWithNotification<FriendRequestConfirmation> outcome;
             FriendCandidateLookup friendCandidateLookup = _friendshipRepository.FindFriendCandidateByNickname(nickname);
 
             bool found = friendCandidateLookup?.Status == FriendLookupStatus.Found;
@@ -591,11 +591,11 @@ namespace TLMG.Services.Friends
             return outcome;
         }
 
-        private ResultWithNotification<OperationSendFriendRequestResult> ApplyPairRules(
+        private ResultWithNotification<FriendRequestConfirmation> ApplyPairRules(
             PlayerSession senderSession,
             FriendCandidateLookup friendCandidate)
         {
-            ResultWithNotification<OperationSendFriendRequestResult> outcome;
+            ResultWithNotification<FriendRequestConfirmation> outcome;
 
             lock (_blockPolicy.SynchronizationRoot)
             {
@@ -619,11 +619,11 @@ namespace TLMG.Services.Friends
             return outcome;
         }
 
-        private ResultWithNotification<OperationSendFriendRequestResult> ApplyUnblockedPairRules(
+        private ResultWithNotification<FriendRequestConfirmation> ApplyUnblockedPairRules(
             PlayerSession senderSession,
             FriendCandidateLookup friendCandidate)
         {
-            ResultWithNotification<OperationSendFriendRequestResult> outcome;
+            ResultWithNotification<FriendRequestConfirmation> outcome;
             FriendshipRecordLookup friendshipRecordLookup =
                 _friendshipRepository.FindFriendshipRecord(senderSession.UserId, friendCandidate.UserId);
 
@@ -656,10 +656,10 @@ namespace TLMG.Services.Friends
             return outcome;
         }
 
-        private ResultWithNotification<OperationSendFriendRequestResult> ApplyExistingRecordRules(
+        private ResultWithNotification<FriendRequestConfirmation> ApplyExistingRecordRules(
             PlayerSession sender, FriendCandidateLookup candidate, FriendshipRecord record)
         {
-            ResultWithNotification<OperationSendFriendRequestResult> outcome;
+            ResultWithNotification<FriendRequestConfirmation> outcome;
 
             if (record.State == FriendshipState.Accepted)
             {
@@ -700,10 +700,10 @@ namespace TLMG.Services.Friends
             return outcome;
         }
 
-        private ResultWithNotification<OperationSendFriendRequestResult> CompletePendingRequest(
+        private ResultWithNotification<FriendRequestConfirmation> CompletePendingRequest(
             PlayerSession senderSession, FriendCandidateLookup friendCandidate, FriendshipWriteResult write)
         {
-            OperationSendFriendRequestResult result = new OperationSendFriendRequestResult();
+            FriendRequestConfirmation result = new FriendRequestConfirmation();
             IReadOnlyList<Action> friendRequestNotifications = _noNotifications;
 
             if (write.Status == FriendshipWriteStatus.Applied)
@@ -735,13 +735,13 @@ namespace TLMG.Services.Friends
                     write.Status.ToString());
             }
 
-            return new ResultWithNotification<OperationSendFriendRequestResult>(result, friendRequestNotifications);
+            return new ResultWithNotification<FriendRequestConfirmation>(result, friendRequestNotifications);
         }
 
-        private ResultWithNotification<OperationSendFriendRequestResult> AcceptCrossedRequest(
+        private ResultWithNotification<FriendRequestConfirmation> AcceptCrossedRequest(
             PlayerSession sender, FriendCandidateLookup candidate, FriendshipRecord record)
         {
-            OperationSendFriendRequestResult result = new OperationSendFriendRequestResult();
+            FriendRequestConfirmation result = new FriendRequestConfirmation();
             IReadOnlyList<Action> friendRequestNotifications = _noNotifications;
             FriendshipWriteStatus friendshipWriteStatus = _friendshipRepository.AnswerFriendRequest(
                 record.FriendshipId,
@@ -770,7 +770,7 @@ namespace TLMG.Services.Friends
                     friendshipWriteStatus.ToString());
             }
 
-            return new ResultWithNotification<OperationSendFriendRequestResult>(result, friendRequestNotifications);
+            return new ResultWithNotification<FriendRequestConfirmation>(result, friendRequestNotifications);
         }
 
         private FriendRequestAnswer AnswerFriendRequest(

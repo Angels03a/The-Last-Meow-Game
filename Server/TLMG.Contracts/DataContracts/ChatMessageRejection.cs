@@ -5,7 +5,7 @@ namespace TLMG.Contracts.DataContracts
 {
     /// <summary>Rechazo de un envío; la aceptación se confirma mediante el eco.</summary>
     [DataContract]
-    public class OperationSendChatMessageResult : OperationResult
+    public class ChatMessageRejection : OperationResult
     {
         /// <summary>Identificador recibido; vacío si no había petición.</summary>
         [DataMember]

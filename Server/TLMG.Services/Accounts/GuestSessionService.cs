@@ -17,10 +17,10 @@ namespace TLMG.Services.Accounts
             _guestSessionRegistry = guestSessionRegistry;
         }
 
-        public OperationLogInResult StartGuestSession()
+        public SessionAuthentication StartGuestSession()
         {
             GuestSessionStart guestSessionStart = _guestSessionRegistry.StartGuestSession();
-            OperationLogInResult operationLogInResult = new OperationLogInResult();
+            SessionAuthentication operationLogInResult = new SessionAuthentication();
 
             if (guestSessionStart.IsStarted)
             {

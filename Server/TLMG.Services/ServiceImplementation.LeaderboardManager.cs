@@ -11,7 +11,7 @@ namespace TLMG.Services
         {
             ILeaderboardManagerCallback callback =
                 OperationContext.Current.GetCallbackChannel<ILeaderboardManagerCallback>();
-            OperationGetLeaderboardResult leaderboardResponse = _leaderboardService.GetLeaderboard(sessionToken);
+            LeaderboardStandings leaderboardResponse = _leaderboardService.GetLeaderboard(sessionToken);
 
             void NotifyLeaderboard()
             {

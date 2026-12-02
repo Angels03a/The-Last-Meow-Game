@@ -22,7 +22,7 @@ namespace TLMG.Services.Tests
             FriendsScenario scenario = new FriendsScenario();
 
             // Act
-            ResultWithNotification<OperationSendFriendRequestResult> actual =
+            ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, FriendsScenario.BravoNickname);
             FriendsScenario.Deliver(actual.Notifications);
 
@@ -55,7 +55,7 @@ namespace TLMG.Services.Tests
             FriendsScenario scenario = new FriendsScenario();
 
             // Act
-            OperationSendFriendRequestResult actual =
+            FriendRequestConfirmation actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, "  Bravo  ").OperationResult;
 
             // Assert
@@ -71,7 +71,7 @@ namespace TLMG.Services.Tests
             scenario.Repository.CandidateStatusOverride = (FriendLookupStatus)999;
 
             // Act
-            ResultWithNotification<OperationSendFriendRequestResult> result =
+            ResultWithNotification<FriendRequestConfirmation> result =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, FriendsScenario.BravoNickname);
 
             // Assert
@@ -89,7 +89,7 @@ namespace TLMG.Services.Tests
             scenario.Repository.RecordStatusOverride = (FriendLookupStatus)999;
 
             // Act
-            ResultWithNotification<OperationSendFriendRequestResult> result =
+            ResultWithNotification<FriendRequestConfirmation> result =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, FriendsScenario.BravoNickname);
 
             // Assert
@@ -106,7 +106,7 @@ namespace TLMG.Services.Tests
             FriendsScenario scenario = new FriendsScenario(false);
 
             // Act
-            ResultWithNotification<OperationSendFriendRequestResult> actual =
+            ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, FriendsScenario.BravoNickname);
 
             // Assert
@@ -130,7 +130,7 @@ namespace TLMG.Services.Tests
             FriendsScenario scenario = new FriendsScenario();
 
             // Act
-            ResultWithNotification<OperationSendFriendRequestResult> actual =
+            ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, nickname);
 
             // Assert
@@ -147,7 +147,7 @@ namespace TLMG.Services.Tests
             FriendsScenario scenario = new FriendsScenario();
 
             // Act
-            ResultWithNotification<OperationSendFriendRequestResult> actual =
+            ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, "Zulu");
 
             // Assert
@@ -167,7 +167,7 @@ namespace TLMG.Services.Tests
             FriendsScenario scenario = new FriendsScenario();
 
             // Act
-            ResultWithNotification<OperationSendFriendRequestResult> actual =
+            ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, nickname);
 
             // Assert
@@ -189,7 +189,7 @@ namespace TLMG.Services.Tests
             int friendshipId = scenario.Repository.Seed(originalSenderId, originalReceiverId, FriendshipState.Accepted);
 
             // Act
-            ResultWithNotification<OperationSendFriendRequestResult> actual =
+            ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, FriendsScenario.BravoNickname);
 
             // Assert
@@ -210,7 +210,7 @@ namespace TLMG.Services.Tests
             FriendsScenario scenario = new FriendsScenario();
 
             // Act
-            ResultWithNotification<OperationSendFriendRequestResult> actual =
+            ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(token, FriendsScenario.BravoNickname);
 
             // Assert
@@ -228,7 +228,7 @@ namespace TLMG.Services.Tests
             scenario.Repository.Seed(FriendsScenario.AlphaUserId, FriendsScenario.BravoUserId, FriendshipState.Pending);
 
             // Act
-            ResultWithNotification<OperationSendFriendRequestResult> actual =
+            ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, FriendsScenario.BravoNickname);
             FriendsScenario.Deliver(actual.Notifications);
 
@@ -249,7 +249,7 @@ namespace TLMG.Services.Tests
                 FriendsScenario.BravoUserId, FriendsScenario.AlphaUserId, FriendshipState.Pending);
 
             // Act
-            ResultWithNotification<OperationSendFriendRequestResult> actual =
+            ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, FriendsScenario.BravoNickname);
             FriendsScenario.Deliver(actual.Notifications);
 
@@ -282,7 +282,7 @@ namespace TLMG.Services.Tests
             int friendshipId = scenario.Repository.Seed(oldSenderId, oldReceiverId, FriendshipState.Rejected);
 
             // Act
-            ResultWithNotification<OperationSendFriendRequestResult> actual =
+            ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, FriendsScenario.BravoNickname);
             FriendsScenario.Deliver(actual.Notifications);
 
@@ -306,7 +306,7 @@ namespace TLMG.Services.Tests
             scenario.Repository.ForceDuplicateOnCreate = true;
 
             // Act
-            ResultWithNotification<OperationSendFriendRequestResult> actual =
+            ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, FriendsScenario.BravoNickname);
 
             // Assert
@@ -323,7 +323,7 @@ namespace TLMG.Services.Tests
             scenario.Repository.FailCandidateLookup = true;
 
             // Act
-            ResultWithNotification<OperationSendFriendRequestResult> actual =
+            ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, FriendsScenario.BravoNickname);
 
             // Assert
@@ -341,7 +341,7 @@ namespace TLMG.Services.Tests
             scenario.Repository.FailRecordLookup = true;
 
             // Act
-            ResultWithNotification<OperationSendFriendRequestResult> actual =
+            ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, FriendsScenario.BravoNickname);
 
             // Assert

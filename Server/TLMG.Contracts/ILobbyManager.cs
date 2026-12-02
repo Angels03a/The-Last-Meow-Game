@@ -29,24 +29,24 @@ namespace TLMG.Contracts
 
         /// <summary>Requests to change the own Ready state; the answer is ChangePlayerReadinessResult.</summary>
         /// <param name="sessionToken">Session token of the player.</param>
-        /// <param name="request">Room and wanted state; null is rejected without revealing the room.</param>
+        /// <param name="playerReadinessChange">Room and wanted state; null is rejected without revealing the room.</param>
         [OperationContract(IsOneWay = true)]
-        void ChangePlayerReadiness(string sessionToken, OperationChangePlayerReadinessRequest request);
+        void ChangePlayerReadiness(string sessionToken, PlayerReadinessChange playerReadinessChange);
 
         /// <summary>
         /// Requests to change the cards per player of the room, which sets everyone to Not Ready when the value
         /// really changes; the answer is ChangeCardsPerPlayerResult.
         /// </summary>
         /// <param name="sessionToken">Session token of the player.</param>
-        /// <param name="request">Room and wanted amount; null is rejected without revealing the room.</param>
+        /// <param name="cardsPerPlayerChange">Room and wanted amount; null is rejected without revealing the room.</param>
         [OperationContract(IsOneWay = true)]
-        void ChangeCardsPerPlayer(string sessionToken, OperationChangeCardsPerPlayerRequest request);
+        void ChangeCardsPerPlayer(string sessionToken, CardsPerPlayerChange cardsPerPlayerChange);
 
         /// <summary>Requests the server to validate the countdown and authorize the match start.</summary>
         /// <param name="sessionToken">Session token of the player.</param>
-        /// <param name="request">Room and observed countdown generation; null is rejected.</param>
+        /// <param name="matchStartConfirmation">Room and observed countdown generation; null is rejected.</param>
         [OperationContract(IsOneWay = true)]
-        void RequestMatchStart(string sessionToken, OperationMatchStartRequest request);
+        void RequestMatchStart(string sessionToken, MatchStartConfirmation matchStartConfirmation);
         [OperationContract(IsOneWay = true)]
         void LobbyHeartbeat(string sessionToken, int sequence, int confirmedSequence);
     }

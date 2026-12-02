@@ -18,9 +18,9 @@ namespace TLMG.Contracts
         /// never shows a message the server did not accept.
         /// </summary>
         /// <param name="sessionToken">Valid token of the registered player.</param>
-        /// <param name="request">Room, correlation identifier and text.</param>
+        /// <param name="chatMessageSubmission">Room, correlation identifier and text.</param>
         [OperationContract(IsOneWay = true)]
-        void SendChatMessage(string sessionToken, OperationSendChatMessageRequest request);
+        void SendChatMessage(string sessionToken, ChatMessageSubmission chatMessageSubmission);
         [OperationContract(IsOneWay = true)]
         void ChatHeartbeat(string sessionToken, int sequence, int confirmedSequence);
     }

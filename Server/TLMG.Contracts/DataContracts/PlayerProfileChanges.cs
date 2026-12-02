@@ -7,7 +7,7 @@ namespace TLMG.Contracts.DataContracts
     /// session identifies the owner instead of a client-supplied user id.
     /// </summary>
     [DataContract]
-    public class OperationUpdatePlayerProfileRequest
+    public class PlayerProfileChanges
     {
         [DataMember]
         public string SessionToken { get; set; }

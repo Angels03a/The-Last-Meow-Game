@@ -9,9 +9,9 @@ namespace TLMG.Services.Lobby
         private const int LobbyStartCheckRetrySeconds = 1;
         private const int ZeroCount = 0;
 
-        public ResultWithNotification<OperationLobbyRoomResult> ChangePlayerReadiness(
+        public ResultWithNotification<LobbyRoomTransition> ChangePlayerReadiness(
             SessionChannelCaller caller,
-            OperationChangePlayerReadinessRequest lobbyRequest)
+            PlayerReadinessChange lobbyRequest)
         {
             LobbyMembershipChange lobbyMembershipChange;
             int requestedRoomId = LobbyMembershipChange.NoRoomId;
@@ -27,7 +27,7 @@ namespace TLMG.Services.Lobby
                     _sessionRegistry.ChangePlayerReadiness(caller, requestedRoomId, lobbyRequest.IsReady);
             }
 
-            OperationLobbyRoomResult operationChangePlayerReadinessResult = new OperationLobbyRoomResult();
+            LobbyRoomTransition operationChangePlayerReadinessResult = new LobbyRoomTransition();
             ApplyOutcome(operationChangePlayerReadinessResult, lobbyMembershipChange);
             operationChangePlayerReadinessResult.Room = ConvertRoomOrNull(lobbyMembershipChange);
 
@@ -40,8 +40,8 @@ namespace TLMG.Services.Lobby
                 _matchStartCoordinator.ReconcileCancelledStarts();
             }
 
-            ResultWithNotification<OperationLobbyRoomResult> changePlayerReadinessResult =
-                new ResultWithNotification<OperationLobbyRoomResult>(
+            ResultWithNotification<LobbyRoomTransition> changePlayerReadinessResult =
+                new ResultWithNotification<LobbyRoomTransition>(
                     operationChangePlayerReadinessResult,
                     SessionNotificationHelper.CreateRoomNotifications(lobbyMembershipChange));
 
@@ -49,9 +49,9 @@ namespace TLMG.Services.Lobby
         }
 
         /// <summary>Requests durable authorization without publishing a match that has not been registered.</summary>
-        public ResultWithNotification<OperationRequestMatchStartResult> RequestMatchStart(
+        public ResultWithNotification<MatchStartAuthorization> RequestMatchStart(
             SessionChannelCaller caller,
-            OperationMatchStartRequest matchStartRequest)
+            MatchStartConfirmation matchStartRequest)
         {
             LobbyMembershipChange lobbyMembershipChange;
             int requestedRoomId = LobbyMembershipChange.NoRoomId;
@@ -67,8 +67,8 @@ namespace TLMG.Services.Lobby
                     caller, requestedRoomId, matchStartRequest.CountdownId);
             }
 
-            OperationRequestMatchStartResult operationRequestMatchStartResult =
-                new OperationRequestMatchStartResult();
+            MatchStartAuthorization operationRequestMatchStartResult =
+                new MatchStartAuthorization();
             ApplyOutcome(operationRequestMatchStartResult, lobbyMembershipChange);
             operationRequestMatchStartResult.Room = ConvertRoomOrNull(lobbyMembershipChange);
 
@@ -94,8 +94,8 @@ namespace TLMG.Services.Lobby
                     lobbyMembershipChange.Room.Players.Count);
             }
 
-            ResultWithNotification<OperationRequestMatchStartResult> requestMatchStartResult =
-                new ResultWithNotification<OperationRequestMatchStartResult>(
+            ResultWithNotification<MatchStartAuthorization> requestMatchStartResult =
+                new ResultWithNotification<MatchStartAuthorization>(
                     operationRequestMatchStartResult,
                     SessionNotificationHelper.CreateRoomNotifications(lobbyMembershipChange));
 

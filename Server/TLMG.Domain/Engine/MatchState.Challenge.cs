@@ -9,16 +9,6 @@ namespace TLMG.Domain.Engine
         private const int SingleLife = 1;
         private const int OnlyCardIndex = 0;
 
-        /// <summary>
-        /// Reveals the top hidden card from a pile. The bidder reveals their own pile first, then chooses a pile owner
-        /// before every reveal. Reaching the bid succeeds. Revealing a Fatal Cat without an extra life fails. Rejection
-        /// leaves state unchanged.
-        /// </summary>
-        /// <param name="playerId">Player requesting the reveal. Must be the bidder.</param>
-        /// <param name="pileOwnerId">Owner of the pile to reveal.</param>
-        /// <param name="nowUtc">Server time in UTC, used to set the punishment deadline if the challenge fails.</param>
-        /// <returns>Revealed, ChallengeSucceeded or ChallengeFailed, or the reason for rejection.</returns>
-        /// <exception cref="ArgumentException">nowUtc is not a UTC time.</exception>
         public ChallengeRevealStatus RevealCard(int playerId, int pileOwnerId, DateTime nowUtc)
         {
             ValidateUtc(nowUtc);
@@ -44,16 +34,13 @@ namespace TLMG.Domain.Engine
             else
             {
                 revealStatus = Resolution.RevealCard(pileOwner);
-                ApplyChallengeOutcome(revealStatus, nowUtc);
+                ApplyChallengeRevealStatus(revealStatus, nowUtc);
             }
 
             return revealStatus;
         }
 
-        /// <summary>
-        /// Closes the challenge according to its outcome. A continuing challenge leaves state unchanged.
-        /// </summary>
-        private void ApplyChallengeOutcome(ChallengeRevealStatus revealStatus, DateTime nowUtc)
+        private void ApplyChallengeRevealStatus(ChallengeRevealStatus revealStatus, DateTime nowUtc)
         {
             if (revealStatus == ChallengeRevealStatus.ChallengeSucceeded)
             {
@@ -65,10 +52,6 @@ namespace TLMG.Domain.Engine
             }
         }
 
-        /// <summary>
-        /// On success, credits the bidder with a challenge and the next success sequence number. Returns played cards
-        /// to all hands. The bidder wins on reaching the mode's target. Otherwise the next round starts.
-        /// </summary>
         private void CompleteChallengeSuccess()
         {
             MatchPlayer bettor = BetLeader;
@@ -89,11 +72,6 @@ namespace TLMG.Domain.Engine
             }
         }
 
-        /// <summary>
-        /// On failure, returns played cards to all hands and starts punishment with a PunishmentChoiceSeconds deadline.
-        /// The Fatal Cat's owner chooses blindly if they are not the bidder. A bidder with one life loses the card
-        /// immediately without a choice.
-        /// </summary>
         private void CompleteChallengeFailure(DateTime nowUtc)
         {
             MatchPlayer bettor = BetLeader;

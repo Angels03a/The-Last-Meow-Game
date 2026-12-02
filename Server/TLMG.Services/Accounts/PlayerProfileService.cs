@@ -28,9 +28,9 @@ namespace TLMG.Services.Accounts
             _sessionAuthorizer = sessionAuthorizer;
         }
 
-        public OperationPlayerProfileResult GetProfile(string sessionToken)
+        public PlayerProfile GetProfile(string sessionToken)
         {
-            OperationPlayerProfileResult profileResult = new OperationPlayerProfileResult
+            PlayerProfile profileResult = new PlayerProfile
             {
                 ErrorKey = ErrorKeys.Common.Unexpected
             };
@@ -67,7 +67,7 @@ namespace TLMG.Services.Accounts
             return profileResult;
         }
 
-        public OperationResult UpdateProfile(OperationUpdatePlayerProfileRequest updateProfileRequest)
+        public OperationResult UpdateProfile(PlayerProfileChanges updateProfileRequest)
         {
             OperationResult updateResult = new OperationResult { ErrorKey = ErrorKeys.Common.Unexpected };
             PlayerProfileUpdate profileUpdate = CreateProfileUpdate(updateProfileRequest);
@@ -85,35 +85,36 @@ namespace TLMG.Services.Accounts
             return updateResult;
         }
 
-        private static void ApplyProfileLookup(PlayerProfileLookup lookup, OperationPlayerProfileResult result)
+        private static void ApplyProfileLookup(PlayerProfileLookup profileLookup, PlayerProfile playerProfile)
         {
             const int MinimumRank = 1;
             int initialStatisticValue = ValidationRules.InitialStatisticValue;
-            bool hasValidStatistics = lookup.TotalPoints >= initialStatisticValue
-                && lookup.TotalWins >= initialStatisticValue && lookup.TotalGamesPlayed >= lookup.TotalWins
-                && lookup.PersonalRank >= MinimumRank;
+            bool hasValidStatistics = profileLookup.TotalPoints >= initialStatisticValue
+                && profileLookup.TotalWins >= initialStatisticValue
+                && profileLookup.TotalGamesPlayed >= profileLookup.TotalWins
+                && profileLookup.PersonalRank >= MinimumRank;
 
             if (hasValidStatistics)
             {
-                result.Nickname = lookup.Nickname;
-                result.Email = lookup.Email;
-                result.AvatarKey = AvatarCatalog.NormalizeKey(lookup.AvatarKey);
-                result.PasswordChangedAtUtc = lookup.PasswordChangedAtUtc;
-                result.TotalPoints = lookup.TotalPoints;
-                result.TotalWins = lookup.TotalWins;
-                result.TotalGamesPlayed = lookup.TotalGamesPlayed;
-                result.PersonalRank = lookup.PersonalRank;
-                result.IsSuccess = true;
-                result.ErrorKey = string.Empty;
+                playerProfile.Nickname = profileLookup.Nickname;
+                playerProfile.Email = profileLookup.Email;
+                playerProfile.AvatarKey = AvatarCatalog.NormalizeKey(profileLookup.AvatarKey);
+                playerProfile.PasswordChangedAtUtc = profileLookup.PasswordChangedAtUtc;
+                playerProfile.TotalPoints = profileLookup.TotalPoints;
+                playerProfile.TotalWins = profileLookup.TotalWins;
+                playerProfile.TotalGamesPlayed = profileLookup.TotalGamesPlayed;
+                playerProfile.PersonalRank = profileLookup.PersonalRank;
+                playerProfile.IsSuccess = true;
+                playerProfile.ErrorKey = string.Empty;
             }
             else
             {
-                result.ErrorKey = ErrorKeys.Profile.DataModel;
+                playerProfile.ErrorKey = ErrorKeys.Profile.DataModel;
                 _log.Warn("La consulta del perfil devolvió estadísticas inválidas.");
             }
         }
 
-        private static PlayerProfileUpdate CreateProfileUpdate(OperationUpdatePlayerProfileRequest updateProfileRequest)
+        private static PlayerProfileUpdate CreateProfileUpdate(PlayerProfileChanges updateProfileRequest)
         {
             PlayerProfileUpdate profileUpdate = null;
 

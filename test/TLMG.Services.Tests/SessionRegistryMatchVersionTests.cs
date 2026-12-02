@@ -339,7 +339,7 @@ namespace TLMG.Services.Tests
                 caught.ViewDeliveries.Select(item => item.Callback));
             AssertVersionOfAll(caught.ViewDeliveries, versionBefore + OneVersion);
             Assert.All(caught.ViewDeliveries, item => Assert.Equal(
-                FugitiveKittenResult.Caught, item.MatchView.FugitiveKitten.Result));
+                FugitiveKittenPhase.Caught, item.MatchView.FugitiveKitten.KittenPhase));
             Assert.All(caught.ViewDeliveries, item => Assert.Equal(
                 catcherUserId, item.MatchView.FugitiveKitten.WinnerUserId));
             Assert.Equal(versionBefore + OneVersion, KittenVersion(scenario));

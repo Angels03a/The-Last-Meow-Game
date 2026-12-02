@@ -14,6 +14,6 @@ namespace TLMG.Contracts
         /// <returns>The session data with IsGuest set, or the error key.</returns>
         [OperationContract]
         [FaultContract(typeof(SystemFault))]
-        OperationLogInResult StartGuestSession();
+        SessionAuthentication StartGuestSession();
     }
 }

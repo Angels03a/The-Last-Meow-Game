@@ -7,7 +7,7 @@ namespace TLMG.Contracts.DataContracts
     /// NewFriend viene lleno.
     /// </summary>
     [DataContract]
-    public class OperationSendFriendRequestResult : OperationResult
+    public class FriendRequestConfirmation : OperationResult
     {
         /// <summary>Solicitud pendiente creada o reactivada; null si se aceptó sola o si la petición falló.</summary>
         [DataMember]

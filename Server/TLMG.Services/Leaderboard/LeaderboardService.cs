@@ -26,10 +26,10 @@ namespace TLMG.Services.Leaderboard
         /// <summary>
         /// Retrieves the global leaderboard and personal standing when available.
         /// </summary>
-        public OperationGetLeaderboardResult GetLeaderboard(string sessionToken)
+        public LeaderboardStandings GetLeaderboard(string sessionToken)
         {
-            OperationGetLeaderboardResult leaderboardResponse =
-                new OperationGetLeaderboardResult
+            LeaderboardStandings leaderboardResponse =
+                new LeaderboardStandings
                 {
                     Players = new List<LeaderboardPlayer>()
                 };

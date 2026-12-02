@@ -10,11 +10,11 @@ namespace TLMG.Contracts
     {
         /// <summary>Delivers the result of creating a room.</summary>
         [OperationContract(IsOneWay = true)]
-        void CreateRoomResult(OperationLobbyRoomResult operationCreateRoomResult);
+        void CreateRoomResult(LobbyRoomTransition operationCreateRoomResult);
 
         /// <summary>Delivers the result of entering a room.</summary>
         [OperationContract(IsOneWay = true)]
-        void EnterLobbyResult(OperationLobbyRoomResult operationEnterLobbyResult);
+        void EnterLobbyResult(LobbyRoomTransition operationEnterLobbyResult);
 
         /// <summary>Delivers the result of leaving a room.</summary>
         [OperationContract(IsOneWay = true)]
@@ -26,15 +26,15 @@ namespace TLMG.Contracts
 
         /// <summary>Delivers the result of changing readiness.</summary>
         [OperationContract(IsOneWay = true)]
-        void ChangePlayerReadinessResult(OperationLobbyRoomResult result);
+        void ChangePlayerReadinessResult(LobbyRoomTransition playerReadinessChangeResult);
 
         /// <summary>Delivers the result of changing cards per player.</summary>
         [OperationContract(IsOneWay = true)]
-        void ChangeCardsPerPlayerResult(OperationLobbyRoomResult result);
+        void ChangeCardsPerPlayerResult(LobbyRoomTransition cardsPerPlayerChangeResult);
 
         /// <summary>Delivers the result of checking the match start.</summary>
         [OperationContract(IsOneWay = true)]
-        void RequestMatchStartResult(OperationRequestMatchStartResult result);
+        void RequestMatchStartResult(MatchStartAuthorization matchStartAuthorization);
 
         /// <summary>Confirms the lobby link heartbeat.</summary>
         [OperationContract(IsOneWay = true)]

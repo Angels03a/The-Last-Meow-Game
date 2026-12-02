@@ -7,7 +7,7 @@ namespace TLMG.Contracts.DataContracts
     /// code was verified, so a client cannot skip the verification step.
     /// </summary>
     [DataContract]
-    public class OperationResetPasswordRequest
+    public class PasswordReset
     {
         [DataMember]
         public string Email { get; set; }

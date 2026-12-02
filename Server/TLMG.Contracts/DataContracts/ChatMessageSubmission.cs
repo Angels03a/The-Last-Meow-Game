@@ -5,7 +5,7 @@ namespace TLMG.Contracts.DataContracts
 {
     /// <summary>Petición de envío de un mensaje al chat de la sala.</summary>
     [DataContract]
-    public class OperationSendChatMessageRequest
+    public class ChatMessageSubmission
     {
         /// <summary>Identificador del cliente para correlacionar el eco o el rechazo; no evita duplicados.</summary>
         [DataMember]

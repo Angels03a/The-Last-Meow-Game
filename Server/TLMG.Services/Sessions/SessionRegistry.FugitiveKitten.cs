@@ -46,16 +46,16 @@ namespace TLMG.Services.Sessions
             }
             internal FugitiveKittenRoute Route { get; }
             internal string Color { get; }
-            internal FugitiveKittenOutcome Outcome { get; private set; }
+            internal FugitiveKittenStatus Outcome { get; private set; }
             internal int? WinnerUserId { get; private set; }
-            internal bool IsResolved => Outcome != FugitiveKittenOutcome.InProgress;
+            internal bool IsResolved => Outcome != FugitiveKittenStatus.InProgress;
 
             internal bool Expire(DateTime nowUtc)
             {
                 bool expired = !IsResolved && !PausedAtUtc.HasValue && nowUtc >= ExpiresAtUtc;
                 if (expired)
                 {
-                    Outcome = FugitiveKittenOutcome.Escaped;
+                    Outcome = FugitiveKittenStatus.Escaped;
                 }
                 return expired;
             }
@@ -63,7 +63,7 @@ namespace TLMG.Services.Sessions
             internal void MarkCaught(int userId)
             {
                 WinnerUserId = userId;
-                Outcome = FugitiveKittenOutcome.Caught;
+                Outcome = FugitiveKittenStatus.Caught;
             }
         }
 
@@ -156,16 +156,16 @@ namespace TLMG.Services.Sessions
             return views;
         }
 
-        private static FugitiveKittenResult ResolveKittenResult(FugitiveKittenOutcome outcome)
+        private static FugitiveKittenPhase ResolveKittenResult(FugitiveKittenStatus outcome)
         {
-            FugitiveKittenResult result = FugitiveKittenResult.Escaped;
-            if (outcome == FugitiveKittenOutcome.InProgress)
+            FugitiveKittenPhase result = FugitiveKittenPhase.Escaped;
+            if (outcome == FugitiveKittenStatus.InProgress)
             {
-                result = FugitiveKittenResult.InProgress;
+                result = FugitiveKittenPhase.InProgress;
             }
-            else if (outcome == FugitiveKittenOutcome.Caught)
+            else if (outcome == FugitiveKittenStatus.Caught)
             {
-                result = FugitiveKittenResult.Caught;
+                result = FugitiveKittenPhase.Caught;
             }
 
             return result;
@@ -189,7 +189,7 @@ namespace TLMG.Services.Sessions
                     PausedAtUtc = kitten.PausedAtUtc,
                     ExpiresAtUtc = kitten.ExpiresAtUtc,
                     Color = kitten.Color,
-                    Result = ResolveKittenResult(kitten.Outcome),
+                    KittenPhase = ResolveKittenResult(kitten.Outcome),
                     WinnerUserId = kitten.WinnerUserId,
                     WinnerNickname = nickname,
                     Segments = kitten.Route.Segments.Select(segment => new KittenSegmentView
@@ -224,7 +224,7 @@ namespace TLMG.Services.Sessions
                         ExpiresAtUtc = kitten.ExpiresAtUtc,
                         Route = kitten.Route,
                         Color = kitten.Color,
-                        Outcome = kitten.Outcome,
+                        KittenStatus = kitten.Outcome,
                         WinnerUserId = kitten.WinnerUserId,
                         Version = match.Version
                     };

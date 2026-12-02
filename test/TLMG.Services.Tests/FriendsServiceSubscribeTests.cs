@@ -28,7 +28,7 @@ namespace TLMG.Services.Tests
                 FriendsScenario.CharlieUserId, FriendsScenario.AlphaUserId, FriendshipState.Rejected);
 
             // Act
-            ResultWithNotification<OperationSubscribeToFriendsResult> actual =
+            ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.BravoToken, FriendsChannelId, new FriendsCallbackStub());
 
             // Assert
@@ -53,7 +53,7 @@ namespace TLMG.Services.Tests
             FriendsCallbackStub callback = new FriendsCallbackStub();
 
             // Act
-            ResultWithNotification<OperationSubscribeToFriendsResult> actual =
+            ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.BravoToken, FriendsChannelId, callback);
 
             // Assert
@@ -75,7 +75,7 @@ namespace TLMG.Services.Tests
                 FriendsScenario.BravoUserId, FriendsScenario.CharlieUserId, FriendshipState.Accepted);
 
             // Act
-            ResultWithNotification<OperationSubscribeToFriendsResult> actual =
+            ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.BravoToken, FriendsChannelId, new FriendsCallbackStub());
             FriendsScenario.Deliver(actual.Notifications);
 
@@ -105,7 +105,7 @@ namespace TLMG.Services.Tests
             FriendsCallbackStub newCallback = new FriendsCallbackStub();
 
             // Act
-            ResultWithNotification<OperationSubscribeToFriendsResult> actual =
+            ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.AlphaToken, FriendsChannelId, newCallback);
             FriendsScenario.Deliver(actual.Notifications);
 
@@ -126,7 +126,7 @@ namespace TLMG.Services.Tests
             FriendsScenario scenario = new FriendsScenario(false);
 
             // Act
-            ResultWithNotification<OperationSubscribeToFriendsResult> actual =
+            ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(token, FriendsChannelId, new FriendsCallbackStub());
 
             // Assert
@@ -144,7 +144,7 @@ namespace TLMG.Services.Tests
             scenario.Repository.FailPendingLookup = true;
 
             // Act
-            ResultWithNotification<OperationSubscribeToFriendsResult> actual =
+            ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.BravoToken, FriendsChannelId, new FriendsCallbackStub());
 
             // Assert
@@ -160,7 +160,7 @@ namespace TLMG.Services.Tests
             FriendsScenario scenario = new FriendsScenario(false);
             scenario.Blocks.FailLookup = true;
 
-            ResultWithNotification<OperationSubscribeToFriendsResult> actual =
+            ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.BravoToken, FriendsChannelId, new FriendsCallbackStub());
 
             Assert.False(actual.OperationResult.IsSuccess);
@@ -177,7 +177,7 @@ namespace TLMG.Services.Tests
             scenario.Repository.FailFriendListLookup = true;
 
             // Act
-            ResultWithNotification<OperationSubscribeToFriendsResult> actual =
+            ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.BravoToken, FriendsChannelId, new FriendsCallbackStub());
 
             // Assert

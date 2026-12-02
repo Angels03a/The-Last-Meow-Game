@@ -7,7 +7,7 @@ namespace TLMG.Contracts.DataContracts
     /// Resultado de suscribirse a los amigos: la lista de amigos o la clave de error para que el cliente la traduzca.
     /// </summary>
     [DataContract]
-    public class OperationSubscribeToFriendsResult : OperationResult
+    public class FriendsSubscriptionSnapshot : OperationResult
     {
         /// <summary>Amigos aceptados ordenados por nickname, con su presencia; null si la operación falló.</summary>
         [DataMember]

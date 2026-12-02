@@ -10,11 +10,11 @@ namespace TLMG.Contracts
     {
         /// <summary>Delivers the player's catch attempt result.</summary>
         [OperationContract(IsOneWay = true)]
-        void TryCatchFugitiveKittenResult(OperationResult result);
+        void TryCatchFugitiveKittenResult(OperationResult kittenCatchAttemptResult);
 
         /// <summary>Delivers the player's deadline check result.</summary>
         [OperationContract(IsOneWay = true)]
-        void CheckFugitiveKittenDeadlineResult(OperationResult result);
+        void CheckFugitiveKittenDeadlineResult(OperationResult kittenDeadlineCheckResult);
 
         /// <summary>Delivers the subscription result. OnMatchViewChanged delivers the view afterward.</summary>
         /// <param name="operationSubscribeToMatchResult">Subscription confirmation or error key.</param>

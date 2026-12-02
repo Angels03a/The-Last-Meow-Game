@@ -11,22 +11,22 @@ namespace TLMG.Contracts
         /// <summary>Delivers the friend list and pending requests, or the error key.</summary>
         /// <param name="operationSubscribeToFriendsResult">Friends, pending requests or the error key.</param>
         [OperationContract(IsOneWay = true)]
-        void SubscribeToFriendsResult(OperationSubscribeToFriendsResult operationSubscribeToFriendsResult);
+        void SubscribeToFriendsResult(FriendsSubscriptionSnapshot operationSubscribeToFriendsResult);
 
         /// <summary>Delivers the result of requesting friendship to the sender.</summary>
         /// <param name="operationSendFriendRequestResult">The request, the new friend or the error key.</param>
         [OperationContract(IsOneWay = true)]
-        void SendFriendRequestResult(OperationSendFriendRequestResult operationSendFriendRequestResult);
+        void SendFriendRequestResult(FriendRequestConfirmation operationSendFriendRequestResult);
 
         /// <summary>Delivers the result of accepting a request to the player who accepted.</summary>
         /// <param name="operationAcceptFriendRequestResult">The new friend or the error key.</param>
         [OperationContract(IsOneWay = true)]
-        void AcceptFriendRequestResult(OperationAcceptFriendRequestResult operationAcceptFriendRequestResult);
+        void AcceptFriendRequestResult(FriendshipAcceptance operationAcceptFriendRequestResult);
 
         /// <summary>Delivers the result of declining a request to the player who declined.</summary>
         /// <param name="operationDeclineFriendRequestResult">Success or the error key.</param>
         [OperationContract(IsOneWay = true)]
-        void DeclineFriendRequestResult(OperationDeclineFriendRequestResult operationDeclineFriendRequestResult);
+        void DeclineFriendRequestResult(FriendshipDecline operationDeclineFriendRequestResult);
 
         /// <summary>Announces that an accepted friend went online or offline.</summary>
         /// <param name="friend">The friend with the current presence.</param>

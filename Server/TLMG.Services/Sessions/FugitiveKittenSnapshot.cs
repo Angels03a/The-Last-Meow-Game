@@ -10,7 +10,7 @@ namespace TLMG.Services.Sessions
         internal DateTime? PausedAtUtc { get; set; }
         internal FugitiveKittenRoute Route { get; set; }
         internal string Color { get; set; }
-        internal FugitiveKittenOutcome Outcome { get; set; }
+        internal FugitiveKittenStatus KittenStatus { get; set; }
         internal int? WinnerUserId { get; set; }
         internal int Version { get; set; }
     }

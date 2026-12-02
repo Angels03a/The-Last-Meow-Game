@@ -4,7 +4,7 @@ namespace TLMG.Contracts.DataContracts
 {
     /// <summary>Request to check whether a server countdown has expired.</summary>
     [DataContract]
-    public class OperationMatchStartRequest
+    public class MatchStartConfirmation
     {
         /// <summary>Room for this request.</summary>
         [DataMember]

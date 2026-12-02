@@ -95,12 +95,12 @@ namespace TLMG.Services.Friends
             return inviteFriendToRoomResult;
         }
 
-        public ResultWithNotification<OperationAcceptRoomInvitationResult> AcceptRoomInvitation(
+        public ResultWithNotification<RoomInvitationAdmission> AcceptRoomInvitation(
             string sessionToken,
             int invitationId)
         {
-            OperationAcceptRoomInvitationResult operationAcceptRoomInvitationResult =
-                new OperationAcceptRoomInvitationResult();
+            RoomInvitationAdmission operationAcceptRoomInvitationResult =
+                new RoomInvitationAdmission();
             SessionAuthorization authorization = _sessionAccess.Authorize(
                 sessionToken,
                 SystemPermission.AcceptRoomInvitation);
@@ -118,8 +118,8 @@ namespace TLMG.Services.Friends
                 ApplyRoomInvitationAcceptance(sessionToken, invitationId, operationAcceptRoomInvitationResult);
             }
 
-            ResultWithNotification<OperationAcceptRoomInvitationResult> acceptRoomInvitationResult =
-                new ResultWithNotification<OperationAcceptRoomInvitationResult>(operationAcceptRoomInvitationResult);
+            ResultWithNotification<RoomInvitationAdmission> acceptRoomInvitationResult =
+                new ResultWithNotification<RoomInvitationAdmission>(operationAcceptRoomInvitationResult);
 
             return acceptRoomInvitationResult;
         }
@@ -229,7 +229,7 @@ namespace TLMG.Services.Friends
         private void ApplyRoomInvitationAcceptance(
             string sessionToken,
             int invitationId,
-            OperationAcceptRoomInvitationResult operationAcceptRoomInvitationResult)
+            RoomInvitationAdmission operationAcceptRoomInvitationResult)
         {
             RoomInvitationAcceptance roomInvitationAcceptance =
                 _sessionRegistry.AcceptRoomInvitation(sessionToken, invitationId);

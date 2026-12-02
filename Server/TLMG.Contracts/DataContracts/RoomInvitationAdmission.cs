@@ -6,7 +6,7 @@ namespace TLMG.Contracts.DataContracts
     /// Result of accepting an invitation. Returns the room ID for EnterLobby or an error key.
     /// </summary>
     [DataContract]
-    public class OperationAcceptRoomInvitationResult : OperationResult
+    public class RoomInvitationAdmission : OperationResult
     {
         /// <summary>ID of the room the player may now enter, or 0 on failure.</summary>
         [DataMember]

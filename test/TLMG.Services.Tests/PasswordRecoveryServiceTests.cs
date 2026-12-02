@@ -373,12 +373,12 @@ namespace TLMG.Services.Tests
             return new PasswordRecoveryService(_passwords, _hasher, dispatcher);
         }
 
-        private static OperationResetPasswordRequest CreateRequest(
+        private static PasswordReset CreateRequest(
             string email,
             string verificationCode,
             string newPassword)
         {
-            return new OperationResetPasswordRequest
+            return new PasswordReset
             {
                 Email = email,
                 VerificationCode = verificationCode,

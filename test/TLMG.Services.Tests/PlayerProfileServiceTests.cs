@@ -42,7 +42,7 @@ namespace TLMG.Services.Tests
                 PasswordChangedAtUtc = passwordChangedAtUtc
             };
 
-            OperationPlayerProfileResult result = service.GetProfile(ValidToken);
+            PlayerProfile result = service.GetProfile(ValidToken);
 
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
@@ -62,7 +62,7 @@ namespace TLMG.Services.Tests
             PlayerProfileService service = CreateService();
             _repository.Lookup = CreateFoundLookup(storedAvatarKey);
 
-            OperationPlayerProfileResult result = service.GetProfile(ValidToken);
+            PlayerProfile result = service.GetProfile(ValidToken);
 
             Assert.True(result.IsSuccess);
             Assert.Equal(AvatarCatalog.DefaultAvatarKey, result.AvatarKey);
@@ -76,7 +76,7 @@ namespace TLMG.Services.Tests
         {
             PlayerProfileService service = CreateService();
 
-            OperationPlayerProfileResult result = service.GetProfile(token);
+            PlayerProfile result = service.GetProfile(token);
 
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
@@ -89,7 +89,7 @@ namespace TLMG.Services.Tests
             PlayerProfileService service = CreateService();
             _repository.Lookup = new PlayerProfileLookup { Status = PlayerProfileLookupStatus.NotFound };
 
-            OperationPlayerProfileResult result = service.GetProfile(ValidToken);
+            PlayerProfile result = service.GetProfile(ValidToken);
 
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
@@ -105,7 +105,7 @@ namespace TLMG.Services.Tests
             _repository.Lookup = CreateFoundLookup(AvatarKey);
             _repository.Lookup.Status = PlayerProfileLookupStatus.DataFailure;
 
-            OperationPlayerProfileResult result = service.GetProfile(ValidToken);
+            PlayerProfile result = service.GetProfile(ValidToken);
 
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Profile.DataModel, result.ErrorKey);
@@ -121,7 +121,7 @@ namespace TLMG.Services.Tests
             _repository.Lookup = CreateFoundLookup(AvatarKey);
             _repository.Lookup.Status = (PlayerProfileLookupStatus)99;
 
-            OperationPlayerProfileResult result = service.GetProfile(ValidToken);
+            PlayerProfile result = service.GetProfile(ValidToken);
 
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Common.Unexpected, result.ErrorKey);
@@ -134,7 +134,7 @@ namespace TLMG.Services.Tests
             PlayerProfileService service = CreateService();
             _repository.Lookup = null;
 
-            OperationPlayerProfileResult result = service.GetProfile(ValidToken);
+            PlayerProfile result = service.GetProfile(ValidToken);
 
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Profile.DataModel, result.ErrorKey);
@@ -340,12 +340,12 @@ namespace TLMG.Services.Tests
             };
         }
 
-        private static OperationUpdatePlayerProfileRequest CreateRequest(
+        private static PlayerProfileChanges CreateRequest(
             string token,
             string nickname,
             string avatarKey)
         {
-            return new OperationUpdatePlayerProfileRequest
+            return new PlayerProfileChanges
             {
                 SessionToken = token,
                 Nickname = nickname,

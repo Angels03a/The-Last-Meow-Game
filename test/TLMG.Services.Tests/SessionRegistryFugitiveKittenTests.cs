@@ -60,7 +60,7 @@ namespace TLMG.Services.Tests
             MatchDelivery delivery = scenario.Registry.TryCatchFugitiveKitten(scenario.MatchCallerOf(userId));
 
             Assert.NotNull(initial.FugitiveKitten.PausedAtUtc);
-            Assert.Equal(FugitiveKittenResult.InProgress, initial.FugitiveKitten.Result);
+            Assert.Equal(FugitiveKittenPhase.InProgress, initial.FugitiveKitten.KittenPhase);
             Assert.Null(delivery.ErrorKey);
             Assert.Empty(delivery.ViewDeliveries);
             Assert.Equal(initial.Version, scenario.Registry.FindFugitiveKitten(scenario.MatchId, userId).Version);
@@ -107,7 +107,7 @@ namespace TLMG.Services.Tests
             scenario.Subscribe(userId);
             registry.TryCatchFugitiveKitten(scenario.MatchCallerOf(userId));
             var caught = registry.FindFugitiveKitten(scenario.MatchId, userId);
-            Assert.Equal(FugitiveKittenOutcome.Caught, caught.Outcome);
+            Assert.Equal(FugitiveKittenStatus.Caught, caught.KittenStatus);
             Assert.Equal(scenario.MatchId, registry.GetRecoveryContext(token).OperationResult.MatchId);
             Assert.Equal(caught.Version, registry.FindFugitiveKitten(scenario.MatchId, userId).Version);
         }
@@ -140,7 +140,7 @@ namespace TLMG.Services.Tests
             FugitiveKittenSnapshot kitten = scenario.Registry.FindFugitiveKitten(
                 scenario.MatchId, scenario.CreatorUserId);
             Assert.Null(delivery.ErrorKey);
-            Assert.Equal(expectedCaught, kitten.Outcome == FugitiveKittenOutcome.Caught);
+            Assert.Equal(expectedCaught, kitten.KittenStatus == FugitiveKittenStatus.Caught);
             Assert.Equal(expectedWinnerUserId, kitten.WinnerUserId);
             Assert.Equal(expectedVersion, kitten.Version);
             Assert.Equal(expectedViewCount, delivery.ViewDeliveries.Count);
@@ -223,7 +223,7 @@ namespace TLMG.Services.Tests
             int userId = scenario.CreatorUserId;
             Assert.True(scenario.CloseMatchChannelOf(scenario.UserIds[1]));
             FugitiveKittenSnapshot kittenBefore = scenario.Registry.FindFugitiveKitten(scenario.MatchId, userId);
-            Assert.Equal(FugitiveKittenOutcome.InProgress, kittenBefore.Outcome);
+            Assert.Equal(FugitiveKittenStatus.InProgress, kittenBefore.KittenStatus);
             Assert.True(kittenBefore.PausedAtUtc.HasValue);
 
             // Act
@@ -238,7 +238,7 @@ namespace TLMG.Services.Tests
             Assert.All(attempts, attempt => Assert.Equal("Match_ReconnectionPending", attempt.ErrorKey));
             Assert.All(attempts, attempt => Assert.Empty(attempt.ViewDeliveries));
             FugitiveKittenSnapshot kittenAfter = scenario.Registry.FindFugitiveKitten(scenario.MatchId, userId);
-            Assert.Equal(FugitiveKittenOutcome.InProgress, kittenAfter.Outcome);
+            Assert.Equal(FugitiveKittenStatus.InProgress, kittenAfter.KittenStatus);
             Assert.Equal(kittenBefore.Version, kittenAfter.Version);
         }
 
@@ -256,8 +256,8 @@ namespace TLMG.Services.Tests
             // Assert
             Assert.Equal(MatchErrorKeys.NotYourTurn, rejected.ErrorKey);
             Assert.Equal(3, rejected.ViewDeliveries.Count);
-            Assert.Equal(FugitiveKittenOutcome.Escaped,
-                scenario.Registry.FindFugitiveKitten(scenario.MatchId, scenario.CreatorUserId).Outcome);
+            Assert.Equal(FugitiveKittenStatus.Escaped,
+                scenario.Registry.FindFugitiveKitten(scenario.MatchId, scenario.CreatorUserId).KittenStatus);
         }
 
         [Fact]
@@ -277,7 +277,7 @@ namespace TLMG.Services.Tests
             MatchViewDelivery ownView = Assert.Single(recovered.ViewDeliveries);
             Assert.Same(scenario.CallbackOf(scenario.CreatorUserId), ownView.Callback);
             Assert.Equal(3, ownView.MatchView.Version);
-            Assert.Equal(FugitiveKittenResult.Escaped, ownView.MatchView.FugitiveKitten.Result);
+            Assert.Equal(FugitiveKittenPhase.Escaped, ownView.MatchView.FugitiveKitten.KittenPhase);
             Assert.Equal(3, scenario.Registry.FindFugitiveKitten(scenario.MatchId, scenario.CreatorUserId).Version);
         }
 
@@ -309,7 +309,7 @@ namespace TLMG.Services.Tests
             MatchViewDelivery view = Assert.Single(recovered.ViewDeliveries);
             Assert.Same(scenario.CallbackOf(requester), view.Callback);
             Assert.Equal(3, view.MatchView.Version);
-            Assert.Equal(FugitiveKittenResult.Caught, view.MatchView.FugitiveKitten.Result);
+            Assert.Equal(FugitiveKittenPhase.Caught, view.MatchView.FugitiveKitten.KittenPhase);
             Assert.Equal(scenario.CreatorUserId, view.MatchView.FugitiveKitten.WinnerUserId);
             Assert.Equal(3, scenario.Registry.FindFugitiveKitten(scenario.MatchId, requester).Version);
         }
@@ -331,7 +331,7 @@ namespace TLMG.Services.Tests
             Assert.Equal("Start", second.FugitiveKitten.Segments[0].Kind);
             scenario.Registry.TryCatchFugitiveKitten(scenario.MatchCallerOf(scenario.CreatorUserId));
             MatchView caught = scenario.ReadViewAs(scenario.CreatorUserId);
-            Assert.Equal(FugitiveKittenResult.Caught, caught.FugitiveKitten.Result);
+            Assert.Equal(FugitiveKittenPhase.Caught, caught.FugitiveKitten.KittenPhase);
             Assert.Equal(scenario.CreatorUserId, caught.FugitiveKitten.WinnerUserId);
             Assert.Equal("Player1", caught.FugitiveKitten.WinnerNickname);
             DataContractSerializer serializer = new DataContractSerializer(typeof(MatchView));
@@ -342,7 +342,7 @@ namespace TLMG.Services.Tests
                 MatchView copy = (MatchView)serializer.ReadObject(stream);
                 Assert.Equal(caught.Version, copy.Version);
                 Assert.Equal(caught.FugitiveKitten.ServerTimeUtc, copy.FugitiveKitten.ServerTimeUtc);
-                Assert.Equal(FugitiveKittenResult.Caught, copy.FugitiveKitten.Result);
+                Assert.Equal(FugitiveKittenPhase.Caught, copy.FugitiveKitten.KittenPhase);
                 Assert.Equal(15, copy.FugitiveKitten.Segments.Count);
             }
         }

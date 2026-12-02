@@ -16,7 +16,7 @@ namespace TLMG.Contracts
         /// <summary>Delivers the result of accepting an invitation.</summary>
         /// <param name="operationAcceptRoomInvitationResult">The room identifier or the error key.</param>
         [OperationContract(IsOneWay = true)]
-        void AcceptRoomInvitationResult(OperationAcceptRoomInvitationResult operationAcceptRoomInvitationResult);
+        void AcceptRoomInvitationResult(RoomInvitationAdmission operationAcceptRoomInvitationResult);
 
         /// <summary>Announces that a friend invited the player to a room.</summary>
         /// <param name="roomInvitation">The received invitation.</param>

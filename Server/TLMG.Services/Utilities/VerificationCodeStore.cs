@@ -35,7 +35,8 @@ namespace TLMG.Services.Utilities
             return pendingId;
         }
 
-        public PlayerExistenceLookupStatus FindValidPendingRegistration(string email, out PendingRegistrationRecord pendingRecord)
+        public PlayerExistenceLookupStatus FindValidPendingRegistration(
+            string email, out PendingRegistrationRecord pendingRecord)
         {
             PlayerExistenceLookupStatus status =
                 _verificationCodeRepository.FindPendingRegistrationByEmail(email, out pendingRecord);
@@ -87,10 +88,10 @@ namespace TLMG.Services.Utilities
                 CodeHash = ComputeCodeHash(plainCode)
             };
 
-            VerificationCodeValidationResult result =
+            VerificationCodeValidationResult registrationCodeValidationResult =
                 _verificationCodeRepository.ValidateCode(recordToValidate, DateTime.UtcNow);
 
-            return result;
+            return registrationCodeValidationResult;
         }
 
         public static string ComputeCodeHash(string plainCode)
@@ -121,8 +122,8 @@ namespace TLMG.Services.Utilities
             {
                 UserId = userId,
                 PendingId = null,
-                CodeHash = ComputeCodeHash(plainCode),
                 Type = VerificationCodeType.PasswordReset,
+                CodeHash = ComputeCodeHash(plainCode),
                 GeneratedAtUtc = nowUtc,
                 ExpiresAtUtc = nowUtc.AddMinutes(CodeExpirationMinutes)
             };

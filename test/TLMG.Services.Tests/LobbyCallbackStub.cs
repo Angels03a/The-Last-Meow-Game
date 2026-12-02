@@ -18,12 +18,12 @@ namespace TLMG.Services.Tests
             LastExpelledRoomId = roomId;
         }
 
-        public void CreateRoomResult(OperationLobbyRoomResult operationCreateRoomResult)
+        public void CreateRoomResult(LobbyRoomTransition operationCreateRoomResult)
         {
             CallCount++;
         }
 
-        public void EnterLobbyResult(OperationLobbyRoomResult operationEnterLobbyResult)
+        public void EnterLobbyResult(LobbyRoomTransition operationEnterLobbyResult)
         {
             CallCount++;
         }
@@ -39,17 +39,17 @@ namespace TLMG.Services.Tests
             LastLobbyRoom = lobbyRoom;
         }
 
-        public void ChangePlayerReadinessResult(OperationLobbyRoomResult result)
+        public void ChangePlayerReadinessResult(LobbyRoomTransition result)
         {
             CallCount++;
         }
 
-        public void ChangeCardsPerPlayerResult(OperationLobbyRoomResult result)
+        public void ChangeCardsPerPlayerResult(LobbyRoomTransition result)
         {
             CallCount++;
         }
 
-        public void RequestMatchStartResult(OperationRequestMatchStartResult result)
+        public void RequestMatchStartResult(MatchStartAuthorization result)
         {
             CallCount++;
         }

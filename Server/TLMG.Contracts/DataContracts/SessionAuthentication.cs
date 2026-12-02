@@ -7,7 +7,7 @@ namespace TLMG.Contracts.DataContracts
     /// también la identidad del jugador para mostrarla; el servidor nunca la toma del cliente, sino del token.
     /// </summary>
     [DataContract]
-    public class OperationLogInResult : OperationResult
+    public class SessionAuthentication : OperationResult
     {
         /// <summary>Token de la sesión del jugador; null si el inicio de sesión falló.</summary>
         [DataMember]
