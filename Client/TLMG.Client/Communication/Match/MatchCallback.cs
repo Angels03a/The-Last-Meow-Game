@@ -19,41 +19,41 @@ namespace TLMG.Client.Communication
 
         HeartbeatState IHeartbeatCallback.Heartbeat { get; } = new HeartbeatState();
 
-        public void MatchHeartbeatEcho(int sequence, string errorKey)
+        public void MatchHeartbeatEcho(int sequence, OperationResult heartbeatResult)
         {
             void DeliverNotification()
             {
-                _heartbeat.NotifyHeartbeatEcho(this, sequence, errorKey);
+                _heartbeat.NotifyHeartbeatEcho(this, sequence, heartbeatResult);
             }
 
             Dispatch.RunOnInterface(DeliverNotification);
         }
 
-        public void SubscribeToMatchResult(OperationResult operationSubscribeToMatchResult)
+        public void SubscribeToMatchResult(OperationResult subscriptionResult)
         {
             void DeliverNotification()
             {
-                _subscription.NotifyMatchSubscriptionResult(this, operationSubscribeToMatchResult);
+                _subscription.NotifyMatchSubscriptionResult(this, subscriptionResult);
             }
 
             Dispatch.RunOnInterface(DeliverNotification);
         }
 
-        public void TryCatchFugitiveKittenResult(OperationResult result)
+        public void TryCatchFugitiveKittenResult(OperationResult catchResult)
         {
             void DeliverNotification()
             {
-                Notifications.NotifyFugitiveKittenResult(this, result, true);
+                Notifications.NotifyFugitiveKittenResult(this, catchResult, true);
             }
 
             Dispatch.RunOnInterface(DeliverNotification);
         }
 
-        public void CheckFugitiveKittenDeadlineResult(OperationResult result)
+        public void CheckFugitiveKittenDeadlineResult(OperationResult deadlineResult)
         {
             void DeliverNotification()
             {
-                Notifications.NotifyFugitiveKittenResult(this, result, false);
+                Notifications.NotifyFugitiveKittenResult(this, deadlineResult, false);
             }
 
             Dispatch.RunOnInterface(DeliverNotification);

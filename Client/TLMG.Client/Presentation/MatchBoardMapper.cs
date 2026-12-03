@@ -44,7 +44,6 @@ namespace TLMG.Client.Presentation
             }
         };
 
-        /// <summary>Provides an empty board until the server supplies a match view.</summary>
         public static MatchBoard CreateEmptyBoard()
         {
             MatchBoard matchBoard = new MatchBoard
@@ -102,7 +101,7 @@ namespace TLMG.Client.Presentation
                 {
                     matchBoard.RevealedCount = matchView.Challenge.RevealedCards?.Length ?? NoCards;
                     matchBoard.PromisedCount = matchView.Challenge.PromisedCount;
-                    matchBoard.ChallengeOutcome = matchView.Challenge.Outcome;
+                    matchBoard.ChallengeOutcome = matchView.Challenge.ChallengeStatus;
                 }
 
                 ApplyPunishment(matchBoard, matchView);
@@ -291,7 +290,8 @@ namespace TLMG.Client.Presentation
         private static void AssignOpponents(MatchBoard matchBoard, IReadOnlyList<MatchPlayerEntry> players,
             int localUserId)
         {
-            foreach (KeyValuePair<OpponentSlot, MatchPlayerEntry> opponentPlacement in ArrangeOpponents(players, localUserId))
+            foreach (KeyValuePair<OpponentSlot, MatchPlayerEntry> opponentPlacement
+                in ArrangeOpponents(players, localUserId))
             {
                 switch (opponentPlacement.Key)
                 {

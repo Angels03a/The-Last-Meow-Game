@@ -12,7 +12,6 @@ using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.ViewModels
 {
-    /// <summary>Shows the minigame confirmed by the current match.</summary>
     public sealed class FugitiveKittenViewModel : ViewModelBase
     {
         private const int TickMilliseconds = 100;
@@ -182,7 +181,8 @@ namespace TLMG.Client.ViewModels
                 return;
             }
             if (view.FugitiveKitten == null || _resultAt.HasValue) return;
-            if (!IsConnected && _match.IsMatchRecoveryPending && view.FugitiveKitten.Result != FugitiveKittenResult.InProgress)
+            if (!IsConnected && _match.IsMatchRecoveryPending
+                && view.FugitiveKitten.KittenPhase != FugitiveKittenPhase.InProgress)
             {
                 return;
             }
@@ -190,11 +190,11 @@ namespace TLMG.Client.ViewModels
             _serverAtReceipt = _kitten.ServerTimeUtc.Add(_match.CurrentMatchViewAge);
             _elapsedAtReceipt = _elapsed.Elapsed;
             if (Enum.TryParse(_kitten.Color, out KittenColor color)) KittenColor = color;
-            if (_kitten.Result != FugitiveKittenResult.InProgress)
+            if (_kitten.KittenPhase != FugitiveKittenPhase.InProgress)
             {
                 _resultAt = _elapsed.ElapsedMilliseconds;
                 WinnerNickname = _kitten.WinnerNickname ?? string.Empty;
-                if (_kitten.Result == FugitiveKittenResult.Escaped)
+                if (_kitten.KittenPhase == FugitiveKittenPhase.Escaped)
                 {
                     SceneState = KittenSceneState.Escaped;
                 }

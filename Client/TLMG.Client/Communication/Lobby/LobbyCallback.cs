@@ -28,51 +28,51 @@ namespace TLMG.Client.Communication
 
         HeartbeatState IHeartbeatCallback.Heartbeat { get; } = new HeartbeatState();
 
-        public void LobbyHeartbeatEcho(int sequence, string errorKey)
+        public void LobbyHeartbeatEcho(int sequence, OperationResult heartbeatResult)
         {
             void DeliverNotification()
             {
-                _heartbeat.NotifyHeartbeatEcho(this, sequence, errorKey);
+                _heartbeat.NotifyHeartbeatEcho(this, sequence, heartbeatResult);
             }
 
             _dispatch.RunOnInterface(DeliverNotification);
         }
 
-        public void ChangeCardsPerPlayerResult(OperationLobbyRoomResult result)
+        public void ChangeCardsPerPlayerResult(LobbyRoomTransition cardsPerPlayerTransition)
         {
             void DeliverNotification()
             {
-                _settings.NotifyCardsPerPlayerResult(result);
+                _settings.NotifyCardsPerPlayerResult(cardsPerPlayerTransition);
             }
 
             _dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
 
-        public void CreateRoomResult(OperationLobbyRoomResult operationCreateRoomResult)
+        public void CreateRoomResult(LobbyRoomTransition roomCreation)
         {
             void DeliverNotification()
             {
-                _membership.NotifyCreateRoomResultReceived(operationCreateRoomResult);
+                _membership.NotifyCreateRoomResultReceived(roomCreation);
             }
 
             _dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
 
-        public void EnterLobbyResult(OperationLobbyRoomResult operationEnterLobbyResult)
+        public void EnterLobbyResult(LobbyRoomTransition lobbyEntry)
         {
             void DeliverNotification()
             {
-                _membership.NotifyEnterLobbyResultReceived(operationEnterLobbyResult);
+                _membership.NotifyEnterLobbyResultReceived(lobbyEntry);
             }
 
             _dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
 
-        public void LeaveLobbyResult(OperationResult operationLeaveLobbyResult)
+        public void LeaveLobbyResult(OperationResult lobbyDeparture)
         {
             void DeliverNotification()
             {
-                _membership.NotifyLeaveLobbyResultReceived(operationLeaveLobbyResult);
+                _membership.NotifyLeaveLobbyResultReceived(lobbyDeparture);
             }
 
             _dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
@@ -98,21 +98,21 @@ namespace TLMG.Client.Communication
             _dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
 
-        public void ChangePlayerReadinessResult(OperationLobbyRoomResult changePlayerReadinessResult)
+        public void ChangePlayerReadinessResult(LobbyRoomTransition readinessTransition)
         {
             void DeliverNotification()
             {
-                _settings.NotifyReadinessResult(changePlayerReadinessResult);
+                _settings.NotifyReadinessResult(readinessTransition);
             }
 
             _dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
 
-        public void RequestMatchStartResult(OperationRequestMatchStartResult result)
+        public void RequestMatchStartResult(MatchStartAuthorization matchStartAuthorization)
         {
             void DeliverNotification()
             {
-                _settings.NotifyMatchStartResult(result);
+                _settings.NotifyMatchStartResult(matchStartAuthorization);
             }
 
             _dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);

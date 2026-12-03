@@ -4,6 +4,8 @@ using System.ServiceModel;
 
 using log4net;
 
+using TLMG.Client.UsersManagerReference;
+
 namespace TLMG.Client.Communication
 {
     internal sealed class HeartbeatMonitor
@@ -124,7 +126,7 @@ namespace TLMG.Client.Communication
             }
         }
 
-        internal bool TryAcceptEcho(IHeartbeatCallback callback, int sequence, string errorKey)
+        internal bool TryAcceptEcho(IHeartbeatCallback callback, int sequence, OperationResult heartbeatResult)
         {
             long now = _clock.ElapsedMilliseconds;
             bool isExpected = IsExpectedHeartbeatEcho(callback, sequence, now);
@@ -133,7 +135,7 @@ namespace TLMG.Client.Communication
             {
                 callback.Heartbeat.PendingHeartbeat = NoHeartbeatSequence;
 
-                if (string.IsNullOrEmpty(errorKey))
+                if (heartbeatResult != null && heartbeatResult.IsSuccess && heartbeatResult.ErrorKey == string.Empty)
                 {
                     callback.Heartbeat.ConfirmedHeartbeat = sequence;
                     callback.Heartbeat.LastHeartbeatEchoAt = now;

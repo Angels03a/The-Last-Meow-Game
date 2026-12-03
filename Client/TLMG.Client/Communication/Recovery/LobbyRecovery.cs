@@ -58,7 +58,7 @@ namespace TLMG.Client.Communication
             }
         }
 
-        internal void Complete(OperationLobbyRoomResult result)
+        internal void Complete(LobbyRoomTransition result)
         {
             if (_clock.ElapsedMilliseconds >= _state.LobbyUntil.Value)
             {
@@ -80,7 +80,7 @@ namespace TLMG.Client.Communication
             }
         }
 
-        private bool IsMatchingRecoveryLobbyResult(OperationLobbyRoomResult result)
+        private bool IsMatchingRecoveryLobbyResult(LobbyRoomTransition result)
         {
             bool isMatchingResult = false;
             bool hasValidRoomResult = result != null && result.IsSuccess && result.Room != null;

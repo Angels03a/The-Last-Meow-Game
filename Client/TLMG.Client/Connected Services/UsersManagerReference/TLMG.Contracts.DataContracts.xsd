@@ -24,14 +24,14 @@
     </xs:sequence>
   </xs:complexType>
   <xs:element name="SystemFault" nillable="true" type="tns:SystemFault" />
-  <xs:complexType name="OperationLogInRequest">
+  <xs:complexType name="LogInCredentials">
     <xs:sequence>
       <xs:element minOccurs="0" name="Email" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="Password" nillable="true" type="xs:string" />
     </xs:sequence>
   </xs:complexType>
-  <xs:element name="OperationLogInRequest" nillable="true" type="tns:OperationLogInRequest" />
-  <xs:complexType name="OperationLogInResult">
+  <xs:element name="LogInCredentials" nillable="true" type="tns:LogInCredentials" />
+  <xs:complexType name="SessionAuthentication">
     <xs:complexContent mixed="false">
       <xs:extension base="tns:OperationResult">
         <xs:sequence>
@@ -43,16 +43,16 @@
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
-  <xs:element name="OperationLogInResult" nillable="true" type="tns:OperationLogInResult" />
-  <xs:complexType name="LogOutResult">
+  <xs:element name="SessionAuthentication" nillable="true" type="tns:SessionAuthentication" />
+  <xs:complexType name="SessionTermination">
     <xs:complexContent mixed="false">
       <xs:extension base="tns:OperationResult">
         <xs:sequence />
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
-  <xs:element name="LogOutResult" nillable="true" type="tns:LogOutResult" />
-  <xs:complexType name="OperationRecoveryContextResult">
+  <xs:element name="SessionTermination" nillable="true" type="tns:SessionTermination" />
+  <xs:complexType name="SessionRecovery">
     <xs:complexContent mixed="false">
       <xs:extension base="tns:OperationResult">
         <xs:sequence>
@@ -62,8 +62,8 @@
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
-  <xs:element name="OperationRecoveryContextResult" nillable="true" type="tns:OperationRecoveryContextResult" />
-  <xs:complexType name="OperationPlayerProfileResult">
+  <xs:element name="SessionRecovery" nillable="true" type="tns:SessionRecovery" />
+  <xs:complexType name="PlayerProfile">
     <xs:complexContent mixed="false">
       <xs:extension base="tns:OperationResult">
         <xs:sequence>
@@ -79,16 +79,16 @@
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
-  <xs:element name="OperationPlayerProfileResult" nillable="true" type="tns:OperationPlayerProfileResult" />
-  <xs:complexType name="OperationUpdatePlayerProfileRequest">
+  <xs:element name="PlayerProfile" nillable="true" type="tns:PlayerProfile" />
+  <xs:complexType name="PlayerProfileChanges">
     <xs:sequence>
       <xs:element minOccurs="0" name="AvatarKey" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="Nickname" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="SessionToken" nillable="true" type="xs:string" />
     </xs:sequence>
   </xs:complexType>
-  <xs:element name="OperationUpdatePlayerProfileRequest" nillable="true" type="tns:OperationUpdatePlayerProfileRequest" />
-  <xs:complexType name="OperationGetLeaderboardResult">
+  <xs:element name="PlayerProfileChanges" nillable="true" type="tns:PlayerProfileChanges" />
+  <xs:complexType name="LeaderboardStandings">
     <xs:complexContent mixed="false">
       <xs:extension base="tns:OperationResult">
         <xs:sequence>
@@ -99,7 +99,7 @@
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
-  <xs:element name="OperationGetLeaderboardResult" nillable="true" type="tns:OperationGetLeaderboardResult" />
+  <xs:element name="LeaderboardStandings" nillable="true" type="tns:LeaderboardStandings" />
   <xs:complexType name="ArrayOfLeaderboardPlayer">
     <xs:sequence>
       <xs:element minOccurs="0" maxOccurs="unbounded" name="LeaderboardPlayer" nillable="true" type="tns:LeaderboardPlayer" />
@@ -116,28 +116,28 @@
     </xs:sequence>
   </xs:complexType>
   <xs:element name="LeaderboardPlayer" nillable="true" type="tns:LeaderboardPlayer" />
-  <xs:complexType name="OperationChangePlayerReadinessRequest">
+  <xs:complexType name="PlayerReadinessChange">
     <xs:sequence>
       <xs:element minOccurs="0" name="IsReady" type="xs:boolean" />
       <xs:element minOccurs="0" name="RoomId" type="xs:int" />
     </xs:sequence>
   </xs:complexType>
-  <xs:element name="OperationChangePlayerReadinessRequest" nillable="true" type="tns:OperationChangePlayerReadinessRequest" />
-  <xs:complexType name="OperationChangeCardsPerPlayerRequest">
+  <xs:element name="PlayerReadinessChange" nillable="true" type="tns:PlayerReadinessChange" />
+  <xs:complexType name="CardsPerPlayerChange">
     <xs:sequence>
       <xs:element minOccurs="0" name="CardsPerPlayerCount" type="xs:int" />
       <xs:element minOccurs="0" name="RoomId" type="xs:int" />
     </xs:sequence>
   </xs:complexType>
-  <xs:element name="OperationChangeCardsPerPlayerRequest" nillable="true" type="tns:OperationChangeCardsPerPlayerRequest" />
-  <xs:complexType name="OperationMatchStartRequest">
+  <xs:element name="CardsPerPlayerChange" nillable="true" type="tns:CardsPerPlayerChange" />
+  <xs:complexType name="MatchStartConfirmation">
     <xs:sequence>
       <xs:element minOccurs="0" name="CountdownId" type="xs:long" />
       <xs:element minOccurs="0" name="RoomId" type="xs:int" />
     </xs:sequence>
   </xs:complexType>
-  <xs:element name="OperationMatchStartRequest" nillable="true" type="tns:OperationMatchStartRequest" />
-  <xs:complexType name="OperationLobbyRoomResult">
+  <xs:element name="MatchStartConfirmation" nillable="true" type="tns:MatchStartConfirmation" />
+  <xs:complexType name="LobbyRoomTransition">
     <xs:complexContent mixed="false">
       <xs:extension base="tns:OperationResult">
         <xs:sequence>
@@ -146,7 +146,7 @@
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
-  <xs:element name="OperationLobbyRoomResult" nillable="true" type="tns:OperationLobbyRoomResult" />
+  <xs:element name="LobbyRoomTransition" nillable="true" type="tns:LobbyRoomTransition" />
   <xs:complexType name="LobbyRoom">
     <xs:sequence>
       <xs:element minOccurs="0" name="CardsPerPlayerCount" type="xs:int" />
@@ -170,23 +170,24 @@
   <xs:element name="ArrayOfLobbyPlayer" nillable="true" type="tns:ArrayOfLobbyPlayer" />
   <xs:complexType name="LobbyPlayer">
     <xs:sequence>
+      <xs:element minOccurs="0" name="AvatarKey" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="IsReady" type="xs:boolean" />
       <xs:element minOccurs="0" name="Nickname" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="UserId" type="xs:int" />
     </xs:sequence>
   </xs:complexType>
   <xs:element name="LobbyPlayer" nillable="true" type="tns:LobbyPlayer" />
-  <xs:complexType name="OperationRequestMatchStartResult">
+  <xs:complexType name="MatchStartAuthorization">
     <xs:complexContent mixed="false">
-      <xs:extension base="tns:OperationLobbyRoomResult">
+      <xs:extension base="tns:LobbyRoomTransition">
         <xs:sequence>
           <xs:element minOccurs="0" name="RetryAfterSeconds" type="xs:int" />
         </xs:sequence>
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
-  <xs:element name="OperationRequestMatchStartResult" nillable="true" type="tns:OperationRequestMatchStartResult" />
-  <xs:complexType name="OperationSubscribeToFriendsResult">
+  <xs:element name="MatchStartAuthorization" nillable="true" type="tns:MatchStartAuthorization" />
+  <xs:complexType name="FriendsSubscriptionSnapshot">
     <xs:complexContent mixed="false">
       <xs:extension base="tns:OperationResult">
         <xs:sequence>
@@ -196,7 +197,7 @@
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
-  <xs:element name="OperationSubscribeToFriendsResult" nillable="true" type="tns:OperationSubscribeToFriendsResult" />
+  <xs:element name="FriendsSubscriptionSnapshot" nillable="true" type="tns:FriendsSubscriptionSnapshot" />
   <xs:complexType name="ArrayOfFriend">
     <xs:sequence>
       <xs:element minOccurs="0" maxOccurs="unbounded" name="Friend" nillable="true" type="tns:Friend" />
@@ -205,6 +206,7 @@
   <xs:element name="ArrayOfFriend" nillable="true" type="tns:ArrayOfFriend" />
   <xs:complexType name="Friend">
     <xs:sequence>
+      <xs:element minOccurs="0" name="AvatarKey" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="IsOnline" type="xs:boolean" />
       <xs:element minOccurs="0" name="Nickname" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="UserId" type="xs:int" />
@@ -219,6 +221,7 @@
   <xs:element name="ArrayOfFriendRequest" nillable="true" type="tns:ArrayOfFriendRequest" />
   <xs:complexType name="FriendRequest">
     <xs:sequence>
+      <xs:element minOccurs="0" name="AvatarKey" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="FriendRequestId" type="xs:int" />
       <xs:element minOccurs="0" name="IsIncoming" type="xs:boolean" />
       <xs:element minOccurs="0" name="Nickname" nillable="true" type="xs:string" />
@@ -226,7 +229,7 @@
     </xs:sequence>
   </xs:complexType>
   <xs:element name="FriendRequest" nillable="true" type="tns:FriendRequest" />
-  <xs:complexType name="OperationSendFriendRequestResult">
+  <xs:complexType name="FriendRequestConfirmation">
     <xs:complexContent mixed="false">
       <xs:extension base="tns:OperationResult">
         <xs:sequence>
@@ -236,8 +239,8 @@
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
-  <xs:element name="OperationSendFriendRequestResult" nillable="true" type="tns:OperationSendFriendRequestResult" />
-  <xs:complexType name="OperationAcceptFriendRequestResult">
+  <xs:element name="FriendRequestConfirmation" nillable="true" type="tns:FriendRequestConfirmation" />
+  <xs:complexType name="FriendshipAcceptance">
     <xs:complexContent mixed="false">
       <xs:extension base="tns:OperationResult">
         <xs:sequence>
@@ -247,8 +250,8 @@
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
-  <xs:element name="OperationAcceptFriendRequestResult" nillable="true" type="tns:OperationAcceptFriendRequestResult" />
-  <xs:complexType name="OperationDeclineFriendRequestResult">
+  <xs:element name="FriendshipAcceptance" nillable="true" type="tns:FriendshipAcceptance" />
+  <xs:complexType name="FriendshipDecline">
     <xs:complexContent mixed="false">
       <xs:extension base="tns:OperationResult">
         <xs:sequence>
@@ -257,8 +260,8 @@
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
-  <xs:element name="OperationDeclineFriendRequestResult" nillable="true" type="tns:OperationDeclineFriendRequestResult" />
-  <xs:complexType name="OperationAcceptRoomInvitationResult">
+  <xs:element name="FriendshipDecline" nillable="true" type="tns:FriendshipDecline" />
+  <xs:complexType name="RoomInvitationAdmission">
     <xs:complexContent mixed="false">
       <xs:extension base="tns:OperationResult">
         <xs:sequence>
@@ -267,7 +270,7 @@
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
-  <xs:element name="OperationAcceptRoomInvitationResult" nillable="true" type="tns:OperationAcceptRoomInvitationResult" />
+  <xs:element name="RoomInvitationAdmission" nillable="true" type="tns:RoomInvitationAdmission" />
   <xs:complexType name="RoomInvitation">
     <xs:sequence>
       <xs:element minOccurs="0" name="InvitationId" type="xs:int" />
@@ -276,15 +279,15 @@
     </xs:sequence>
   </xs:complexType>
   <xs:element name="RoomInvitation" nillable="true" type="tns:RoomInvitation" />
-  <xs:complexType name="OperationSendChatMessageRequest">
+  <xs:complexType name="ChatMessageSubmission">
     <xs:sequence>
       <xs:element minOccurs="0" name="ClientMessageId" type="ser:guid" />
       <xs:element minOccurs="0" name="RoomId" type="xs:int" />
       <xs:element minOccurs="0" name="Text" nillable="true" type="xs:string" />
     </xs:sequence>
   </xs:complexType>
-  <xs:element name="OperationSendChatMessageRequest" nillable="true" type="tns:OperationSendChatMessageRequest" />
-  <xs:complexType name="OperationSendChatMessageResult">
+  <xs:element name="ChatMessageSubmission" nillable="true" type="tns:ChatMessageSubmission" />
+  <xs:complexType name="ChatMessageRejection">
     <xs:complexContent mixed="false">
       <xs:extension base="tns:OperationResult">
         <xs:sequence>
@@ -293,7 +296,7 @@
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
-  <xs:element name="OperationSendChatMessageResult" nillable="true" type="tns:OperationSendChatMessageResult" />
+  <xs:element name="ChatMessageRejection" nillable="true" type="tns:ChatMessageRejection" />
   <xs:complexType name="ChatMessage">
     <xs:sequence>
       <xs:element minOccurs="0" name="ClientMessageId" type="ser:guid" />
@@ -347,7 +350,7 @@
   <xs:complexType name="MatchChallengeView">
     <xs:sequence>
       <xs:element minOccurs="0" name="BettorUserId" type="xs:int" />
-      <xs:element minOccurs="0" name="Outcome" type="tns:MatchChallengeOutcome" />
+      <xs:element minOccurs="0" name="ChallengeStatus" type="tns:MatchChallengeStatus" />
       <xs:element minOccurs="0" name="PromisedCount" type="xs:int" />
       <xs:element minOccurs="0" name="PunishedUserId" type="xs:int" />
       <xs:element minOccurs="0" name="PunishmentChooserUserId" type="xs:int" />
@@ -356,14 +359,14 @@
     </xs:sequence>
   </xs:complexType>
   <xs:element name="MatchChallengeView" nillable="true" type="tns:MatchChallengeView" />
-  <xs:simpleType name="MatchChallengeOutcome">
+  <xs:simpleType name="MatchChallengeStatus">
     <xs:restriction base="xs:string">
       <xs:enumeration value="InProgress" />
       <xs:enumeration value="Succeeded" />
       <xs:enumeration value="Failed" />
     </xs:restriction>
   </xs:simpleType>
-  <xs:element name="MatchChallengeOutcome" nillable="true" type="tns:MatchChallengeOutcome" />
+  <xs:element name="MatchChallengeStatus" nillable="true" type="tns:MatchChallengeStatus" />
   <xs:simpleType name="MatchPunishmentResolution">
     <xs:restriction base="xs:string">
       <xs:enumeration value="None" />
@@ -396,6 +399,7 @@
   <xs:element name="ArrayOfMatchStandingView" nillable="true" type="tns:ArrayOfMatchStandingView" />
   <xs:complexType name="MatchStandingView">
     <xs:sequence>
+      <xs:element minOccurs="0" name="AvatarKey" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="Nickname" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="Points" type="xs:int" />
       <xs:element minOccurs="0" name="Position" type="xs:int" />
@@ -407,8 +411,8 @@
     <xs:sequence>
       <xs:element minOccurs="0" name="Color" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="ExpiresAtUtc" type="xs:dateTime" />
+      <xs:element minOccurs="0" name="KittenPhase" type="tns:FugitiveKittenPhase" />
       <xs:element minOccurs="0" name="PausedAtUtc" nillable="true" type="xs:dateTime" />
-      <xs:element minOccurs="0" name="Result" type="tns:FugitiveKittenResult" />
       <xs:element minOccurs="0" name="Segments" nillable="true" type="tns:ArrayOfKittenSegmentView" />
       <xs:element minOccurs="0" name="ServerTimeUtc" type="xs:dateTime" />
       <xs:element minOccurs="0" name="StartedAtUtc" type="xs:dateTime" />
@@ -417,14 +421,14 @@
     </xs:sequence>
   </xs:complexType>
   <xs:element name="FugitiveKittenView" nillable="true" type="tns:FugitiveKittenView" />
-  <xs:simpleType name="FugitiveKittenResult">
+  <xs:simpleType name="FugitiveKittenPhase">
     <xs:restriction base="xs:string">
       <xs:enumeration value="InProgress" />
       <xs:enumeration value="Caught" />
       <xs:enumeration value="Escaped" />
     </xs:restriction>
   </xs:simpleType>
-  <xs:element name="FugitiveKittenResult" nillable="true" type="tns:FugitiveKittenResult" />
+  <xs:element name="FugitiveKittenPhase" nillable="true" type="tns:FugitiveKittenPhase" />
   <xs:complexType name="ArrayOfKittenSegmentView">
     <xs:sequence>
       <xs:element minOccurs="0" maxOccurs="unbounded" name="KittenSegmentView" nillable="true" type="tns:KittenSegmentView" />
@@ -466,6 +470,7 @@
   <xs:element name="ArrayOfMatchPlayerView" nillable="true" type="tns:ArrayOfMatchPlayerView" />
   <xs:complexType name="MatchPlayerView">
     <xs:sequence>
+      <xs:element minOccurs="0" name="AvatarKey" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="HandCardCount" type="xs:int" />
       <xs:element minOccurs="0" name="HasLeftMatch" type="xs:boolean" />
       <xs:element minOccurs="0" name="HasWithdrawnFromBet" type="xs:boolean" />
@@ -487,22 +492,22 @@
     </xs:sequence>
   </xs:complexType>
   <xs:element name="MatchPunishmentView" nillable="true" type="tns:MatchPunishmentView" />
-  <xs:complexType name="OperationChangePasswordRequest">
+  <xs:complexType name="PasswordChange">
     <xs:sequence>
       <xs:element minOccurs="0" name="CurrentPassword" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="NewPassword" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="SessionToken" nillable="true" type="xs:string" />
     </xs:sequence>
   </xs:complexType>
-  <xs:element name="OperationChangePasswordRequest" nillable="true" type="tns:OperationChangePasswordRequest" />
-  <xs:complexType name="OperationResetPasswordRequest">
+  <xs:element name="PasswordChange" nillable="true" type="tns:PasswordChange" />
+  <xs:complexType name="PasswordReset">
     <xs:sequence>
       <xs:element minOccurs="0" name="Email" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="NewPassword" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="VerificationCode" nillable="true" type="xs:string" />
     </xs:sequence>
   </xs:complexType>
-  <xs:element name="OperationResetPasswordRequest" nillable="true" type="tns:OperationResetPasswordRequest" />
+  <xs:element name="PasswordReset" nillable="true" type="tns:PasswordReset" />
   <xs:complexType name="ReportSubmission">
     <xs:sequence>
       <xs:element minOccurs="0" name="Comment" nillable="true" type="xs:string" />
@@ -536,6 +541,7 @@
   <xs:element name="ArrayOfBlockedPlayer" nillable="true" type="tns:ArrayOfBlockedPlayer" />
   <xs:complexType name="BlockedPlayer">
     <xs:sequence>
+      <xs:element minOccurs="0" name="AvatarKey" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="Nickname" nillable="true" type="xs:string" />
       <xs:element minOccurs="0" name="UserId" type="xs:int" />
     </xs:sequence>

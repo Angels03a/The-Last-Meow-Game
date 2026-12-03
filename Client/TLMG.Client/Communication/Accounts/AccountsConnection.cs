@@ -47,29 +47,29 @@ namespace TLMG.Client.Communication
             _session.RetryMatchRecovery();
         }
 
-        public OperationRecoveryContextResult GetRecoveryContext()
+        public SessionRecovery GetRecoveryContext()
         {
-            OperationRecoveryContextResult context = _session.GetRecoveryContext();
+            SessionRecovery context = _session.GetRecoveryContext();
 
             return context;
         }
 
-        public OperationLogInResult LogIn(string email, string password)
+        public SessionAuthentication LogIn(string email, string password)
         {
-            OperationLogInRequest logInRequest = new OperationLogInRequest
+            LogInCredentials logInRequest = new LogInCredentials
             {
                 Email = email,
                 Password = password
             };
 
-            OperationLogInResult SendLogIn(UsersManagerClient client)
+            SessionAuthentication SendLogIn(UsersManagerClient client)
             {
-                OperationLogInResult result = client.LogIn(logInRequest);
+                SessionAuthentication result = client.LogIn(logInRequest);
 
                 return result;
             }
 
-            OperationLogInResult logInResult = _logInSender.Send<UsersManagerClient, OperationLogInResult>(
+            SessionAuthentication logInResult = _logInSender.Send<UsersManagerClient, SessionAuthentication>(
                 SendLogIn, "iniciar sesión");
 
             if (logInResult.IsSuccess)
@@ -80,16 +80,16 @@ namespace TLMG.Client.Communication
             return logInResult;
         }
 
-        public OperationLogInResult StartGuestSession()
+        public SessionAuthentication StartGuestSession()
         {
-            OperationLogInResult SendGuestSession(SessionManagerClient client)
+            SessionAuthentication SendGuestSession(SessionManagerClient client)
             {
-                OperationLogInResult result = client.StartGuestSession();
+                SessionAuthentication result = client.StartGuestSession();
 
                 return result;
             }
 
-            OperationLogInResult guestResult = _logInSender.Send<SessionManagerClient, OperationLogInResult>(
+            SessionAuthentication guestResult = _logInSender.Send<SessionManagerClient, SessionAuthentication>(
                 SendGuestSession, "iniciar sesión como invitado");
 
             if (guestResult.IsSuccess)
@@ -100,11 +100,11 @@ namespace TLMG.Client.Communication
             return guestResult;
         }
 
-        public LogOutResult LogOut()
+        public SessionTermination LogOut()
         {
-            LogOutResult SendLogOut(UsersManagerClient client)
+            SessionTermination SendLogOut(UsersManagerClient client)
             {
-                LogOutResult result = client.LogOut(_session.SessionToken);
+                SessionTermination result = client.LogOut(_session.SessionToken);
 
                 return result;
             }
@@ -116,7 +116,7 @@ namespace TLMG.Client.Communication
                 return result;
             }
 
-            LogOutResult logOutResult = _logOutSender.Send<UsersManagerClient, LogOutResult>(
+            SessionTermination logOutResult = _logOutSender.Send<UsersManagerClient, SessionTermination>(
                 SendLogOut, "cerrar sesión");
 
             if (!logOutResult.IsSuccess && logOutResult.ErrorKey == LogOutUnconfirmedErrorKey)
@@ -125,14 +125,14 @@ namespace TLMG.Client.Communication
                     CheckSession, "comprobar el cierre de sesión");
                 if (!validity.IsSuccess && validity.ErrorKey == InvalidSessionErrorKey)
                 {
-                    logOutResult = new LogOutResult { IsSuccess = true, ErrorKey = string.Empty };
+                    logOutResult = new SessionTermination { IsSuccess = true, ErrorKey = string.Empty };
                 }
             }
 
             if (logOutResult.IsSuccess || logOutResult.ErrorKey == InvalidSessionErrorKey)
             {
                 _session.Disconnect();
-                logOutResult = new LogOutResult { IsSuccess = true, ErrorKey = string.Empty };
+                logOutResult = new SessionTermination { IsSuccess = true, ErrorKey = string.Empty };
             }
 
             return logOutResult;
@@ -187,9 +187,9 @@ namespace TLMG.Client.Communication
             return verificationResult;
         }
 
-        private OperationLogInResult StartSessionFromLogIn(OperationLogInResult logInResult)
+        private SessionAuthentication StartSessionFromLogIn(SessionAuthentication logInResult)
         {
-            OperationLogInResult sessionResult = logInResult;
+            SessionAuthentication sessionResult = logInResult;
             bool wasSessionStarted = _session.StartRegisteredSession(logInResult);
 
             if (wasSessionStarted)
@@ -198,7 +198,7 @@ namespace TLMG.Client.Communication
             }
             else
             {
-                sessionResult = OperationResultNormalizer.CreateFailure<OperationLogInResult>(
+                sessionResult = OperationResultNormalizer.CreateFailure<SessionAuthentication>(
                     LogInConnectionErrorKey);
             }
 

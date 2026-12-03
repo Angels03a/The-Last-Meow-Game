@@ -146,9 +146,9 @@ namespace TLMG.Client
 
         private void OnAcceptInvitationResultReceived(
             object sender,
-            ServerEventArgs<OperationAcceptRoomInvitationResult> serverEventArguments)
+            ServerEventArgs<RoomInvitationAdmission> serverEventArguments)
         {
-            OperationAcceptRoomInvitationResult result = ServerConnectionManager.NormalizeOperationResult(
+            RoomInvitationAdmission result = ServerConnectionManager.NormalizeOperationResult(
                 serverEventArguments?.Payload);
 
             if (result.IsSuccess && result.RoomId > NoRoomId && ServerConnection.HasSession)
@@ -174,9 +174,9 @@ namespace TLMG.Client
 
         private void OnEnterLobbyResultReceived(
             object sender,
-            ServerEventArgs<OperationLobbyRoomResult> serverEventArguments)
+            ServerEventArgs<LobbyRoomTransition> serverEventArguments)
         {
-            OperationLobbyRoomResult result = ServerConnectionManager.NormalizeOperationResult(
+            LobbyRoomTransition result = ServerConnectionManager.NormalizeOperationResult(
                 serverEventArguments?.Payload);
             LobbyRoom currentRoom = ServerConnection.CurrentRoom;
 
@@ -290,7 +290,7 @@ namespace TLMG.Client
                 }
             }
 
-            if (!isSpectator && view.FugitiveKitten?.Result == FugitiveKittenResult.InProgress)
+            if (!isSpectator && view.FugitiveKitten?.KittenPhase == FugitiveKittenPhase.InProgress)
             {
                 if (!sameMatch || !(Navigation.CurrentView is FugitiveKittenScreen))
                 {

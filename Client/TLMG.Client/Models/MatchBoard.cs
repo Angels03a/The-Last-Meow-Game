@@ -56,7 +56,7 @@ namespace TLMG.Client.Models
         public int PromisedCount { get; set; }
 
         /// <summary>Challenge result received from the server.</summary>
-        public TLMG.Client.UsersManagerReference.MatchChallengeOutcome ChallengeOutcome { get; set; }
+        public TLMG.Client.UsersManagerReference.MatchChallengeStatus ChallengeOutcome { get; set; }
 
         /// <summary>Whether a punishment is pending.</summary>
         public bool HasPunishment { get; set; }

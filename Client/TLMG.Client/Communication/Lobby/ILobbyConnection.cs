@@ -12,7 +12,7 @@ namespace TLMG.Client.Communication
     public interface ILobbyConnection
     {
         /// <summary>Raised when the server responds to a request to create a room.</summary>
-        event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> CreateRoomResultReceived;
+        event EventHandler<ServerEventArgs<LobbyRoomTransition>> CreateRoomResultReceived;
 
         /// <summary>Raised when the server responds to a request to leave after the match ends.</summary>
         event EventHandler<ServerEventArgs<OperationResult>> FinishedMatchLeaveResultReceived;
@@ -21,13 +21,13 @@ namespace TLMG.Client.Communication
         event EventHandler<ServerEventArgs<LobbyRoom>> LobbyRoomChanged;
 
         /// <summary>Raised when the server responds to a readiness change.</summary>
-        event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> ReadinessResultReceived;
+        event EventHandler<ServerEventArgs<LobbyRoomTransition>> ReadinessResultReceived;
 
         /// <summary>Raised when the server returns the match start check.</summary>
-        event EventHandler<ServerEventArgs<OperationRequestMatchStartResult>> MatchStartResultReceived;
+        event EventHandler<ServerEventArgs<MatchStartAuthorization>> MatchStartResultReceived;
 
         /// <summary>Raised when the server responds to a change in cards per player.</summary>
-        event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> ChangeCardsPerPlayerResultReceived;
+        event EventHandler<ServerEventArgs<LobbyRoomTransition>> ChangeCardsPerPlayerResultReceived;
 
         /// <summary>Se dispara con cada mensaje de chat que el servidor confirma.</summary>
         event EventHandler<ServerEventArgs<ChatMessage>> ChatMessageReceived;

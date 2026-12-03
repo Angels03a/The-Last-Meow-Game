@@ -13,14 +13,14 @@ namespace TLMG.Client.Communication
         private static readonly ILog _log = LogManager.GetLogger(typeof(LobbyMembershipNotifications));
         private readonly object _eventSender;
         private readonly MatchRecoveryState _recoveryState;
-        private readonly Action<OperationLobbyRoomResult> _completeRecovery;
+        private readonly Action<LobbyRoomTransition> _completeRecovery;
         private readonly Action _closeLobby;
         private readonly Action _clearRoom;
         private readonly LobbyRoomState _roomState;
         private readonly Stopwatch _clock;
 
         internal LobbyMembershipNotifications(object eventSender, LobbyRoomState roomState,
-            Stopwatch clock, MatchRecoveryState recoveryState, Action<OperationLobbyRoomResult> completeRecovery,
+            Stopwatch clock, MatchRecoveryState recoveryState, Action<LobbyRoomTransition> completeRecovery,
             Action closeLobby, Action clearRoom)
         {
             _eventSender = eventSender;
@@ -32,11 +32,11 @@ namespace TLMG.Client.Communication
             _clock = clock;
         }
 
-        internal event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> CreateRoomResultReceived;
-        internal event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> EnterLobbyResultReceived;
+        internal event EventHandler<ServerEventArgs<LobbyRoomTransition>> CreateRoomResultReceived;
+        internal event EventHandler<ServerEventArgs<LobbyRoomTransition>> EnterLobbyResultReceived;
         internal event EventHandler<ServerEventArgs<OperationResult>> FinishedMatchLeaveResultReceived;
 
-        internal void NotifyCreateRoomResultReceived(OperationLobbyRoomResult operationCreateRoomResult)
+        internal void NotifyCreateRoomResultReceived(LobbyRoomTransition operationCreateRoomResult)
         {
             operationCreateRoomResult = OperationResultNormalizer.Normalize(
                 operationCreateRoomResult, RoomOperationErrorKey);
@@ -50,10 +50,10 @@ namespace TLMG.Client.Communication
 
             CreateRoomResultReceived?.Invoke(
                 _eventSender,
-                new ServerEventArgs<OperationLobbyRoomResult>(operationCreateRoomResult));
+                new ServerEventArgs<LobbyRoomTransition>(operationCreateRoomResult));
         }
 
-        internal void NotifyEnterLobbyResultReceived(OperationLobbyRoomResult operationEnterLobbyResult)
+        internal void NotifyEnterLobbyResultReceived(LobbyRoomTransition operationEnterLobbyResult)
         {
             operationEnterLobbyResult = OperationResultNormalizer.Normalize(
                 operationEnterLobbyResult, RoomOperationErrorKey);
@@ -83,12 +83,12 @@ namespace TLMG.Client.Communication
                     else if (operationEnterLobbyResult.IsSuccess)
                     {
                         operationEnterLobbyResult =
-                            OperationResultNormalizer.CreateFailure<OperationLobbyRoomResult>(RoomOperationErrorKey);
+                            OperationResultNormalizer.CreateFailure<LobbyRoomTransition>(RoomOperationErrorKey);
                         _closeLobby();
                     }
 
                     EnterLobbyResultReceived?.Invoke(_eventSender,
-                        new ServerEventArgs<OperationLobbyRoomResult>(operationEnterLobbyResult));
+                        new ServerEventArgs<LobbyRoomTransition>(operationEnterLobbyResult));
                 }
             }
             else
@@ -138,9 +138,9 @@ namespace TLMG.Client.Communication
 
         internal void NotifyEntryFailure()
         {
-            OperationLobbyRoomResult result = OperationResultNormalizer.CreateFailure<OperationLobbyRoomResult>(
+            LobbyRoomTransition result = OperationResultNormalizer.CreateFailure<LobbyRoomTransition>(
                 RoomOperationErrorKey);
-            EnterLobbyResultReceived?.Invoke(_eventSender, new ServerEventArgs<OperationLobbyRoomResult>(result));
+            EnterLobbyResultReceived?.Invoke(_eventSender, new ServerEventArgs<LobbyRoomTransition>(result));
         }
     }
 }

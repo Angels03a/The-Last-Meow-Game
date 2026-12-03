@@ -19,7 +19,7 @@ namespace TLMG.Client.Communication
             _state = state;
         }
 
-        internal event EventHandler<ServerEventArgs<OperationSubscribeToFriendsResult>> FriendListReceived;
+        internal event EventHandler<ServerEventArgs<FriendsSubscriptionSnapshot>> FriendListReceived;
 
         internal event EventHandler<ServerEventArgs<Friend>> FriendPresenceChanged;
 
@@ -27,12 +27,12 @@ namespace TLMG.Client.Communication
 
         internal event EventHandler<ServerEventArgs<Friend>> FriendAdded;
 
-        internal event EventHandler<ServerEventArgs<OperationSendFriendRequestResult>> SendFriendRequestResultReceived;
+        internal event EventHandler<ServerEventArgs<FriendRequestConfirmation>> SendFriendRequestResultReceived;
 
-        internal event EventHandler<ServerEventArgs<OperationAcceptFriendRequestResult>>
+        internal event EventHandler<ServerEventArgs<FriendshipAcceptance>>
             AcceptFriendRequestResultReceived;
 
-        internal event EventHandler<ServerEventArgs<OperationDeclineFriendRequestResult>>
+        internal event EventHandler<ServerEventArgs<FriendshipDecline>>
             DeclineFriendRequestResultReceived;
 
         internal event EventHandler<ServerEventArgs<OperationResult>> InviteFriendResultReceived;
@@ -42,7 +42,7 @@ namespace TLMG.Client.Communication
         internal IReadOnlyList<FriendRequest> PendingRequests { get { return _state.PendingRequests; } }
 
         internal void NotifyFriendListReceived(
-            OperationSubscribeToFriendsResult operationSubscribeToFriendsResult)
+            FriendsSubscriptionSnapshot operationSubscribeToFriendsResult)
         {
             operationSubscribeToFriendsResult = OperationResultNormalizer.Normalize(operationSubscribeToFriendsResult,
                 UnexpectedErrorKey);
@@ -55,7 +55,7 @@ namespace TLMG.Client.Communication
 
             FriendListReceived?.Invoke(
                 _eventSender,
-                new ServerEventArgs<OperationSubscribeToFriendsResult>(operationSubscribeToFriendsResult));
+                new ServerEventArgs<FriendsSubscriptionSnapshot>(operationSubscribeToFriendsResult));
         }
 
         internal void NotifyFriendPresenceChanged(Friend friend)
@@ -93,7 +93,7 @@ namespace TLMG.Client.Communication
             }
         }
 
-        internal void NotifySendFriendRequestResultReceived(OperationSendFriendRequestResult result)
+        internal void NotifySendFriendRequestResultReceived(FriendRequestConfirmation result)
         {
             result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
             if (result.IsSuccess && result.SentFriendRequest != null)
@@ -108,10 +108,10 @@ namespace TLMG.Client.Communication
 
             SendFriendRequestResultReceived?.Invoke(
                 _eventSender,
-                new ServerEventArgs<OperationSendFriendRequestResult>(result));
+                new ServerEventArgs<FriendRequestConfirmation>(result));
         }
 
-        internal void NotifyAcceptFriendRequestResultReceived(OperationAcceptFriendRequestResult result)
+        internal void NotifyAcceptFriendRequestResultReceived(FriendshipAcceptance result)
         {
             result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
             if (result.IsSuccess)
@@ -126,10 +126,10 @@ namespace TLMG.Client.Communication
 
             AcceptFriendRequestResultReceived?.Invoke(
                 _eventSender,
-                new ServerEventArgs<OperationAcceptFriendRequestResult>(result));
+                new ServerEventArgs<FriendshipAcceptance>(result));
         }
 
-        internal void NotifyDeclineFriendRequestResultReceived(OperationDeclineFriendRequestResult result)
+        internal void NotifyDeclineFriendRequestResultReceived(FriendshipDecline result)
         {
             result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
             if (result.IsSuccess)
@@ -139,7 +139,7 @@ namespace TLMG.Client.Communication
 
             DeclineFriendRequestResultReceived?.Invoke(
                 _eventSender,
-                new ServerEventArgs<OperationDeclineFriendRequestResult>(result));
+                new ServerEventArgs<FriendshipDecline>(result));
         }
 
         internal void NotifyInviteFriendResultReceived(

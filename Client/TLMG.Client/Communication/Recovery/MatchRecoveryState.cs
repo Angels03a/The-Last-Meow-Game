@@ -19,7 +19,7 @@ namespace TLMG.Client.Communication
 
         internal long? Until { get; private set; }
         internal long? LobbyUntil { get; set; }
-        internal OperationRecoveryContextResult Context { get; set; }
+        internal SessionRecovery Context { get; set; }
         internal bool IsPending { get { return Until.HasValue; } }
         internal bool IsExhausted { get; set; }
 

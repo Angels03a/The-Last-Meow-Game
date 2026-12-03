@@ -24,7 +24,7 @@ namespace TLMG.Client.Communication
             _interfaceDispatcher = interfaceDispatcher;
         }
 
-        public event EventHandler<ServerEventArgs<OperationGetLeaderboardResult>> LeaderboardResultReceived;
+        public event EventHandler<ServerEventArgs<LeaderboardStandings>> LeaderboardResultReceived;
 
         public bool RequestLeaderboard()
         {
@@ -61,7 +61,7 @@ namespace TLMG.Client.Communication
         }
 
         private void NotifyLeaderboardResultReceived(
-            LeaderboardCallback callback, OperationGetLeaderboardResult leaderboardResponse)
+            LeaderboardCallback callback, LeaderboardStandings leaderboardResponse)
         {
             bool isCurrentCallback = callback != null && ReferenceEquals(callback, _callback);
 
@@ -70,7 +70,7 @@ namespace TLMG.Client.Communication
                 leaderboardResponse = OperationResultNormalizer.Normalize(leaderboardResponse, UnexpectedErrorKey);
                 CloseLeaderboardChannel();
                 LeaderboardResultReceived?.Invoke(
-                    this, new ServerEventArgs<OperationGetLeaderboardResult>(leaderboardResponse));
+                    this, new ServerEventArgs<LeaderboardStandings>(leaderboardResponse));
             }
         }
     }

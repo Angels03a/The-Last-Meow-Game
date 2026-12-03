@@ -67,7 +67,7 @@ namespace TLMG.Client.ViewModels
 
             if (IsRegisteredPlayer)
             {
-                OperationPlayerProfileResult profileResult = _profileConnection.GetPlayerProfile();
+                PlayerProfile profileResult = _profileConnection.GetPlayerProfile();
                 if (profileResult.IsSuccess)
                 {
                     AvatarEmoji = AvatarCatalog.FindEmoji(profileResult.AvatarKey);
@@ -97,7 +97,7 @@ namespace TLMG.Client.ViewModels
 
         private void ExecuteLogOut()
         {
-            LogOutResult logOutResult = _accountsConnection.LogOut();
+            SessionTermination logOutResult = _accountsConnection.LogOut();
 
             if (logOutResult.IsSuccess)
             {

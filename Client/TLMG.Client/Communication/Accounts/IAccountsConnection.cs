@@ -40,7 +40,7 @@ namespace TLMG.Client.Communication
         /// El resultado del servidor, o un resultado fallido con ErrorKey si no se pudo conectar o abrir la sesión.
         /// Nunca es null y su SessionToken siempre es null: el token solo lo conserva el manager.
         /// </returns>
-        OperationLogInResult LogIn(string email, string password);
+        SessionAuthentication LogIn(string email, string password);
 
         /// <summary>
         /// Starts a temporary guest session; nothing about it is saved, so it is lost when the session ends.
@@ -48,15 +48,15 @@ namespace TLMG.Client.Communication
         /// <returns>
         /// The server result, or a failed result with its ErrorKey; never null and its SessionToken is always null.
         /// </returns>
-        OperationLogInResult StartGuestSession();
+        SessionAuthentication StartGuestSession();
 
         /// <summary>
         /// Cierra la sesión: libera los canales y limpia el estado del jugador. Es seguro llamarlo sin sesión.
         /// </summary>
-        LogOutResult LogOut();
+        SessionTermination LogOut();
 
         /// <summary>Looks up the room and match the current session can recover.</summary>
-        OperationRecoveryContextResult GetRecoveryContext();
+        SessionRecovery GetRecoveryContext();
 
         OperationResult RequestAccountVerificationCode(
             PlayerAccountRegistration playerAccountRegistration,

@@ -19,7 +19,7 @@ namespace TLMG.Client.Communication
 
         /// <summary>Requests the server-side profile of the current session.</summary>
         /// <returns>The profile data or the error key to translate.</returns>
-        OperationPlayerProfileResult GetPlayerProfile();
+        PlayerProfile GetPlayerProfile();
 
         /// <summary>Sends the new nickname and avatar for the current session.</summary>
         /// <param name="nickname">Requested nickname.</param>

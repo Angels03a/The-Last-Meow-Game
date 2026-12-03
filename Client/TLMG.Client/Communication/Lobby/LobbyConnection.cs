@@ -43,19 +43,19 @@ namespace TLMG.Client.Communication
             remove { _roomState.Changed -= value; }
         }
 
-        public event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> ChangeCardsPerPlayerResultReceived
+        public event EventHandler<ServerEventArgs<LobbyRoomTransition>> ChangeCardsPerPlayerResultReceived
         {
             add { _settings.ChangeCardsPerPlayerResultReceived += value; }
             remove { _settings.ChangeCardsPerPlayerResultReceived -= value; }
         }
 
-        public event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> ReadinessResultReceived
+        public event EventHandler<ServerEventArgs<LobbyRoomTransition>> ReadinessResultReceived
         {
             add { _settings.ReadinessResultReceived += value; }
             remove { _settings.ReadinessResultReceived -= value; }
         }
 
-        public event EventHandler<ServerEventArgs<OperationRequestMatchStartResult>> MatchStartResultReceived
+        public event EventHandler<ServerEventArgs<MatchStartAuthorization>> MatchStartResultReceived
         {
             add { _settings.MatchStartResultReceived += value; }
             remove { _settings.MatchStartResultReceived -= value; }
@@ -67,7 +67,7 @@ namespace TLMG.Client.Communication
             remove { _roomState.Countdown.Changed -= value; }
         }
 
-        public event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> CreateRoomResultReceived
+        public event EventHandler<ServerEventArgs<LobbyRoomTransition>> CreateRoomResultReceived
         {
             add { _notifications.CreateRoomResultReceived += value; }
             remove { _notifications.CreateRoomResultReceived -= value; }

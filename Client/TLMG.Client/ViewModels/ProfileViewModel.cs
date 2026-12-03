@@ -199,7 +199,7 @@ namespace TLMG.Client.ViewModels
 
         private void LoadProfile()
         {
-            OperationPlayerProfileResult profileResult = _profileConnection.GetPlayerProfile();
+            PlayerProfile profileResult = _profileConnection.GetPlayerProfile();
 
             if (profileResult == null || !profileResult.IsSuccess)
             {
@@ -231,7 +231,7 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        private static bool HasValidStatistics(OperationPlayerProfileResult result)
+        private static bool HasValidStatistics(PlayerProfile result)
         {
             bool hasValidStatistics = result.TotalWins.HasValue && result.TotalPoints.HasValue
                 && result.TotalGamesPlayed.HasValue && result.PersonalRank.HasValue

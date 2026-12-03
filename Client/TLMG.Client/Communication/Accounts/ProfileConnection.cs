@@ -23,25 +23,25 @@ namespace TLMG.Client.Communication
 
         public string PlayerNickname { get { return _session.PlayerNickname; } }
 
-        public OperationPlayerProfileResult GetPlayerProfile()
+        public PlayerProfile GetPlayerProfile()
         {
-            OperationPlayerProfileResult profileResult;
+            PlayerProfile profileResult;
 
             if (_session.HasRegisteredSession)
             {
-                OperationPlayerProfileResult SendProfileQuery(UsersManagerClient usersClient)
+                PlayerProfile SendProfileQuery(UsersManagerClient usersClient)
                 {
-                    OperationPlayerProfileResult result = usersClient.GetPlayerProfile(_session.SessionToken);
+                    PlayerProfile result = usersClient.GetPlayerProfile(_session.SessionToken);
 
                     return result;
                 }
 
-                profileResult = _requestSender.Send<UsersManagerClient, OperationPlayerProfileResult>(
+                profileResult = _requestSender.Send<UsersManagerClient, PlayerProfile>(
                     SendProfileQuery, "obtener el perfil del jugador");
             }
             else
             {
-                profileResult = OperationResultNormalizer.CreateFailure<OperationPlayerProfileResult>(
+                profileResult = OperationResultNormalizer.CreateFailure<PlayerProfile>(
                     InvalidSessionErrorKey);
             }
 
@@ -54,7 +54,7 @@ namespace TLMG.Client.Communication
 
             if (_session.HasRegisteredSession)
             {
-                OperationUpdatePlayerProfileRequest updateProfileRequest = new OperationUpdatePlayerProfileRequest
+                PlayerProfileChanges updateProfileRequest = new PlayerProfileChanges
                 {
                     SessionToken = _session.SessionToken,
                     Nickname = nickname,

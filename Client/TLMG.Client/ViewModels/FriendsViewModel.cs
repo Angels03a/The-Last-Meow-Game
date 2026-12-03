@@ -287,9 +287,9 @@ namespace TLMG.Client.ViewModels
             RefreshLists();
         }
 
-        private void OnFriendListReceived(object sender, ServerEventArgs<OperationSubscribeToFriendsResult> eventArguments)
+        private void OnFriendListReceived(object sender, ServerEventArgs<FriendsSubscriptionSnapshot> eventArguments)
         {
-            OperationSubscribeToFriendsResult result = ServerConnectionManager.NormalizeOperationResult(eventArguments?.Payload);
+            FriendsSubscriptionSnapshot result = ServerConnectionManager.NormalizeOperationResult(eventArguments?.Payload);
 
             if (result.IsSuccess)
             {
@@ -351,9 +351,9 @@ namespace TLMG.Client.ViewModels
 
         private void OnSendFriendRequestResultReceived(
             object sender,
-            ServerEventArgs<OperationSendFriendRequestResult> eventArgs)
+            ServerEventArgs<FriendRequestConfirmation> eventArgs)
         {
-            OperationSendFriendRequestResult sendResult = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
+            FriendRequestConfirmation sendResult = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
             IsBusy = false;
             RefreshLists();
 
@@ -383,9 +383,9 @@ namespace TLMG.Client.ViewModels
 
         private void OnAcceptFriendRequestResultReceived(
             object sender,
-            ServerEventArgs<OperationAcceptFriendRequestResult> eventArgs)
+            ServerEventArgs<FriendshipAcceptance> eventArgs)
         {
-            OperationAcceptFriendRequestResult acceptResult = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
+            FriendshipAcceptance acceptResult = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
             IsBusy = false;
             RefreshLists();
 
@@ -409,9 +409,9 @@ namespace TLMG.Client.ViewModels
 
         private void OnDeclineFriendRequestResultReceived(
             object sender,
-            ServerEventArgs<OperationDeclineFriendRequestResult> eventArgs)
+            ServerEventArgs<FriendshipDecline> eventArgs)
         {
-            OperationDeclineFriendRequestResult declineResult = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
+            FriendshipDecline declineResult = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
             IsBusy = false;
             RefreshLists();
 

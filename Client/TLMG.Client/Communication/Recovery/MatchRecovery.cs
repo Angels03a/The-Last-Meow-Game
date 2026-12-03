@@ -76,7 +76,7 @@ namespace TLMG.Client.Communication
 
         internal void Discover(bool notifyMatchContextEnded = true)
         {
-            OperationRecoveryContextResult context = _contextConnection.GetRecoveryContext();
+            SessionRecovery context = _contextConnection.GetRecoveryContext();
             if (!context.IsSuccess && context.ErrorKey == SessionState.InvalidSessionErrorKey)
             {
                 _disconnectAndNotify();

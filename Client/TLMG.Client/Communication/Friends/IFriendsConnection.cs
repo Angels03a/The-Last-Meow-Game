@@ -9,7 +9,7 @@ namespace TLMG.Client.Communication
     public interface IFriendsConnection
     {
         /// <summary>Raised when the server returns the friends list and pending requests.</summary>
-        event EventHandler<ServerEventArgs<OperationSubscribeToFriendsResult>> FriendListReceived;
+        event EventHandler<ServerEventArgs<FriendsSubscriptionSnapshot>> FriendListReceived;
 
         /// <summary>Raised when a friend changes online presence.</summary>
         event EventHandler<ServerEventArgs<Friend>> FriendPresenceChanged;
@@ -24,14 +24,14 @@ namespace TLMG.Client.Communication
         event EventHandler<ServerEventArgs<OperationResult>> InviteFriendResultReceived;
 
         /// <summary>Raised when the server responds to a sent friend request.</summary>
-        event EventHandler<ServerEventArgs<OperationSendFriendRequestResult>> SendFriendRequestResultReceived;
+        event EventHandler<ServerEventArgs<FriendRequestConfirmation>> SendFriendRequestResultReceived;
 
         /// <summary>Raised when the server responds to an accepted friend request.</summary>
-        event EventHandler<ServerEventArgs<OperationAcceptFriendRequestResult>>
+        event EventHandler<ServerEventArgs<FriendshipAcceptance>>
             AcceptFriendRequestResultReceived;
 
         /// <summary>Raised when the server responds to a declined friend request.</summary>
-        event EventHandler<ServerEventArgs<OperationDeclineFriendRequestResult>>
+        event EventHandler<ServerEventArgs<FriendshipDecline>>
             DeclineFriendRequestResultReceived;
 
         /// <summary>Gets whether a registered or guest session exists.</summary>

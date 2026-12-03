@@ -2,6 +2,8 @@
 using System.Diagnostics;
 using System.ServiceModel;
 
+using TLMG.Client.UsersManagerReference;
+
 namespace TLMG.Client.Communication
 {
     internal sealed class HeartbeatConnections
@@ -82,11 +84,12 @@ namespace TLMG.Client.Communication
             }
         }
 
-        internal void NotifyHeartbeatEcho(IHeartbeatCallback callback, int sequence, string errorKey)
+        internal void NotifyHeartbeatEcho(IHeartbeatCallback callback, int sequence, OperationResult heartbeatResult)
         {
-            bool isExpected = Monitor.TryAcceptEcho(callback, sequence, errorKey);
+            bool isExpected = Monitor.TryAcceptEcho(callback, sequence, heartbeatResult);
 
-            if (isExpected && errorKey == SessionState.InvalidSessionErrorKey)
+            if (isExpected && heartbeatResult != null && !heartbeatResult.IsSuccess
+                && heartbeatResult.ErrorKey == SessionState.InvalidSessionErrorKey)
             {
                 _disconnectAndNotify();
             }

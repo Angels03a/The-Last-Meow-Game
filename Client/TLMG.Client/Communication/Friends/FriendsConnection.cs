@@ -23,7 +23,7 @@ namespace TLMG.Client.Communication
             _notifications = notifications;
         }
 
-        public event EventHandler<ServerEventArgs<OperationSubscribeToFriendsResult>> FriendListReceived
+        public event EventHandler<ServerEventArgs<FriendsSubscriptionSnapshot>> FriendListReceived
         {
             add { _notifications.FriendListReceived += value; }
             remove { _notifications.FriendListReceived -= value; }
@@ -47,19 +47,19 @@ namespace TLMG.Client.Communication
             remove { _notifications.FriendAdded -= value; }
         }
 
-        public event EventHandler<ServerEventArgs<OperationSendFriendRequestResult>> SendFriendRequestResultReceived
+        public event EventHandler<ServerEventArgs<FriendRequestConfirmation>> SendFriendRequestResultReceived
         {
             add { _notifications.SendFriendRequestResultReceived += value; }
             remove { _notifications.SendFriendRequestResultReceived -= value; }
         }
 
-        public event EventHandler<ServerEventArgs<OperationAcceptFriendRequestResult>> AcceptFriendRequestResultReceived
+        public event EventHandler<ServerEventArgs<FriendshipAcceptance>> AcceptFriendRequestResultReceived
         {
             add { _notifications.AcceptFriendRequestResultReceived += value; }
             remove { _notifications.AcceptFriendRequestResultReceived -= value; }
         }
 
-        public event EventHandler<ServerEventArgs<OperationDeclineFriendRequestResult>>
+        public event EventHandler<ServerEventArgs<FriendshipDecline>>
             DeclineFriendRequestResultReceived
         {
             add { _notifications.DeclineFriendRequestResultReceived += value; }

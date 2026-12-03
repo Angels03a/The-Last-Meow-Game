@@ -37,7 +37,7 @@ namespace TLMG.Client.Communication
 
         internal event EventHandler<ServerEventArgs<RoomInvitation>> RoomInvitationReceived;
 
-        internal event EventHandler<ServerEventArgs<OperationAcceptRoomInvitationResult>>
+        internal event EventHandler<ServerEventArgs<RoomInvitationAdmission>>
             AcceptInvitationResultReceived;
 
         internal bool IsAcceptancePending { get { return _acceptanceUntil.HasValue; } }
@@ -78,7 +78,7 @@ namespace TLMG.Client.Communication
             RoomInvitationReceived?.Invoke(_eventSender, new ServerEventArgs<RoomInvitation>(invitation));
         }
 
-        internal void NotifyAcceptance(OperationAcceptRoomInvitationResult result)
+        internal void NotifyAcceptance(RoomInvitationAdmission result)
         {
             if (IsAcceptancePending && _session.HasSession)
             {
@@ -91,7 +91,7 @@ namespace TLMG.Client.Communication
                     _acceptanceUntil = null;
                     result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
                     AcceptInvitationResultReceived?.Invoke(_eventSender,
-                        new ServerEventArgs<OperationAcceptRoomInvitationResult>(result));
+                        new ServerEventArgs<RoomInvitationAdmission>(result));
                 }
             }
             else
@@ -112,10 +112,10 @@ namespace TLMG.Client.Communication
         {
             if (wasAcceptancePending && _session.HasSession)
             {
-                OperationAcceptRoomInvitationResult failure =
-                    OperationResultNormalizer.CreateFailure<OperationAcceptRoomInvitationResult>(UnexpectedErrorKey);
+                RoomInvitationAdmission failure =
+                    OperationResultNormalizer.CreateFailure<RoomInvitationAdmission>(UnexpectedErrorKey);
                 AcceptInvitationResultReceived?.Invoke(_eventSender,
-                    new ServerEventArgs<OperationAcceptRoomInvitationResult>(failure));
+                    new ServerEventArgs<RoomInvitationAdmission>(failure));
             }
         }
 

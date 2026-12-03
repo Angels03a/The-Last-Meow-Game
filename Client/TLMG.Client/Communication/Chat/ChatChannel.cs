@@ -38,7 +38,7 @@ namespace TLMG.Client.Communication
             _client.SubscribeToChat(sessionToken);
         }
 
-        internal void SendMessage(string sessionToken, OperationSendChatMessageRequest request)
+        internal void SendMessage(string sessionToken, ChatMessageSubmission request)
         {
             _client.SendChatMessage(sessionToken, request);
         }

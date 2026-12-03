@@ -46,7 +46,7 @@ namespace TLMG.Client.Communication
 
         internal event EventHandler ConnectionLost;
 
-        internal bool StartRegisteredSession(OperationLogInResult operationLogInResult)
+        internal bool StartRegisteredSession(SessionAuthentication operationLogInResult)
         {
             bool wasRegisterSessionStarted = false;
             Disconnect();

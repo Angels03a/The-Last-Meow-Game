@@ -21,31 +21,31 @@ namespace TLMG.Client.Communication
 
         HeartbeatState IHeartbeatCallback.Heartbeat { get; } = new HeartbeatState();
 
-        public void ChatHeartbeatEcho(int sequence, string errorKey)
+        public void ChatHeartbeatEcho(int sequence, OperationResult heartbeatResult)
         {
             void DeliverNotification()
             {
-                _heartbeat.NotifyHeartbeatEcho(this, sequence, errorKey);
+                _heartbeat.NotifyHeartbeatEcho(this, sequence, heartbeatResult);
             }
 
             _dispatch.RunOnInterface(DeliverNotification);
         }
 
-        public void SubscribeToChatResult(OperationResult chatResult)
+        public void SubscribeToChatResult(OperationResult subscriptionResult)
         {
             void DeliverNotification()
             {
-                _chatConnection.NotifySubscriptionResult(this, chatResult);
+                _chatConnection.NotifySubscriptionResult(this, subscriptionResult);
             }
 
             _dispatch.RunOnInterface(DeliverNotification);
         }
 
-        public void SendChatMessageResult(OperationSendChatMessageResult chatResult)
+        public void SendChatMessageResult(ChatMessageRejection rejection)
         {
             void DeliverNotification()
             {
-                _chatConnection.NotifySendResult(this, chatResult);
+                _chatConnection.NotifySendResult(this, rejection);
             }
 
             _dispatch.RunOnInterface(DeliverNotification);

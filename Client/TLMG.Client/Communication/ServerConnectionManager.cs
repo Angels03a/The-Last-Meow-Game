@@ -80,7 +80,7 @@ namespace TLMG.Client.Communication
                 _lobbyLifecycle.ClearRoom();
             }
 
-            void CompleteRecoveryLobby(OperationLobbyRoomResult result)
+            void CompleteRecoveryLobby(LobbyRoomTransition result)
             {
                 _lobbyRecovery.Complete(result);
             }
@@ -196,14 +196,14 @@ namespace TLMG.Client.Communication
             remove { _invitations.RoomInvitationReceived -= value; }
         }
 
-        public event EventHandler<ServerEventArgs<OperationAcceptRoomInvitationResult>>
+        public event EventHandler<ServerEventArgs<RoomInvitationAdmission>>
             AcceptInvitationResultReceived
         {
             add { _invitations.AcceptInvitationResultReceived += value; }
             remove { _invitations.AcceptInvitationResultReceived -= value; }
         }
 
-        public event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> EnterLobbyResultReceived
+        public event EventHandler<ServerEventArgs<LobbyRoomTransition>> EnterLobbyResultReceived
         {
             add { _lobbyMembershipNotifications.EnterLobbyResultReceived += value; }
             remove { _lobbyMembershipNotifications.EnterLobbyResultReceived -= value; }
@@ -264,7 +264,7 @@ namespace TLMG.Client.Communication
 
         public string PlayerNickname { get { return _sessionState.PlayerNickname; } }
 
-        public bool StartRegisteredSession(OperationLogInResult operationLogInResult)
+        public bool StartRegisteredSession(SessionAuthentication operationLogInResult)
         {
             bool wasStarted = _sessionLifecycle.StartRegisteredSession(operationLogInResult);
 
@@ -325,9 +325,9 @@ namespace TLMG.Client.Communication
             _matchRecovery.Retry();
         }
 
-        public OperationRecoveryContextResult GetRecoveryContext()
+        public SessionRecovery GetRecoveryContext()
         {
-            OperationRecoveryContextResult context = _recoveryContextConnection.GetRecoveryContext();
+            SessionRecovery context = _recoveryContextConnection.GetRecoveryContext();
 
             return context;
         }

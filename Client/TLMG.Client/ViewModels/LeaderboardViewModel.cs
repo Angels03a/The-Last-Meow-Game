@@ -137,7 +137,7 @@ namespace TLMG.Client.ViewModels
 
             if (!_profileConnection.IsGuestSession)
             {
-                OperationPlayerProfileResult profileResult = _profileConnection.GetPlayerProfile();
+                PlayerProfile profileResult = _profileConnection.GetPlayerProfile();
                 if (profileResult.IsSuccess)
                 {
                     AvatarEmoji = AvatarCatalog.FindEmoji(profileResult.AvatarKey);
@@ -174,9 +174,9 @@ namespace TLMG.Client.ViewModels
         }
 
         private void OnLeaderboardResultReceived(object sender,
-            ServerEventArgs<OperationGetLeaderboardResult> eventArguments)
+            ServerEventArgs<LeaderboardStandings> eventArguments)
         {
-            OperationGetLeaderboardResult result = eventArguments?.Payload;
+            LeaderboardStandings result = eventArguments?.Payload;
             if (result != null && result.IsSuccess)
             {
                 if (result.Players != null && Array.IndexOf(result.Players, null) == NotFoundIndex)

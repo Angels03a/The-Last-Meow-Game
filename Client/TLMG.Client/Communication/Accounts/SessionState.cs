@@ -19,7 +19,7 @@ namespace TLMG.Client.Communication
 
         public string PlayerNickname { get; private set; }
 
-        internal bool TryStart(OperationLogInResult logInResult)
+        internal bool TryStart(SessionAuthentication logInResult)
         {
             bool hasSuccess = logInResult != null && logInResult.IsSuccess;
             bool hasToken = hasSuccess && !string.IsNullOrEmpty(logInResult.SessionToken);

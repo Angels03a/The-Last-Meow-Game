@@ -11,7 +11,7 @@ namespace TLMG.Client.Communication
     public interface ILeaderboardConnection
     {
         /// <summary>Raised when the server returns the players or an error key.</summary>
-        event EventHandler<ServerEventArgs<OperationGetLeaderboardResult>> LeaderboardResultReceived;
+        event EventHandler<ServerEventArgs<LeaderboardStandings>> LeaderboardResultReceived;
 
         /// <summary>
         /// Requests the leaderboard. A new request replaces the previous one. LeaderboardResultReceived delivers the

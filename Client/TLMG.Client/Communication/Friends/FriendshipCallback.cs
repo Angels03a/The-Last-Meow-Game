@@ -16,7 +16,7 @@ namespace TLMG.Client.Communication
 
         HeartbeatState IHeartbeatCallback.Heartbeat { get; } = new HeartbeatState();
 
-        public void SubscribeToFriendsResult(OperationSubscribeToFriendsResult operationSubscribeToFriendsResult)
+        public void SubscribeToFriendsResult(FriendsSubscriptionSnapshot operationSubscribeToFriendsResult)
         {
             void DeliverNotification()
             {
@@ -57,7 +57,7 @@ namespace TLMG.Client.Communication
         }
 
         public void SendFriendRequestResult(
-            OperationSendFriendRequestResult operationSendFriendRequestResult)
+            FriendRequestConfirmation operationSendFriendRequestResult)
         {
             void DeliverNotification()
             {
@@ -68,7 +68,7 @@ namespace TLMG.Client.Communication
         }
 
         public void AcceptFriendRequestResult(
-            OperationAcceptFriendRequestResult operationAcceptFriendRequestResult)
+            FriendshipAcceptance operationAcceptFriendRequestResult)
         {
             void DeliverNotification()
             {
@@ -80,7 +80,7 @@ namespace TLMG.Client.Communication
         }
 
         public void DeclineFriendRequestResult(
-            OperationDeclineFriendRequestResult operationDeclineFriendRequestResult)
+            FriendshipDecline operationDeclineFriendRequestResult)
         {
             void DeliverNotification()
             {

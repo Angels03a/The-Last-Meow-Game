@@ -10,16 +10,16 @@ namespace TLMG.Client.Communication
     public sealed class LeaderboardCallback : ILeaderboardManagerCallback
     {
         private readonly Dispatcher _interfaceDispatcher;
-        private readonly Action<LeaderboardCallback, OperationGetLeaderboardResult> _receiveResult;
+        private readonly Action<LeaderboardCallback, LeaderboardStandings> _receiveResult;
 
         internal LeaderboardCallback(Dispatcher interfaceDispatcher,
-            Action<LeaderboardCallback, OperationGetLeaderboardResult> receiveResult)
+            Action<LeaderboardCallback, LeaderboardStandings> receiveResult)
         {
             _interfaceDispatcher = interfaceDispatcher;
             _receiveResult = receiveResult;
         }
 
-        public void GetLeaderboardResult(OperationGetLeaderboardResult operationGetLeaderboardResult)
+        public void GetLeaderboardResult(LeaderboardStandings operationGetLeaderboardResult)
         {
             void DeliverNotification()
             {

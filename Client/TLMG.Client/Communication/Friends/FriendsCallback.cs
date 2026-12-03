@@ -17,31 +17,31 @@ namespace TLMG.Client.Communication
             _invitations = invitations;
         }
 
-        public void FriendsHeartbeatEcho(int sequence, string errorKey)
+        public void FriendsHeartbeatEcho(int sequence, OperationResult heartbeatResult)
         {
             void DeliverNotification()
             {
-                _heartbeat.NotifyHeartbeatEcho(this, sequence, errorKey);
+                _heartbeat.NotifyHeartbeatEcho(this, sequence, heartbeatResult);
             }
 
             Dispatch.RunOnInterface(DeliverNotification);
         }
 
-        public void InviteFriendToRoomResult(OperationResult operationInviteFriendToRoomResult)
+        public void InviteFriendToRoomResult(OperationResult invitationResult)
         {
             void DeliverNotification()
             {
-                Notifications.NotifyInviteFriendResultReceived(operationInviteFriendToRoomResult);
+                Notifications.NotifyInviteFriendResultReceived(invitationResult);
             }
 
             Dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);
         }
 
-        public void AcceptRoomInvitationResult(OperationAcceptRoomInvitationResult operationAcceptRoomInvitationResult)
+        public void AcceptRoomInvitationResult(RoomInvitationAdmission admission)
         {
             void DeliverNotification()
             {
-                _invitations.NotifyAcceptance(operationAcceptRoomInvitationResult);
+                _invitations.NotifyAcceptance(admission);
             }
 
             Dispatch.RunOnInterfaceIfCurrent(this, DeliverNotification);

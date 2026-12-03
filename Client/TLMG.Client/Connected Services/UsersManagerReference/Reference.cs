@@ -110,19 +110,19 @@ namespace TLMG.Client.UsersManagerReference {
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
     [System.Runtime.Serialization.DataContractAttribute(Name="OperationResult", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.OperationLogInResult))]
-    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.LogOutResult))]
-    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.OperationRecoveryContextResult))]
-    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.OperationPlayerProfileResult))]
-    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.OperationGetLeaderboardResult))]
-    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.OperationLobbyRoomResult))]
-    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.OperationRequestMatchStartResult))]
-    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.OperationSubscribeToFriendsResult))]
-    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.OperationSendFriendRequestResult))]
-    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.OperationAcceptFriendRequestResult))]
-    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.OperationDeclineFriendRequestResult))]
-    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.OperationAcceptRoomInvitationResult))]
-    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.OperationSendChatMessageResult))]
+    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.SessionAuthentication))]
+    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.SessionTermination))]
+    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.SessionRecovery))]
+    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.PlayerProfile))]
+    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.LeaderboardStandings))]
+    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.LobbyRoomTransition))]
+    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.MatchStartAuthorization))]
+    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.FriendsSubscriptionSnapshot))]
+    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.FriendRequestConfirmation))]
+    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.FriendshipAcceptance))]
+    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.FriendshipDecline))]
+    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.RoomInvitationAdmission))]
+    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.ChatMessageRejection))]
     [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.BlockedPlayerList))]
     public partial class OperationResult : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
         
@@ -183,9 +183,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationLogInResult", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="SessionAuthentication", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationLogInResult : TLMG.Client.UsersManagerReference.OperationResult {
+    public partial class SessionAuthentication : TLMG.Client.UsersManagerReference.OperationResult {
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
         private bool IsGuestField;
@@ -254,16 +254,16 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="LogOutResult", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="SessionTermination", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class LogOutResult : TLMG.Client.UsersManagerReference.OperationResult {
+    public partial class SessionTermination : TLMG.Client.UsersManagerReference.OperationResult {
     }
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationRecoveryContextResult", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="SessionRecovery", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationRecoveryContextResult : TLMG.Client.UsersManagerReference.OperationResult {
+    public partial class SessionRecovery : TLMG.Client.UsersManagerReference.OperationResult {
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
         private System.Nullable<System.Guid> MatchIdField;
@@ -300,9 +300,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationPlayerProfileResult", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="PlayerProfile", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationPlayerProfileResult : TLMG.Client.UsersManagerReference.OperationResult {
+    public partial class PlayerProfile : TLMG.Client.UsersManagerReference.OperationResult {
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
         private string AvatarKeyField;
@@ -435,9 +435,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationGetLeaderboardResult", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="LeaderboardStandings", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationGetLeaderboardResult : TLMG.Client.UsersManagerReference.OperationResult {
+    public partial class LeaderboardStandings : TLMG.Client.UsersManagerReference.OperationResult {
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
         private System.Nullable<int> PersonalPointsField;
@@ -490,10 +490,10 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationLobbyRoomResult", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="LobbyRoomTransition", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.OperationRequestMatchStartResult))]
-    public partial class OperationLobbyRoomResult : TLMG.Client.UsersManagerReference.OperationResult {
+    [System.Runtime.Serialization.KnownTypeAttribute(typeof(TLMG.Client.UsersManagerReference.MatchStartAuthorization))]
+    public partial class LobbyRoomTransition : TLMG.Client.UsersManagerReference.OperationResult {
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
         private TLMG.Client.UsersManagerReference.LobbyRoom RoomField;
@@ -514,9 +514,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationRequestMatchStartResult", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="MatchStartAuthorization", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationRequestMatchStartResult : TLMG.Client.UsersManagerReference.OperationLobbyRoomResult {
+    public partial class MatchStartAuthorization : TLMG.Client.UsersManagerReference.LobbyRoomTransition {
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
         private int RetryAfterSecondsField;
@@ -537,9 +537,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationSubscribeToFriendsResult", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="FriendsSubscriptionSnapshot", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationSubscribeToFriendsResult : TLMG.Client.UsersManagerReference.OperationResult {
+    public partial class FriendsSubscriptionSnapshot : TLMG.Client.UsersManagerReference.OperationResult {
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
         private TLMG.Client.UsersManagerReference.Friend[] FriendsField;
@@ -576,9 +576,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationSendFriendRequestResult", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="FriendRequestConfirmation", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationSendFriendRequestResult : TLMG.Client.UsersManagerReference.OperationResult {
+    public partial class FriendRequestConfirmation : TLMG.Client.UsersManagerReference.OperationResult {
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
         private TLMG.Client.UsersManagerReference.Friend NewFriendField;
@@ -615,9 +615,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationAcceptFriendRequestResult", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="FriendshipAcceptance", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationAcceptFriendRequestResult : TLMG.Client.UsersManagerReference.OperationResult {
+    public partial class FriendshipAcceptance : TLMG.Client.UsersManagerReference.OperationResult {
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
         private int FriendRequestIdField;
@@ -654,9 +654,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationDeclineFriendRequestResult", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="FriendshipDecline", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationDeclineFriendRequestResult : TLMG.Client.UsersManagerReference.OperationResult {
+    public partial class FriendshipDecline : TLMG.Client.UsersManagerReference.OperationResult {
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
         private int FriendRequestIdField;
@@ -677,9 +677,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationAcceptRoomInvitationResult", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="RoomInvitationAdmission", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationAcceptRoomInvitationResult : TLMG.Client.UsersManagerReference.OperationResult {
+    public partial class RoomInvitationAdmission : TLMG.Client.UsersManagerReference.OperationResult {
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
         private int RoomIdField;
@@ -700,9 +700,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationSendChatMessageResult", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="ChatMessageRejection", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationSendChatMessageResult : TLMG.Client.UsersManagerReference.OperationResult {
+    public partial class ChatMessageRejection : TLMG.Client.UsersManagerReference.OperationResult {
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
         private System.Guid ClientMessageIdField;
@@ -1052,6 +1052,9 @@ namespace TLMG.Client.UsersManagerReference {
         private System.Runtime.Serialization.ExtensionDataObject extensionDataField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
+        private string AvatarKeyField;
+        
+        [System.Runtime.Serialization.OptionalFieldAttribute()]
         private bool IsReadyField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
@@ -1067,6 +1070,19 @@ namespace TLMG.Client.UsersManagerReference {
             }
             set {
                 this.extensionDataField = value;
+            }
+        }
+        
+        [System.Runtime.Serialization.DataMemberAttribute()]
+        public string AvatarKey {
+            get {
+                return this.AvatarKeyField;
+            }
+            set {
+                if ((object.ReferenceEquals(this.AvatarKeyField, value) != true)) {
+                    this.AvatarKeyField = value;
+                    this.RaisePropertyChanged("AvatarKey");
+                }
             }
         }
         
@@ -1129,6 +1145,9 @@ namespace TLMG.Client.UsersManagerReference {
         private System.Runtime.Serialization.ExtensionDataObject extensionDataField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
+        private string AvatarKeyField;
+        
+        [System.Runtime.Serialization.OptionalFieldAttribute()]
         private bool IsOnlineField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
@@ -1144,6 +1163,19 @@ namespace TLMG.Client.UsersManagerReference {
             }
             set {
                 this.extensionDataField = value;
+            }
+        }
+        
+        [System.Runtime.Serialization.DataMemberAttribute()]
+        public string AvatarKey {
+            get {
+                return this.AvatarKeyField;
+            }
+            set {
+                if ((object.ReferenceEquals(this.AvatarKeyField, value) != true)) {
+                    this.AvatarKeyField = value;
+                    this.RaisePropertyChanged("AvatarKey");
+                }
             }
         }
         
@@ -1206,6 +1238,9 @@ namespace TLMG.Client.UsersManagerReference {
         private System.Runtime.Serialization.ExtensionDataObject extensionDataField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
+        private string AvatarKeyField;
+        
+        [System.Runtime.Serialization.OptionalFieldAttribute()]
         private int FriendRequestIdField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
@@ -1224,6 +1259,19 @@ namespace TLMG.Client.UsersManagerReference {
             }
             set {
                 this.extensionDataField = value;
+            }
+        }
+        
+        [System.Runtime.Serialization.DataMemberAttribute()]
+        public string AvatarKey {
+            get {
+                return this.AvatarKeyField;
+            }
+            set {
+                if ((object.ReferenceEquals(this.AvatarKeyField, value) != true)) {
+                    this.AvatarKeyField = value;
+                    this.RaisePropertyChanged("AvatarKey");
+                }
             }
         }
         
@@ -1299,6 +1347,9 @@ namespace TLMG.Client.UsersManagerReference {
         private System.Runtime.Serialization.ExtensionDataObject extensionDataField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
+        private string AvatarKeyField;
+        
+        [System.Runtime.Serialization.OptionalFieldAttribute()]
         private string NicknameField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
@@ -1311,6 +1362,19 @@ namespace TLMG.Client.UsersManagerReference {
             }
             set {
                 this.extensionDataField = value;
+            }
+        }
+        
+        [System.Runtime.Serialization.DataMemberAttribute()]
+        public string AvatarKey {
+            get {
+                return this.AvatarKeyField;
+            }
+            set {
+                if ((object.ReferenceEquals(this.AvatarKeyField, value) != true)) {
+                    this.AvatarKeyField = value;
+                    this.RaisePropertyChanged("AvatarKey");
+                }
             }
         }
         
@@ -1397,9 +1461,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationLogInRequest", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="LogInCredentials", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationLogInRequest : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
+    public partial class LogInCredentials : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
         
         [System.NonSerializedAttribute()]
         private System.Runtime.Serialization.ExtensionDataObject extensionDataField;
@@ -1458,9 +1522,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationUpdatePlayerProfileRequest", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="PlayerProfileChanges", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationUpdatePlayerProfileRequest : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
+    public partial class PlayerProfileChanges : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
         
         [System.NonSerializedAttribute()]
         private System.Runtime.Serialization.ExtensionDataObject extensionDataField;
@@ -1535,9 +1599,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationChangePlayerReadinessRequest", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="PlayerReadinessChange", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationChangePlayerReadinessRequest : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
+    public partial class PlayerReadinessChange : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
         
         [System.NonSerializedAttribute()]
         private System.Runtime.Serialization.ExtensionDataObject extensionDataField;
@@ -1596,9 +1660,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationChangeCardsPerPlayerRequest", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="CardsPerPlayerChange", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationChangeCardsPerPlayerRequest : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
+    public partial class CardsPerPlayerChange : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
         
         [System.NonSerializedAttribute()]
         private System.Runtime.Serialization.ExtensionDataObject extensionDataField;
@@ -1657,9 +1721,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationMatchStartRequest", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="MatchStartConfirmation", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationMatchStartRequest : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
+    public partial class MatchStartConfirmation : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
         
         [System.NonSerializedAttribute()]
         private System.Runtime.Serialization.ExtensionDataObject extensionDataField;
@@ -1795,9 +1859,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationSendChatMessageRequest", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="ChatMessageSubmission", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationSendChatMessageRequest : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
+    public partial class ChatMessageSubmission : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
         
         [System.NonSerializedAttribute()]
         private System.Runtime.Serialization.ExtensionDataObject extensionDataField;
@@ -2480,7 +2544,7 @@ namespace TLMG.Client.UsersManagerReference {
         private int BettorUserIdField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
-        private TLMG.Client.UsersManagerReference.MatchChallengeOutcome OutcomeField;
+        private TLMG.Client.UsersManagerReference.MatchChallengeStatus ChallengeStatusField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
         private int PromisedCountField;
@@ -2521,14 +2585,14 @@ namespace TLMG.Client.UsersManagerReference {
         }
         
         [System.Runtime.Serialization.DataMemberAttribute()]
-        public TLMG.Client.UsersManagerReference.MatchChallengeOutcome Outcome {
+        public TLMG.Client.UsersManagerReference.MatchChallengeStatus ChallengeStatus {
             get {
-                return this.OutcomeField;
+                return this.ChallengeStatusField;
             }
             set {
-                if ((this.OutcomeField.Equals(value) != true)) {
-                    this.OutcomeField = value;
-                    this.RaisePropertyChanged("Outcome");
+                if ((this.ChallengeStatusField.Equals(value) != true)) {
+                    this.ChallengeStatusField = value;
+                    this.RaisePropertyChanged("ChallengeStatus");
                 }
             }
         }
@@ -2624,10 +2688,10 @@ namespace TLMG.Client.UsersManagerReference {
         private System.DateTime ExpiresAtUtcField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
-        private System.Nullable<System.DateTime> PausedAtUtcField;
+        private TLMG.Client.UsersManagerReference.FugitiveKittenPhase KittenPhaseField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
-        private TLMG.Client.UsersManagerReference.FugitiveKittenResult ResultField;
+        private System.Nullable<System.DateTime> PausedAtUtcField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
         private TLMG.Client.UsersManagerReference.KittenSegmentView[] SegmentsField;
@@ -2681,6 +2745,19 @@ namespace TLMG.Client.UsersManagerReference {
         }
         
         [System.Runtime.Serialization.DataMemberAttribute()]
+        public TLMG.Client.UsersManagerReference.FugitiveKittenPhase KittenPhase {
+            get {
+                return this.KittenPhaseField;
+            }
+            set {
+                if ((this.KittenPhaseField.Equals(value) != true)) {
+                    this.KittenPhaseField = value;
+                    this.RaisePropertyChanged("KittenPhase");
+                }
+            }
+        }
+        
+        [System.Runtime.Serialization.DataMemberAttribute()]
         public System.Nullable<System.DateTime> PausedAtUtc {
             get {
                 return this.PausedAtUtcField;
@@ -2689,19 +2766,6 @@ namespace TLMG.Client.UsersManagerReference {
                 if ((this.PausedAtUtcField.Equals(value) != true)) {
                     this.PausedAtUtcField = value;
                     this.RaisePropertyChanged("PausedAtUtc");
-                }
-            }
-        }
-        
-        [System.Runtime.Serialization.DataMemberAttribute()]
-        public TLMG.Client.UsersManagerReference.FugitiveKittenResult Result {
-            get {
-                return this.ResultField;
-            }
-            set {
-                if ((this.ResultField.Equals(value) != true)) {
-                    this.ResultField = value;
-                    this.RaisePropertyChanged("Result");
                 }
             }
         }
@@ -2884,6 +2948,9 @@ namespace TLMG.Client.UsersManagerReference {
         private System.Runtime.Serialization.ExtensionDataObject extensionDataField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
+        private string AvatarKeyField;
+        
+        [System.Runtime.Serialization.OptionalFieldAttribute()]
         private string NicknameField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
@@ -2902,6 +2969,19 @@ namespace TLMG.Client.UsersManagerReference {
             }
             set {
                 this.extensionDataField = value;
+            }
+        }
+        
+        [System.Runtime.Serialization.DataMemberAttribute()]
+        public string AvatarKey {
+            get {
+                return this.AvatarKeyField;
+            }
+            set {
+                if ((object.ReferenceEquals(this.AvatarKeyField, value) != true)) {
+                    this.AvatarKeyField = value;
+                    this.RaisePropertyChanged("AvatarKey");
+                }
             }
         }
         
@@ -2997,6 +3077,9 @@ namespace TLMG.Client.UsersManagerReference {
         private System.Runtime.Serialization.ExtensionDataObject extensionDataField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
+        private string AvatarKeyField;
+        
+        [System.Runtime.Serialization.OptionalFieldAttribute()]
         private int HandCardCountField;
         
         [System.Runtime.Serialization.OptionalFieldAttribute()]
@@ -3030,6 +3113,19 @@ namespace TLMG.Client.UsersManagerReference {
             }
             set {
                 this.extensionDataField = value;
+            }
+        }
+        
+        [System.Runtime.Serialization.DataMemberAttribute()]
+        public string AvatarKey {
+            get {
+                return this.AvatarKeyField;
+            }
+            set {
+                if ((object.ReferenceEquals(this.AvatarKeyField, value) != true)) {
+                    this.AvatarKeyField = value;
+                    this.RaisePropertyChanged("AvatarKey");
+                }
             }
         }
         
@@ -3161,8 +3257,8 @@ namespace TLMG.Client.UsersManagerReference {
     }
     
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="MatchChallengeOutcome", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
-    public enum MatchChallengeOutcome : int {
+    [System.Runtime.Serialization.DataContractAttribute(Name="MatchChallengeStatus", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    public enum MatchChallengeStatus : int {
         
         [System.Runtime.Serialization.EnumMemberAttribute()]
         InProgress = 0,
@@ -3259,8 +3355,8 @@ namespace TLMG.Client.UsersManagerReference {
     }
     
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="FugitiveKittenResult", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
-    public enum FugitiveKittenResult : int {
+    [System.Runtime.Serialization.DataContractAttribute(Name="FugitiveKittenPhase", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    public enum FugitiveKittenPhase : int {
         
         [System.Runtime.Serialization.EnumMemberAttribute()]
         InProgress = 0,
@@ -3399,9 +3495,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationChangePasswordRequest", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="PasswordChange", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationChangePasswordRequest : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
+    public partial class PasswordChange : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
         
         [System.NonSerializedAttribute()]
         private System.Runtime.Serialization.ExtensionDataObject extensionDataField;
@@ -3476,9 +3572,9 @@ namespace TLMG.Client.UsersManagerReference {
     
     [System.Diagnostics.DebuggerStepThroughAttribute()]
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.Runtime.Serialization", "4.0.0.0")]
-    [System.Runtime.Serialization.DataContractAttribute(Name="OperationResetPasswordRequest", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
+    [System.Runtime.Serialization.DataContractAttribute(Name="PasswordReset", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
     [System.SerializableAttribute()]
-    public partial class OperationResetPasswordRequest : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
+    public partial class PasswordReset : object, System.Runtime.Serialization.IExtensibleDataObject, System.ComponentModel.INotifyPropertyChanged {
         
         [System.NonSerializedAttribute()]
         private System.Runtime.Serialization.ExtensionDataObject extensionDataField;
@@ -3717,17 +3813,17 @@ namespace TLMG.Client.UsersManagerReference {
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/LogIn", ReplyAction="http://tempuri.org/IUsersManager/LogInResponse")]
         [System.ServiceModel.FaultContractAttribute(typeof(TLMG.Client.UsersManagerReference.SystemFault), Action="http://tempuri.org/IUsersManager/LogInSystemFaultFault", Name="SystemFault", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
-        TLMG.Client.UsersManagerReference.OperationLogInResult LogIn(TLMG.Client.UsersManagerReference.OperationLogInRequest operationLogInRequest);
+        TLMG.Client.UsersManagerReference.SessionAuthentication LogIn(TLMG.Client.UsersManagerReference.LogInCredentials operationLogInRequest);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/LogIn", ReplyAction="http://tempuri.org/IUsersManager/LogInResponse")]
-        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationLogInResult> LogInAsync(TLMG.Client.UsersManagerReference.OperationLogInRequest operationLogInRequest);
+        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.SessionAuthentication> LogInAsync(TLMG.Client.UsersManagerReference.LogInCredentials operationLogInRequest);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/LogOut", ReplyAction="http://tempuri.org/IUsersManager/LogOutResponse")]
         [System.ServiceModel.FaultContractAttribute(typeof(TLMG.Client.UsersManagerReference.SystemFault), Action="http://tempuri.org/IUsersManager/LogOutSystemFaultFault", Name="SystemFault", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
-        TLMG.Client.UsersManagerReference.LogOutResult LogOut(string sessionToken);
+        TLMG.Client.UsersManagerReference.SessionTermination LogOut(string sessionToken);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/LogOut", ReplyAction="http://tempuri.org/IUsersManager/LogOutResponse")]
-        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.LogOutResult> LogOutAsync(string sessionToken);
+        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.SessionTermination> LogOutAsync(string sessionToken);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/CheckSession", ReplyAction="http://tempuri.org/IUsersManager/CheckSessionResponse")]
         [System.ServiceModel.FaultContractAttribute(typeof(TLMG.Client.UsersManagerReference.SystemFault), Action="http://tempuri.org/IUsersManager/CheckSessionSystemFaultFault", Name="SystemFault", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
@@ -3738,24 +3834,24 @@ namespace TLMG.Client.UsersManagerReference {
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/GetRecoveryContext", ReplyAction="http://tempuri.org/IUsersManager/GetRecoveryContextResponse")]
         [System.ServiceModel.FaultContractAttribute(typeof(TLMG.Client.UsersManagerReference.SystemFault), Action="http://tempuri.org/IUsersManager/GetRecoveryContextSystemFaultFault", Name="SystemFault", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
-        TLMG.Client.UsersManagerReference.OperationRecoveryContextResult GetRecoveryContext(string sessionToken);
+        TLMG.Client.UsersManagerReference.SessionRecovery GetRecoveryContext(string sessionToken);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/GetRecoveryContext", ReplyAction="http://tempuri.org/IUsersManager/GetRecoveryContextResponse")]
-        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationRecoveryContextResult> GetRecoveryContextAsync(string sessionToken);
+        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.SessionRecovery> GetRecoveryContextAsync(string sessionToken);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/GetPlayerProfile", ReplyAction="http://tempuri.org/IUsersManager/GetPlayerProfileResponse")]
         [System.ServiceModel.FaultContractAttribute(typeof(TLMG.Client.UsersManagerReference.SystemFault), Action="http://tempuri.org/IUsersManager/GetPlayerProfileSystemFaultFault", Name="SystemFault", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
-        TLMG.Client.UsersManagerReference.OperationPlayerProfileResult GetPlayerProfile(string sessionToken);
+        TLMG.Client.UsersManagerReference.PlayerProfile GetPlayerProfile(string sessionToken);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/GetPlayerProfile", ReplyAction="http://tempuri.org/IUsersManager/GetPlayerProfileResponse")]
-        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationPlayerProfileResult> GetPlayerProfileAsync(string sessionToken);
+        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.PlayerProfile> GetPlayerProfileAsync(string sessionToken);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/UpdatePlayerProfile", ReplyAction="http://tempuri.org/IUsersManager/UpdatePlayerProfileResponse")]
         [System.ServiceModel.FaultContractAttribute(typeof(TLMG.Client.UsersManagerReference.SystemFault), Action="http://tempuri.org/IUsersManager/UpdatePlayerProfileSystemFaultFault", Name="SystemFault", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
-        TLMG.Client.UsersManagerReference.OperationResult UpdatePlayerProfile(TLMG.Client.UsersManagerReference.OperationUpdatePlayerProfileRequest updateProfileRequest);
+        TLMG.Client.UsersManagerReference.OperationResult UpdatePlayerProfile(TLMG.Client.UsersManagerReference.PlayerProfileChanges updateProfileRequest);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IUsersManager/UpdatePlayerProfile", ReplyAction="http://tempuri.org/IUsersManager/UpdatePlayerProfileResponse")]
-        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationResult> UpdatePlayerProfileAsync(TLMG.Client.UsersManagerReference.OperationUpdatePlayerProfileRequest updateProfileRequest);
+        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationResult> UpdatePlayerProfileAsync(TLMG.Client.UsersManagerReference.PlayerProfileChanges updateProfileRequest);
     }
     
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.ServiceModel", "4.0.0.0")]
@@ -3809,19 +3905,19 @@ namespace TLMG.Client.UsersManagerReference {
             return base.Channel.ResendAccountVerificationCodeAsync(email, cultureCode);
         }
         
-        public TLMG.Client.UsersManagerReference.OperationLogInResult LogIn(TLMG.Client.UsersManagerReference.OperationLogInRequest operationLogInRequest) {
+        public TLMG.Client.UsersManagerReference.SessionAuthentication LogIn(TLMG.Client.UsersManagerReference.LogInCredentials operationLogInRequest) {
             return base.Channel.LogIn(operationLogInRequest);
         }
         
-        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationLogInResult> LogInAsync(TLMG.Client.UsersManagerReference.OperationLogInRequest operationLogInRequest) {
+        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.SessionAuthentication> LogInAsync(TLMG.Client.UsersManagerReference.LogInCredentials operationLogInRequest) {
             return base.Channel.LogInAsync(operationLogInRequest);
         }
         
-        public TLMG.Client.UsersManagerReference.LogOutResult LogOut(string sessionToken) {
+        public TLMG.Client.UsersManagerReference.SessionTermination LogOut(string sessionToken) {
             return base.Channel.LogOut(sessionToken);
         }
         
-        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.LogOutResult> LogOutAsync(string sessionToken) {
+        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.SessionTermination> LogOutAsync(string sessionToken) {
             return base.Channel.LogOutAsync(sessionToken);
         }
         
@@ -3833,27 +3929,27 @@ namespace TLMG.Client.UsersManagerReference {
             return base.Channel.CheckSessionAsync(sessionToken);
         }
         
-        public TLMG.Client.UsersManagerReference.OperationRecoveryContextResult GetRecoveryContext(string sessionToken) {
+        public TLMG.Client.UsersManagerReference.SessionRecovery GetRecoveryContext(string sessionToken) {
             return base.Channel.GetRecoveryContext(sessionToken);
         }
         
-        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationRecoveryContextResult> GetRecoveryContextAsync(string sessionToken) {
+        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.SessionRecovery> GetRecoveryContextAsync(string sessionToken) {
             return base.Channel.GetRecoveryContextAsync(sessionToken);
         }
         
-        public TLMG.Client.UsersManagerReference.OperationPlayerProfileResult GetPlayerProfile(string sessionToken) {
+        public TLMG.Client.UsersManagerReference.PlayerProfile GetPlayerProfile(string sessionToken) {
             return base.Channel.GetPlayerProfile(sessionToken);
         }
         
-        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationPlayerProfileResult> GetPlayerProfileAsync(string sessionToken) {
+        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.PlayerProfile> GetPlayerProfileAsync(string sessionToken) {
             return base.Channel.GetPlayerProfileAsync(sessionToken);
         }
         
-        public TLMG.Client.UsersManagerReference.OperationResult UpdatePlayerProfile(TLMG.Client.UsersManagerReference.OperationUpdatePlayerProfileRequest updateProfileRequest) {
+        public TLMG.Client.UsersManagerReference.OperationResult UpdatePlayerProfile(TLMG.Client.UsersManagerReference.PlayerProfileChanges updateProfileRequest) {
             return base.Channel.UpdatePlayerProfile(updateProfileRequest);
         }
         
-        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationResult> UpdatePlayerProfileAsync(TLMG.Client.UsersManagerReference.OperationUpdatePlayerProfileRequest updateProfileRequest) {
+        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationResult> UpdatePlayerProfileAsync(TLMG.Client.UsersManagerReference.PlayerProfileChanges updateProfileRequest) {
             return base.Channel.UpdatePlayerProfileAsync(updateProfileRequest);
         }
     }
@@ -3873,7 +3969,7 @@ namespace TLMG.Client.UsersManagerReference {
     public interface ILeaderboardManagerCallback {
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILeaderboardManager/GetLeaderboardResult")]
-        void GetLeaderboardResult(TLMG.Client.UsersManagerReference.OperationGetLeaderboardResult operationGetLeaderboardResult);
+        void GetLeaderboardResult(TLMG.Client.UsersManagerReference.LeaderboardStandings operationGetLeaderboardResult);
     }
     
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.ServiceModel", "4.0.0.0")]
@@ -3936,22 +4032,22 @@ namespace TLMG.Client.UsersManagerReference {
         System.Threading.Tasks.Task LeaveLobbyAsync(string sessionToken);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILobbyManager/ChangePlayerReadiness")]
-        void ChangePlayerReadiness(string sessionToken, TLMG.Client.UsersManagerReference.OperationChangePlayerReadinessRequest request);
+        void ChangePlayerReadiness(string sessionToken, TLMG.Client.UsersManagerReference.PlayerReadinessChange playerReadinessChange);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILobbyManager/ChangePlayerReadiness")]
-        System.Threading.Tasks.Task ChangePlayerReadinessAsync(string sessionToken, TLMG.Client.UsersManagerReference.OperationChangePlayerReadinessRequest request);
+        System.Threading.Tasks.Task ChangePlayerReadinessAsync(string sessionToken, TLMG.Client.UsersManagerReference.PlayerReadinessChange playerReadinessChange);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILobbyManager/ChangeCardsPerPlayer")]
-        void ChangeCardsPerPlayer(string sessionToken, TLMG.Client.UsersManagerReference.OperationChangeCardsPerPlayerRequest request);
+        void ChangeCardsPerPlayer(string sessionToken, TLMG.Client.UsersManagerReference.CardsPerPlayerChange cardsPerPlayerChange);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILobbyManager/ChangeCardsPerPlayer")]
-        System.Threading.Tasks.Task ChangeCardsPerPlayerAsync(string sessionToken, TLMG.Client.UsersManagerReference.OperationChangeCardsPerPlayerRequest request);
+        System.Threading.Tasks.Task ChangeCardsPerPlayerAsync(string sessionToken, TLMG.Client.UsersManagerReference.CardsPerPlayerChange cardsPerPlayerChange);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILobbyManager/RequestMatchStart")]
-        void RequestMatchStart(string sessionToken, TLMG.Client.UsersManagerReference.OperationMatchStartRequest request);
+        void RequestMatchStart(string sessionToken, TLMG.Client.UsersManagerReference.MatchStartConfirmation matchStartConfirmation);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILobbyManager/RequestMatchStart")]
-        System.Threading.Tasks.Task RequestMatchStartAsync(string sessionToken, TLMG.Client.UsersManagerReference.OperationMatchStartRequest request);
+        System.Threading.Tasks.Task RequestMatchStartAsync(string sessionToken, TLMG.Client.UsersManagerReference.MatchStartConfirmation matchStartConfirmation);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILobbyManager/LobbyHeartbeat")]
         void LobbyHeartbeat(string sessionToken, int sequence, int confirmedSequence);
@@ -3964,10 +4060,10 @@ namespace TLMG.Client.UsersManagerReference {
     public interface ILobbyManagerCallback {
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILobbyManager/CreateRoomResult")]
-        void CreateRoomResult(TLMG.Client.UsersManagerReference.OperationLobbyRoomResult operationCreateRoomResult);
+        void CreateRoomResult(TLMG.Client.UsersManagerReference.LobbyRoomTransition operationCreateRoomResult);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILobbyManager/EnterLobbyResult")]
-        void EnterLobbyResult(TLMG.Client.UsersManagerReference.OperationLobbyRoomResult operationEnterLobbyResult);
+        void EnterLobbyResult(TLMG.Client.UsersManagerReference.LobbyRoomTransition operationEnterLobbyResult);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILobbyManager/LeaveLobbyResult")]
         void LeaveLobbyResult(TLMG.Client.UsersManagerReference.OperationResult operationLeaveLobbyResult);
@@ -3976,16 +4072,16 @@ namespace TLMG.Client.UsersManagerReference {
         void OnLobbyRoomChanged(TLMG.Client.UsersManagerReference.LobbyRoom lobbyRoom);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILobbyManager/ChangePlayerReadinessResult")]
-        void ChangePlayerReadinessResult(TLMG.Client.UsersManagerReference.OperationLobbyRoomResult result);
+        void ChangePlayerReadinessResult(TLMG.Client.UsersManagerReference.LobbyRoomTransition playerReadinessChangeResult);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILobbyManager/ChangeCardsPerPlayerResult")]
-        void ChangeCardsPerPlayerResult(TLMG.Client.UsersManagerReference.OperationLobbyRoomResult result);
+        void ChangeCardsPerPlayerResult(TLMG.Client.UsersManagerReference.LobbyRoomTransition cardsPerPlayerChangeResult);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILobbyManager/RequestMatchStartResult")]
-        void RequestMatchStartResult(TLMG.Client.UsersManagerReference.OperationRequestMatchStartResult result);
+        void RequestMatchStartResult(TLMG.Client.UsersManagerReference.MatchStartAuthorization matchStartAuthorization);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILobbyManager/LobbyHeartbeatEcho")]
-        void LobbyHeartbeatEcho(int sequence, string errorKey);
+        void LobbyHeartbeatEcho(int sequence, TLMG.Client.UsersManagerReference.OperationResult heartbeatResult);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/ILobbyManager/OnPlayerExpelled")]
         void OnPlayerExpelled(int roomId);
@@ -4043,28 +4139,28 @@ namespace TLMG.Client.UsersManagerReference {
             return base.Channel.LeaveLobbyAsync(sessionToken);
         }
         
-        public void ChangePlayerReadiness(string sessionToken, TLMG.Client.UsersManagerReference.OperationChangePlayerReadinessRequest request) {
-            base.Channel.ChangePlayerReadiness(sessionToken, request);
+        public void ChangePlayerReadiness(string sessionToken, TLMG.Client.UsersManagerReference.PlayerReadinessChange playerReadinessChange) {
+            base.Channel.ChangePlayerReadiness(sessionToken, playerReadinessChange);
         }
         
-        public System.Threading.Tasks.Task ChangePlayerReadinessAsync(string sessionToken, TLMG.Client.UsersManagerReference.OperationChangePlayerReadinessRequest request) {
-            return base.Channel.ChangePlayerReadinessAsync(sessionToken, request);
+        public System.Threading.Tasks.Task ChangePlayerReadinessAsync(string sessionToken, TLMG.Client.UsersManagerReference.PlayerReadinessChange playerReadinessChange) {
+            return base.Channel.ChangePlayerReadinessAsync(sessionToken, playerReadinessChange);
         }
         
-        public void ChangeCardsPerPlayer(string sessionToken, TLMG.Client.UsersManagerReference.OperationChangeCardsPerPlayerRequest request) {
-            base.Channel.ChangeCardsPerPlayer(sessionToken, request);
+        public void ChangeCardsPerPlayer(string sessionToken, TLMG.Client.UsersManagerReference.CardsPerPlayerChange cardsPerPlayerChange) {
+            base.Channel.ChangeCardsPerPlayer(sessionToken, cardsPerPlayerChange);
         }
         
-        public System.Threading.Tasks.Task ChangeCardsPerPlayerAsync(string sessionToken, TLMG.Client.UsersManagerReference.OperationChangeCardsPerPlayerRequest request) {
-            return base.Channel.ChangeCardsPerPlayerAsync(sessionToken, request);
+        public System.Threading.Tasks.Task ChangeCardsPerPlayerAsync(string sessionToken, TLMG.Client.UsersManagerReference.CardsPerPlayerChange cardsPerPlayerChange) {
+            return base.Channel.ChangeCardsPerPlayerAsync(sessionToken, cardsPerPlayerChange);
         }
         
-        public void RequestMatchStart(string sessionToken, TLMG.Client.UsersManagerReference.OperationMatchStartRequest request) {
-            base.Channel.RequestMatchStart(sessionToken, request);
+        public void RequestMatchStart(string sessionToken, TLMG.Client.UsersManagerReference.MatchStartConfirmation matchStartConfirmation) {
+            base.Channel.RequestMatchStart(sessionToken, matchStartConfirmation);
         }
         
-        public System.Threading.Tasks.Task RequestMatchStartAsync(string sessionToken, TLMG.Client.UsersManagerReference.OperationMatchStartRequest request) {
-            return base.Channel.RequestMatchStartAsync(sessionToken, request);
+        public System.Threading.Tasks.Task RequestMatchStartAsync(string sessionToken, TLMG.Client.UsersManagerReference.MatchStartConfirmation matchStartConfirmation) {
+            return base.Channel.RequestMatchStartAsync(sessionToken, matchStartConfirmation);
         }
         
         public void LobbyHeartbeat(string sessionToken, int sequence, int confirmedSequence) {
@@ -4127,16 +4223,16 @@ namespace TLMG.Client.UsersManagerReference {
     public interface IFriendsManagerCallback {
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IFriendshipManager/SubscribeToFriendsResult")]
-        void SubscribeToFriendsResult(TLMG.Client.UsersManagerReference.OperationSubscribeToFriendsResult operationSubscribeToFriendsResult);
+        void SubscribeToFriendsResult(TLMG.Client.UsersManagerReference.FriendsSubscriptionSnapshot operationSubscribeToFriendsResult);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IFriendshipManager/SendFriendRequestResult")]
-        void SendFriendRequestResult(TLMG.Client.UsersManagerReference.OperationSendFriendRequestResult operationSendFriendRequestResult);
+        void SendFriendRequestResult(TLMG.Client.UsersManagerReference.FriendRequestConfirmation operationSendFriendRequestResult);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IFriendshipManager/AcceptFriendRequestResult")]
-        void AcceptFriendRequestResult(TLMG.Client.UsersManagerReference.OperationAcceptFriendRequestResult operationAcceptFriendRequestResult);
+        void AcceptFriendRequestResult(TLMG.Client.UsersManagerReference.FriendshipAcceptance operationAcceptFriendRequestResult);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IFriendshipManager/DeclineFriendRequestResult")]
-        void DeclineFriendRequestResult(TLMG.Client.UsersManagerReference.OperationDeclineFriendRequestResult operationDeclineFriendRequestResult);
+        void DeclineFriendRequestResult(TLMG.Client.UsersManagerReference.FriendshipDecline operationDeclineFriendRequestResult);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IFriendshipManager/OnFriendPresenceChanged")]
         void OnFriendPresenceChanged(TLMG.Client.UsersManagerReference.Friend friend);
@@ -4151,13 +4247,13 @@ namespace TLMG.Client.UsersManagerReference {
         void InviteFriendToRoomResult(TLMG.Client.UsersManagerReference.OperationResult operationInviteFriendToRoomResult);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IRoomInvitationManager/AcceptRoomInvitationResult")]
-        void AcceptRoomInvitationResult(TLMG.Client.UsersManagerReference.OperationAcceptRoomInvitationResult operationAcceptRoomInvitationResult);
+        void AcceptRoomInvitationResult(TLMG.Client.UsersManagerReference.RoomInvitationAdmission operationAcceptRoomInvitationResult);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IRoomInvitationManager/OnRoomInvitationReceived")]
         void OnRoomInvitationReceived(TLMG.Client.UsersManagerReference.RoomInvitation roomInvitation);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IFriendsManager/FriendsHeartbeatEcho")]
-        void FriendsHeartbeatEcho(int sequence, string errorKey);
+        void FriendsHeartbeatEcho(int sequence, TLMG.Client.UsersManagerReference.OperationResult heartbeatResult);
     }
     
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.ServiceModel", "4.0.0.0")]
@@ -4256,10 +4352,10 @@ namespace TLMG.Client.UsersManagerReference {
         System.Threading.Tasks.Task SubscribeToChatAsync(string sessionToken);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IChatManager/SendChatMessage")]
-        void SendChatMessage(string sessionToken, TLMG.Client.UsersManagerReference.OperationSendChatMessageRequest request);
+        void SendChatMessage(string sessionToken, TLMG.Client.UsersManagerReference.ChatMessageSubmission chatMessageSubmission);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IChatManager/SendChatMessage")]
-        System.Threading.Tasks.Task SendChatMessageAsync(string sessionToken, TLMG.Client.UsersManagerReference.OperationSendChatMessageRequest request);
+        System.Threading.Tasks.Task SendChatMessageAsync(string sessionToken, TLMG.Client.UsersManagerReference.ChatMessageSubmission chatMessageSubmission);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IChatManager/ChatHeartbeat")]
         void ChatHeartbeat(string sessionToken, int sequence, int confirmedSequence);
@@ -4275,13 +4371,13 @@ namespace TLMG.Client.UsersManagerReference {
         void SubscribeToChatResult(TLMG.Client.UsersManagerReference.OperationResult operationSubscribeToChatResult);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IChatManager/SendChatMessageResult")]
-        void SendChatMessageResult(TLMG.Client.UsersManagerReference.OperationSendChatMessageResult operationSendChatMessageResult);
+        void SendChatMessageResult(TLMG.Client.UsersManagerReference.ChatMessageRejection operationSendChatMessageResult);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IChatManager/OnChatMessageReceived")]
         void OnChatMessageReceived(TLMG.Client.UsersManagerReference.ChatMessage chatMessage);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IChatManager/ChatHeartbeatEcho")]
-        void ChatHeartbeatEcho(int sequence, string errorKey);
+        void ChatHeartbeatEcho(int sequence, TLMG.Client.UsersManagerReference.OperationResult heartbeatResult);
     }
     
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.ServiceModel", "4.0.0.0")]
@@ -4320,12 +4416,12 @@ namespace TLMG.Client.UsersManagerReference {
             return base.Channel.SubscribeToChatAsync(sessionToken);
         }
         
-        public void SendChatMessage(string sessionToken, TLMG.Client.UsersManagerReference.OperationSendChatMessageRequest request) {
-            base.Channel.SendChatMessage(sessionToken, request);
+        public void SendChatMessage(string sessionToken, TLMG.Client.UsersManagerReference.ChatMessageSubmission chatMessageSubmission) {
+            base.Channel.SendChatMessage(sessionToken, chatMessageSubmission);
         }
         
-        public System.Threading.Tasks.Task SendChatMessageAsync(string sessionToken, TLMG.Client.UsersManagerReference.OperationSendChatMessageRequest request) {
-            return base.Channel.SendChatMessageAsync(sessionToken, request);
+        public System.Threading.Tasks.Task SendChatMessageAsync(string sessionToken, TLMG.Client.UsersManagerReference.ChatMessageSubmission chatMessageSubmission) {
+            return base.Channel.SendChatMessageAsync(sessionToken, chatMessageSubmission);
         }
         
         public void ChatHeartbeat(string sessionToken, int sequence, int confirmedSequence) {
@@ -4400,10 +4496,10 @@ namespace TLMG.Client.UsersManagerReference {
     public interface IMatchManagerCallback {
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IMatchManager/TryCatchFugitiveKittenResult")]
-        void TryCatchFugitiveKittenResult(TLMG.Client.UsersManagerReference.OperationResult result);
+        void TryCatchFugitiveKittenResult(TLMG.Client.UsersManagerReference.OperationResult kittenCatchAttemptResult);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IMatchManager/CheckFugitiveKittenDeadlineResult")]
-        void CheckFugitiveKittenDeadlineResult(TLMG.Client.UsersManagerReference.OperationResult result);
+        void CheckFugitiveKittenDeadlineResult(TLMG.Client.UsersManagerReference.OperationResult kittenDeadlineCheckResult);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IMatchManager/SubscribeToMatchResult")]
         void SubscribeToMatchResult(TLMG.Client.UsersManagerReference.OperationResult operationSubscribeToMatchResult);
@@ -4427,7 +4523,7 @@ namespace TLMG.Client.UsersManagerReference {
         void OnMatchViewChanged(TLMG.Client.UsersManagerReference.MatchView matchView);
         
         [System.ServiceModel.OperationContractAttribute(IsOneWay=true, Action="http://tempuri.org/IMatchManager/MatchHeartbeatEcho")]
-        void MatchHeartbeatEcho(int sequence, string errorKey);
+        void MatchHeartbeatEcho(int sequence, TLMG.Client.UsersManagerReference.OperationResult heartbeatResult);
     }
     
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.ServiceModel", "4.0.0.0")]
@@ -4537,10 +4633,10 @@ namespace TLMG.Client.UsersManagerReference {
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IPasswordManager/ChangePassword", ReplyAction="http://tempuri.org/IPasswordManager/ChangePasswordResponse")]
         [System.ServiceModel.FaultContractAttribute(typeof(TLMG.Client.UsersManagerReference.SystemFault), Action="http://tempuri.org/IPasswordManager/ChangePasswordSystemFaultFault", Name="SystemFault", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
-        TLMG.Client.UsersManagerReference.OperationResult ChangePassword(TLMG.Client.UsersManagerReference.OperationChangePasswordRequest changePasswordRequest);
+        TLMG.Client.UsersManagerReference.OperationResult ChangePassword(TLMG.Client.UsersManagerReference.PasswordChange changePasswordRequest);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IPasswordManager/ChangePassword", ReplyAction="http://tempuri.org/IPasswordManager/ChangePasswordResponse")]
-        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationResult> ChangePasswordAsync(TLMG.Client.UsersManagerReference.OperationChangePasswordRequest changePasswordRequest);
+        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationResult> ChangePasswordAsync(TLMG.Client.UsersManagerReference.PasswordChange changePasswordRequest);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IPasswordManager/RequestPasswordResetCode", ReplyAction="http://tempuri.org/IPasswordManager/RequestPasswordResetCodeResponse")]
         [System.ServiceModel.FaultContractAttribute(typeof(TLMG.Client.UsersManagerReference.SystemFault), Action="http://tempuri.org/IPasswordManager/RequestPasswordResetCodeSystemFaultFault", Name="SystemFault", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
@@ -4558,10 +4654,10 @@ namespace TLMG.Client.UsersManagerReference {
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IPasswordManager/ResetPassword", ReplyAction="http://tempuri.org/IPasswordManager/ResetPasswordResponse")]
         [System.ServiceModel.FaultContractAttribute(typeof(TLMG.Client.UsersManagerReference.SystemFault), Action="http://tempuri.org/IPasswordManager/ResetPasswordSystemFaultFault", Name="SystemFault", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
-        TLMG.Client.UsersManagerReference.OperationResult ResetPassword(TLMG.Client.UsersManagerReference.OperationResetPasswordRequest resetPasswordRequest);
+        TLMG.Client.UsersManagerReference.OperationResult ResetPassword(TLMG.Client.UsersManagerReference.PasswordReset resetPasswordRequest);
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IPasswordManager/ResetPassword", ReplyAction="http://tempuri.org/IPasswordManager/ResetPasswordResponse")]
-        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationResult> ResetPasswordAsync(TLMG.Client.UsersManagerReference.OperationResetPasswordRequest resetPasswordRequest);
+        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationResult> ResetPasswordAsync(TLMG.Client.UsersManagerReference.PasswordReset resetPasswordRequest);
     }
     
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.ServiceModel", "4.0.0.0")]
@@ -4591,11 +4687,11 @@ namespace TLMG.Client.UsersManagerReference {
                 base(binding, remoteAddress) {
         }
         
-        public TLMG.Client.UsersManagerReference.OperationResult ChangePassword(TLMG.Client.UsersManagerReference.OperationChangePasswordRequest changePasswordRequest) {
+        public TLMG.Client.UsersManagerReference.OperationResult ChangePassword(TLMG.Client.UsersManagerReference.PasswordChange changePasswordRequest) {
             return base.Channel.ChangePassword(changePasswordRequest);
         }
         
-        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationResult> ChangePasswordAsync(TLMG.Client.UsersManagerReference.OperationChangePasswordRequest changePasswordRequest) {
+        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationResult> ChangePasswordAsync(TLMG.Client.UsersManagerReference.PasswordChange changePasswordRequest) {
             return base.Channel.ChangePasswordAsync(changePasswordRequest);
         }
         
@@ -4615,11 +4711,11 @@ namespace TLMG.Client.UsersManagerReference {
             return base.Channel.VerifyPasswordResetCodeAsync(email, verificationCode);
         }
         
-        public TLMG.Client.UsersManagerReference.OperationResult ResetPassword(TLMG.Client.UsersManagerReference.OperationResetPasswordRequest resetPasswordRequest) {
+        public TLMG.Client.UsersManagerReference.OperationResult ResetPassword(TLMG.Client.UsersManagerReference.PasswordReset resetPasswordRequest) {
             return base.Channel.ResetPassword(resetPasswordRequest);
         }
         
-        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationResult> ResetPasswordAsync(TLMG.Client.UsersManagerReference.OperationResetPasswordRequest resetPasswordRequest) {
+        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationResult> ResetPasswordAsync(TLMG.Client.UsersManagerReference.PasswordReset resetPasswordRequest) {
             return base.Channel.ResetPasswordAsync(resetPasswordRequest);
         }
     }
@@ -4630,10 +4726,10 @@ namespace TLMG.Client.UsersManagerReference {
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ISessionManager/StartGuestSession", ReplyAction="http://tempuri.org/ISessionManager/StartGuestSessionResponse")]
         [System.ServiceModel.FaultContractAttribute(typeof(TLMG.Client.UsersManagerReference.SystemFault), Action="http://tempuri.org/ISessionManager/StartGuestSessionSystemFaultFault", Name="SystemFault", Namespace="http://schemas.datacontract.org/2004/07/TLMG.Contracts.DataContracts")]
-        TLMG.Client.UsersManagerReference.OperationLogInResult StartGuestSession();
+        TLMG.Client.UsersManagerReference.SessionAuthentication StartGuestSession();
         
         [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ISessionManager/StartGuestSession", ReplyAction="http://tempuri.org/ISessionManager/StartGuestSessionResponse")]
-        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationLogInResult> StartGuestSessionAsync();
+        System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.SessionAuthentication> StartGuestSessionAsync();
     }
     
     [System.CodeDom.Compiler.GeneratedCodeAttribute("System.ServiceModel", "4.0.0.0")]
@@ -4663,11 +4759,11 @@ namespace TLMG.Client.UsersManagerReference {
                 base(binding, remoteAddress) {
         }
         
-        public TLMG.Client.UsersManagerReference.OperationLogInResult StartGuestSession() {
+        public TLMG.Client.UsersManagerReference.SessionAuthentication StartGuestSession() {
             return base.Channel.StartGuestSession();
         }
         
-        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.OperationLogInResult> StartGuestSessionAsync() {
+        public System.Threading.Tasks.Task<TLMG.Client.UsersManagerReference.SessionAuthentication> StartGuestSessionAsync() {
             return base.Channel.StartGuestSessionAsync();
         }
     }

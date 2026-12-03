@@ -69,7 +69,10 @@ namespace TLMG.Client.ViewModels
             _moderationNavigation = new RoomModerationNavigation(lobbyConnection,
                 navigationManager, dialogManager, ScreenId.Gameplay);
             RetryRecoveryCommand = new RelayCommand(_matchConnection.RetryMatchRecovery);
-            _recoveryDisplayTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(RecoveryDisplayIntervalMilliseconds) };
+            _recoveryDisplayTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(RecoveryDisplayIntervalMilliseconds)
+            };
             _recoveryDisplayTimer.Tick += UpdateRecoveryDisplay;
 
             int cardsPerPlayer = lobbyConnection.CurrentRoom?.CardsPerPlayerCount
@@ -257,7 +260,8 @@ namespace TLMG.Client.ViewModels
 
         private void UpdateRecoveryDisplay(object sender, EventArgs eventArguments)
         {
-            RecoveryMessage = !IsDemoPanelVisible ? MatchRecoveryMessageFormatter.Describe(_matchConnection) : string.Empty;
+            RecoveryMessage = !IsDemoPanelVisible
+                ? MatchRecoveryMessageFormatter.Describe(_matchConnection) : string.Empty;
             OnPropertyChanged(nameof(CanRetryRecovery));
         }
 
@@ -344,7 +348,7 @@ namespace TLMG.Client.ViewModels
                 }
 
                 bool wasChallengeSuccessful =
-                    currentMatchView.Challenge.Outcome == MatchChallengeOutcome.Succeeded;
+                    currentMatchView.Challenge.ChallengeStatus == MatchChallengeStatus.Succeeded;
 
                 Notification = new GameNotification
                 {
@@ -355,7 +359,7 @@ namespace TLMG.Client.ViewModels
                     IsSuccess = wasChallengeSuccessful
                 };
             }
-            else if (currentMatchView.Challenge?.Outcome == MatchChallengeOutcome.InProgress
+            else if (currentMatchView.Challenge?.ChallengeStatus == MatchChallengeStatus.InProgress
                 || currentMatchView.MatchId != _previousMatchView?.MatchId)
             {
                 Notification = null;
@@ -369,10 +373,10 @@ namespace TLMG.Client.ViewModels
             if (currentMatchView?.Challenge != null && previousMatchView?.Challenge != null)
             {
                 bool wasChallengeInProgress =
-                    previousMatchView.Challenge.Outcome == MatchChallengeOutcome.InProgress;
+                    previousMatchView.Challenge.ChallengeStatus == MatchChallengeStatus.InProgress;
                 bool hasFinalChallengeStatus =
-                    currentMatchView.Challenge.Outcome == MatchChallengeOutcome.Succeeded
-                    || currentMatchView.Challenge.Outcome == MatchChallengeOutcome.Failed;
+                    currentMatchView.Challenge.ChallengeStatus == MatchChallengeStatus.Succeeded
+                    || currentMatchView.Challenge.ChallengeStatus == MatchChallengeStatus.Failed;
                 int currentRevealedCardCount =
                     currentMatchView.Challenge.RevealedCards?.Length ?? NoRevealedCards;
                 int previousRevealedCardCount =
@@ -543,7 +547,8 @@ namespace TLMG.Client.ViewModels
 
         private bool CanChoosePunishment(HandCardEntry card)
         {
-            bool canChoosePunishment = card != null && _matchConnection.CanSendGameplayAction && Board.CanChoosePunishment;
+            bool canChoosePunishment = card != null && _matchConnection.CanSendGameplayAction
+                && Board.CanChoosePunishment;
 
             return canChoosePunishment;
         }

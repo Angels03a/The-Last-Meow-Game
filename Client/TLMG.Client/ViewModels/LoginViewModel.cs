@@ -288,13 +288,13 @@ namespace TLMG.Client.ViewModels
         {
             StopLoginAttemptTimer();
 
-            OperationLogInResult logInResult = _accountsConnection.LogIn(Email, Password);
+            SessionAuthentication logInResult = _accountsConnection.LogIn(Email, Password);
 
             ApplyLoginResult(logInResult);
             IsBusy = false;
         }
 
-        private void ApplyLoginResult(OperationLogInResult logInResult)
+        private void ApplyLoginResult(SessionAuthentication logInResult)
         {
             if (logInResult.IsSuccess)
             {
@@ -381,7 +381,7 @@ namespace TLMG.Client.ViewModels
             if (hasConfirmed)
             {
                 ClearMessages();
-                OperationLogInResult guestResult = _accountsConnection.StartGuestSession();
+                SessionAuthentication guestResult = _accountsConnection.StartGuestSession();
 
                 if (guestResult.IsSuccess)
                 {

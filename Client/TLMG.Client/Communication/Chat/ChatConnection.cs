@@ -45,7 +45,7 @@ namespace TLMG.Client.Communication
 
             if (hasChatRoom && _channel.IsAvailable)
             {
-                OperationSendChatMessageRequest request = new OperationSendChatMessageRequest
+                ChatMessageSubmission request = new ChatMessageSubmission
                 {
                     ClientMessageId = Guid.NewGuid(),
                     RoomId = _roomState.CurrentRoom.RoomId,
@@ -86,7 +86,7 @@ namespace TLMG.Client.Communication
             }
         }
 
-        internal void NotifySendResult(ChatCallback callback, OperationSendChatMessageResult result)
+        internal void NotifySendResult(ChatCallback callback, ChatMessageRejection result)
         {
             if (IsCurrentCallback(callback) && result != null)
             {

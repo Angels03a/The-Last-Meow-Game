@@ -24,11 +24,11 @@ namespace TLMG.Client.Communication
             _roomState.Countdown.StartRequested += OnCountdownStartRequested;
         }
 
-        internal event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> ChangeCardsPerPlayerResultReceived;
+        internal event EventHandler<ServerEventArgs<LobbyRoomTransition>> ChangeCardsPerPlayerResultReceived;
 
-        internal event EventHandler<ServerEventArgs<OperationLobbyRoomResult>> ReadinessResultReceived;
+        internal event EventHandler<ServerEventArgs<LobbyRoomTransition>> ReadinessResultReceived;
 
-        internal event EventHandler<ServerEventArgs<OperationRequestMatchStartResult>> MatchStartResultReceived;
+        internal event EventHandler<ServerEventArgs<MatchStartAuthorization>> MatchStartResultReceived;
 
         internal bool ChangeCardsPerPlayer(int cardsPerPlayerCount)
         {
@@ -37,7 +37,7 @@ namespace TLMG.Client.Communication
 
             if (currentRoom != null && _channel.IsAvailable)
             {
-                OperationChangeCardsPerPlayerRequest request = new OperationChangeCardsPerPlayerRequest
+                CardsPerPlayerChange request = new CardsPerPlayerChange
                 {
                     RoomId = currentRoom.RoomId,
                     CardsPerPlayerCount = cardsPerPlayerCount
@@ -67,7 +67,7 @@ namespace TLMG.Client.Communication
 
             if (currentRoom != null && _channel.IsAvailable)
             {
-                OperationChangePlayerReadinessRequest request = new OperationChangePlayerReadinessRequest
+                PlayerReadinessChange request = new PlayerReadinessChange
                 {
                     RoomId = currentRoom.RoomId,
                     IsReady = isReadyToStartMatch
@@ -90,7 +90,7 @@ namespace TLMG.Client.Communication
             return wasSent;
         }
 
-        internal void NotifyCardsPerPlayerResult(OperationLobbyRoomResult result)
+        internal void NotifyCardsPerPlayerResult(LobbyRoomTransition result)
         {
             result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
             if (result.Room != null)
@@ -99,23 +99,23 @@ namespace TLMG.Client.Communication
             }
 
             ChangeCardsPerPlayerResultReceived?.Invoke(_eventSender,
-                new ServerEventArgs<OperationLobbyRoomResult>(result));
+                new ServerEventArgs<LobbyRoomTransition>(result));
         }
 
-        internal void NotifyReadinessResult(OperationLobbyRoomResult result)
+        internal void NotifyReadinessResult(LobbyRoomTransition result)
         {
             result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
             _roomState.NotifyRoomChanged(result.Room);
-            ReadinessResultReceived?.Invoke(_eventSender, new ServerEventArgs<OperationLobbyRoomResult>(result));
+            ReadinessResultReceived?.Invoke(_eventSender, new ServerEventArgs<LobbyRoomTransition>(result));
         }
 
-        internal void NotifyMatchStartResult(OperationRequestMatchStartResult result)
+        internal void NotifyMatchStartResult(MatchStartAuthorization result)
         {
             result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
             _roomState.NotifyRoomChanged(result.Room);
             _roomState.Countdown.ApplyMatchStartResult(result);
             MatchStartResultReceived?.Invoke(_eventSender,
-                new ServerEventArgs<OperationRequestMatchStartResult>(result));
+                new ServerEventArgs<MatchStartAuthorization>(result));
         }
 
         private void OnCountdownStartRequested(object sender, ServerEventArgs<long> eventArguments)
@@ -125,7 +125,7 @@ namespace TLMG.Client.Communication
 
             if (hasLobbyChannel && currentRoom.CountdownId == eventArguments.Payload && !currentRoom.InGame)
             {
-                OperationMatchStartRequest request = new OperationMatchStartRequest
+                MatchStartConfirmation request = new MatchStartConfirmation
                 {
                     RoomId = currentRoom.RoomId,
                     CountdownId = eventArguments.Payload

@@ -20,10 +20,10 @@ namespace TLMG.Client.Communication
             _session = session;
         }
 
-        internal OperationRecoveryContextResult GetRecoveryContext()
+        internal SessionRecovery GetRecoveryContext()
         {
             UsersManagerClient usersClient = null;
-            OperationRecoveryContextResult context = null;
+            SessionRecovery context = null;
 
             void RequestRecoveryContext()
             {
@@ -41,26 +41,26 @@ namespace TLMG.Client.Communication
                 _log.Error(string.Format(
                     "El servidor reportó un error de infraestructura al consultar el contexto recuperable: {0}",
                     systemFault.Detail?.SystemErrorMessage), systemFault);
-                context = OperationResultNormalizer.CreateFailure<OperationRecoveryContextResult>(
+                context = OperationResultNormalizer.CreateFailure<SessionRecovery>(
                     RecoveryUnexpectedErrorKey);
             }
             catch (FaultException faultException)
             {
                 _log.Error("El servidor devolvió una falla inesperada al consultar el contexto recuperable.",
                     faultException);
-                context = OperationResultNormalizer.CreateFailure<OperationRecoveryContextResult>(
+                context = OperationResultNormalizer.CreateFailure<SessionRecovery>(
                     RecoveryUnexpectedErrorKey);
             }
             catch (CommunicationException communicationException)
             {
                 _log.Error("Error de comunicación al consultar el contexto recuperable.", communicationException);
-                context = OperationResultNormalizer.CreateFailure<OperationRecoveryContextResult>(
+                context = OperationResultNormalizer.CreateFailure<SessionRecovery>(
                     RecoveryConnectionErrorKey);
             }
             catch (TimeoutException timeoutException)
             {
                 _log.Error("Se agotó el tiempo al consultar el contexto recuperable.", timeoutException);
-                context = OperationResultNormalizer.CreateFailure<OperationRecoveryContextResult>(
+                context = OperationResultNormalizer.CreateFailure<SessionRecovery>(
                     RecoveryConnectionErrorKey);
             }
             finally

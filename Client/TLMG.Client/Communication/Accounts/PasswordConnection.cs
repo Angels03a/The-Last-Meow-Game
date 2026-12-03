@@ -23,7 +23,7 @@ namespace TLMG.Client.Communication
 
             if (_session.HasRegisteredSession)
             {
-                OperationChangePasswordRequest changeRequest = new OperationChangePasswordRequest
+                PasswordChange changeRequest = new PasswordChange
                 {
                     SessionToken = _session.SessionToken,
                     CurrentPassword = currentPassword,
@@ -84,7 +84,7 @@ namespace TLMG.Client.Communication
 
         public OperationResult ResetPassword(string email, string verificationCode, string newPassword)
         {
-            OperationResetPasswordRequest resetRequest = new OperationResetPasswordRequest
+            PasswordReset resetRequest = new PasswordReset
             {
                 Email = email,
                 VerificationCode = verificationCode,

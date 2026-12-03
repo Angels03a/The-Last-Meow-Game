@@ -116,7 +116,7 @@ namespace TLMG.Client.ViewModels
 
         public void Activate()
         {
-            OperationPlayerProfileResult profileResult = _profileConnection.GetPlayerProfile();
+            PlayerProfile profileResult = _profileConnection.GetPlayerProfile();
 
             if (profileResult.IsSuccess)
             {

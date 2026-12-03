@@ -360,9 +360,9 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        private void OnCreateRoomResultReceived(object sender, ServerEventArgs<OperationLobbyRoomResult> eventArgs)
+        private void OnCreateRoomResultReceived(object sender, ServerEventArgs<LobbyRoomTransition> eventArgs)
         {
-            OperationLobbyRoomResult result = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
+            LobbyRoomTransition result = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
 
             if (result.IsSuccess && result.Room != null && _lobbyConnection.CurrentRoom != null)
             {
@@ -386,9 +386,9 @@ namespace TLMG.Client.ViewModels
 
         private void OnReadinessResultReceived(
             object sender,
-            ServerEventArgs<OperationLobbyRoomResult> eventArgs)
+            ServerEventArgs<LobbyRoomTransition> eventArgs)
         {
-            OperationLobbyRoomResult result = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
+            LobbyRoomTransition result = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
 
             if (!result.IsSuccess)
             {
@@ -398,9 +398,9 @@ namespace TLMG.Client.ViewModels
 
         private void OnMatchStartResultReceived(
             object sender,
-            ServerEventArgs<OperationRequestMatchStartResult> eventArgs)
+            ServerEventArgs<MatchStartAuthorization> eventArgs)
         {
-            OperationRequestMatchStartResult result = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
+            MatchStartAuthorization result = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
 
             if (!result.IsSuccess)
             {
@@ -410,9 +410,9 @@ namespace TLMG.Client.ViewModels
 
         private void OnChangeCardsPerPlayerResultReceived(
             object sender,
-            ServerEventArgs<OperationLobbyRoomResult> eventArgs)
+            ServerEventArgs<LobbyRoomTransition> eventArgs)
         {
-            OperationLobbyRoomResult result = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
+            LobbyRoomTransition result = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
 
             if (!result.IsSuccess)
             {

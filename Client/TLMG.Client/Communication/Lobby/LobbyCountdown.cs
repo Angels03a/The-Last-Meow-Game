@@ -70,7 +70,7 @@ namespace TLMG.Client.Communication
             }
         }
 
-        public void ApplyMatchStartResult(OperationRequestMatchStartResult matchStartRequestResult)
+        public void ApplyMatchStartResult(MatchStartAuthorization matchStartRequestResult)
         {
             bool canRetryMatchStart = CanRetryMatchStart(matchStartRequestResult);
 
@@ -96,7 +96,7 @@ namespace TLMG.Client.Communication
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
-        private bool CanRetryMatchStart(OperationRequestMatchStartResult matchStartRequestResult)
+        private bool CanRetryMatchStart(MatchStartAuthorization matchStartRequestResult)
         {
             bool canRetry = false;
 

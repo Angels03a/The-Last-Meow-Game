@@ -20,12 +20,12 @@ namespace TLMG.Client.Communication
 
         bool IsMatchRecoveryExhausted { get; }
 
-        bool StartRegisteredSession(OperationLogInResult logInResult);
+        bool StartRegisteredSession(SessionAuthentication logInResult);
 
         void Disconnect();
 
         void RetryMatchRecovery();
 
-        OperationRecoveryContextResult GetRecoveryContext();
+        SessionRecovery GetRecoveryContext();
     }
 }
