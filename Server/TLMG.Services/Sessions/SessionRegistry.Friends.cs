@@ -52,7 +52,8 @@ namespace TLMG.Services.Sessions
                     if (_userIdsByFriendsChannelId.TryGetValue(channelId, out userId))
                     {
                         PlayerSession session = _sessionsByToken[_tokensByUserId[userId]];
-                        sessionEnd = new SessionEnd(session, LobbyMembershipChange.CreateRejected(LobbyChangeStatus.NotInRoom, userId),
+                        sessionEnd = new SessionEnd(session,
+                            LobbyMembershipChange.CreateRejected(LobbyChangeStatus.NotInRoom, userId),
                             _friendsChannelsByUserId[userId].Callback, FindPresenceRecipientsOfUser(userId));
                         RemoveFriendsChannelOfUser(userId);
                     }
@@ -86,11 +87,11 @@ namespace TLMG.Services.Sessions
             {
                 lock (_blockPolicy.SynchronizationRoot)
                 {
-                    BlockListLookup blocks = FindSessionBlocks(sessionToken);
+                    BlockListLookup inviteeBlocks = _blockPolicy.FindBlocks(friendUserId);
 
                     lock (_sessionsLock)
                     {
-                        roomInvitationCreation = CreateRoomInvitationInLock(sessionToken, friendUserId, blocks);
+                        roomInvitationCreation = CreateRoomInvitationInLock(sessionToken, friendUserId, inviteeBlocks);
                     }
                 }
             }
@@ -239,7 +240,7 @@ namespace TLMG.Services.Sessions
         }
 
         private RoomInvitationCreation CreateRoomInvitationInLock(
-            string sessionToken, int friendUserId, BlockListLookup blocks)
+            string sessionToken, int friendUserId, BlockListLookup inviteeBlocks)
         {
             RoomInvitationCreation roomInvitationCreation;
             PlayerSession inviterSession;
@@ -250,11 +251,11 @@ namespace TLMG.Services.Sessions
             {
                 roomInvitationCreation = RoomInvitationCreation.CreateRejected(FriendsChangeStatus.InvalidSession);
             }
-            else if (!blocks.WasLookupSuccessful)
+            else if (!inviteeBlocks.WasLookupSuccessful)
             {
                 roomInvitationCreation = RoomInvitationCreation.CreateRejected(FriendsChangeStatus.DataFailure);
             }
-            else if (!BlockPolicy.CanInteract(blocks, inviterSession.UserId, friendUserId))
+            else if (!BlockPolicy.CanInteract(inviteeBlocks, inviterSession.UserId, friendUserId))
             {
                 roomInvitationCreation = RoomInvitationCreation.CreateRejected(FriendsChangeStatus.CannotInvite);
             }
@@ -263,7 +264,8 @@ namespace TLMG.Services.Sessions
                 roomInvitationCreation = RoomInvitationCreation.CreateRejected(FriendsChangeStatus.NotInRoom);
             }
             else if (_startsByRoomId[roomId].MatchId.HasValue
-                || IsExcludedFromRoomInLock(friendUserId, roomId))
+                || IsExcludedFromRoomInLock(friendUserId, roomId)
+                || !IsRoomCompatibleWithBlocksInLock(roomId, inviteeBlocks))
             {
                 roomInvitationCreation = RoomInvitationCreation.CreateRejected(FriendsChangeStatus.CannotInvite);
             }
