@@ -37,7 +37,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
+    <Reference Include="System.Configuration" />
     <Reference Include="System.Data" />
+    <Reference Include="System.IdentityModel" />
     <Reference Include="System.Runtime.Serialization" />
     <Reference Include="System.Security" />
     <Reference Include="System.ServiceModel" />
@@ -114,6 +116,7 @@
     <Compile Include="Communication\Lobby\LobbyRoomState.cs" />
     <Compile Include="Communication\Lobby\LobbySettingsConnection.cs" />
     <Compile Include="Communication\OperationResultNormalizer.cs" />
+    <Compile Include="Communication\PinnedCertificateValidator.cs" />
     <Compile Include="Communication\RequestSender.cs" />
     <Compile Include="Communication\Leaderboard\LeaderboardCallback.cs" />
     <Compile Include="Communication\Leaderboard\LeaderboardConnection.cs" />
