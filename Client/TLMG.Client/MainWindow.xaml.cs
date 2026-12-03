@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -27,21 +26,21 @@ namespace TLMG.Client
         private const int NoInvitationId = 0;
         private static readonly ILog _log = LogManager.GetLogger(typeof(MainWindow));
 
-        private readonly HashSet<Guid> _enteredMatchIds = new HashSet<Guid>();
-        private Guid? _displayedMatchId;
+        private readonly MatchScreenNavigation _matchNavigation;
         private bool _isInvitationDialogOpen;
 
         public MainWindow(MainWindowViewModel mainWindowViewModel)
         {
             InitializeComponent();
             DataContext = mainWindowViewModel;
+            _matchNavigation = new MatchScreenNavigation(ServerConnection, Navigation);
             ServerConnection.ConnectionLost += OnServerConnectionLost;
             ServerConnection.RoomInvitationReceived += OnRoomInvitationReceived;
             ServerConnection.AcceptInvitationResultReceived += OnAcceptInvitationResultReceived;
             ServerConnection.EnterLobbyResultReceived += OnEnterLobbyResultReceived;
-            ServerConnection.LobbyRoomChanged += OnAuthorizedRoomChanged;
-            ServerConnection.MatchRecoveryReady += OnMatchRecoveryReady;
-            ServerConnection.MatchContextEnded += OnMatchContextEnded;
+            ServerConnection.LobbyRoomChanged += _matchNavigation.OnAuthorizedRoomChanged;
+            ServerConnection.MatchRecoveryReady += _matchNavigation.OnMatchRecoveryReady;
+            ServerConnection.MatchContextEnded += _matchNavigation.OnMatchContextEnded;
             ServerConnection.Moderation.PlayerExpelled += OnPlayerExpelled;
             ServerConnection.ChatErrorReceived += OnChatErrorReceived;
             Closed += OnMainWindowClosed;
@@ -72,9 +71,9 @@ namespace TLMG.Client
         private void OnMainWindowClosed(object sender, EventArgs eventArguments)
         {
             ServerConnection.ChatErrorReceived -= OnChatErrorReceived;
-            ServerConnection.LobbyRoomChanged -= OnAuthorizedRoomChanged;
-            ServerConnection.MatchRecoveryReady -= OnMatchRecoveryReady;
-            ServerConnection.MatchContextEnded -= OnMatchContextEnded;
+            ServerConnection.LobbyRoomChanged -= _matchNavigation.OnAuthorizedRoomChanged;
+            ServerConnection.MatchRecoveryReady -= _matchNavigation.OnMatchRecoveryReady;
+            ServerConnection.MatchContextEnded -= _matchNavigation.OnMatchContextEnded;
             ServerConnection.Moderation.PlayerExpelled -= OnPlayerExpelled;
             ServerConnection.ConnectionLost -= OnServerConnectionLost;
             ServerConnection.RoomInvitationReceived -= OnRoomInvitationReceived;
@@ -84,18 +83,22 @@ namespace TLMG.Client
 
         private void OnLoadingCompleted(object sender, EventArgs eventArguments)
         {
-            LoadingScreen loadingScreen = (LoadingScreen)sender;
-            loadingScreen.LoadingCompleted -= OnLoadingCompleted;
-            if (ReferenceEquals(Navigation.CurrentView, loadingScreen))
+            LoadingScreen loadingScreen = sender as LoadingScreen;
+
+            if (loadingScreen != null)
             {
-                Navigation.NavigateToWithoutHistory(ScreenId.Login);
+                loadingScreen.LoadingCompleted -= OnLoadingCompleted;
+
+                if (ReferenceEquals(Navigation.CurrentView, loadingScreen))
+                {
+                    Navigation.NavigateToWithoutHistory(ScreenId.Login);
+                }
             }
         }
 
         private void OnServerConnectionLost(object sender, EventArgs eventArguments)
         {
-            _enteredMatchIds.Clear();
-            _displayedMatchId = null;
+            _matchNavigation.Reset();
             Navigation.NavigateToWithoutHistory(ScreenId.Login);
             Navigation.ClearHistory();
             DialogManager.ShowDialog(GameDialogFactory.CreateNotice(ConnectionLostMessageKey, ErrorTitleKey));
@@ -107,7 +110,7 @@ namespace TLMG.Client
 
             if (roomInvitation == null || roomInvitation.InvitationId <= NoInvitationId)
             {
-                _log.Warn("Invalid room invitation received.");
+                _log.Warn("Se recibió una invitación a sala inválida.");
             }
             else if (!_isInvitationDialogOpen && ServerConnection.CanReceiveRoomInvitation)
             {
@@ -127,7 +130,10 @@ namespace TLMG.Client
                 dialog.MessageArgument = roomInvitation.InviterNickname ?? string.Empty;
                 Models.DialogResult invitationAnswer = DialogManager.ShowDialog(dialog);
 
-                if (invitationAnswer == Models.DialogResult.Yes && ServerConnection.SessionToken == sessionToken)
+                bool canAccept = invitationAnswer == Models.DialogResult.Yes && ServerConnection.HasSession
+                    && ServerConnection.SessionToken == sessionToken && ServerConnection.CanReceiveRoomInvitation;
+
+                if (canAccept)
                 {
                     if (!ServerConnection.AcceptRoomInvitation(roomInvitation.InvitationId))
                     {
@@ -148,23 +154,20 @@ namespace TLMG.Client
             RoomInvitationAdmission result = ServerConnectionManager.NormalizeOperationResult(
                 serverEventArguments?.Payload);
 
-            if (result.IsSuccess && result.RoomId > NoRoomId && ServerConnection.HasSession)
+            if (ServerConnection.HasSession)
             {
-                if (!ServerConnection.EnterLobby(result.RoomId))
-                {
-                    ShowServerError(UnexpectedErrorKey);
-                }
-            }
-            else if (ServerConnection.HasSession)
-            {
-                if (result.IsSuccess)
-                {
-                    _log.Warn("Successful invitation response did not identify a room.");
-                    ShowServerError(UnexpectedErrorKey);
-                }
-                else
+                if (!result.IsSuccess)
                 {
                     ShowServerError(result.ErrorKey);
+                }
+                else if (result.RoomId <= NoRoomId)
+                {
+                    _log.Warn("La confirmación de invitación no identificó una sala válida.");
+                    ShowServerError(UnexpectedErrorKey);
+                }
+                else if (!ServerConnection.EnterLobby(result.RoomId))
+                {
+                    ShowServerError(UnexpectedErrorKey);
                 }
             }
         }
@@ -179,124 +182,29 @@ namespace TLMG.Client
 
             if (ServerConnection.HasSession)
             {
-                if (result.IsSuccess && result.Room != null && currentRoom != null
-                    && result.Room.RoomId == currentRoom.RoomId)
-                {
-                    if (!currentRoom.InGame)
-                    {
-                        ClearHistory();
-                        Navigation.NavigateToWithoutHistory(ScreenId.Lobby);
-                    }
-                }
-                else if (!result.IsSuccess)
+                if (!result.IsSuccess)
                 {
                     ShowServerError(result.ErrorKey);
                 }
-                else
+                else if (result.Room == null || currentRoom == null || result.Room.RoomId != currentRoom.RoomId)
                 {
-                    _log.Warn("Room entry confirmation did not match the current room.");
+                    _log.Warn("La confirmación de ingreso no coincide con la sala actual.");
                     ShowServerError(UnexpectedErrorKey);
                 }
+                else if (!currentRoom.InGame)
+                {
+                    ClearHistory();
+                    Navigation.NavigateToWithoutHistory(ScreenId.Lobby);
+                }
             }
-        }
-
-        private void OnAuthorizedRoomChanged(object sender, ServerEventArgs<LobbyRoom> eventArguments)
-        {
-            LobbyRoom room = eventArguments?.Payload;
-            bool hasMatch = room != null && room.MatchId.HasValue;
-            bool isAuthorized = hasMatch && room.InGame;
-            bool isKnownMode = hasMatch &&
-                (room.CardsPerPlayerCount == MatchModeSettings.FourCardsPerPlayer
-                || room.CardsPerPlayerCount == MatchModeSettings.SixCardsPerPlayer
-                || room.CardsPerPlayerCount == MatchModeSettings.EightCardsPerPlayer);
-
-            if (!ServerConnection.IsMatchRecoveryPending && !ServerConnection.IsMatchRecoveryExhausted
-                && isAuthorized && isKnownMode && _enteredMatchIds.Add(room.MatchId.Value))
-            {
-                NavigateToAuthorizedMatch(room);
-            }
-        }
-
-        private void NavigateToAuthorizedMatch(LobbyRoom room)
-        {
-            _displayedMatchId = room.MatchId;
-            Navigation.ClearHistory();
-
-            if (room.CardsPerPlayerCount == MatchModeSettings.EightCardsPerPlayer)
-            {
-                Navigation.NavigateToWithoutHistory(ScreenId.FugitiveKitten, room.MatchId.Value);
-            }
-            else if (room.CardsPerPlayerCount == MatchModeSettings.FourCardsPerPlayer
-                || room.CardsPerPlayerCount == MatchModeSettings.SixCardsPerPlayer)
-            {
-                Navigation.NavigateToWithoutHistory(ScreenId.Gameplay);
-            }
-        }
-
-        private void OnMatchContextEnded(object sender, EventArgs args)
-        {
-            _displayedMatchId = null;
-            Navigation.ClearHistory();
-            Navigation.NavigateToWithoutHistory(ScreenId.MainMenu);
         }
 
         private void OnPlayerExpelled(object sender, ServerEventArgs<int> eventArguments)
         {
             if (eventArguments != null && eventArguments.Payload > NoRoomId && ServerConnection.HasSession)
             {
-                OnMatchContextEnded(sender, eventArguments);
+                _matchNavigation.EndMatchContext();
                 DialogManager.ShowDialog(GameDialogFactory.CreateNotice(PlayerExpelledMessageKey, MessageTitleKey));
-            }
-        }
-
-        private void OnMatchRecoveryReady(object sender, ServerEventArgs<MatchView> args)
-        {
-            MatchView view = args?.Payload;
-            bool canRestoreMatch = view != null && ServerConnection.CurrentRoom?.MatchId == view.MatchId
-                && ServerConnection.IsMatchSubscribed;
-
-            if (canRestoreMatch)
-            {
-                bool sameMatch = _displayedMatchId == view.MatchId;
-                _enteredMatchIds.Add(view.MatchId);
-                _displayedMatchId = view.MatchId;
-                Navigation.ClearHistory();
-
-                if (view.Phase == MatchRoundPhase.MatchFinished)
-                {
-                    if (!sameMatch || !(Navigation.CurrentView is GameOverScreen))
-                    {
-                        Navigation.NavigateToWithoutHistory(ScreenId.GameOver, view);
-                    }
-                }
-                else
-                {
-                    NavigateToRecoveredMatch(view, sameMatch);
-                }
-            }
-        }
-
-        private void NavigateToRecoveredMatch(MatchView view, bool sameMatch)
-        {
-            bool isSpectator = false;
-            foreach (MatchPlayerView player in view.Players ?? Array.Empty<MatchPlayerView>())
-            {
-                if (player != null && player.UserId == ServerConnection.PlayerUserId && player.IsEliminated)
-                {
-                    isSpectator = true;
-                }
-            }
-
-            if (!isSpectator && view.FugitiveKitten?.KittenPhase == FugitiveKittenPhase.InProgress)
-            {
-                if (!sameMatch || !(Navigation.CurrentView is FugitiveKittenScreen))
-                {
-                    Navigation.NavigateToWithoutHistory(ScreenId.FugitiveKitten, view.MatchId);
-                }
-            }
-            else if (!sameMatch || !(Navigation.CurrentView is GameplayScreen))
-            {
-                Navigation.NavigateToWithoutHistory(ScreenId.Gameplay);
             }
         }
 

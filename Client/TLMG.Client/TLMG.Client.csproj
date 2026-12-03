@@ -150,6 +150,7 @@
     <Compile Include="Models\KittenSceneState.cs" />
     <Compile Include="Models\KittenColor.cs" />
     <Compile Include="Models\StandingEntry.cs" />
+    <Compile Include="Navigation\MatchScreenNavigation.cs" />
     <Compile Include="Presentation\MatchBoardMapper.cs" />
     <Compile Include="Presentation\MatchRecoveryMessageFormatter.cs" />
     <Compile Include="ViewModels\FugitiveKittenViewModel.cs" />

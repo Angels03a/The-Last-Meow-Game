@@ -19,24 +19,23 @@ namespace TLMG.Client.ViewModels
         private const int NoRoomId = 0;
         private const int NoUserId = 0;
         private const int NoSecondsRemaining = 0;
-        private const int FourCardsPerPlayer = 4;
-        private const int SixCardsPerPlayer = 6;
-        private const int EightCardsPerPlayer = 8;
         private const int NoSelectedIndex = -1;
         private const string RoomInformationFormatKey = "Lobby_RoomInformationFormat";
         private const string GuestCannotCreateRoomErrorKey = "Lobby_GuestCannotCreateRoomError";
         private const string LeaveConfirmMessageKey = "Lobby_LeaveConfirmMessage";
         private const string LeaveConfirmTitleKey = "Lobby_LeaveConfirmTitle";
         private const string ChatEmptyErrorKey = "Lobby_ChatEmptyError";
+        private const string ChatTooLongErrorKey = "Lobby_ChatTooLongError";
+        private const string ChatCharactersErrorKey = "Lobby_ChatCharactersError";
         private const string UnexpectedErrorKey = "Common_UnexpectedError";
 
         private static readonly ILog _log = LogManager.GetLogger(typeof(LobbyViewModel));
 
         private static readonly int[] _cardsPerPlayerOptions =
         {
-            FourCardsPerPlayer,
-            SixCardsPerPlayer,
-            EightCardsPerPlayer
+            MatchModeSettings.FourCardsPerPlayer,
+            MatchModeSettings.SixCardsPerPlayer,
+            MatchModeSettings.EightCardsPerPlayer
         };
 
         private readonly ILobbyConnection _lobbyConnection;
@@ -224,8 +223,8 @@ namespace TLMG.Client.ViewModels
 
             _lobbyConnection.CreateRoomResultReceived += OnCreateRoomResultReceived;
             _lobbyConnection.LobbyRoomChanged += OnLobbyRoomChanged;
-            _lobbyConnection.ReadinessResultReceived += OnReadinessResultReceived;
-            _lobbyConnection.MatchStartResultReceived += OnMatchStartResultReceived;
+            _lobbyConnection.ReadinessResultReceived += OnLobbyOperationResult<LobbyRoomTransition>;
+            _lobbyConnection.MatchStartResultReceived += OnLobbyOperationResult<MatchStartAuthorization>;
             _lobbyConnection.ChangeCardsPerPlayerResultReceived += OnChangeCardsPerPlayerResultReceived;
             _lobbyConnection.ChatMessageReceived += OnChatMessageReceived;
             _lobbyConnection.ChatAvailabilityChanged += OnChatAvailabilityChanged;
@@ -241,8 +240,8 @@ namespace TLMG.Client.ViewModels
         {
             _lobbyConnection.CreateRoomResultReceived -= OnCreateRoomResultReceived;
             _lobbyConnection.LobbyRoomChanged -= OnLobbyRoomChanged;
-            _lobbyConnection.ReadinessResultReceived -= OnReadinessResultReceived;
-            _lobbyConnection.MatchStartResultReceived -= OnMatchStartResultReceived;
+            _lobbyConnection.ReadinessResultReceived -= OnLobbyOperationResult<LobbyRoomTransition>;
+            _lobbyConnection.MatchStartResultReceived -= OnLobbyOperationResult<MatchStartAuthorization>;
             _lobbyConnection.ChangeCardsPerPlayerResultReceived -= OnChangeCardsPerPlayerResultReceived;
             _lobbyConnection.ChatMessageReceived -= OnChatMessageReceived;
             _lobbyConnection.ChatAvailabilityChanged -= OnChatAvailabilityChanged;
@@ -265,9 +264,14 @@ namespace TLMG.Client.ViewModels
 
             if (hasConfirmedLeave)
             {
-                _lobbyConnection.LeaveLobby();
+                bool wasSent = _lobbyConnection.LeaveLobby();
                 _navigationManager.ClearHistory();
                 _navigationManager.NavigateToWithoutHistory(ScreenId.MainMenu);
+
+                if (!wasSent)
+                {
+                    _dialogManager.ShowError(UnexpectedErrorKey);
+                }
             }
         }
 
@@ -283,7 +287,7 @@ namespace TLMG.Client.ViewModels
 
         private void ExecuteToggleReady()
         {
-            _lobbyConnection.ChangePlayerReadiness(!IsLocalPlayerReady);
+            RequestReadinessChange(!IsLocalPlayerReady);
         }
 
         private bool CanExecuteToggleReady()
@@ -293,27 +297,41 @@ namespace TLMG.Client.ViewModels
 
         private void ExecuteCancelCountdown()
         {
-            _lobbyConnection.ChangePlayerReadiness(false);
+            RequestReadinessChange(false);
+        }
+
+        private void RequestReadinessChange(bool isReady)
+        {
+            if (!_lobbyConnection.ChangePlayerReadiness(isReady))
+            {
+                ShowCurrentRoom();
+                _dialogManager.ShowError(UnexpectedErrorKey);
+            }
         }
 
         private void ExecuteSendChat()
         {
             string messageText = ChatInputHelper.TrimMessageText(ChatInput);
-            bool isEmptyMessage = ChatInputHelper.IsEmptyMessage(messageText);
-            bool canSendMessage = !isEmptyMessage && ChatInputHelper.CanEnterText(messageText);
 
-            if (isEmptyMessage)
+            if (ChatInputHelper.IsEmptyMessage(messageText))
             {
                 _dialogManager.ShowError(ChatEmptyErrorKey);
             }
-            else if (canSendMessage)
+            else if (messageText.Length > ChatInputHelper.MaximumMessageCharacters)
             {
-                bool wasMessageSent = _lobbyConnection.SendChatMessage(messageText);
-
-                if (wasMessageSent)
-                {
-                    ChatInput = string.Empty;
-                }
+                _dialogManager.ShowError(ChatTooLongErrorKey);
+            }
+            else if (!ChatInputHelper.CanEnterText(messageText))
+            {
+                _dialogManager.ShowError(ChatCharactersErrorKey);
+            }
+            else if (_lobbyConnection.SendChatMessage(messageText))
+            {
+                ChatInput = string.Empty;
+            }
+            else
+            {
+                _dialogManager.ShowError(UnexpectedErrorKey);
             }
         }
 
@@ -324,7 +342,7 @@ namespace TLMG.Client.ViewModels
 
         private void RequestCardsPerPlayerChange()
         {
-            bool isValidIndex = SelectedCardsPerPlayerIndex >= 0
+            bool isValidIndex = SelectedCardsPerPlayerIndex > NoSelectedIndex
                 && SelectedCardsPerPlayerIndex < _cardsPerPlayerOptions.Length;
             LobbyRoom currentRoom = _lobbyConnection.CurrentRoom;
 
@@ -338,6 +356,7 @@ namespace TLMG.Client.ViewModels
 
                     if (!wasSent)
                     {
+                        ShowCurrentRoom();
                         _dialogManager.ShowError(UnexpectedErrorKey);
                     }
                 }
@@ -354,9 +373,9 @@ namespace TLMG.Client.ViewModels
                 _dialogManager.ShowError(GuestCannotCreateRoomErrorKey);
                 _navigationManager.GoBack();
             }
-            else if (needsRoom)
+            else if (needsRoom && !_lobbyConnection.CreateRoom())
             {
-                _lobbyConnection.CreateRoom();
+                _dialogManager.ShowError(UnexpectedErrorKey);
             }
         }
 
@@ -374,7 +393,7 @@ namespace TLMG.Client.ViewModels
             }
             else
             {
-                _log.Warn("Successful room creation returned no current room.");
+                _log.Warn("La creación de sala no devolvió una sala actual válida.");
                 _dialogManager.ShowError(UnexpectedErrorKey);
             }
         }
@@ -384,23 +403,10 @@ namespace TLMG.Client.ViewModels
             ShowCurrentRoom();
         }
 
-        private void OnReadinessResultReceived(
-            object sender,
-            ServerEventArgs<LobbyRoomTransition> eventArgs)
+        private void OnLobbyOperationResult<ResultType>(object sender, ServerEventArgs<ResultType> eventArgs)
+            where ResultType : OperationResult, new()
         {
-            LobbyRoomTransition result = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
-
-            if (!result.IsSuccess)
-            {
-                _dialogManager.ShowError(result.ErrorKey);
-            }
-        }
-
-        private void OnMatchStartResultReceived(
-            object sender,
-            ServerEventArgs<MatchStartAuthorization> eventArgs)
-        {
-            MatchStartAuthorization result = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
+            ResultType result = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
 
             if (!result.IsSuccess)
             {
@@ -432,7 +438,7 @@ namespace TLMG.Client.ViewModels
             }
             else
             {
-                _log.Warn("Null chat notification received in the lobby.");
+                _log.Warn("Se recibió una notificación de chat sin mensaje en la sala.");
             }
         }
 
@@ -478,16 +484,83 @@ namespace TLMG.Client.ViewModels
             }
 
             UpdateRoomInformation();
+            OnPropertyChanged(nameof(PlayerCount));
+            OnPropertyChanged(nameof(IsChatUnavailable));
         }
 
         private void ShowRoom(LobbyRoom lobbyRoom)
         {
+            IReadOnlyList<LobbyPlayerEntry> playerEntries;
+            bool hasValidPlayers = TryBuildPlayerEntries(lobbyRoom, out playerEntries);
+
+            if (hasValidPlayers)
+            {
+                ApplyRoom(lobbyRoom, playerEntries);
+            }
+            else
+            {
+                ClearRoom();
+            }
+        }
+
+        private bool TryBuildPlayerEntries(LobbyRoom room,
+            out IReadOnlyList<LobbyPlayerEntry> entries)
+        {
+            entries = null;
+            bool isValid = room != null && room.Players != null;
+            List<LobbyPlayerEntry> playerEntries = new List<LobbyPlayerEntry>();
+
+            if (isValid)
+            {
+                foreach (LobbyPlayer player in room.Players)
+                {
+                    if (player == null)
+                    {
+                        isValid = false;
+                    }
+                    else
+                    {
+                        playerEntries.Add(CreatePlayerEntry(room.RoomId, player));
+                    }
+                }
+            }
+
+            if (isValid)
+            {
+                entries = playerEntries.AsReadOnly();
+            }
+            else
+            {
+                _log.Warn("La instantánea de la sala contiene datos de jugadores inválidos.");
+            }
+
+            return isValid;
+        }
+
+        private LobbyPlayerEntry CreatePlayerEntry(int roomId, LobbyPlayer player)
+        {
+            bool isLocalPlayer = player.UserId == _lobbyConnection.PlayerUserId;
+            LobbyPlayerEntry entry = new LobbyPlayerEntry
+            {
+                RoomId = roomId,
+                UserId = player.UserId,
+                Nickname = DisplayNameHelper.Resolve(player.UserId, player.Nickname),
+                AvatarEmoji = AvatarCatalog.FindEmoji(player.AvatarKey),
+                IsLocalPlayer = isLocalPlayer,
+                IsReady = player.IsReady,
+                CanReportOrBlock = _lobbyConnection.HasRegisteredSession && player.UserId > NoUserId && !isLocalPlayer
+            };
+
+            return entry;
+        }
+
+        private void ApplyRoom(LobbyRoom lobbyRoom, IReadOnlyList<LobbyPlayerEntry> playerEntries)
+        {
             bool hasLocalPlayer = false;
             bool isLocalReady = false;
-
             _players.Clear();
 
-            foreach (LobbyPlayerEntry playerEntry in BuildPlayerEntries(lobbyRoom))
+            foreach (LobbyPlayerEntry playerEntry in playerEntries)
             {
                 _players.Add(playerEntry);
 
@@ -518,41 +591,15 @@ namespace TLMG.Client.ViewModels
         private void ApplyCardsPerPlayer(int cardsPerPlayerIndex)
         {
             _isApplyingRoom = true;
-            SelectedCardsPerPlayerIndex = cardsPerPlayerIndex;
-            _isApplyingRoom = false;
-        }
 
-        private List<LobbyPlayerEntry> BuildPlayerEntries(LobbyRoom lobbyRoom)
-        {
-            List<LobbyPlayerEntry> playerEntries = new List<LobbyPlayerEntry>();
-
-            if (lobbyRoom.Players != null)
+            try
             {
-                foreach (LobbyPlayer roomPlayer in lobbyRoom.Players)
-                {
-                    if (roomPlayer != null)
-                    {
-                        playerEntries.Add(new LobbyPlayerEntry
-                        {
-                            RoomId = lobbyRoom.RoomId,
-                            UserId = roomPlayer.UserId,
-                            Nickname = DisplayNameHelper.Resolve(roomPlayer.UserId, roomPlayer.Nickname),
-                            AvatarEmoji = AvatarCatalog.FindEmoji(roomPlayer.AvatarKey),
-                            IsLocalPlayer = roomPlayer.UserId == _lobbyConnection.PlayerUserId,
-                            IsReady = roomPlayer.IsReady,
-                            CanReportOrBlock = _lobbyConnection.HasRegisteredSession
-                                && roomPlayer.UserId > NoUserId
-                                && roomPlayer.UserId != _lobbyConnection.PlayerUserId
-                        });
-                    }
-                    else
-                    {
-                        _log.Warn("Null player received in the lobby snapshot.");
-                    }
-                }
+                SelectedCardsPerPlayerIndex = cardsPerPlayerIndex;
             }
-
-            return playerEntries;
+            finally
+            {
+                _isApplyingRoom = false;
+            }
         }
 
         private void UpdateRoomInformation()
