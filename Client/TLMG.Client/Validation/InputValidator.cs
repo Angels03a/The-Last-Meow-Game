@@ -6,6 +6,8 @@ namespace TLMG.Client.Validation
     {
         private const int MinimumCharacterIndex = 0;
         private const int EmptyLength = 0;
+        private const int InitialStrengthScore = 0;
+        private const int DomainIndexOffset = 1;
         private const char AtSymbol = '@';
 
         private const string NicknameFormatErrorKey = "CreateAccount_NicknameFormatError";
@@ -26,44 +28,49 @@ namespace TLMG.Client.Validation
 
         public static bool CanAcceptTextInput(string proposedText, ValidationInputType inputType)
         {
+            bool isAccepted = proposedText != null;
+
+            if (isAccepted && proposedText.Length > EmptyLength)
+            {
+                isAccepted = IsInputWithinRules(proposedText, inputType);
+            }
+
+            return isAccepted;
+        }
+
+        private static bool IsInputWithinRules(string proposedText, ValidationInputType inputType)
+        {
             bool isAccepted = true;
 
-            if (proposedText == null)
+            if (inputType == ValidationInputType.Nickname)
             {
-                isAccepted = false;
+                isAccepted = proposedText.Length <= ValidationConstants.NicknameMaximumLength
+                    && ValidationConstants.NicknameFormatRegex.IsMatch(proposedText);
             }
-            else if (proposedText.Length > EmptyLength)
+            else if (inputType == ValidationInputType.Email)
             {
-                switch (inputType)
-                {
-                    case ValidationInputType.Nickname:
-                        isAccepted = proposedText.Length <= ValidationConstants.NicknameMaximumLength
-                            && ValidationConstants.NicknameFormatRegex.IsMatch(proposedText);
-                        break;
-                    case ValidationInputType.Email:
-                        isAccepted = proposedText.Length <= ValidationConstants.EmailMaximumLength
-                            && ValidationConstants.EmailInputCharactersRegex.IsMatch(proposedText);
-                        break;
-                    case ValidationInputType.PasswordVisible:
-                        isAccepted = proposedText.Length <= ValidationConstants.PasswordMaximumLength
-                            && !ContainsSurrogateOrControl(proposedText);
-                        break;
-                    case ValidationInputType.DigitsOnly:
-                        isAccepted = proposedText.Length <= ValidationConstants.VerificationDigitMaximumLength
-                            && ValidationConstants.DigitsOnlyRegex.IsMatch(proposedText);
-                        break;
-                    case ValidationInputType.ChatMessage:
-                        isAccepted = proposedText.Length <= ValidationConstants.ChatMessageMaximumLength
-                            && AreAllCharactersInWhitelist(proposedText, ValidationConstants.AllowedChatCharacters);
-                        break;
-                    case ValidationInputType.ReportComment:
-                        isAccepted = proposedText.Length <= ValidationConstants.ReportCommentMaximumLength
-                            && !ContainsSurrogateOrControl(proposedText);
-                        break;
-                    default:
-                        isAccepted = true;
-                        break;
-                }
+                isAccepted = proposedText.Length <= ValidationConstants.EmailMaximumLength
+                    && ValidationConstants.EmailInputCharactersRegex.IsMatch(proposedText);
+            }
+            else if (inputType == ValidationInputType.PasswordVisible)
+            {
+                isAccepted = proposedText.Length <= ValidationConstants.PasswordMaximumLength
+                    && !ContainsSurrogateOrControl(proposedText);
+            }
+            else if (inputType == ValidationInputType.DigitsOnly)
+            {
+                isAccepted = proposedText.Length <= ValidationConstants.VerificationDigitMaximumLength
+                    && ValidationConstants.DigitsOnlyRegex.IsMatch(proposedText);
+            }
+            else if (inputType == ValidationInputType.ChatMessage)
+            {
+                isAccepted = proposedText.Length <= ValidationConstants.ChatMessageMaximumLength
+                    && AreAllCharactersInWhitelist(proposedText, ValidationConstants.AllowedChatCharacters);
+            }
+            else if (inputType == ValidationInputType.ReportComment)
+            {
+                isAccepted = proposedText.Length <= ValidationConstants.ReportCommentMaximumLength
+                    && !ContainsSurrogateOrControl(proposedText);
             }
 
             return isAccepted;
@@ -71,23 +78,40 @@ namespace TLMG.Client.Validation
 
         public static string GetNicknameValidationErrorKey(string nickname)
         {
-            string errorKey = null;
+            string errorKey;
+
+            if (TryValidateNickname(nickname, out errorKey))
+            {
+                errorKey = null;
+            }
+
+            return errorKey;
+        }
+
+        internal static bool TryValidateNickname(string nickname, out string errorKey)
+        {
             string trimmedNickname = (nickname ?? string.Empty).Trim();
             bool isLengthValid = trimmedNickname.Length >= ValidationConstants.NicknameMinimumLength
                 && trimmedNickname.Length <= ValidationConstants.NicknameMaximumLength;
             bool isFormatValid = isLengthValid
                 && ValidationConstants.NicknameFormatRegex.IsMatch(trimmedNickname);
+            bool isValid = false;
+            errorKey = NicknameFormatErrorKey;
 
-            if (!isFormatValid)
+            if (isFormatValid)
             {
-                errorKey = NicknameFormatErrorKey;
-            }
-            else if (ContainsForbiddenTerm(trimmedNickname))
-            {
-                errorKey = NicknameOffensiveErrorKey;
+                if (ContainsForbiddenTerm(trimmedNickname))
+                {
+                    errorKey = NicknameOffensiveErrorKey;
+                }
+                else
+                {
+                    isValid = true;
+                    errorKey = string.Empty;
+                }
             }
 
-            return errorKey;
+            return isValid;
         }
 
         public static string GetEmailValidationErrorKey(string email, string screenPrefix)
@@ -117,13 +141,12 @@ namespace TLMG.Client.Validation
 
         public static int CalculatePasswordStrength(string password)
         {
-            int strengthScore = 0;
+            int strengthScore = InitialStrengthScore;
 
             if (!string.IsNullOrEmpty(password))
             {
                 bool hasValidLength = password.Length >= ValidationConstants.PasswordMinimumLength
                     && password.Length <= ValidationConstants.PasswordMaximumLength;
-
                 if (hasValidLength)
                 {
                     strengthScore++;
@@ -160,18 +183,19 @@ namespace TLMG.Client.Validation
 
             if (strengthScore < ValidationConstants.RequiredPasswordStrengthScore)
             {
-                errorKey = screenPrefix == CreateAccountPrefix
-                    ? CreateAccountPasswordPolicyErrorKey
-                    : screenPrefix + PolicySuffix;
+                errorKey = screenPrefix + PolicySuffix;
+
+                if (screenPrefix == CreateAccountPrefix)
+                {
+                    errorKey = CreateAccountPasswordPolicyErrorKey;
+                }
             }
 
             return errorKey;
         }
 
         public static string GetPasswordConfirmationErrorKey(
-            string password,
-            string confirmPassword,
-            string screenPrefix)
+            string password, string confirmPassword, string screenPrefix)
         {
             string errorKey = null;
 
@@ -245,9 +269,9 @@ namespace TLMG.Client.Validation
             bool isDomainAllowed = false;
             int atIndex = trimmedEmail.LastIndexOf(AtSymbol);
 
-            if (atIndex > MinimumCharacterIndex && atIndex < trimmedEmail.Length - 1)
+            if (atIndex > MinimumCharacterIndex && atIndex < trimmedEmail.Length - DomainIndexOffset)
             {
-                string domain = trimmedEmail.Substring(atIndex + 1).ToLowerInvariant();
+                string domain = trimmedEmail.Substring(atIndex + DomainIndexOffset).ToLowerInvariant();
 
                 foreach (string allowedDomain in ValidationConstants.AllowedEmailDomains)
                 {
@@ -300,7 +324,6 @@ namespace TLMG.Client.Validation
             {
                 bool isDisallowed = char.IsSurrogate(character)
                     || (char.IsControl(character) && character != '\r' && character != '\n');
-
                 if (isDisallowed)
                 {
                     hasDisallowedCharacter = true;

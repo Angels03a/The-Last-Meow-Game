@@ -1,8 +1,10 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+
 using CommunityToolkit.Mvvm.Input;
 using log4net;
+
 using TLMG.Client.Communication;
 using TLMG.Client.Models;
 using TLMG.Client.Navigation;
@@ -18,9 +20,9 @@ namespace TLMG.Client.ViewModels
         private const string RequestDeclinedMessageKey = "Friends_RequestDeclinedMessage";
         private const string RequestAcceptedFormatKey = "Friends_RequestAcceptedFormat";
         private const string NewRequestFormatKey = "Friends_NewRequestFormat";
+        private const int EmptyCount = 0;
 
         private static readonly ILog _log = LogManager.GetLogger(typeof(FriendsViewModel));
-
         private readonly IFriendsConnection _friendsConnection;
         private readonly INavigationManager _navigationManager;
         private readonly RelayCommand _addFriendCommand;
@@ -41,40 +43,26 @@ namespace TLMG.Client.ViewModels
             _friendsConnection = friendsConnection;
             _navigationManager = navigationManager;
             BlockedPlayers = blockedPlayers;
-
             FriendsList = new ObservableCollection<FriendEntry>();
             PendingRequests = new ObservableCollection<FriendRequestEntry>();
             FriendsMessage = new StatusMessage();
-
             BackCommand = new RelayCommand(ExecuteBack);
             InviteFriendCommand = new RelayCommand<FriendEntry>(ExecuteInviteFriend, CanExecuteInviteFriend);
             _addFriendCommand = new RelayCommand(ExecuteAddFriend, CanExecuteAddFriend);
-            _acceptRequestCommand = new RelayCommand<FriendRequestEntry>(
-                ExecuteAcceptRequest, CanExecuteAnswerRequest);
+            _acceptRequestCommand = new RelayCommand<FriendRequestEntry>(ExecuteAcceptRequest, CanExecuteAnswerRequest);
             _declineRequestCommand = new RelayCommand<FriendRequestEntry>(
                 ExecuteDeclineRequest, CanExecuteAnswerRequest);
-
             RefreshLists();
         }
 
         public ICommand BackCommand { get; }
-
-
-
         public ICommand InviteFriendCommand { get; }
-
         public ICommand AddFriendCommand => _addFriendCommand;
-
         public ICommand AcceptRequestCommand => _acceptRequestCommand;
-
         public ICommand DeclineRequestCommand => _declineRequestCommand;
-
         public ObservableCollection<FriendEntry> FriendsList { get; }
-
         public ObservableCollection<FriendRequestEntry> PendingRequests { get; }
-
         public StatusMessage FriendsMessage { get; }
-
         public BlockedPlayersViewModel BlockedPlayers { get; }
 
         public string NewFriendNickname
@@ -82,8 +70,7 @@ namespace TLMG.Client.ViewModels
             get { return _newFriendNickname; }
             set
             {
-                bool wasChanged = SetProperty(ref _newFriendNickname, value);
-                if (wasChanged)
+                if (SetProperty(ref _newFriendNickname, value))
                 {
                     _addFriendCommand.NotifyCanExecuteChanged();
                 }
@@ -107,8 +94,7 @@ namespace TLMG.Client.ViewModels
             get { return _isRegisteredPlayer; }
             private set
             {
-                bool wasChanged = SetProperty(ref _isRegisteredPlayer, value);
-                if (wasChanged)
+                if (SetProperty(ref _isRegisteredPlayer, value))
                 {
                     OnPropertyChanged(nameof(IsGuest));
                     _addFriendCommand.NotifyCanExecuteChanged();
@@ -116,10 +102,7 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        public bool IsGuest
-        {
-            get { return !_isRegisteredPlayer; }
-        }
+        public bool IsGuest => !IsRegisteredPlayer;
 
         public bool IsEmptyFriendsVisible
         {
@@ -138,8 +121,7 @@ namespace TLMG.Client.ViewModels
             get { return _isBusy; }
             private set
             {
-                bool wasChanged = SetProperty(ref _isBusy, value);
-                if (wasChanged)
+                if (SetProperty(ref _isBusy, value))
                 {
                     NotifyRequestCommandsCanExecuteChanged();
                 }
@@ -149,7 +131,6 @@ namespace TLMG.Client.ViewModels
         public void Activate()
         {
             Deactivate();
-
             _friendsConnection.FriendListReceived += OnFriendListReceived;
             _friendsConnection.FriendPresenceChanged += OnFriendPresenceChanged;
             _friendsConnection.FriendRequestReceived += OnFriendRequestReceived;
@@ -160,7 +141,6 @@ namespace TLMG.Client.ViewModels
             _friendsConnection.DeclineFriendRequestResultReceived += OnDeclineFriendRequestResultReceived;
             LanguageManager.LanguageChanged += OnLanguageChanged;
             BlockedPlayers.Activate();
-
             RefreshLists();
 
             if (_friendsConnection.HasSession && !_friendsConnection.RequestFriendList())
@@ -181,6 +161,7 @@ namespace TLMG.Client.ViewModels
             _friendsConnection.DeclineFriendRequestResultReceived -= OnDeclineFriendRequestResultReceived;
             LanguageManager.LanguageChanged -= OnLanguageChanged;
             BlockedPlayers.Deactivate();
+            IsBusy = false;
         }
 
         protected override void OnDisposed()
@@ -188,7 +169,6 @@ namespace TLMG.Client.ViewModels
             Deactivate();
             FriendsMessage.Dispose();
             BlockedPlayers.Dispose();
-
             base.OnDisposed();
         }
 
@@ -199,10 +179,8 @@ namespace TLMG.Client.ViewModels
 
         private void ExecuteInviteFriend(FriendEntry friendEntry)
         {
-            bool wasSent = CanExecuteInviteFriend(friendEntry)
-                && _friendsConnection.InviteFriendToRoom(friendEntry.UserId);
-
-            if (!wasSent)
+            if (!CanExecuteInviteFriend(friendEntry)
+                || !_friendsConnection.InviteFriendToRoom(friendEntry.UserId))
             {
                 ShowError(UnexpectedErrorKey);
             }
@@ -210,68 +188,61 @@ namespace TLMG.Client.ViewModels
 
         private bool CanExecuteInviteFriend(FriendEntry friendEntry)
         {
-            bool canInvite = friendEntry != null && friendEntry.CanBeInvited;
+            bool canInvite = _friendsConnection.HasSession && _friendsConnection.HasCurrentRoom
+                && friendEntry != null && friendEntry.CanBeInvited;
+
             return canInvite;
         }
 
         private void ExecuteAddFriend()
         {
-            FriendsMessage.Hide();
-            bool wasSent = CanExecuteAddFriend()
-                && _friendsConnection.SendFriendRequest(NewFriendNickname.Trim());
-
-            if (wasSent)
+            if (CanExecuteAddFriend())
             {
-                IsBusy = true;
-            }
-            else
-            {
-                ShowError(UnexpectedErrorKey);
+                SendRequest(NewFriendNickname.Trim(), _friendsConnection.SendFriendRequest);
             }
         }
 
         private bool CanExecuteAddFriend()
         {
-            bool hasNickname = !string.IsNullOrWhiteSpace(NewFriendNickname);
-            bool canAddFriend = IsRegisteredPlayer && hasNickname && !IsBusy;
-            return canAddFriend;
+            bool canAdd = IsRegisteredPlayer && _friendsConnection.HasRegisteredSession
+                && !string.IsNullOrWhiteSpace(NewFriendNickname) && !IsBusy;
+
+            return canAdd;
         }
 
         private void ExecuteAcceptRequest(FriendRequestEntry requestEntry)
         {
-            FriendsMessage.Hide();
-            bool wasSent = CanExecuteAnswerRequest(requestEntry)
-                && _friendsConnection.AcceptFriendRequest(requestEntry.FriendRequestId);
-
-            if (wasSent)
+            if (CanExecuteAnswerRequest(requestEntry))
             {
-                IsBusy = true;
-            }
-            else
-            {
-                ShowError(UnexpectedErrorKey);
+                SendRequest(requestEntry.FriendRequestId, _friendsConnection.AcceptFriendRequest);
             }
         }
 
         private void ExecuteDeclineRequest(FriendRequestEntry requestEntry)
         {
-            FriendsMessage.Hide();
-            bool wasSent = CanExecuteAnswerRequest(requestEntry)
-                && _friendsConnection.DeclineFriendRequest(requestEntry.FriendRequestId);
-
-            if (wasSent)
+            if (CanExecuteAnswerRequest(requestEntry))
             {
-                IsBusy = true;
+                SendRequest(requestEntry.FriendRequestId, _friendsConnection.DeclineFriendRequest);
             }
-            else
+        }
+
+        private void SendRequest<RequestType>(RequestType request, Func<RequestType, bool> send)
+        {
+            FriendsMessage.Hide();
+            IsBusy = true;
+
+            if (!send(request))
             {
+                IsBusy = false;
                 ShowError(UnexpectedErrorKey);
             }
         }
 
         private bool CanExecuteAnswerRequest(FriendRequestEntry requestEntry)
         {
-            bool canAnswer = requestEntry != null && requestEntry.IsIncoming && !IsBusy;
+            bool canAnswer = _friendsConnection.HasSession && requestEntry != null
+                && requestEntry.IsIncoming && !IsBusy;
+
             return canAnswer;
         }
 
@@ -282,14 +253,15 @@ namespace TLMG.Client.ViewModels
             _declineRequestCommand.NotifyCanExecuteChanged();
         }
 
-        private void OnLanguageChanged(object sender, EventArgs eventArgs)
+        private void OnLanguageChanged(object sender, EventArgs eventArguments)
         {
             RefreshLists();
         }
 
         private void OnFriendListReceived(object sender, ServerEventArgs<FriendsSubscriptionSnapshot> eventArguments)
         {
-            FriendsSubscriptionSnapshot result = ServerConnectionManager.NormalizeOperationResult(eventArguments?.Payload);
+            FriendsSubscriptionSnapshot result =
+                ServerConnectionManager.NormalizeOperationResult(eventArguments?.Payload);
 
             if (result.IsSuccess)
             {
@@ -301,14 +273,15 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        private void OnFriendPresenceChanged(object sender, ServerEventArgs<Friend> eventArgs)
+        private void OnFriendPresenceChanged(object sender, ServerEventArgs<Friend> eventArguments)
         {
             RefreshLists();
         }
 
-        private void OnFriendRequestReceived(object sender, ServerEventArgs<FriendRequest> eventArgs)
+        private void OnFriendRequestReceived(object sender, ServerEventArgs<FriendRequest> eventArguments)
         {
-            FriendRequest request = eventArgs?.Payload;
+            FriendRequest request = eventArguments?.Payload;
+
             if (request != null)
             {
                 RefreshLists();
@@ -320,13 +293,14 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        private void OnFriendAdded(object sender, ServerEventArgs<Friend> eventArgs)
+        private void OnFriendAdded(object sender, ServerEventArgs<Friend> eventArguments)
         {
-            Friend friend = eventArgs?.Payload;
+            Friend friend = eventArguments?.Payload;
+
             if (friend != null)
             {
                 RefreshLists();
-                ShowSuccessWithNickname(RequestAcceptedFormatKey, friend.UserId, friend.Nickname);
+                ShowAcceptedFriend(friend);
             }
             else
             {
@@ -334,14 +308,49 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        private void OnInviteFriendResultReceived(
-            object sender,
-            ServerEventArgs<OperationResult> eventArgs)
+        private void OnInviteFriendResultReceived(object sender, ServerEventArgs<OperationResult> eventArguments)
         {
-            OperationResult result = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
+            OperationResult result = ServerConnectionManager.NormalizeOperationResult(eventArguments?.Payload);
+            ShowResult(result, InvitationSentMessageKey);
+        }
+
+        private void OnSendFriendRequestResultReceived(
+            object sender, ServerEventArgs<FriendRequestConfirmation> eventArguments)
+        {
+            FriendRequestConfirmation result =
+                ServerConnectionManager.NormalizeOperationResult(eventArguments?.Payload);
+            CompleteRequest();
+
+            if (!result.IsSuccess)
+            {
+                ShowError(result.ErrorKey);
+            }
+            else if (result.NewFriend != null)
+            {
+                NewFriendNickname = string.Empty;
+                ShowAcceptedFriend(result.NewFriend);
+            }
+            else if (result.SentFriendRequest != null)
+            {
+                NewFriendNickname = string.Empty;
+                FriendsMessage.ShowSuccess(LanguageManager.FindText(RequestSentMessageKey));
+            }
+            else
+            {
+                _log.Warn("La respuesta de amistad exitosa no contiene un amigo ni una solicitud pendiente.");
+                ShowError(UnexpectedErrorKey);
+            }
+        }
+
+        private void OnAcceptFriendRequestResultReceived(
+            object sender, ServerEventArgs<FriendshipAcceptance> eventArguments)
+        {
+            FriendshipAcceptance result = ServerConnectionManager.NormalizeOperationResult(eventArguments?.Payload);
+            CompleteRequest();
+
             if (result.IsSuccess)
             {
-                FriendsMessage.ShowSuccess(LanguageManager.FindText(InvitationSentMessageKey));
+                ShowAcceptedFriend(result.NewFriend);
             }
             else
             {
@@ -349,80 +358,18 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        private void OnSendFriendRequestResultReceived(
-            object sender,
-            ServerEventArgs<FriendRequestConfirmation> eventArgs)
-        {
-            FriendRequestConfirmation sendResult = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
-            IsBusy = false;
-            RefreshLists();
-
-            if (!sendResult.IsSuccess)
-            {
-                ShowError(sendResult.ErrorKey);
-            }
-            else if (sendResult.NewFriend != null)
-            {
-                NewFriendNickname = string.Empty;
-                ShowSuccessWithNickname(
-                    RequestAcceptedFormatKey,
-                    sendResult.NewFriend.UserId,
-                    sendResult.NewFriend.Nickname);
-            }
-            else if (sendResult.SentFriendRequest != null)
-            {
-                NewFriendNickname = string.Empty;
-                FriendsMessage.ShowSuccess(LanguageManager.FindText(RequestSentMessageKey));
-            }
-            else
-            {
-                _log.Warn("A successful friendship response did not include a friend or a pending friendship.");
-                ShowError(UnexpectedErrorKey);
-            }
-        }
-
-        private void OnAcceptFriendRequestResultReceived(
-            object sender,
-            ServerEventArgs<FriendshipAcceptance> eventArgs)
-        {
-            FriendshipAcceptance acceptResult = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
-            IsBusy = false;
-            RefreshLists();
-
-            if (!acceptResult.IsSuccess)
-            {
-                ShowError(acceptResult.ErrorKey);
-            }
-            else if (acceptResult.NewFriend != null)
-            {
-                ShowSuccessWithNickname(
-                    RequestAcceptedFormatKey,
-                    acceptResult.NewFriend.UserId,
-                    acceptResult.NewFriend.Nickname);
-            }
-            else
-            {
-                _log.Warn("A successful friendship acceptance did not include the new friend.");
-                ShowError(UnexpectedErrorKey);
-            }
-        }
-
         private void OnDeclineFriendRequestResultReceived(
-            object sender,
-            ServerEventArgs<FriendshipDecline> eventArgs)
+            object sender, ServerEventArgs<FriendshipDecline> eventArguments)
         {
-            FriendshipDecline declineResult = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
+            FriendshipDecline result = ServerConnectionManager.NormalizeOperationResult(eventArguments?.Payload);
+            CompleteRequest();
+            ShowResult(result, RequestDeclinedMessageKey);
+        }
+
+        private void CompleteRequest()
+        {
             IsBusy = false;
             RefreshLists();
-
-            if (declineResult.IsSuccess)
-            {
-                FriendsMessage.ShowSuccess(LanguageManager.FindText(RequestDeclinedMessageKey));
-            }
-            else
-            {
-                ShowError(declineResult.ErrorKey);
-            }
         }
 
         private void RefreshLists()
@@ -430,7 +377,6 @@ namespace TLMG.Client.ViewModels
             bool hasSession = _friendsConnection.HasSession;
             bool hasFriendsSnapshot = FriendsListProjection.PopulateFriends(_friendsConnection, FriendsList);
             bool hasPendingSnapshot = FriendsListProjection.PopulatePending(_friendsConnection, PendingRequests);
-
             IsRegisteredPlayer = _friendsConnection.HasRegisteredSession;
             FriendsBadgeCount = string.Empty;
             PendingBadgeCount = string.Empty;
@@ -445,13 +391,43 @@ namespace TLMG.Client.ViewModels
                 PendingBadgeCount = PendingRequests.Count.ToString();
             }
 
-            IsEmptyFriendsVisible = hasSession && hasFriendsSnapshot && FriendsList.Count == 0;
-            IsEmptyPendingVisible = hasSession && hasPendingSnapshot && PendingRequests.Count == 0;
+            IsEmptyFriendsVisible = hasSession && hasFriendsSnapshot && FriendsList.Count == EmptyCount;
+            IsEmptyPendingVisible = hasSession && hasPendingSnapshot && PendingRequests.Count == EmptyCount;
             NotifyRequestCommandsCanExecuteChanged();
+        }
+
+        private void ShowAcceptedFriend(Friend friend)
+        {
+            if (friend != null)
+            {
+                ShowSuccessWithNickname(RequestAcceptedFormatKey, friend.UserId, friend.Nickname);
+            }
+            else
+            {
+                _log.Warn("La aceptación de amistad exitosa no contiene el nuevo amigo.");
+                ShowError(UnexpectedErrorKey);
+            }
+        }
+
+        private void ShowResult(OperationResult result, string successMessageKey)
+        {
+            if (result.IsSuccess)
+            {
+                FriendsMessage.ShowSuccess(LanguageManager.FindText(successMessageKey));
+            }
+            else
+            {
+                ShowError(result.ErrorKey);
+            }
         }
 
         private void ShowError(string errorKey)
         {
+            if (string.IsNullOrWhiteSpace(errorKey))
+            {
+                errorKey = UnexpectedErrorKey;
+            }
+
             FriendsMessage.ShowError(LanguageManager.FindText(errorKey));
         }
 

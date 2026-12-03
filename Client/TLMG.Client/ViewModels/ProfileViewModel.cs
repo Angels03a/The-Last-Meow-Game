@@ -21,7 +21,6 @@ namespace TLMG.Client.ViewModels
 
         private readonly INavigationManager _navigationManager;
         private readonly IProfileConnection _profileConnection;
-
         private bool _hasLoadedProfile;
         private bool _isEditingAvatar;
         private bool _isEditingNickname;
@@ -42,7 +41,6 @@ namespace TLMG.Client.ViewModels
             _navigationManager = navigationManager;
             _profileConnection = profileConnection;
             NicknameError = new StatusMessage();
-
             BackCommand = new RelayCommand(ExecuteBack);
             ToggleAvatarEditModeCommand = new RelayCommand(ExecuteToggleAvatarEditMode);
             SelectAvatarCommand = new RelayCommand<string>(ExecuteSelectAvatar);
@@ -57,9 +55,9 @@ namespace TLMG.Client.ViewModels
         public ICommand BeginNicknameEditCommand { get; }
         public ICommand SaveNicknameCommand { get; }
         public ICommand ChangePasswordCommand { get; }
-
         public bool IsGuest => _profileConnection.IsGuestSession;
         public bool IsRegisteredPlayer => !IsGuest;
+        public StatusMessage NicknameError { get; }
 
         public bool IsEditingAvatar
         {
@@ -97,8 +95,6 @@ namespace TLMG.Client.ViewModels
             set { SetProperty(ref _editingNickname, value); }
         }
 
-        public StatusMessage NicknameError { get; }
-
         public string LastPasswordChangeLabel
         {
             get { return _lastPasswordChangeLabel; }
@@ -133,20 +129,7 @@ namespace TLMG.Client.ViewModels
         {
             Deactivate();
             LanguageManager.LanguageChanged += OnLanguageChanged;
-            NicknameError.Hide();
-            _hasLoadedProfile = false;
-            IsEditingAvatar = false;
-            IsEditingNickname = false;
-            TotalWins = null;
-            TotalPoints = null;
-            PersonalRank = null;
-            WinRate = null;
-            _daysSincePasswordChange = null;
-            UpdateLastPasswordChangeLabel();
-            DisplayNickname = string.Empty;
-            Email = string.Empty;
-            EditingNickname = string.Empty;
-            ApplyAvatar(AvatarCatalog.DefaultAvatarKey);
+            ResetProfile();
 
             if (IsGuest)
             {
@@ -170,7 +153,25 @@ namespace TLMG.Client.ViewModels
             base.OnDisposed();
         }
 
-        private void OnLanguageChanged(object sender, EventArgs eventArgs)
+        private void ResetProfile()
+        {
+            NicknameError.Hide();
+            _hasLoadedProfile = false;
+            IsEditingAvatar = false;
+            IsEditingNickname = false;
+            TotalWins = null;
+            TotalPoints = null;
+            PersonalRank = null;
+            WinRate = null;
+            _daysSincePasswordChange = null;
+            UpdateLastPasswordChangeLabel();
+            DisplayNickname = string.Empty;
+            Email = string.Empty;
+            EditingNickname = string.Empty;
+            ApplyAvatar(AvatarCatalog.DefaultAvatarKey);
+        }
+
+        private void OnLanguageChanged(object sender, EventArgs eventArguments)
         {
             UpdateLastPasswordChangeLabel();
 
@@ -199,46 +200,59 @@ namespace TLMG.Client.ViewModels
 
         private void LoadProfile()
         {
-            PlayerProfile profileResult = _profileConnection.GetPlayerProfile();
+            PlayerProfile profile = ServerConnectionManager.NormalizeOperationResult(
+                _profileConnection.GetPlayerProfile());
 
-            if (profileResult == null || !profileResult.IsSuccess)
+            if (!profile.IsSuccess)
             {
-                ShowProfileError(profileResult?.ErrorKey);
+                ShowProfileError(profile.ErrorKey);
             }
-            else if (!HasValidStatistics(profileResult))
+            else if (!HasValidStatistics(profile))
             {
                 ShowProfileError(ProfileDataModelErrorKey);
             }
             else
             {
-                _hasLoadedProfile = true;
-                NicknameError.Hide();
-                DisplayNickname = profileResult.Nickname;
-                Email = profileResult.Email;
-                ApplyAvatar(profileResult.AvatarKey);
-                _daysSincePasswordChange = Math.Max(InitialStatisticValue,
-                    (DateTime.UtcNow - profileResult.PasswordChangedAtUtc).Days);
-                UpdateLastPasswordChangeLabel();
-                TotalWins = profileResult.TotalWins;
-                TotalPoints = profileResult.TotalPoints;
-                PersonalRank = profileResult.PersonalRank;
-                WinRate = InitialStatisticValue;
-
-                if (profileResult.TotalGamesPlayed.Value > InitialStatisticValue)
-                {
-                    WinRate = (decimal)profileResult.TotalWins.Value / profileResult.TotalGamesPlayed.Value;
-                }
+                ApplyProfile(profile);
             }
         }
 
-        private static bool HasValidStatistics(PlayerProfile result)
+        private void ApplyProfile(PlayerProfile profile)
         {
-            bool hasValidStatistics = result.TotalWins.HasValue && result.TotalPoints.HasValue
-                && result.TotalGamesPlayed.HasValue && result.PersonalRank.HasValue
-                && result.TotalWins.Value >= InitialStatisticValue && result.TotalPoints.Value >= InitialStatisticValue
-                && result.TotalGamesPlayed.Value >= result.TotalWins.Value && result.PersonalRank.Value >= MinimumRank;
+            DisplayNickname = profile.Nickname;
+            Email = profile.Email;
+            ApplyAvatar(profile.AvatarKey);
+            _daysSincePasswordChange = Math.Max(InitialStatisticValue,
+                (DateTime.UtcNow - profile.PasswordChangedAtUtc).Days);
+            UpdateLastPasswordChangeLabel();
+            ApplyStatistics(profile);
+            NicknameError.Hide();
+            _hasLoadedProfile = true;
+        }
 
-            return hasValidStatistics;
+        private void ApplyStatistics(PlayerProfile profile)
+        {
+            TotalWins = profile.TotalWins;
+            TotalPoints = profile.TotalPoints;
+            PersonalRank = profile.PersonalRank;
+            WinRate = InitialStatisticValue;
+
+            if (profile.TotalGamesPlayed.Value > InitialStatisticValue)
+            {
+                WinRate = (decimal)profile.TotalWins.Value / profile.TotalGamesPlayed.Value;
+            }
+        }
+
+        private static bool HasValidStatistics(PlayerProfile profile)
+        {
+            bool hasStatistics = profile.TotalWins.HasValue && profile.TotalPoints.HasValue
+                && profile.TotalGamesPlayed.HasValue && profile.PersonalRank.HasValue;
+            bool isValid = hasStatistics && profile.TotalWins.Value >= InitialStatisticValue
+                && profile.TotalPoints.Value >= InitialStatisticValue
+                && profile.TotalGamesPlayed.Value >= profile.TotalWins.Value
+                && profile.PersonalRank.Value >= MinimumRank;
+
+            return isValid;
         }
 
         private void ExecuteBack()
@@ -248,7 +262,7 @@ namespace TLMG.Client.ViewModels
 
         private void ExecuteToggleAvatarEditMode()
         {
-            if (IsRegisteredPlayer && _hasLoadedProfile)
+            if (CanEditProfile())
             {
                 IsEditingAvatar = !IsEditingAvatar;
             }
@@ -256,26 +270,19 @@ namespace TLMG.Client.ViewModels
 
         private void ExecuteSelectAvatar(string avatarKey)
         {
-            if (IsRegisteredPlayer && _hasLoadedProfile && !string.IsNullOrEmpty(avatarKey))
+            if (CanEditProfile() && !string.IsNullOrEmpty(avatarKey))
             {
-                OperationResult updateResult = SaveProfile(DisplayNickname, avatarKey);
-
-                if (updateResult.IsSuccess)
+                if (TrySaveProfile(DisplayNickname, avatarKey))
                 {
-                    NicknameError.Hide();
                     ApplyAvatar(avatarKey);
                     IsEditingAvatar = false;
-                }
-                else
-                {
-                    ShowProfileError(updateResult.ErrorKey);
                 }
             }
         }
 
         private void ExecuteBeginNicknameEdit()
         {
-            if (IsRegisteredPlayer && _hasLoadedProfile)
+            if (CanEditProfile())
             {
                 EditingNickname = DisplayNickname;
                 NicknameError.Hide();
@@ -285,28 +292,21 @@ namespace TLMG.Client.ViewModels
 
         private void ExecuteSaveNickname()
         {
-            if (IsRegisteredPlayer && _hasLoadedProfile)
+            if (CanEditProfile())
             {
-                string validationErrorKey = InputValidator.GetNicknameValidationErrorKey(EditingNickname);
+                string nickname = (EditingNickname ?? string.Empty).Trim();
+                string validationErrorKey;
+                bool isValid = InputValidator.TryValidateNickname(nickname, out validationErrorKey);
 
-                if (validationErrorKey == null)
-                {
-                    OperationResult updateResult = SaveProfile(EditingNickname, _currentAvatarKey);
-
-                    if (updateResult.IsSuccess)
-                    {
-                        NicknameError.Hide();
-                        DisplayNickname = EditingNickname;
-                        IsEditingNickname = false;
-                    }
-                    else
-                    {
-                        ShowProfileError(updateResult.ErrorKey);
-                    }
-                }
-                else
+                if (!isValid)
                 {
                     ShowProfileError(validationErrorKey);
+                }
+                else if (TrySaveProfile(nickname, _currentAvatarKey))
+                {
+                    DisplayNickname = nickname;
+                    EditingNickname = nickname;
+                    IsEditingNickname = false;
                 }
             }
         }
@@ -319,16 +319,28 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        private OperationResult SaveProfile(string nickname, string avatarKey)
+        private bool CanEditProfile()
         {
-            OperationResult updateResult = _profileConnection.UpdatePlayerProfile(nickname, avatarKey);
+            bool canEdit = IsRegisteredPlayer && _hasLoadedProfile;
 
-            if (updateResult == null)
+            return canEdit;
+        }
+
+        private bool TrySaveProfile(string nickname, string avatarKey)
+        {
+            OperationResult result = ServerConnectionManager.NormalizeOperationResult(
+                _profileConnection.UpdatePlayerProfile(nickname, avatarKey));
+
+            if (result.IsSuccess)
             {
-                updateResult = new OperationResult { ErrorKey = UnexpectedErrorKey };
+                NicknameError.Hide();
+            }
+            else
+            {
+                ShowProfileError(result.ErrorKey);
             }
 
-            return updateResult;
+            return result.IsSuccess;
         }
 
         private void ApplyAvatar(string avatarKey)
