@@ -1,98 +1,59 @@
 ﻿using System.Text;
+
 using TLMG.Domain.Constants;
 
 namespace TLMG.Domain.Validators
 {
-    /// <summary>Valida el texto del chat mediante una lista cerrada y estructura plana de baja complejidad.</summary>
     public static class ChatValidator
     {
-        /// <summary>
-        /// Recorta espacios, valida reglas de forma modular y normaliza a Form C.
-        /// </summary>
-        /// <param name="text">Texto recibido; puede ser null.</param>
-        /// <param name="normalizedText">Texto normalizado, o null si fue inválido.</param>
-        /// <returns>null si es válido; en otro caso, la clave de error.</returns>
-        public static string ValidateText(string text, out string normalizedText)
+        private const char TrimmedSpace = ' ';
+
+        public static bool TryValidateText(string text, out string normalizedText, out string errorKey)
         {
             normalizedText = null;
-            string errorKey = ValidatePresenceAndTrim(text, out string trimmedText);
+            errorKey = ErrorKeys.Lobby.ChatEmpty;
+            bool isValid = false;
 
-            if (errorKey == null)
+            if (text != null)
             {
-                errorKey = ValidateLength(trimmedText);
-            }
+                string trimmedText = text.Trim(TrimmedSpace);
 
-            if (errorKey == null)
-            {
-                errorKey = ValidateCharacters(trimmedText);
-            }
-
-            if (errorKey == null)
-            {
-                normalizedText = trimmedText.Normalize(NormalizationForm.FormC);
-            }
-
-            return errorKey;
-        }
-
-        private static string ValidatePresenceAndTrim(string text, out string trimmedText)
-        {
-            trimmedText = string.Empty;
-            string errorKey = null;
-
-            if (text == null)
-            {
-                errorKey = ErrorKeys.Lobby.ChatEmpty;
-            }
-
-            if (errorKey == null)
-            {
-                trimmedText = text.Trim(' ');
-                if (trimmedText.Length == ValidationRules.EmptyTextLength)
+                if (trimmedText.Length > ValidationRules.EmptyTextLength)
                 {
-                    errorKey = ErrorKeys.Lobby.ChatEmpty;
+                    if (trimmedText.Length > ValidationRules.ChatMaximumMessageLengthCharacters)
+                    {
+                        errorKey = ErrorKeys.Lobby.ChatTooLong;
+                    }
+                    else if (!HasAllowedCharacters(trimmedText))
+                    {
+                        errorKey = ErrorKeys.Lobby.ChatCharacters;
+                    }
+                    else
+                    {
+                        normalizedText = trimmedText.Normalize(NormalizationForm.FormC);
+                        errorKey = string.Empty;
+                        isValid = true;
+                    }
                 }
             }
 
-            return errorKey;
+            return isValid;
         }
 
-        private static string ValidateLength(string text)
+        private static bool HasAllowedCharacters(string text)
         {
-            string errorKey = null;
+            int currentIndex = ValidationRules.EmptyTextLength;
+            bool hasAllowedCharacters = true;
 
-            if (text.Length > ValidationRules.ChatMaximumMessageLengthCharacters)
-            {
-                errorKey = ErrorKeys.Lobby.ChatTooLong;
-            }
-
-            return errorKey;
-        }
-
-        private static string ValidateCharacters(string text)
-        {
-            string errorKey = null;
-            int currentIndex = 0;
-            int textLength = text.Length;
-            bool hasInvalidCharacter = false;
-
-            while (currentIndex < textLength && !hasInvalidCharacter)
+            while (currentIndex < text.Length && hasAllowedCharacters)
             {
                 char character = text[currentIndex];
-                if (ValidationRules.ChatAllowedCharacters.IndexOf(character) 
-                    == ValidationRules.InvalidCharacterIndex)
-                {
-                    hasInvalidCharacter = true;
-                }
+                hasAllowedCharacters = ValidationRules.ChatAllowedCharacters.IndexOf(character)
+                    != ValidationRules.InvalidCharacterIndex;
                 currentIndex++;
             }
 
-            if (hasInvalidCharacter)
-            {
-                errorKey = ErrorKeys.Lobby.ChatCharacters;
-            }
-
-            return errorKey;
+            return hasAllowedCharacters;
         }
     }
 }

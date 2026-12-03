@@ -33,118 +33,143 @@ namespace TLMG.Services.Chat
             _sessionAuthorizer = sessionAuthorizer;
         }
 
-        /// <summary>Detaches the closed chat channel while preserving its sending interval.</summary>
         public void RemoveChatChannel(string channelId)
         {
             _sessionRegistry.RemoveChatChannel(channelId);
         }
 
         public ResultWithNotification<OperationResult> SubscribeToChat(
-            SessionChannelCaller caller,
-            IChatManagerCallback callback)
+            SessionChannelCaller caller, IChatManagerCallback callback)
         {
-            SessionAuthorization authorization = _sessionAuthorizer.Authorize(
-                caller.SessionToken,
-                SystemPermission.UseChat);
-            string errorKey = authorization.ErrorKey;
+            OperationResult result = AuthorizeChat(caller);
 
-            if (authorization.Status == AuthorizationStatus.Granted)
+            if (result.IsSuccess)
             {
-                errorKey = _sessionRegistry.SubscribeToChat(caller, callback);
+                result = NormalizeResult(_sessionRegistry.SubscribeToChat(caller, callback));
             }
 
-            if (errorKey != null && string.IsNullOrWhiteSpace(errorKey))
+            if (!result.IsSuccess)
             {
-                errorKey = ErrorKeys.Common.Unexpected;
+                _log.WarnFormat("Se rechazó una operación de chat: {0}.", result.ErrorKey);
             }
 
-            OperationResult operationSubscribeToChatResult = new OperationResult
-            {
-                IsSuccess = errorKey == null,
-                ErrorKey = errorKey == null ? string.Empty : errorKey
-            };
-            LogChatRejection(errorKey);
+            ResultWithNotification<OperationResult> subscriptionResult =
+                new ResultWithNotification<OperationResult>(result);
 
-            ResultWithNotification<OperationResult> subscribeToChatResult =
-                new ResultWithNotification<OperationResult>(operationSubscribeToChatResult);
-
-            return subscribeToChatResult;
+            return subscriptionResult;
         }
 
         public ResultWithNotification<ChatMessageRejection> SendChatMessage(
-            SessionChannelCaller caller,
-            ChatMessageSubmission sendChatMessageRequest)
+            SessionChannelCaller caller, ChatMessageSubmission sendChatMessageRequest)
         {
-            string text = null;
-            int roomId = LobbyMembershipChange.NoRoomId;
-            Guid clientMessageId = Guid.Empty;
+            ChatSubmission submission = CreateSubmission(sendChatMessageRequest);
+            OperationResult result = AuthorizeChat(caller);
+            ChatDelivery chatDelivery = null;
 
-            if (sendChatMessageRequest != null)
+            if (result.IsSuccess)
             {
-                text = sendChatMessageRequest.Text;
-                roomId = sendChatMessageRequest.RoomId;
-                clientMessageId = sendChatMessageRequest.ClientMessageId;
+                result = NormalizeResult(_sessionRegistry.AcceptChatMessage(caller, submission, out chatDelivery));
+            }
+
+            if (result.IsSuccess && chatDelivery == null)
+            {
+                result.IsSuccess = false;
+                result.ErrorKey = ErrorKeys.Common.Unexpected;
+            }
+
+            ResultWithNotification<ChatMessageRejection> messageResult =
+                CreateMessageResult(result, submission.ClientMessageId, chatDelivery);
+
+            return messageResult;
+        }
+
+        private OperationResult AuthorizeChat(SessionChannelCaller caller)
+        {
+            OperationResult result = new OperationResult { ErrorKey = ErrorKeys.Common.InvalidSession };
+
+            if (caller != null)
+            {
+                SessionAuthorization authorization = _sessionAuthorizer.Authorize(
+                    caller.SessionToken, SystemPermission.UseChat);
+
+                if (authorization != null)
+                {
+                    result.IsSuccess = authorization.Status == AuthorizationStatus.Granted;
+                    result.ErrorKey = authorization.ErrorKey;
+                }
+            }
+
+            result = NormalizeResult(result);
+
+            return result;
+        }
+
+        private static OperationResult NormalizeResult(OperationResult result)
+        {
+            OperationResult normalizedResult = new OperationResult { ErrorKey = ErrorKeys.Common.Unexpected };
+
+            if (result != null)
+            {
+                normalizedResult.IsSuccess = result.IsSuccess;
+
+                if (result.IsSuccess)
+                {
+                    normalizedResult.ErrorKey = string.Empty;
+                }
+                else if (!string.IsNullOrWhiteSpace(result.ErrorKey))
+                {
+                    normalizedResult.ErrorKey = result.ErrorKey;
+                }
+            }
+
+            return normalizedResult;
+        }
+
+        private static ChatSubmission CreateSubmission(ChatMessageSubmission request)
+        {
+            ChatSubmission submission = new ChatSubmission
+            {
+                RoomId = LobbyMembershipChange.NoRoomId,
+                ClientMessageId = Guid.Empty
+            };
+            string text = null;
+
+            if (request != null)
+            {
+                submission.RoomId = request.RoomId;
+                submission.ClientMessageId = request.ClientMessageId;
+                text = request.Text;
             }
 
             string normalizedText;
-            string validationErrorKey = ChatValidator.ValidateText(text, out normalizedText);
-            ChatSubmission chatSubmission = new ChatSubmission
-            {
-                RoomId = roomId,
-                ClientMessageId = clientMessageId,
-                Text = normalizedText,
-                ValidationErrorKey = validationErrorKey
-            };
+            string validationErrorKey;
+            submission.IsTextValid = ChatValidator.TryValidateText(text, out normalizedText, out validationErrorKey);
+            submission.Text = normalizedText;
+            submission.ValidationErrorKey = validationErrorKey;
 
-            SessionAuthorization authorization = _sessionAuthorizer.Authorize(
-                caller.SessionToken,
-                SystemPermission.UseChat);
-            ChatDelivery chatDelivery = null;
-            string errorKey = authorization.ErrorKey;
+            return submission;
+        }
 
-            if (authorization.Status == AuthorizationStatus.Granted)
-            {
-                errorKey = _sessionRegistry.AcceptChatMessage(caller, chatSubmission, out chatDelivery);
-            }
+        private ResultWithNotification<ChatMessageRejection> CreateMessageResult(
+            OperationResult result, Guid clientMessageId, ChatDelivery chatDelivery)
+        {
+            ResultWithNotification<ChatMessageRejection> messageResult;
 
-            ResultWithNotification<ChatMessageRejection> sendChatMessageResult;
-
-            if (errorKey == null && chatDelivery == null)
+            if (result.IsSuccess)
             {
-                _log.Warn("La operación de chat aceptada no devolvió una entrega.");
-                errorKey = ErrorKeys.Common.Unexpected;
-            }
-            else if (errorKey != null && string.IsNullOrWhiteSpace(errorKey))
-            {
-                errorKey = ErrorKeys.Common.Unexpected;
-            }
-
-            if (errorKey != null)
-            {
-                LogChatRejection(errorKey);
-                sendChatMessageResult = new ResultWithNotification<ChatMessageRejection>(
-                    new ChatMessageRejection
-                    {
-                        ClientMessageId = clientMessageId,
-                        ErrorKey = errorKey
-                    });
+                messageResult = new ResultWithNotification<ChatMessageRejection>(null, CreateChatActions(chatDelivery));
             }
             else
             {
-                sendChatMessageResult = new ResultWithNotification<ChatMessageRejection>(
-                    null,
-                    CreateChatActions(chatDelivery));
+                _log.WarnFormat("Se rechazó una operación de chat: {0}.", result.ErrorKey);
+                messageResult = new ResultWithNotification<ChatMessageRejection>(new ChatMessageRejection
+                {
+                    ClientMessageId = clientMessageId,
+                    ErrorKey = result.ErrorKey
+                });
             }
 
-            return sendChatMessageResult;
-        }
-
-        private static void LogChatRejection(string errorKey)
-        {
-            if (errorKey != null)
-            {
-                _log.WarnFormat("Se rechazó una operación de chat: {0}.", errorKey);
-            }
+            return messageResult;
         }
 
         private static List<Action> CreateDeliveryNotifications(ChatDelivery chatDelivery)

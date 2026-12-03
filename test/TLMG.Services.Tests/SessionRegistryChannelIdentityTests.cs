@@ -12,15 +12,6 @@ using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Characterization tests for session identity, channel ownership and room membership in the chat and in the
-    /// match. They record what the registry does today so that a later refactor of the two identity checks cannot
-    /// change it silently (BL-183). They do not unify the two policies: the chat and the match keep their own channel
-    /// maps and their own membership rules. Guest players are not covered here because the registry has no entry
-    /// point that creates a guest session yet (V3: guests may play, but they cannot use the chat).
-    /// Each test sends at most one accepted chat message per player, because the chat rate limit reads the system
-    /// clock and not the injected one.
-    /// </summary>
     public class SessionRegistryChannelIdentityTests
     {
         private const int MinimumPlayerCount = 3;
@@ -35,7 +26,6 @@ namespace TLMG.Services.Tests
         private const string UnknownToken = "unknown-token";
         private const string ChatText = "hello";
 
-        /// <summary>Shapes of caller that the identity check of the chat and of the match must treat alike.</summary>
         public enum CallerShape
         {
             OwnChannel,
@@ -47,271 +37,243 @@ namespace TLMG.Services.Tests
             ChannelOwnedByAnotherPlayer
         }
 
-        /// <summary>A room member with a valid session and a free channel subscribes to the chat.</summary>
         [Fact]
         public void SubscribeToChat_WithRoomMember_AcceptsAndRegistersTheChannel()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             SessionChannelCaller caller = ChatCallerOf(scenario, FirstPlayerIndex);
 
-            // Act
-            string errorKey = scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub());
+            OperationResult result = scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub());
 
-            // Assert
-            Assert.Null(errorKey);
-            Assert.Null(SendChat(scenario, caller, out ChatDelivery delivery));
+            Assert.True(result.IsSuccess);
+            Assert.Equal(string.Empty, result.ErrorKey);
+            Assert.True(SendChat(scenario, caller, out ChatDelivery delivery).IsSuccess);
             Assert.NotNull(delivery);
         }
 
-        /// <summary>A null callback is rejected as an invalid session and nothing is registered.</summary>
         [Fact]
         public void SubscribeToChat_WithNullCallback_RejectsWithInvalidSession()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             SessionChannelCaller caller = ChatCallerOf(scenario, FirstPlayerIndex);
 
-            // Act
-            string errorKey = scenario.Registry.SubscribeToChat(caller, null);
+            OperationResult result = scenario.Registry.SubscribeToChat(caller, null);
 
-            // Assert
-            Assert.Equal(ErrorKeys.Common.InvalidSession, errorKey);
-            Assert.Equal(ErrorKeys.Lobby.ChatNotSubscribed, SendChat(scenario, caller, out _));
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
+            Assert.Equal(ErrorKeys.Lobby.ChatNotSubscribed, SendChat(scenario, caller, out _).ErrorKey);
         }
 
-        /// <summary>A valid session without a room cannot subscribe to the chat.</summary>
         [Fact]
         public void SubscribeToChat_WithoutRoom_RejectsWithNotInRoom()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             string outsiderToken = scenario.Registry.StartRegisteredSession(OutsiderUserId, "Outsider", out _);
             SessionChannelCaller caller = new SessionChannelCaller(outsiderToken, ChatChannelPrefix + OutsiderUserId);
 
-            // Act
-            string errorKey = scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub());
+            OperationResult result = scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub());
 
-            // Assert
-            Assert.Equal(ErrorKeys.Lobby.NotInRoom, errorKey);
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ErrorKeys.Lobby.NotInRoom, result.ErrorKey);
         }
 
-        /// <summary>A channel already owned by another player cannot be taken, and the owner keeps it.</summary>
         [Fact]
         public void SubscribeToChat_WithChannelOfAnotherPlayer_RejectsAndKeepsTheOwnerSubscription()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             SessionChannelCaller owner = SharedChannelCallerOf(scenario, FirstPlayerIndex);
             SessionChannelCaller intruder = SharedChannelCallerOf(scenario, SecondPlayerIndex);
-            Assert.Null(scenario.Registry.SubscribeToChat(owner, new ChatCallbackStub()));
+            Assert.True(scenario.Registry.SubscribeToChat(owner, new ChatCallbackStub()).IsSuccess);
 
-            // Act
-            string errorKey = scenario.Registry.SubscribeToChat(intruder, new ChatCallbackStub());
+            OperationResult result = scenario.Registry.SubscribeToChat(intruder, new ChatCallbackStub());
 
-            // Assert
-            Assert.Equal(ErrorKeys.Common.InvalidSession, errorKey);
-            Assert.Null(SendChat(scenario, owner, out _));
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
+            Assert.True(SendChat(scenario, owner, out _).IsSuccess);
         }
 
-        /// <summary>Sending without subscribing is rejected as not subscribed.</summary>
         [Fact]
         public void AcceptChatMessage_WithoutSubscription_RejectsWithChatNotSubscribed()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             SessionChannelCaller caller = ChatCallerOf(scenario, FirstPlayerIndex);
 
-            // Act
-            string errorKey = SendChat(scenario, caller, out ChatDelivery delivery);
+            OperationResult result = SendChat(scenario, caller, out ChatDelivery delivery);
 
-            // Assert
-            Assert.Equal(ErrorKeys.Lobby.ChatNotSubscribed, errorKey);
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ErrorKeys.Lobby.ChatNotSubscribed, result.ErrorKey);
             Assert.Null(delivery);
         }
 
-        /// <summary>A missing or unknown token never sends a chat message.</summary>
-        /// <param name="sessionToken">Token received from the client.</param>
         [Theory]
         [InlineData(null)]
         [InlineData("")]
         [InlineData(UnknownToken)]
         public void AcceptChatMessage_WithInvalidToken_RejectsWithInvalidSession(string sessionToken)
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             SessionChannelCaller subscribed = ChatCallerOf(scenario, FirstPlayerIndex);
-            Assert.Null(scenario.Registry.SubscribeToChat(subscribed, new ChatCallbackStub()));
+            Assert.True(scenario.Registry.SubscribeToChat(subscribed, new ChatCallbackStub()).IsSuccess);
             SessionChannelCaller caller = new SessionChannelCaller(sessionToken, subscribed.ChannelId);
 
-            // Act
-            string errorKey = SendChat(scenario, caller, out ChatDelivery delivery);
+            OperationResult result = SendChat(scenario, caller, out ChatDelivery delivery);
 
-            // Assert
-            Assert.Equal(ErrorKeys.Common.InvalidSession, errorKey);
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
             Assert.Null(delivery);
         }
 
-        /// <summary>Using the chat channel of another player is rejected as an invalid session.</summary>
         [Fact]
         public void AcceptChatMessage_WithChannelOfAnotherPlayer_RejectsWithInvalidSession()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             SessionChannelCaller owner = ChatCallerOf(scenario, FirstPlayerIndex);
-            Assert.Null(scenario.Registry.SubscribeToChat(owner, new ChatCallbackStub()));
+            Assert.True(scenario.Registry.SubscribeToChat(owner, new ChatCallbackStub()).IsSuccess);
             SessionChannelCaller intruder = new SessionChannelCaller(
                 scenario.TokenOf(scenario.UserIds[SecondPlayerIndex]), owner.ChannelId);
 
-            // Act
-            string errorKey = SendChat(scenario, intruder, out ChatDelivery delivery);
+            OperationResult result = SendChat(scenario, intruder, out ChatDelivery delivery);
 
-            // Assert
-            Assert.Equal(ErrorKeys.Common.InvalidSession, errorKey);
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
             Assert.Null(delivery);
         }
 
-        /// <summary>A channel other than the subscribed one is rejected as an invalid session.</summary>
         [Fact]
         public void AcceptChatMessage_WithAnotherChannelThanSubscribed_RejectsWithInvalidSession()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             SessionChannelCaller subscribed = ChatCallerOf(scenario, FirstPlayerIndex);
-            Assert.Null(scenario.Registry.SubscribeToChat(subscribed, new ChatCallbackStub()));
+            Assert.True(scenario.Registry.SubscribeToChat(subscribed, new ChatCallbackStub()).IsSuccess);
             SessionChannelCaller other = new SessionChannelCaller(subscribed.SessionToken, ReplacementChatChannelId);
 
-            // Act
-            string errorKey = SendChat(scenario, other, out ChatDelivery delivery);
+            OperationResult result = SendChat(scenario, other, out ChatDelivery delivery);
 
-            // Assert
-            Assert.Equal(ErrorKeys.Common.InvalidSession, errorKey);
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
             Assert.Null(delivery);
         }
 
-        /// <summary>A message addressed to a room the sender is not in is rejected as not in the room.</summary>
         [Fact]
         public void AcceptChatMessage_ToAnotherRoom_RejectsWithNotInRoom()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             SessionChannelCaller caller = ChatCallerOf(scenario, FirstPlayerIndex);
-            Assert.Null(scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub()));
+            Assert.True(scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub()).IsSuccess);
+            ChatSubmission submission = new ChatSubmission
+            {
+                RoomId = UnknownRoomId,
+                ClientMessageId = Guid.NewGuid(),
+                Text = ChatText,
+                IsTextValid = true,
+                ValidationErrorKey = string.Empty
+            };
 
-            // Act
-            string errorKey = SendChat(scenario, caller, UnknownRoomId, null, out ChatDelivery delivery);
+            OperationResult result = scenario.Registry.AcceptChatMessage(caller, submission, out ChatDelivery delivery);
 
-            // Assert
-            Assert.Equal(ErrorKeys.Lobby.NotInRoom, errorKey);
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ErrorKeys.Lobby.NotInRoom, result.ErrorKey);
             Assert.Null(delivery);
         }
 
-        /// <summary>The validation error of the text is returned after identity and membership pass.</summary>
         [Fact]
         public void AcceptChatMessage_WithInvalidText_ReturnsTheValidationErrorWithoutDelivery()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             SessionChannelCaller caller = ChatCallerOf(scenario, FirstPlayerIndex);
-            Assert.Null(scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub()));
+            Assert.True(scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub()).IsSuccess);
+            ChatSubmission submission = new ChatSubmission
+            {
+                RoomId = scenario.RoomId,
+                ClientMessageId = Guid.NewGuid(),
+                Text = ChatText,
+                IsTextValid = false,
+                ValidationErrorKey = ErrorKeys.Lobby.ChatEmpty
+            };
 
-            // Act
-            string errorKey = SendChat(
-                scenario, caller, scenario.RoomId, ErrorKeys.Lobby.ChatEmpty, out ChatDelivery delivery);
+            OperationResult result = scenario.Registry.AcceptChatMessage(caller, submission, out ChatDelivery delivery);
 
-            // Assert
-            Assert.Equal(ErrorKeys.Lobby.ChatEmpty, errorKey);
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ErrorKeys.Lobby.ChatEmpty, result.ErrorKey);
             Assert.Null(delivery);
         }
 
-        /// <summary>An accepted message reaches only the subscribed members of the room, the sender included.</summary>
         [Fact]
         public void AcceptChatMessage_WhenAccepted_ReachesOnlySubscribedRoomMembers()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             ChatCallbackStub senderCallback = new ChatCallbackStub();
             ChatCallbackStub otherCallback = new ChatCallbackStub();
             SessionChannelCaller sender = ChatCallerOf(scenario, FirstPlayerIndex);
-            Assert.Null(scenario.Registry.SubscribeToChat(sender, senderCallback));
-            Assert.Null(scenario.Registry.SubscribeToChat(ChatCallerOf(scenario, SecondPlayerIndex), otherCallback));
+            SessionChannelCaller other = ChatCallerOf(scenario, SecondPlayerIndex);
+            Assert.True(scenario.Registry.SubscribeToChat(sender, senderCallback).IsSuccess);
+            Assert.True(scenario.Registry.SubscribeToChat(other, otherCallback).IsSuccess);
 
-            // Act
-            string errorKey = SendChat(scenario, sender, out ChatDelivery delivery);
+            OperationResult result = SendChat(scenario, sender, out ChatDelivery delivery);
 
-            // Assert
-            Assert.Null(errorKey);
+            Assert.True(result.IsSuccess);
+            Assert.Equal(string.Empty, result.ErrorKey);
             Assert.Equal(scenario.UserIds[FirstPlayerIndex], delivery.Sender.UserId);
             Assert.Equal(2, delivery.Recipients.Count);
             Assert.Contains(senderCallback, delivery.Recipients);
             Assert.Contains(otherCallback, delivery.Recipients);
         }
 
-        /// <summary>
-        /// A new subscription replaces the old channel: the old channel id is rejected, closing it afterwards keeps
-        /// the new one, and closing the current one leaves the player unsubscribed.
-        /// </summary>
         [Fact]
         public void SubscribeToChat_WithReplacementChannel_InvalidatesTheOldChannelAndKeepsTheNewOne()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             SessionChannelCaller original = ChatCallerOf(scenario, FirstPlayerIndex);
-            SessionChannelCaller replacement = new SessionChannelCaller(original.SessionToken, ReplacementChatChannelId);
-            Assert.Null(scenario.Registry.SubscribeToChat(original, new ChatCallbackStub()));
-            Assert.Null(scenario.Registry.SubscribeToChat(replacement, new ChatCallbackStub()));
+            SessionChannelCaller replacement = new SessionChannelCaller(
+                original.SessionToken, ReplacementChatChannelId);
+            Assert.True(scenario.Registry.SubscribeToChat(original, new ChatCallbackStub()).IsSuccess);
+            Assert.True(scenario.Registry.SubscribeToChat(replacement, new ChatCallbackStub()).IsSuccess);
 
-            // Act and assert: the replaced channel is rejected; closing it does not remove the current one.
-            Assert.Equal(ErrorKeys.Common.InvalidSession, SendChat(scenario, original, out _));
+            OperationResult oldChannelResult = SendChat(scenario, original, out _);
+            Assert.False(oldChannelResult.IsSuccess);
+            Assert.Equal(ErrorKeys.Common.InvalidSession, oldChannelResult.ErrorKey);
             scenario.Registry.RemoveChatChannel(original.ChannelId);
-            Assert.Null(SendChat(scenario, replacement, out _));
+            Assert.True(SendChat(scenario, replacement, out _).IsSuccess);
 
-            // Act and assert: closing the current channel leaves the player unsubscribed.
             scenario.Registry.RemoveChatChannel(replacement.ChannelId);
-            Assert.Equal(ErrorKeys.Lobby.ChatNotSubscribed, SendChat(scenario, replacement, out _));
+            OperationResult removedChannelResult = SendChat(scenario, replacement, out _);
+            Assert.False(removedChannelResult.IsSuccess);
+            Assert.Equal(ErrorKeys.Lobby.ChatNotSubscribed, removedChannelResult.ErrorKey);
         }
 
-        /// <summary>Leaving the room removes the chat channel and the player can no longer subscribe.</summary>
         [Fact]
         public void LeaveRoom_AfterSubscribingToChat_RemovesTheChatChannel()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             SessionChannelCaller caller = ChatCallerOf(scenario, FirstPlayerIndex);
-            Assert.Null(scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub()));
+            Assert.True(scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub()).IsSuccess);
 
-            // Act
             scenario.Registry.LeaveRoom(caller.SessionToken, out _);
 
-            // Assert
-            Assert.Equal(ErrorKeys.Lobby.ChatNotSubscribed, SendChat(scenario, caller, out _));
-            Assert.Equal(ErrorKeys.Lobby.NotInRoom, scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub()));
+            OperationResult sendResult = SendChat(scenario, caller, out _);
+            OperationResult subscriptionResult =
+                scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub());
+            Assert.False(sendResult.IsSuccess);
+            Assert.Equal(ErrorKeys.Lobby.ChatNotSubscribed, sendResult.ErrorKey);
+            Assert.False(subscriptionResult.IsSuccess);
+            Assert.Equal(ErrorKeys.Lobby.NotInRoom, subscriptionResult.ErrorKey);
         }
 
-        /// <summary>Ending the session invalidates the token and the chat channel at once.</summary>
         [Fact]
         public void EndSession_AfterSubscribingToChat_RejectsFurtherMessagesAsInvalidSession()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             SessionChannelCaller caller = ChatCallerOf(scenario, FirstPlayerIndex);
-            Assert.Null(scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub()));
+            Assert.True(scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub()).IsSuccess);
 
-            // Act
             scenario.Registry.EndSession(caller.SessionToken, out _);
 
-            // Assert
-            Assert.Equal(ErrorKeys.Common.InvalidSession, SendChat(scenario, caller, out ChatDelivery delivery));
+            OperationResult result = SendChat(scenario, caller, out ChatDelivery delivery);
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
             Assert.Null(delivery);
         }
 
-        /// <summary>
-        /// The same caller shape gets the same verdict from the chat and from the match: only an own, free channel
-        /// with a valid token passes; every other shape is an invalid session. Each map is checked on its own. The
-        /// rows also cover the missing, blank and unknown tokens and the missing or blank channel of the chat
-        /// subscription.
-        /// </summary>
-        /// <param name="shape">Shape of the caller under test.</param>
         [Theory]
         [InlineData(CallerShape.OwnChannel)]
         [InlineData(CallerShape.UnknownToken)]
@@ -326,18 +288,28 @@ namespace TLMG.Services.Tests
             int ownUserId = scenario.UserIds[FirstPlayerIndex];
             int otherUserId = scenario.UserIds[SecondPlayerIndex];
             SessionChannelCaller otherCaller = SharedChannelCallerOf(scenario, SecondPlayerIndex);
-            Assert.Null(scenario.Registry.SubscribeToChat(otherCaller, new ChatCallbackStub()));
-            Assert.Null(scenario.Registry.SubscribeToMatch(
-                otherCaller, scenario.MatchId, scenario.CallbackOf(otherUserId)).ErrorKey);
+            Assert.True(scenario.Registry.SubscribeToChat(otherCaller, new ChatCallbackStub()).IsSuccess);
+            Assert.True(scenario.Registry.SubscribeToMatch(
+                otherCaller, scenario.MatchId, scenario.CallbackOf(otherUserId)).IsSuccess);
             SessionChannelCaller caller = BuildCaller(scenario, ownUserId, shape);
-            string expectedErrorKey = shape == CallerShape.OwnChannel ? null : ErrorKeys.Common.InvalidSession;
+            bool expectedSuccess = shape == CallerShape.OwnChannel;
+            OperationResult chatResult = scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub());
+            MatchDelivery matchResult = scenario.Registry.SubscribeToMatch(
+                caller, scenario.MatchId, scenario.CallbackOf(ownUserId));
 
-            string chatErrorKey = scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub());
-            string matchErrorKey = scenario.Registry.SubscribeToMatch(
-                caller, scenario.MatchId, scenario.CallbackOf(ownUserId)).ErrorKey;
+            Assert.Equal(expectedSuccess, chatResult.IsSuccess);
+            Assert.Equal(expectedSuccess, matchResult.IsSuccess);
 
-            Assert.Equal(expectedErrorKey, chatErrorKey);
-            Assert.Equal(expectedErrorKey, matchErrorKey);
+            if (expectedSuccess)
+            {
+                Assert.Equal(string.Empty, chatResult.ErrorKey);
+                Assert.Null(matchResult.ErrorKey);
+            }
+            else
+            {
+                Assert.Equal(ErrorKeys.Common.InvalidSession, chatResult.ErrorKey);
+                Assert.Equal(ErrorKeys.Common.InvalidSession, matchResult.ErrorKey);
+            }
         }
 
         [Fact]
@@ -346,91 +318,92 @@ namespace TLMG.Services.Tests
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             int userId = scenario.UserIds[FirstPlayerIndex];
             SessionChannelCaller chatCaller = ChatCallerOf(scenario, FirstPlayerIndex);
-            Assert.Null(scenario.Registry.SubscribeToChat(chatCaller, new ChatCallbackStub()));
+            Assert.True(scenario.Registry.SubscribeToChat(chatCaller, new ChatCallbackStub()).IsSuccess);
             Assert.Equal(MatchErrorKeys.NotSubscribed, scenario.Place(userId, MatchCardKind.Safe).ErrorKey);
             scenario.SubscribeAll();
 
             Assert.True(scenario.CloseMatchChannelOf(userId));
-            Assert.Null(SendChat(scenario, chatCaller, out _));
+            Assert.True(SendChat(scenario, chatCaller, out _).IsSuccess);
             Assert.Equal(MatchErrorKeys.NotSubscribed, scenario.Place(userId, MatchCardKind.Safe).ErrorKey);
 
-            Assert.Null(scenario.Subscribe(userId).ErrorKey);
-            Assert.Null(scenario.Place(userId, MatchCardKind.Safe).ErrorKey);
+            Assert.True(scenario.Subscribe(userId).IsSuccess);
+            Assert.True(scenario.Place(userId, MatchCardKind.Safe).IsSuccess);
 
             scenario.Registry.RemoveChatChannel(chatCaller.ChannelId);
-            Assert.Equal(ErrorKeys.Lobby.ChatNotSubscribed, SendChat(scenario, chatCaller, out _));
-            Assert.Null(scenario.Place(scenario.UserIds[SecondPlayerIndex], MatchCardKind.Safe).ErrorKey);
-            Assert.Null(scenario.Place(scenario.UserIds[ThirdPlayerIndex], MatchCardKind.Safe).ErrorKey);
-            Assert.Null(scenario.Place(userId, MatchCardKind.Safe).ErrorKey);
+            OperationResult result = SendChat(scenario, chatCaller, out _);
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ErrorKeys.Lobby.ChatNotSubscribed, result.ErrorKey);
+            Assert.True(scenario.Place(scenario.UserIds[SecondPlayerIndex], MatchCardKind.Safe).IsSuccess);
+            Assert.True(scenario.Place(scenario.UserIds[ThirdPlayerIndex], MatchCardKind.Safe).IsSuccess);
+            Assert.True(scenario.Place(userId, MatchCardKind.Safe).IsSuccess);
         }
 
         private static SessionChannelCaller ChatCallerOf(MatchPlayScenario scenario, int playerIndex)
         {
             int userId = scenario.UserIds[playerIndex];
+            SessionChannelCaller caller = new SessionChannelCaller(
+                scenario.TokenOf(userId), ChatChannelPrefix + userId);
 
-            return new SessionChannelCaller(scenario.TokenOf(userId), ChatChannelPrefix + userId);
+            return caller;
         }
 
         private static SessionChannelCaller SharedChannelCallerOf(MatchPlayScenario scenario, int playerIndex)
         {
-            return new SessionChannelCaller(scenario.TokenOf(scenario.UserIds[playerIndex]), SharedChannelId);
+            SessionChannelCaller caller = new SessionChannelCaller(
+                scenario.TokenOf(scenario.UserIds[playerIndex]), SharedChannelId);
+
+            return caller;
         }
 
         private static SessionChannelCaller BuildCaller(MatchPlayScenario scenario, int userId, CallerShape shape)
         {
             string token = scenario.TokenOf(userId);
             string channelId = "own-" + userId;
-            SessionChannelCaller caller;
 
-            switch (shape)
+            if (shape == CallerShape.UnknownToken)
             {
-                case CallerShape.UnknownToken:
-                    caller = new SessionChannelCaller(UnknownToken, channelId);
-                    break;
-                case CallerShape.NullToken:
-                    caller = new SessionChannelCaller(null, channelId);
-                    break;
-                case CallerShape.EmptyToken:
-                    caller = new SessionChannelCaller(string.Empty, channelId);
-                    break;
-                case CallerShape.NullChannel:
-                    caller = new SessionChannelCaller(token, null);
-                    break;
-                case CallerShape.EmptyChannel:
-                    caller = new SessionChannelCaller(token, string.Empty);
-                    break;
-                case CallerShape.ChannelOwnedByAnotherPlayer:
-                    caller = new SessionChannelCaller(token, SharedChannelId);
-                    break;
-                default:
-                    caller = new SessionChannelCaller(token, channelId);
-                    break;
+                token = UnknownToken;
             }
+            else if (shape == CallerShape.NullToken)
+            {
+                token = null;
+            }
+            else if (shape == CallerShape.EmptyToken)
+            {
+                token = string.Empty;
+            }
+            else if (shape == CallerShape.NullChannel)
+            {
+                channelId = null;
+            }
+            else if (shape == CallerShape.EmptyChannel)
+            {
+                channelId = string.Empty;
+            }
+            else if (shape == CallerShape.ChannelOwnedByAnotherPlayer)
+            {
+                channelId = SharedChannelId;
+            }
+
+            SessionChannelCaller caller = new SessionChannelCaller(token, channelId);
 
             return caller;
         }
 
-        private static string SendChat(MatchPlayScenario scenario, SessionChannelCaller caller, out ChatDelivery delivery)
-        {
-            return SendChat(scenario, caller, scenario.RoomId, null, out delivery);
-        }
-
-        private static string SendChat(
-            MatchPlayScenario scenario,
-            SessionChannelCaller caller,
-            int roomId,
-            string validationErrorKey,
-            out ChatDelivery delivery)
+        private static OperationResult SendChat(
+            MatchPlayScenario scenario, SessionChannelCaller caller, out ChatDelivery delivery)
         {
             ChatSubmission submission = new ChatSubmission
             {
-                RoomId = roomId,
+                RoomId = scenario.RoomId,
                 ClientMessageId = Guid.NewGuid(),
                 Text = ChatText,
-                ValidationErrorKey = validationErrorKey
+                IsTextValid = true,
+                ValidationErrorKey = string.Empty
             };
+            OperationResult result = scenario.Registry.AcceptChatMessage(caller, submission, out delivery);
 
-            return scenario.Registry.AcceptChatMessage(caller, submission, out delivery);
+            return result;
         }
 
         private sealed class ChatCallbackStub : IChatManagerCallback

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 
 using TLMG.Contracts;
+using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
 
 namespace TLMG.Services.Sessions
@@ -14,43 +15,41 @@ namespace TLMG.Services.Sessions
         private readonly Dictionary<string, int> _chatUserIdsByChannelId = new Dictionary<string, int>();
         private readonly Dictionary<int, DateTime> _lastChatSentAtUtcByUserId = new Dictionary<int, DateTime>();
 
-        public string SubscribeToChat(SessionChannelCaller caller, IChatManagerCallback callback)
+        public OperationResult SubscribeToChat(SessionChannelCaller caller, IChatManagerCallback callback)
         {
-            string errorKey;
+            OperationResult result = new OperationResult { ErrorKey = ErrorKeys.Common.InvalidSession };
 
             lock (_sessionsLock)
             {
                 PurgeExpiredChatSendTimesInLock(_readUtcNow());
                 PlayerSession playerSession;
-                errorKey = ValidateChatIdentityInLock(caller, out playerSession);
 
-                if (errorKey == null)
+                if (TryValidateChatIdentityInLock(caller, out playerSession))
                 {
                     if (!_roomIdsByUserId.ContainsKey(playerSession.UserId))
                     {
-                        errorKey = ErrorKeys.Lobby.NotInRoom;
+                        result.ErrorKey = ErrorKeys.Lobby.NotInRoom;
                     }
-                    else if (callback == null)
-                    {
-                        errorKey = ErrorKeys.Common.InvalidSession;
-                    }
-                    else
+                    else if (callback != null)
                     {
                         RemoveChatChannelOfUserInLock(playerSession.UserId);
                         _chatChannelsByUserId[playerSession.UserId] =
                             new ChatChannel(caller.SessionToken, caller.ChannelId, callback);
                         _chatUserIdsByChannelId[caller.ChannelId] = playerSession.UserId;
                         TrackLinkInLock(playerSession, HeartbeatChannel.Chat, caller.ChannelId);
+                        result.IsSuccess = true;
+                        result.ErrorKey = string.Empty;
                     }
                 }
             }
 
-            return errorKey;
+            return result;
         }
 
-        public string AcceptChatMessage(SessionChannelCaller caller, ChatSubmission submission, out ChatDelivery chatDelivery)
+        public OperationResult AcceptChatMessage(
+            SessionChannelCaller caller, ChatSubmission submission, out ChatDelivery chatDelivery)
         {
-            string errorKey;
+            OperationResult result = new OperationResult { ErrorKey = ErrorKeys.Common.InvalidSession };
             chatDelivery = null;
 
             lock (_sessionsLock)
@@ -58,25 +57,12 @@ namespace TLMG.Services.Sessions
                 DateTime sentAtUtc = _readUtcNow();
                 PurgeExpiredChatSendTimesInLock(sentAtUtc);
                 PlayerSession playerSession;
-                errorKey = ValidateChatIdentityInLock(caller, out playerSession);
 
-                if (errorKey == null)
+                if (TryValidateChatIdentityInLock(caller, out playerSession))
                 {
-                    errorKey = ValidateChatMembershipInLock(caller, playerSession.UserId, submission.RoomId);
-                }
+                    result = ValidateChatSubmissionInLock(caller, playerSession.UserId, submission);
 
-                if (errorKey == null)
-                {
-                    errorKey = submission.ValidationErrorKey;
-                }
-
-                if (errorKey == null)
-                {
-                    if (_lastChatSentAtUtcByUserId.ContainsKey(playerSession.UserId))
-                    {
-                        errorKey = ErrorKeys.Lobby.ChatRateLimit;
-                    }
-                    else
+                    if (result.IsSuccess)
                     {
                         ChatReservation chatReservation =
                             new ChatReservation(sentAtUtc, CopyChatRecipientsInLock(submission.RoomId));
@@ -86,7 +72,7 @@ namespace TLMG.Services.Sessions
                 }
             }
 
-            return errorKey;
+            return result;
         }
 
         public void RemoveChatChannel(string channelId)
@@ -108,50 +94,77 @@ namespace TLMG.Services.Sessions
             }
         }
 
-        private string ValidateChatIdentityInLock(SessionChannelCaller caller, out PlayerSession playerSession)
+        private bool TryValidateChatIdentityInLock(SessionChannelCaller caller, out PlayerSession playerSession)
         {
-            string errorKey = ErrorKeys.Common.InvalidSession;
             playerSession = null;
             int channelUserId;
-            bool hasRegisteredSession = false;
+            bool isValid = false;
 
-            if (caller.HasSessionAndChannel && _sessionsByToken.TryGetValue(caller.SessionToken, out playerSession))
+            if (caller != null && caller.HasSessionAndChannel
+                && _sessionsByToken.TryGetValue(caller.SessionToken, out playerSession)
+                && playerSession.UserId > LobbyMembershipChange.NoUserId)
             {
-                hasRegisteredSession = playerSession.UserId > LobbyMembershipChange.NoUserId;
+                isValid = !_chatUserIdsByChannelId.TryGetValue(caller.ChannelId, out channelUserId)
+                    || channelUserId == playerSession.UserId;
             }
 
-            if (hasRegisteredSession)
+            return isValid;
+        }
+
+        private OperationResult ValidateChatSubmissionInLock(
+            SessionChannelCaller caller, int userId, ChatSubmission submission)
+        {
+            OperationResult result = new OperationResult { ErrorKey = ErrorKeys.Common.Unexpected };
+
+            if (submission != null)
             {
-                if (!_chatUserIdsByChannelId.TryGetValue(caller.ChannelId, out channelUserId)
-                    || channelUserId == playerSession.UserId)
+                result = ValidateChatMembershipInLock(caller, userId, submission.RoomId);
+
+                if (result.IsSuccess && !submission.IsTextValid)
                 {
-                    errorKey = null;
+                    result.IsSuccess = false;
+                    result.ErrorKey = submission.ValidationErrorKey;
+
+                    if (string.IsNullOrWhiteSpace(result.ErrorKey))
+                    {
+                        result.ErrorKey = ErrorKeys.Common.Unexpected;
+                    }
+                }
+
+                if (result.IsSuccess && _lastChatSentAtUtcByUserId.ContainsKey(userId))
+                {
+                    result.IsSuccess = false;
+                    result.ErrorKey = ErrorKeys.Lobby.ChatRateLimit;
                 }
             }
 
-            return errorKey;
+            return result;
         }
 
-        private string ValidateChatMembershipInLock(SessionChannelCaller caller, int userId, int roomId)
+        private OperationResult ValidateChatMembershipInLock(SessionChannelCaller caller, int userId, int roomId)
         {
-            string errorKey = null;
+            OperationResult result = new OperationResult { ErrorKey = ErrorKeys.Lobby.ChatNotSubscribed };
             ChatChannel chatChannel;
             int currentRoomId;
 
-            if (!_chatChannelsByUserId.TryGetValue(userId, out chatChannel))
+            if (_chatChannelsByUserId.TryGetValue(userId, out chatChannel))
             {
-                errorKey = ErrorKeys.Lobby.ChatNotSubscribed;
-            }
-            else if (chatChannel.SessionToken != caller.SessionToken || chatChannel.ChannelId != caller.ChannelId)
-            {
-                errorKey = ErrorKeys.Common.InvalidSession;
-            }
-            else if (!_roomIdsByUserId.TryGetValue(userId, out currentRoomId) || currentRoomId != roomId)
-            {
-                errorKey = ErrorKeys.Lobby.NotInRoom;
+                if (chatChannel.SessionToken != caller.SessionToken || chatChannel.ChannelId != caller.ChannelId)
+                {
+                    result.ErrorKey = ErrorKeys.Common.InvalidSession;
+                }
+                else if (!_roomIdsByUserId.TryGetValue(userId, out currentRoomId) || currentRoomId != roomId)
+                {
+                    result.ErrorKey = ErrorKeys.Lobby.NotInRoom;
+                }
+                else
+                {
+                    result.IsSuccess = true;
+                    result.ErrorKey = string.Empty;
+                }
             }
 
-            return errorKey;
+            return result;
         }
 
         private IReadOnlyList<IChatManagerCallback> CopyChatRecipientsInLock(int roomId)
