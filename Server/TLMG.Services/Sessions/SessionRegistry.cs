@@ -14,9 +14,14 @@ namespace TLMG.Services.Sessions
     {
         private static readonly ILog _log = LogManager.GetLogger(typeof(SessionRegistry));
 
+        private const int MinimumRandomIndex = 0;
+        private const int InvalidRandomIndex = -1;
+
         private readonly object _sessionsLock = new object();
         private readonly Func<DateTime> _readUtcNow;
         private readonly Func<int, int> _pickRandomIndex;
+        private readonly Func<int, int> _randomIndexProvider;
+        private readonly Random _fallbackRandom = new Random();
         private readonly Dictionary<string, PlayerSession> _sessionsByToken =
             new Dictionary<string, PlayerSession>();
         private readonly Dictionary<int, string> _tokensByUserId = new Dictionary<int, string>();
@@ -32,7 +37,35 @@ namespace TLMG.Services.Sessions
         internal SessionRegistry(Func<DateTime> readUtcNow, Func<int, int> pickRandomIndex)
         {
             _readUtcNow = readUtcNow;
-            _pickRandomIndex = pickRandomIndex;
+            _randomIndexProvider = pickRandomIndex;
+            _pickRandomIndex = PickValidatedRandomIndex;
+        }
+
+        private int PickValidatedRandomIndex(int exclusiveUpperBound)
+        {
+            int randomIndex = InvalidRandomIndex;
+
+            if (exclusiveUpperBound > MinimumRandomIndex)
+            {
+                if (_randomIndexProvider != null)
+                {
+                    randomIndex = _randomIndexProvider(exclusiveUpperBound);
+                }
+
+                if (randomIndex < MinimumRandomIndex || randomIndex >= exclusiveUpperBound)
+                {
+                    _log.ErrorFormat("El generador devolvió el índice {0} fuera del rango [0, {1}). "
+                        + "Se utilizará el generador aleatorio de respaldo.", randomIndex, exclusiveUpperBound);
+                    randomIndex = _fallbackRandom.Next(exclusiveUpperBound);
+                }
+            }
+            else
+            {
+                _log.ErrorFormat("No se puede seleccionar un índice aleatorio con {0} opciones.",
+                    exclusiveUpperBound);
+            }
+
+            return randomIndex;
         }
 
         internal string StartRegisteredSession(int userId, string nickname, out SessionEnd replacedSession)
@@ -206,7 +239,8 @@ namespace TLMG.Services.Sessions
                     RemoveInvitationsOfUser(userId);
                     _authorizedRoomIdsByUserId.Remove(userId);
                     _sessionsByToken.Remove(_tokensByUserId[userId]);
-                    replacedSession = new SessionEnd(previous, LobbyMembershipChange.CreateRejected(LobbyChangeStatus.NotInRoom, userId),
+                    replacedSession = new SessionEnd(previous,
+                        LobbyMembershipChange.CreateRejected(LobbyChangeStatus.NotInRoom, userId),
                         FindCallbackOfChannel(friendsChannel), recipients);
                 }
                 else if (changed)

@@ -51,7 +51,8 @@ namespace TLMG.Client.Presentation
                 PhaseLabelKey = string.Empty,
                 Players = new List<MatchPlayerEntry>().AsReadOnly(),
                 HandCards = new List<HandCardEntry>().AsReadOnly(),
-                OwnPileCards = new List<PileCardEntry>().AsReadOnly()
+                OwnPileCards = new List<PileCardEntry>().AsReadOnly(),
+                PunishmentCards = new List<HandCardEntry>().AsReadOnly()
             };
 
             return matchBoard;
@@ -60,55 +61,85 @@ namespace TLMG.Client.Presentation
         public static MatchBoard CreateBoard(MatchView matchView, int localUserId, int cardsPerPlayer)
         {
             MatchBoard matchBoard = CreateEmptyBoard();
+            List<MatchPlayerEntry> matchPlayers;
 
-            if (matchView != null && matchView.Players != null)
+            if (matchView != null && matchView.Players != null
+                && TryCreatePlayerEntries(matchView, cardsPerPlayer, out matchPlayers))
             {
-                List<MatchPlayerEntry> matchPlayers = CreatePlayerEntries(matchView, cardsPerPlayer);
+                ApplyPlayers(matchBoard, matchPlayers, localUserId);
 
-                matchBoard.HasMatchView = true;
-                matchBoard.RoundNumber = matchView.RoundNumber;
-                matchBoard.PhaseLabelKey = FindPhaseLabelKey(matchView.Phase);
-                matchBoard.IsLocalPlayerTurn = matchView.PlayerInTurnUserId == localUserId;
-                matchBoard.CanPlaceCards = matchView.CanPlaceCard;
-                matchBoard.CanPlaceBet = matchView.CanPlaceBet;
-                matchBoard.CanRevealCard = matchView.CanRevealCard;
-                matchBoard.CanWithdrawFromBet = matchView.CanWithdrawFromBet;
-                matchBoard.CurrentBet = matchView.CurrentBet;
-                matchBoard.MinimumBetValue = matchView.MinimumBetValue;
-                matchBoard.MaximumBetValue = matchView.MaximumBetValue;
-                matchBoard.BetLeaderName = string.Empty;
-                matchBoard.Players = matchPlayers.AsReadOnly();
-
-                foreach (MatchPlayerEntry matchPlayer in matchPlayers)
+                if (matchBoard.LocalPlayer != null)
                 {
-                    if (matchPlayer.UserId == matchView.BetLeaderUserId)
-                    {
-                        matchBoard.BetLeaderName = matchPlayer.Nickname ?? string.Empty;
-                    }
-
-                    if (matchPlayer.UserId == localUserId)
-                    {
-                        matchBoard.LocalPlayer = matchPlayer;
-                        matchBoard.OwnPileCards = matchPlayer.PileCards;
-                    }
+                    ApplyRoundState(matchBoard, matchView);
+                    ApplyChallenge(matchBoard, matchView);
+                    ApplyPunishment(matchBoard, matchView);
+                    AssignOpponents(matchBoard, matchPlayers, localUserId);
                 }
-
-                matchBoard.HandCards = CreateHandCards(matchView.OwnHandCards);
-
-                matchBoard.HasChallenge = matchView.Challenge != null;
-
-                if (matchBoard.HasChallenge)
+                else
                 {
-                    matchBoard.RevealedCount = matchView.Challenge.RevealedCards?.Length ?? NoCards;
-                    matchBoard.PromisedCount = matchView.Challenge.PromisedCount;
-                    matchBoard.ChallengeOutcome = matchView.Challenge.ChallengeStatus;
+                    matchBoard = CreateEmptyBoard();
                 }
-
-                ApplyPunishment(matchBoard, matchView);
-                AssignOpponents(matchBoard, matchPlayers, localUserId);
             }
 
             return matchBoard;
+        }
+
+        private static void ApplyPlayers(MatchBoard matchBoard, List<MatchPlayerEntry> matchPlayers, int localUserId)
+        {
+            matchBoard.Players = matchPlayers.AsReadOnly();
+
+            foreach (MatchPlayerEntry matchPlayer in matchPlayers)
+            {
+                if (matchPlayer.UserId == localUserId)
+                {
+                    matchBoard.LocalPlayer = matchPlayer;
+                    matchBoard.OwnPileCards = matchPlayer.PileCards;
+                }
+            }
+        }
+
+        private static void ApplyRoundState(MatchBoard matchBoard, MatchView matchView)
+        {
+            matchBoard.HasMatchView = true;
+            matchBoard.RoundNumber = matchView.RoundNumber;
+            matchBoard.PhaseLabelKey = FindPhaseLabelKey(matchView.Phase);
+            matchBoard.IsLocalPlayerTurn = matchView.PlayerInTurnUserId == matchBoard.LocalPlayer.UserId;
+            matchBoard.CanPlaceCards = matchView.CanPlaceCard;
+            matchBoard.CanPlaceBet = matchView.CanPlaceBet;
+            matchBoard.CanRevealCard = matchView.CanRevealCard;
+            matchBoard.CanWithdrawFromBet = matchView.CanWithdrawFromBet;
+            matchBoard.CurrentBet = matchView.CurrentBet;
+            matchBoard.MinimumBetValue = matchView.MinimumBetValue;
+            matchBoard.MaximumBetValue = matchView.MaximumBetValue;
+            matchBoard.BetLeaderName = FindPlayerName(matchBoard.Players, matchView.BetLeaderUserId);
+            matchBoard.HandCards = CreateHandCards(matchView.OwnHandCards);
+        }
+
+        private static void ApplyChallenge(MatchBoard matchBoard, MatchView matchView)
+        {
+            matchBoard.HasChallenge = matchView.Challenge != null;
+
+            if (matchBoard.HasChallenge)
+            {
+                matchBoard.RevealedCount = matchView.Challenge.RevealedCards?.Length ?? NoCards;
+                matchBoard.PromisedCount = matchView.Challenge.PromisedCount;
+                matchBoard.ChallengeOutcome = matchView.Challenge.ChallengeStatus;
+            }
+        }
+
+        private static string FindPlayerName(IReadOnlyList<MatchPlayerEntry> matchPlayers, int userId)
+        {
+            string nickname = string.Empty;
+
+            foreach (MatchPlayerEntry matchPlayer in matchPlayers)
+            {
+                if (matchPlayer.UserId == userId)
+                {
+                    nickname = matchPlayer.Nickname ?? string.Empty;
+                }
+            }
+
+            return nickname;
         }
 
         public static MatchCardKind ConvertToServerCard(HandCardKind handCardKind)
@@ -146,7 +177,12 @@ namespace TLMG.Client.Presentation
 
                 if (cardKind == MatchCardKind.Safe)
                 {
-                    handCardKind = isNextSafeCardEgyptian ? HandCardKind.Egyptian : HandCardKind.Zombie;
+                    handCardKind = HandCardKind.Zombie;
+
+                    if (isNextSafeCardEgyptian)
+                    {
+                        handCardKind = HandCardKind.Egyptian;
+                    }
                     isNextSafeCardEgyptian = !isNextSafeCardEgyptian;
                 }
 
@@ -196,44 +232,78 @@ namespace TLMG.Client.Presentation
             return displayedOpponents;
         }
 
-        private static List<MatchPlayerEntry> CreatePlayerEntries(MatchView matchView, int cardsPerPlayer)
+        private static bool TryCreatePlayerEntries(MatchView matchView, int cardsPerPlayer,
+            out List<MatchPlayerEntry> matchPlayers)
         {
-            List<MatchPlayerEntry> matchPlayers = new List<MatchPlayerEntry>();
+            matchPlayers = new List<MatchPlayerEntry>();
+            bool hasValidPlayers = true;
 
             foreach (MatchPlayerView playerView in matchView.Players)
             {
-                MatchCardKind[] revealedCards = playerView.RevealedPileCards ?? Array.Empty<MatchCardKind>();
-                int hiddenCardCount = Math.Max(NoCards, playerView.PileCardCount - revealedCards.Length);
-                List<PileCardEntry> pileCards = new List<PileCardEntry>();
-
-                for (int cardIndex = FirstIndex; cardIndex < hiddenCardCount; cardIndex++)
+                if (playerView == null)
                 {
-                    pileCards.Add(new PileCardEntry { Symbol = FaceDownCardSymbol });
+                    hasValidPlayers = false;
                 }
-
-                foreach (MatchCardKind revealedCard in revealedCards)
+                else if (hasValidPlayers)
                 {
-                    string cardSymbol = revealedCard == MatchCardKind.FatalCat ? FatalCatSymbol : SafeCardSymbol;
-                    pileCards.Add(new PileCardEntry { Symbol = cardSymbol });
+                    matchPlayers.Add(CreatePlayerEntry(playerView, matchView.PlayerInTurnUserId, cardsPerPlayer));
                 }
-
-                matchPlayers.Add(new MatchPlayerEntry
-                {
-                    UserId = playerView.UserId,
-                    Nickname = DisplayNameHelper.Resolve(playerView.UserId, playerView.Nickname),
-                    AvatarEmoji = AvatarCatalog.FindEmoji(playerView.AvatarKey),
-                    HandCardCount = playerView.HandCardCount,
-                    PileCardCount = playerView.PileCardCount,
-                    HiddenPileCardCount = hiddenCardCount,
-                    LivesCount = playerView.HandCardCount + playerView.PileCardCount,
-                    MaximumLivesCount = cardsPerPlayer,
-                    IsEliminated = playerView.IsEliminated,
-                    IsInTurn = playerView.UserId == matchView.PlayerInTurnUserId,
-                    PileCards = pileCards.AsReadOnly()
-                });
             }
 
-            return matchPlayers;
+            if (!hasValidPlayers)
+            {
+                matchPlayers = null;
+            }
+
+            return hasValidPlayers;
+        }
+
+        private static MatchPlayerEntry CreatePlayerEntry(MatchPlayerView playerView, int playerInTurnUserId,
+            int cardsPerPlayer)
+        {
+            MatchCardKind[] revealedCards = playerView.RevealedPileCards ?? Array.Empty<MatchCardKind>();
+            int hiddenCardCount = Math.Max(NoCards, playerView.PileCardCount - revealedCards.Length);
+            IReadOnlyList<PileCardEntry> pileCards = CreatePileCards(revealedCards, hiddenCardCount);
+            MatchPlayerEntry matchPlayer = new MatchPlayerEntry
+            {
+                UserId = playerView.UserId,
+                Nickname = DisplayNameHelper.Resolve(playerView.UserId, playerView.Nickname),
+                AvatarEmoji = AvatarCatalog.FindEmoji(playerView.AvatarKey),
+                HandCardCount = playerView.HandCardCount,
+                PileCardCount = playerView.PileCardCount,
+                HiddenPileCardCount = hiddenCardCount,
+                LivesCount = playerView.HandCardCount + playerView.PileCardCount,
+                MaximumLivesCount = cardsPerPlayer,
+                IsEliminated = playerView.IsEliminated,
+                IsInTurn = playerView.UserId == playerInTurnUserId,
+                PileCards = pileCards
+            };
+
+            return matchPlayer;
+        }
+
+        private static IReadOnlyList<PileCardEntry> CreatePileCards(MatchCardKind[] revealedCards, int hiddenCardCount)
+        {
+            List<PileCardEntry> pileCards = new List<PileCardEntry>();
+
+            for (int cardIndex = FirstIndex; cardIndex < hiddenCardCount; cardIndex++)
+            {
+                pileCards.Add(new PileCardEntry { Symbol = FaceDownCardSymbol });
+            }
+
+            foreach (MatchCardKind revealedCard in revealedCards)
+            {
+                string cardSymbol = SafeCardSymbol;
+
+                if (revealedCard == MatchCardKind.FatalCat)
+                {
+                    cardSymbol = FatalCatSymbol;
+                }
+
+                pileCards.Add(new PileCardEntry { Symbol = cardSymbol });
+            }
+
+            return pileCards.AsReadOnly();
         }
 
         private static void ApplyPunishment(MatchBoard matchBoard, MatchView matchView)
@@ -243,49 +313,44 @@ namespace TLMG.Client.Presentation
                 matchBoard.HasPunishment = true;
                 matchBoard.IsBlindPunishment = matchView.Punishment.IsBlindChoice;
                 matchBoard.CanChoosePunishment = matchView.CanChoosePunishmentCard;
-                matchBoard.PunishmentChooserName = string.Empty;
-                matchBoard.PunishedPlayerName = string.Empty;
-
-                foreach (MatchPlayerEntry matchPlayer in matchBoard.Players)
-                {
-                    string playerNickname = matchPlayer.Nickname ?? string.Empty;
-
-                    if (matchPlayer.UserId == matchView.Punishment.ChooserUserId)
-                    {
-                        matchBoard.PunishmentChooserName = playerNickname;
-                    }
-
-                    if (matchPlayer.UserId == matchView.Punishment.PunishedUserId)
-                    {
-                        matchBoard.PunishedPlayerName = playerNickname;
-                    }
-                }
+                matchBoard.PunishmentChooserName = FindPlayerName(
+                    matchBoard.Players, matchView.Punishment.ChooserUserId);
+                matchBoard.PunishedPlayerName = FindPlayerName(matchBoard.Players, matchView.Punishment.PunishedUserId);
 
                 if (matchBoard.CanChoosePunishment)
                 {
-                    List<HandCardEntry> punishmentCards = new List<HandCardEntry>();
-                    int punishmentCardCount = matchBoard.IsBlindPunishment
-                        ? matchView.Punishment.CardSlotCount : matchBoard.HandCards.Count;
-
-                    for (int cardIndex = FirstIndex; cardIndex < punishmentCardCount; cardIndex++)
-                    {
-                        HandCardEntry punishmentCard = new HandCardEntry { Index = cardIndex };
-
-                        if (matchBoard.IsBlindPunishment)
-                        {
-                            punishmentCard.IsBlind = true;
-                        }
-                        else
-                        {
-                            punishmentCard.Kind = matchBoard.HandCards[cardIndex].Kind;
-                        }
-
-                        punishmentCards.Add(punishmentCard);
-                    }
-
-                    matchBoard.PunishmentCards = punishmentCards.AsReadOnly();
+                    matchBoard.PunishmentCards = CreatePunishmentCards(matchBoard, matchView.Punishment.CardSlotCount);
                 }
             }
+        }
+
+        private static IReadOnlyList<HandCardEntry> CreatePunishmentCards(MatchBoard matchBoard, int blindSlotCount)
+        {
+            List<HandCardEntry> punishmentCards = new List<HandCardEntry>();
+            int punishmentCardCount = matchBoard.HandCards.Count;
+
+            if (matchBoard.IsBlindPunishment)
+            {
+                punishmentCardCount = blindSlotCount;
+            }
+
+            for (int cardIndex = FirstIndex; cardIndex < punishmentCardCount; cardIndex++)
+            {
+                HandCardEntry punishmentCard = new HandCardEntry { Index = cardIndex };
+
+                if (matchBoard.IsBlindPunishment)
+                {
+                    punishmentCard.IsBlind = true;
+                }
+                else
+                {
+                    punishmentCard.Kind = matchBoard.HandCards[cardIndex].Kind;
+                }
+
+                punishmentCards.Add(punishmentCard);
+            }
+
+            return punishmentCards.AsReadOnly();
         }
 
         private static void AssignOpponents(MatchBoard matchBoard, IReadOnlyList<MatchPlayerEntry> players,
@@ -294,23 +359,28 @@ namespace TLMG.Client.Presentation
             foreach (KeyValuePair<OpponentSlot, MatchPlayerEntry> opponentPlacement
                 in ArrangeOpponents(players, localUserId))
             {
-                switch (opponentPlacement.Key)
+                OpponentSlot opponentSlot = opponentPlacement.Key;
+                MatchPlayerEntry opponent = opponentPlacement.Value;
+
+                if (opponentSlot == OpponentSlot.Left)
                 {
-                    case OpponentSlot.Left:
-                        matchBoard.OpponentLeft = opponentPlacement.Value;
-                        break;
-                    case OpponentSlot.TopLeft:
-                        matchBoard.OpponentTopLeft = opponentPlacement.Value;
-                        break;
-                    case OpponentSlot.Top:
-                        matchBoard.OpponentTop = opponentPlacement.Value;
-                        break;
-                    case OpponentSlot.TopRight:
-                        matchBoard.OpponentTopRight = opponentPlacement.Value;
-                        break;
-                    default:
-                        matchBoard.OpponentRight = opponentPlacement.Value;
-                        break;
+                    matchBoard.OpponentLeft = opponent;
+                }
+                else if (opponentSlot == OpponentSlot.TopLeft)
+                {
+                    matchBoard.OpponentTopLeft = opponent;
+                }
+                else if (opponentSlot == OpponentSlot.Top)
+                {
+                    matchBoard.OpponentTop = opponent;
+                }
+                else if (opponentSlot == OpponentSlot.TopRight)
+                {
+                    matchBoard.OpponentTopRight = opponent;
+                }
+                else
+                {
+                    matchBoard.OpponentRight = opponent;
                 }
             }
         }

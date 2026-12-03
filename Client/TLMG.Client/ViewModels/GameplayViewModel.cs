@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Input;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Input;
+using log4net;
 using TLMG.Client.Communication;
 using TLMG.Client.Models;
 using TLMG.Client.Navigation;
@@ -13,6 +14,7 @@ namespace TLMG.Client.ViewModels
 {
     public class GameplayViewModel : ViewModelBase
     {
+        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private const string NotInMatchErrorKey = "Match_NotInMatchError";
         private const string ChallengeSuccessTitleKey = "Gameplay_NoticeSuccessTitle";
         private const string ChallengeSuccessBodyKey = "Gameplay_NoticeSuccessBody";
@@ -27,6 +29,8 @@ namespace TLMG.Client.ViewModels
         private const int NoRoomId = 0;
         private const int EmptyPileCardCount = 0;
         private const int RecoveryDisplayIntervalMilliseconds = 250;
+
+        private static readonly ILog _log = LogManager.GetLogger(typeof(GameplayViewModel));
 
         private readonly RelayCommand _sendChatCommand;
         private readonly RelayCommand<HandCardEntry> _placeCardCommand;
@@ -50,6 +54,7 @@ namespace TLMG.Client.ViewModels
         private GameNotification _notification;
         private MatchBoard _board;
         private bool _isMatchUnavailable;
+        private bool _isActive;
         private readonly DispatcherTimer _recoveryDisplayTimer;
         private string _recoveryMessage = string.Empty;
         private MatchPlayerEntry _selectedPlayer;
@@ -195,6 +200,7 @@ namespace TLMG.Client.ViewModels
         public void Activate()
         {
             Deactivate();
+            _isActive = true;
 
             _lobbyConnection.ChatMessageReceived += OnChatMessageReceived;
             _lobbyConnection.ChatAvailabilityChanged += OnChatAvailabilityChanged;
@@ -203,19 +209,13 @@ namespace TLMG.Client.ViewModels
             _matchConnection.MatchAvailabilityChanged += OnMatchAvailabilityChanged;
             _matchConnection.RecoveryStateChanged += OnRecoveryStateChanged;
             _recoveryDisplayTimer.Start();
+            SynchronizeBoard();
+            OnChatAvailabilityChanged(this, EventArgs.Empty);
             UpdateRecoveryDisplay(this, EventArgs.Empty);
-            _sendChatCommand.NotifyCanExecuteChanged();
-            MatchView currentMatchView = _matchConnection.CurrentMatchView;
-            bool hasNavigatedToGameOver = false;
 
-            if (IsCurrentMatch(currentMatchView))
-            {
-                _previousMatchView = currentMatchView;
-                ShowBoardOf(currentMatchView);
-                hasNavigatedToGameOver = ShowFinishedMatch(currentMatchView);
-            }
+            bool hasNavigatedToGameOver = _previousMatchView != null && ShowFinishedMatch(_previousMatchView);
 
-            if (!hasNavigatedToGameOver)
+            if (!hasNavigatedToGameOver && _isActive)
             {
                 SubscribeToMatchIfNeeded();
             }
@@ -223,6 +223,7 @@ namespace TLMG.Client.ViewModels
 
         public void Deactivate()
         {
+            _isActive = false;
             _lobbyConnection.ChatMessageReceived -= OnChatMessageReceived;
             _lobbyConnection.ChatAvailabilityChanged -= OnChatAvailabilityChanged;
             _matchConnection.MatchViewChanged -= OnMatchViewChanged;
@@ -232,6 +233,7 @@ namespace TLMG.Client.ViewModels
             _recoveryDisplayTimer.Stop();
             _chatMessages.Clear();
             _previousMatchView = null;
+            SelectedPlayer = null;
             Notification = null;
         }
 
@@ -250,6 +252,10 @@ namespace TLMG.Client.ViewModels
             {
                 _dialogManager.ShowError(NotInMatchErrorKey);
             }
+            else
+            {
+                HandleGameplaySendResult(wasSubscriptionSent);
+            }
         }
 
         private void OnRecoveryStateChanged(object sender, EventArgs eventArguments)
@@ -260,22 +266,59 @@ namespace TLMG.Client.ViewModels
 
         private void UpdateRecoveryDisplay(object sender, EventArgs eventArguments)
         {
-            RecoveryMessage = !IsDemoPanelVisible
-                ? MatchRecoveryMessageFormatter.Describe(_matchConnection) : string.Empty;
+            string recoveryMessage = string.Empty;
+
+            if (!IsDemoPanelVisible)
+            {
+                recoveryMessage = MatchRecoveryMessageFormatter.Describe(_matchConnection);
+            }
+
+            RecoveryMessage = recoveryMessage;
             OnPropertyChanged(nameof(CanRetryRecovery));
         }
 
         private void ShowBoardOf(MatchView matchView)
         {
-            if (matchView != null)
+            MatchBoard nextBoard;
+
+            if (IsCurrentMatch(matchView))
             {
                 int localUserId = _lobbyConnection.PlayerUserId;
-                Board = MatchBoardMapper.CreateBoard(matchView, localUserId, _matchModeSettings.CardsPerPlayer);
-                NotifyBoardPropertiesChanged();
+                nextBoard = MatchBoardMapper.CreateBoard(matchView, localUserId, _matchModeSettings.CardsPerPlayer);
+
+                if (!nextBoard.HasMatchView)
+                {
+                    _log.WarnFormat("No se pudo representar la vista de la partida {0}.", matchView.MatchId);
+                }
+            }
+            else
+            {
+                nextBoard = MatchBoardMapper.CreateEmptyBoard();
             }
 
+            Board = nextBoard;
+            IsMatchUnavailable = !_matchConnection.IsMatchSubscribed || !Board.HasMatchView;
+            NotifyBoardPropertiesChanged();
             UpdateBidAmount();
             RefreshGameplayCommands();
+        }
+
+        private void SynchronizeBoard()
+        {
+            MatchView currentMatchView = _matchConnection.CurrentMatchView;
+
+            if (IsCurrentMatch(currentMatchView))
+            {
+                _previousMatchView = currentMatchView;
+            }
+            else
+            {
+                _previousMatchView = null;
+                SelectedPlayer = null;
+                Notification = null;
+            }
+
+            ShowBoardOf(_previousMatchView);
         }
 
         private void NotifyBoardPropertiesChanged()
@@ -310,7 +353,7 @@ namespace TLMG.Client.ViewModels
         {
             MatchView currentMatchView = eventArgs.Payload;
 
-            if (IsNewMatchView(currentMatchView))
+            if (_isActive && IsNewMatchView(currentMatchView))
             {
                 UpdateChallengeNotification(currentMatchView);
                 _previousMatchView = currentMatchView;
@@ -334,36 +377,55 @@ namespace TLMG.Client.ViewModels
         {
             if (HasChallengeFinished(currentMatchView, _previousMatchView))
             {
-                string bettorNickname = string.Empty;
-
-                if (currentMatchView.Players != null)
-                {
-                    foreach (MatchPlayerView matchPlayer in currentMatchView.Players)
-                    {
-                        if (matchPlayer.UserId == currentMatchView.Challenge.BettorUserId)
-                        {
-                            bettorNickname = DisplayNameHelper.Resolve(matchPlayer.UserId, matchPlayer.Nickname);
-                        }
-                    }
-                }
-
+                string bettorNickname = FindBettorNickname(currentMatchView);
                 bool wasChallengeSuccessful =
                     currentMatchView.Challenge.ChallengeStatus == MatchChallengeStatus.Succeeded;
-
-                Notification = new GameNotification
-                {
-                    TitleKey = wasChallengeSuccessful ? ChallengeSuccessTitleKey : ChallengeFailureTitleKey,
-                    BodyKey = wasChallengeSuccessful ? ChallengeSuccessBodyKey : ChallengeFailureBodyKey,
-                    Subject = bettorNickname,
-                    Icon = wasChallengeSuccessful ? ChallengeSuccessIcon : ChallengeFailureIcon,
-                    IsSuccess = wasChallengeSuccessful
-                };
+                Notification = CreateChallengeNotification(bettorNickname, wasChallengeSuccessful);
             }
             else if (currentMatchView.Challenge?.ChallengeStatus == MatchChallengeStatus.InProgress
                 || currentMatchView.MatchId != _previousMatchView?.MatchId)
             {
                 Notification = null;
             }
+        }
+
+        private static string FindBettorNickname(MatchView matchView)
+        {
+            string bettorNickname = string.Empty;
+
+            if (matchView.Players != null)
+            {
+                foreach (MatchPlayerView matchPlayer in matchView.Players)
+                {
+                    if (matchPlayer != null && matchPlayer.UserId == matchView.Challenge.BettorUserId)
+                    {
+                        bettorNickname = DisplayNameHelper.Resolve(matchPlayer.UserId, matchPlayer.Nickname);
+                    }
+                }
+            }
+
+            return bettorNickname;
+        }
+
+        private static GameNotification CreateChallengeNotification(string nickname, bool wasSuccessful)
+        {
+            GameNotification notification = new GameNotification
+            {
+                Subject = nickname,
+                IsSuccess = wasSuccessful,
+                TitleKey = ChallengeFailureTitleKey,
+                BodyKey = ChallengeFailureBodyKey,
+                Icon = ChallengeFailureIcon
+            };
+
+            if (wasSuccessful)
+            {
+                notification.TitleKey = ChallengeSuccessTitleKey;
+                notification.BodyKey = ChallengeSuccessBodyKey;
+                notification.Icon = ChallengeSuccessIcon;
+            }
+
+            return notification;
         }
 
         private static bool HasChallengeFinished(MatchView currentMatchView, MatchView previousMatchView)
@@ -426,7 +488,7 @@ namespace TLMG.Client.ViewModels
 
         private void OnMatchErrorReceived(object sender, ServerEventArgs<string> eventArgs)
         {
-            if (!_matchConnection.IsMatchRecoveryPending && !_matchConnection.IsMatchRecoveryExhausted)
+            if (_isActive && !IsRecoveringMatch())
             {
                 _dialogManager.ShowError(eventArgs.Payload);
             }
@@ -434,27 +496,21 @@ namespace TLMG.Client.ViewModels
 
         private void OnMatchAvailabilityChanged(object sender, EventArgs eventArguments)
         {
-            IsMatchUnavailable = !_matchConnection.IsMatchSubscribed;
-            MatchView currentMatchView = _matchConnection.CurrentMatchView;
-
-            if (!IsMatchUnavailable)
+            if (_isActive)
             {
-                _previousMatchView = currentMatchView;
-                ShowBoardOf(currentMatchView);
-            }
-            else
-            {
-                _previousMatchView = null;
-                Notification = null;
-
-                if (!IsCurrentMatch(currentMatchView))
+                if (!_matchConnection.IsMatchSubscribed)
                 {
-                    Board = MatchBoardMapper.CreateEmptyBoard();
-                    NotifyBoardPropertiesChanged();
+                    Notification = null;
                 }
 
-                UpdateBidAmount();
-                RefreshGameplayCommands();
+                SynchronizeBoard();
+
+                if (!_matchConnection.IsMatchSubscribed)
+                {
+                    _previousMatchView = null;
+                }
+
+                UpdateRecoveryDisplay(sender, eventArguments);
             }
         }
 
@@ -466,9 +522,30 @@ namespace TLMG.Client.ViewModels
             _decreaseBetCommand.NotifyCanExecuteChanged();
         }
 
+        private bool IsRecoveringMatch()
+        {
+            bool isRecovering = _matchConnection.IsMatchRecoveryPending || _matchConnection.IsMatchRecoveryExhausted;
+
+            return isRecovering;
+        }
+
+        private void HandleGameplaySendResult(bool wasSent)
+        {
+            if (!wasSent && _isActive)
+            {
+                RefreshGameplayCommands();
+                UpdateRecoveryDisplay(this, EventArgs.Empty);
+
+                if (!IsRecoveringMatch())
+                {
+                    _dialogManager.ShowError(UnexpectedErrorKey);
+                }
+            }
+        }
+
         private bool CanExecutePlaceBet()
         {
-            bool canPlaceBet = _matchConnection.CanSendGameplayAction && Board.CanPlaceBet
+            bool canPlaceBet = _isActive && _matchConnection.CanSendGameplayAction && Board.CanPlaceBet
                 && BidAmount >= Board.MinimumBetValue && BidAmount <= Board.MaximumBetValue;
 
             return canPlaceBet;
@@ -478,13 +555,15 @@ namespace TLMG.Client.ViewModels
         {
             if (CanExecutePlaceBet())
             {
-                _matchConnection.PlaceBet(BidAmount);
+                bool wasSent = _matchConnection.PlaceBet(BidAmount);
+                HandleGameplaySendResult(wasSent);
             }
         }
 
         private bool CanExecuteWithdrawBet()
         {
-            bool canWithdrawFromBet = _matchConnection.CanSendGameplayAction && Board.CanWithdrawFromBet;
+            bool canWithdrawFromBet = _isActive && _matchConnection.CanSendGameplayAction
+                && Board.CanWithdrawFromBet;
 
             return canWithdrawFromBet;
         }
@@ -493,7 +572,8 @@ namespace TLMG.Client.ViewModels
         {
             if (CanExecuteWithdrawBet())
             {
-                _matchConnection.WithdrawFromBet();
+                bool wasSent = _matchConnection.WithdrawFromBet();
+                HandleGameplaySendResult(wasSent);
             }
         }
 
@@ -531,7 +611,7 @@ namespace TLMG.Client.ViewModels
 
         private bool CanExecuteRevealCard(MatchPlayerEntry pileOwner)
         {
-            bool canRevealCard = pileOwner != null && pileOwner.PileCardCount > EmptyPileCardCount
+            bool canRevealCard = _isActive && pileOwner != null && pileOwner.PileCardCount > EmptyPileCardCount
                 && _matchConnection.CanSendGameplayAction && Board.CanRevealCard;
 
             return canRevealCard;
@@ -541,13 +621,14 @@ namespace TLMG.Client.ViewModels
         {
             if (CanExecuteRevealCard(pileOwner))
             {
-                _matchConnection.RevealCard(pileOwner.UserId);
+                bool wasSent = _matchConnection.RevealCard(pileOwner.UserId);
+                HandleGameplaySendResult(wasSent);
             }
         }
 
         private bool CanChoosePunishment(HandCardEntry card)
         {
-            bool canChoosePunishment = card != null && _matchConnection.CanSendGameplayAction
+            bool canChoosePunishment = _isActive && card != null && _matchConnection.CanSendGameplayAction
                 && Board.CanChoosePunishment;
 
             return canChoosePunishment;
@@ -557,7 +638,8 @@ namespace TLMG.Client.ViewModels
         {
             if (CanChoosePunishment(card))
             {
-                _matchConnection.ChoosePunishmentCard(card.Index);
+                bool wasSent = _matchConnection.ChoosePunishmentCard(card.Index);
+                HandleGameplaySendResult(wasSent);
             }
         }
 
@@ -565,13 +647,15 @@ namespace TLMG.Client.ViewModels
         {
             if (CanExecutePlaceCard(handCard))
             {
-                _matchConnection.PlaceCard(MatchBoardMapper.ConvertToServerCard(handCard.Kind));
+                bool wasSent = _matchConnection.PlaceCard(MatchBoardMapper.ConvertToServerCard(handCard.Kind));
+                HandleGameplaySendResult(wasSent);
             }
         }
 
         private bool CanExecutePlaceCard(HandCardEntry handCard)
         {
-            bool canPlaceCard = handCard != null && _board.CanPlaceCards && _matchConnection.CanSendGameplayAction;
+            bool canPlaceCard = _isActive && handCard != null && Board.CanPlaceCards
+                && _matchConnection.CanSendGameplayAction;
 
             return canPlaceCard;
         }
@@ -580,9 +664,18 @@ namespace TLMG.Client.ViewModels
         {
             string messageText = ChatInputHelper.TrimMessageText(ChatInput);
 
-            if (CanSendChatMessage(messageText) && _lobbyConnection.SendChatMessage(messageText))
+            if (CanSendChatMessage(messageText))
             {
-                ChatInput = string.Empty;
+                bool wasSent = _lobbyConnection.SendChatMessage(messageText);
+
+                if (wasSent)
+                {
+                    ChatInput = string.Empty;
+                }
+                else if (_isActive)
+                {
+                    _dialogManager.ShowError(UnexpectedErrorKey);
+                }
             }
         }
 
@@ -596,8 +689,9 @@ namespace TLMG.Client.ViewModels
 
         private bool CanSendChatMessage(string messageText)
         {
-            bool canSendMessage = _lobbyConnection.IsChatSubscribed
+            bool canSendMessage = _isActive && _lobbyConnection.IsChatSubscribed
                 && !ChatInputHelper.IsEmptyMessage(messageText)
+                && messageText.Length <= ChatInputHelper.MaximumMessageCharacters
                 && ChatInputHelper.CanEnterText(messageText);
 
             return canSendMessage;
@@ -612,16 +706,24 @@ namespace TLMG.Client.ViewModels
         private void OnChatMessageReceived(object sender, ServerEventArgs<ChatMessage> eventArgs)
         {
             ChatMessage chatMessage = eventArgs.Payload;
-            ChatMessageEntry newEntry = ChatEntryHelper.CreateEntry(chatMessage, _lobbyConnection.PlayerUserId);
 
-            _chatMessages.Add(newEntry);
+            if (_isActive && chatMessage != null)
+            {
+                ChatMessageEntry newEntry = ChatEntryHelper.CreateEntry(chatMessage, _lobbyConnection.PlayerUserId);
+                _chatMessages.Add(newEntry);
+            }
         }
 
         private void ExecuteExit()
         {
-            _lobbyConnection.LeaveLobby();
+            bool wasSent = _lobbyConnection.LeaveLobby();
             _navigationManager.ClearHistory();
             _navigationManager.NavigateToWithoutHistory(ScreenId.MainMenu);
+
+            if (!wasSent)
+            {
+                _dialogManager.ShowError(UnexpectedErrorKey);
+            }
         }
 
         private bool CanOpenModeration(ModerationMode mode)
