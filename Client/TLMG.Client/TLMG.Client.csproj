@@ -142,6 +142,7 @@
     </Compile>
     <Compile Include="DisplayNameHelper.cs" />
     <Compile Include="Models\AvatarCatalog.cs" />
+    <Compile Include="Models\BlockedPlayerEntry.cs" />
     <Compile Include="Models\ChatMessageEntry.cs" />
     <Compile Include="Models\FriendEntry.cs" />
     <Compile Include="Models\FriendRequestEntry.cs" />

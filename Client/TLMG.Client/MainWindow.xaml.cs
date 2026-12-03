@@ -20,9 +20,9 @@ namespace TLMG.Client
         private const string RoomInvitationTitleKey = "Common_RoomInvitationTitle";
         private const string RoomInvitationMessageFormatKey = "Common_RoomInvitationMessageFormat";
         private const string ErrorTitleKey = "Common_ErrorTitle";
+        private const string MessageTitleKey = "MainWindow_Title";
         private const string PlayerExpelledMessageKey = "Moderation_PlayerExpelledMessage";
         private const string UnexpectedErrorKey = "Common_UnexpectedError";
-        private const string InvitationNameFormat = "{0}";
         private const int NoRoomId = 0;
         private const int NoInvitationId = 0;
         private static readonly ILog _log = LogManager.GetLogger(typeof(MainWindow));
@@ -98,7 +98,7 @@ namespace TLMG.Client
             _displayedMatchId = null;
             Navigation.NavigateToWithoutHistory(ScreenId.Login);
             Navigation.ClearHistory();
-            MessageBox.Show(TryFindResource(ConnectionLostMessageKey) as string);
+            DialogManager.ShowDialog(GameDialogFactory.CreateNotice(ConnectionLostMessageKey, ErrorTitleKey));
         }
 
         private void OnRoomInvitationReceived(object sender, ServerEventArgs<RoomInvitation> serverEventArguments)
@@ -122,15 +122,12 @@ namespace TLMG.Client
 
             try
             {
-                string invitationFormat = TryFindResource(RoomInvitationMessageFormatKey) as string
-                    ?? InvitationNameFormat;
-                MessageBoxResult invitationAnswer = MessageBox.Show(this,
-                    string.Format(invitationFormat, roomInvitation.InviterNickname),
-                    TryFindResource(RoomInvitationTitleKey) as string,
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Question);
+                GameDialog dialog = GameDialogFactory.CreateConfirmation(
+                    RoomInvitationMessageFormatKey, RoomInvitationTitleKey);
+                dialog.MessageArgument = roomInvitation.InviterNickname ?? string.Empty;
+                Models.DialogResult invitationAnswer = DialogManager.ShowDialog(dialog);
 
-                if (invitationAnswer == MessageBoxResult.Yes && ServerConnection.SessionToken == sessionToken)
+                if (invitationAnswer == Models.DialogResult.Yes && ServerConnection.SessionToken == sessionToken)
                 {
                     if (!ServerConnection.AcceptRoomInvitation(roomInvitation.InvitationId))
                     {
@@ -248,7 +245,7 @@ namespace TLMG.Client
             if (eventArguments != null && eventArguments.Payload > NoRoomId && ServerConnection.HasSession)
             {
                 OnMatchContextEnded(sender, eventArguments);
-                MessageBox.Show(TryFindResource(PlayerExpelledMessageKey) as string);
+                DialogManager.ShowDialog(GameDialogFactory.CreateNotice(PlayerExpelledMessageKey, MessageTitleKey));
             }
         }
 
@@ -312,15 +309,11 @@ namespace TLMG.Client
         {
             if (string.IsNullOrWhiteSpace(errorKey))
             {
-                _log.Warn("Missing error key in server notification.");
+                _log.Warn("No se recibió una clave de error en la notificación del servidor.");
                 errorKey = UnexpectedErrorKey;
             }
 
-            MessageBox.Show(
-                ErrorMessageHelper.FindErrorMessage(this, errorKey),
-                TryFindResource(ErrorTitleKey) as string,
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            DialogManager.ShowDialog(GameDialogFactory.CreateNotice(errorKey, ErrorTitleKey));
         }
     }
 }

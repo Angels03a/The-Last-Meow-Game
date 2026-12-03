@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using log4net;
 
 using TLMG.Client.Communication;
+using TLMG.Client.Models;
 using TLMG.Client.Navigation;
 using TLMG.Client.UsersManagerReference;
 
@@ -15,6 +16,7 @@ namespace TLMG.Client.ViewModels
     public sealed class BlockedPlayersViewModel : ViewModelBase
     {
         private const int NoUserId = 0;
+        private const int EmptyCount = 0;
         private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private const string ModerationNotSentErrorKey = "Moderation_NotSentError";
         private static readonly ILog _log = LogManager.GetLogger(typeof(BlockedPlayersViewModel));
@@ -22,7 +24,7 @@ namespace TLMG.Client.ViewModels
         private readonly IFriendsConnection _friendsConnection;
         private readonly IModerationConnection _moderationConnection;
         private readonly IDialogManager _dialogManager;
-        private readonly ObservableCollection<BlockedPlayer> _players;
+        private readonly ObservableCollection<BlockedPlayerEntry> _players;
         private bool _isActive;
         private bool _isAwaitingList;
         private bool _isBusy;
@@ -35,17 +37,17 @@ namespace TLMG.Client.ViewModels
             _friendsConnection = friendsConnection;
             _moderationConnection = moderationConnection;
             _dialogManager = dialogManager;
-            _players = new ObservableCollection<BlockedPlayer>();
-            Players = new ReadOnlyObservableCollection<BlockedPlayer>(_players);
+            _players = new ObservableCollection<BlockedPlayerEntry>();
+            Players = new ReadOnlyObservableCollection<BlockedPlayerEntry>(_players);
             RefreshCommand = new RelayCommand(Refresh);
-            UnblockCommand = new RelayCommand<BlockedPlayer>(Unblock);
+            UnblockCommand = new RelayCommand<BlockedPlayerEntry>(Unblock);
         }
 
-        public ReadOnlyObservableCollection<BlockedPlayer> Players { get; }
+        public ReadOnlyObservableCollection<BlockedPlayerEntry> Players { get; }
         public ICommand RefreshCommand { get; }
         public ICommand UnblockCommand { get; }
         public bool CanInteract => !IsBusy;
-        public bool IsEmpty => HasLoaded && Players.Count == 0;
+        public bool IsEmpty => HasLoaded && Players.Count == EmptyCount;
 
         public bool IsBusy
         {
@@ -124,7 +126,7 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        private void Unblock(BlockedPlayer player)
+        private void Unblock(BlockedPlayerEntry player)
         {
             bool canUnblock = _isActive && _friendsConnection.HasRegisteredSession && !IsBusy
                 && HasLoaded && player != null && player.UserId > NoUserId && _players.Contains(player);
@@ -152,14 +154,19 @@ namespace TLMG.Client.ViewModels
                 }
                 else if (!IsValidList(result.Players))
                 {
-                    _log.Warn("The server returned invalid blocked-player entries.");
+                    _log.Warn("El servidor devolvió registros inválidos de jugadores bloqueados.");
                     ShowFailure(UnexpectedErrorKey);
                 }
                 else
                 {
                     foreach (BlockedPlayer player in result.Players)
                     {
-                        _players.Add(player);
+                        _players.Add(new BlockedPlayerEntry
+                        {
+                            UserId = player.UserId,
+                            Nickname = player.Nickname,
+                            AvatarEmoji = AvatarCatalog.FindEmoji(player.AvatarKey)
+                        });
                     }
 
                     _isAwaitingList = false;

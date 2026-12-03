@@ -1,17 +1,38 @@
 using System.Windows;
+
 using TLMG.Client.Models;
 
 namespace TLMG.Client.Views
 {
-    /// <summary>Presenta una confirmación modal sin decidir su efecto.</summary>
     public partial class GameDialogWindow : Window
     {
         public GameDialogWindow(GameDialog dialog)
         {
             InitializeComponent();
-            SetResourceReference(TitleProperty, dialog.TitleKey);
-            MessageText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, dialog.MessageKey);
+            Title = LanguageManager.FindText(dialog.TitleKey);
+            string message = LanguageManager.FindText(dialog.MessageKey);
+
+            if (dialog.MessageArgument != null)
+            {
+                message = string.Format(message, dialog.MessageArgument);
+            }
+
+            txtMessage.Text = message;
             Result = Models.DialogResult.Cancel;
+
+            if (dialog.IsConfirmation)
+            {
+                btnAccept.Visibility = Visibility.Collapsed;
+                btnNo.IsCancel = true;
+                btnNo.IsDefault = true;
+            }
+            else
+            {
+                btnNo.Visibility = Visibility.Collapsed;
+                btnYes.Visibility = Visibility.Collapsed;
+                btnAccept.IsDefault = true;
+                btnAccept.IsCancel = true;
+            }
         }
 
         public Models.DialogResult Result { get; private set; }
@@ -25,6 +46,12 @@ namespace TLMG.Client.Views
         private void OnNoClick(object sender, RoutedEventArgs eventArgs)
         {
             Result = Models.DialogResult.No;
+            Close();
+        }
+
+        private void OnAcceptClick(object sender, RoutedEventArgs eventArgs)
+        {
+            Result = Models.DialogResult.Accept;
             Close();
         }
     }

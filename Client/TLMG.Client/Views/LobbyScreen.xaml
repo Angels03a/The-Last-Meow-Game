@@ -65,6 +65,7 @@
         </Grid>
 
         <Popup x:Name="popPlayerOptions"
+               DataContext="{x:Null}"
                StaysOpen="False"
                Placement="MousePoint"
                AllowsTransparency="True">

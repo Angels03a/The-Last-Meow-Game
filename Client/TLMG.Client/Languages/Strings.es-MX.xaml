@@ -518,4 +518,5 @@
     <sys:String x:Key="Moderation_InvalidVoteError">No puedes emitir ese voto de expulsión.</sys:String>
     <sys:String x:Key="Moderation_AlreadyVotedError">Ya emitiste un voto contra ese jugador en esta votación.</sys:String>
     <sys:String x:Key="Moderation_KickTargetUnavailableError">El jugador ya no está disponible para la votación.</sys:String>
+    <sys:String x:Key="Dialog_Accept">Aceptar</sys:String>
 </ResourceDictionary>
