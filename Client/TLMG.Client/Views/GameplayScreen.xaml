@@ -105,8 +105,9 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0"
-                               Text="🐱"
-                               Style="{StaticResource GameplayScoreboardEmojiStyle}" Foreground="{StaticResource Brush_White}" />
+                               Text="{Binding AvatarEmoji}"
+                               Style="{StaticResource GameplayScoreboardEmojiStyle}"
+                               Foreground="{StaticResource Brush_White}" />
                     <TextBlock Grid.Column="1"
                                Text="{Binding Nickname}"
                                TextTrimming="CharacterEllipsis"
@@ -130,8 +131,9 @@
                             MouseRightButtonUp="PnlOpponent_MouseRightButtonUp">
                     <Grid Style="{StaticResource GameplayAvatarGridStyle}">
                         <Border Style="{StaticResource GameplayAvatarBorderStyle}">
-                            <TextBlock Text="🐱"
-                                       Style="{StaticResource GameplayAvatarEmojiStyle}" Foreground="{StaticResource Brush_White}" />
+                            <TextBlock Text="{Binding AvatarEmoji}"
+                                       Style="{StaticResource GameplayAvatarEmojiStyle}"
+                                       Foreground="{StaticResource Brush_White}" />
                         </Border>
                         <TextBlock Text="🎯"
                                    Style="{StaticResource GameplayTurnMarkerTextStyle}" Foreground="{StaticResource Brush_White}"
@@ -359,8 +361,9 @@
                     <StackPanel Grid.Column="0" Style="{StaticResource GameplayLocalPlayerPanelStyle}">
                         <Grid Style="{StaticResource GameplayLocalAvatarGridStyle}">
                             <Border Style="{StaticResource GameplayLocalAvatarBorderStyle}">
-                                <TextBlock Text="🐱"
-                                           Style="{StaticResource GameplayLocalAvatarEmojiStyle}" Foreground="{StaticResource Brush_White}" />
+                                <TextBlock Text="{Binding Board.LocalPlayer.AvatarEmoji}"
+                                           Style="{StaticResource GameplayLocalAvatarEmojiStyle}"
+                                           Foreground="{StaticResource Brush_White}" />
                             </Border>
                             <TextBlock Text="🎯"
                                        Style="{StaticResource GameplayTurnMarkerTextStyle}" Foreground="{StaticResource Brush_White}"

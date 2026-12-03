@@ -94,6 +94,7 @@ namespace TLMG.Client.Communication
                     if (listedFriend.UserId == friend.UserId)
                     {
                         listedFriend.IsOnline = friend.IsOnline;
+                        listedFriend.AvatarKey = friend.AvatarKey;
                     }
                 }
             }

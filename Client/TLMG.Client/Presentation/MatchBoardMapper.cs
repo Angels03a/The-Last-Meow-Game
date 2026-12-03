@@ -221,6 +221,7 @@ namespace TLMG.Client.Presentation
                 {
                     UserId = playerView.UserId,
                     Nickname = DisplayNameHelper.Resolve(playerView.UserId, playerView.Nickname),
+                    AvatarEmoji = AvatarCatalog.FindEmoji(playerView.AvatarKey),
                     HandCardCount = playerView.HandCardCount,
                     PileCardCount = playerView.PileCardCount,
                     HiddenPileCardCount = hiddenCardCount,

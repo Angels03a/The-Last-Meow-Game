@@ -24,7 +24,7 @@
                 <Grid Style="{StaticResource GameOverWinnerGridStyle}">
                     <Ellipse Style="{StaticResource HeroBackgroundGlowStyle}" />
                     <Border Style="{StaticResource GameOverWinnerAvatarBorderStyle}">
-                        <TextBlock Text="🐯" 
+                        <TextBlock Text="{Binding WinnerAvatarEmoji}"
                                    Style="{StaticResource GameOverWinnerEmojiStyle}" />
                     </Border>
                 </Grid>

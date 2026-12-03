@@ -232,7 +232,7 @@
                                     MouseRightButtonUp="OnPlayerCardRightButtonUp">
                                 <StackPanel VerticalAlignment="Center">
                                     <Border Style="{StaticResource FriendAvatarBorderStyle}" HorizontalAlignment="Center" Margin="0,0,0,16">
-                                        <TextBlock Text="🐱"
+                                        <TextBlock Text="{Binding AvatarEmoji}"
                                                    Style="{StaticResource FriendAvatarEmojiStyle}"
                                                    FontFamily="Segoe UI Emoji" />
                                     </Border>

@@ -33,6 +33,7 @@ namespace TLMG.Client.ViewModels
                         {
                             UserId = friend.UserId,
                             Nickname = DisplayNameHelper.Resolve(friend.UserId, friend.Nickname),
+                            AvatarEmoji = AvatarCatalog.FindEmoji(friend.AvatarKey),
                             IsOnline = friend.IsOnline,
                             CanBeInvited = friend.IsOnline && connection.HasCurrentRoom
                         });
@@ -42,7 +43,7 @@ namespace TLMG.Client.ViewModels
                 if (!hasSnapshot)
                 {
                     entries.Clear();
-                    _log.Warn("The friends snapshot contains an invalid entry.");
+                    _log.Warn("La lista de amigos contiene un elemento inválido.");
                 }
             }
 
@@ -70,6 +71,7 @@ namespace TLMG.Client.ViewModels
                         {
                             FriendRequestId = request.FriendRequestId,
                             Nickname = DisplayNameHelper.Resolve(request.UserId, request.Nickname),
+                            AvatarEmoji = AvatarCatalog.FindEmoji(request.AvatarKey),
                             IsIncoming = request.IsIncoming
                         });
                     }
@@ -78,7 +80,7 @@ namespace TLMG.Client.ViewModels
                 if (!hasSnapshot)
                 {
                     entries.Clear();
-                    _log.Warn("The pending-friendship snapshot contains an invalid entry.");
+                    _log.Warn("La lista de solicitudes de amistad contiene un elemento inválido.");
                 }
             }
 

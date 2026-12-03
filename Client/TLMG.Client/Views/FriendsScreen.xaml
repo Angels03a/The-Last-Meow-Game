@@ -148,7 +148,7 @@
 
                                             <Grid Grid.Column="0" Margin="0,0,16,0">
                                                 <Border Style="{StaticResource FriendAvatarBorderStyle}">
-                                                    <TextBlock Text="🐱" Style="{StaticResource FriendAvatarEmojiStyle}" />
+                                                    <TextBlock Text="{Binding AvatarEmoji}" Style="{StaticResource FriendAvatarEmojiStyle}" />
                                                 </Border>
                                                 <Ellipse x:Name="ellFriendStatus" Style="{StaticResource StatusDotOfflineStyle}" />
                                             </Grid>
@@ -208,7 +208,7 @@
                                             </Grid.ColumnDefinitions>
 
                                             <Border Grid.Column="0" Style="{StaticResource FriendAvatarBorderStyle}" Margin="0,0,16,0">
-                                                <TextBlock Text="🐱" Style="{StaticResource FriendAvatarEmojiStyle}" />
+                                                <TextBlock Text="{Binding AvatarEmoji}" Style="{StaticResource FriendAvatarEmojiStyle}" />
                                             </Border>
 
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -266,7 +266,7 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <Border Grid.Column="0" Style="{StaticResource FriendAvatarBorderStyle}" Margin="0,0,16,0">
-                                                <TextBlock Text="🐱" Style="{StaticResource FriendAvatarEmojiStyle}" />
+                                                <TextBlock Text="{Binding AvatarEmoji}" Style="{StaticResource FriendAvatarEmojiStyle}" />
                                             </Border>
                                             <TextBlock Grid.Column="1" Text="{Binding Nickname}"
                                                        VerticalAlignment="Center" Style="{StaticResource FriendNameTextStyle}" />

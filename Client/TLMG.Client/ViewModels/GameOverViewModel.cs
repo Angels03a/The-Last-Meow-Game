@@ -11,7 +11,6 @@ using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.ViewModels
 {
-    /// <summary>Displays the server-authorized final result and coordinates departure from the match.</summary>
     public class GameOverViewModel : ViewModelBase
     {
         private const int NoWinnerUserId = 0;
@@ -28,7 +27,6 @@ namespace TLMG.Client.ViewModels
         private bool _isLeavingMatch;
         private bool _isDisposed;
 
-        /// <summary>Prepares final standings and navigation for the completed match.</summary>
         public GameOverViewModel(
             INavigationManager navigationManager,
             ILobbyConnection lobbyConnection,
@@ -40,7 +38,16 @@ namespace TLMG.Client.ViewModels
             _dialogManager = dialogManager;
             _finishedMatchId = finishedMatch?.MatchId;
 
-            WinnerName = FindWinnerName(finishedMatch);
+            MatchPlayerView winner = FindWinner(finishedMatch);
+            WinnerName = string.Empty;
+            WinnerAvatarEmoji = string.Empty;
+
+            if (winner != null)
+            {
+                WinnerName = DisplayNameHelper.Resolve(winner.UserId, winner.Nickname);
+                WinnerAvatarEmoji = AvatarCatalog.FindEmoji(winner.AvatarKey);
+            }
+
             EndedByCollectiveAbandonment = finishedMatch != null
                 && finishedMatch.Phase == MatchRoundPhase.MatchFinished
                 && finishedMatch.WinnerUserId == NoWinnerUserId;
@@ -63,24 +70,20 @@ namespace TLMG.Client.ViewModels
             _lobbyConnection.FinishedMatchLeaveResultReceived += OnFinishedMatchLeaveResultReceived;
         }
 
-        /// <summary>Victory notification for the winner named in the server view.</summary>
         public GameNotification Notification { get; }
 
-        /// <summary>Returns to the main menu after the server confirms departure.</summary>
         public ICommand MainMenuCommand => _mainMenuCommand;
 
-        /// <summary>Localized winner name, or an empty string if unavailable.</summary>
         public string WinnerName { get; }
+
+        public string WinnerAvatarEmoji { get; }
 
         public bool EndedByCollectiveAbandonment { get; }
 
-        /// <summary>Final standings from the server, or null if unavailable.</summary>
         public MatchStandingView[] Standings { get; }
 
-        /// <summary>Provides the standings with display names suitable for the current language.</summary>
         public IReadOnlyList<StandingEntry> StandingEntries { get; }
 
-        /// <summary>Whether the server supplied standings, even if empty.</summary>
         public bool HasStandings => Standings != null;
 
         protected override void OnDisposed()
@@ -90,24 +93,23 @@ namespace TLMG.Client.ViewModels
             base.OnDisposed();
         }
 
-        private static string FindWinnerName(MatchView finishedMatch)
+        private static MatchPlayerView FindWinner(MatchView finishedMatch)
         {
-            string winnerName = string.Empty;
+            MatchPlayerView winner = null;
 
             if (finishedMatch != null && finishedMatch.Players != null
                 && finishedMatch.WinnerUserId != NoWinnerUserId)
             {
                 foreach (MatchPlayerView player in finishedMatch.Players)
                 {
-                    if (player.UserId == finishedMatch.WinnerUserId)
+                    if (player != null && player.UserId == finishedMatch.WinnerUserId)
                     {
-                        winnerName = DisplayNameHelper.Resolve(player.UserId, player.Nickname);
-                        break;
+                        winner = player;
                     }
                 }
             }
 
-            return winnerName;
+            return winner;
         }
 
         private static IReadOnlyList<StandingEntry> CreateStandingEntries(MatchStandingView[] standings)

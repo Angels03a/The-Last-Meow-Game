@@ -537,6 +537,7 @@ namespace TLMG.Client.ViewModels
                             RoomId = lobbyRoom.RoomId,
                             UserId = roomPlayer.UserId,
                             Nickname = DisplayNameHelper.Resolve(roomPlayer.UserId, roomPlayer.Nickname),
+                            AvatarEmoji = AvatarCatalog.FindEmoji(roomPlayer.AvatarKey),
                             IsLocalPlayer = roomPlayer.UserId == _lobbyConnection.PlayerUserId,
                             IsReady = roomPlayer.IsReady,
                             CanReportOrBlock = _lobbyConnection.HasRegisteredSession
