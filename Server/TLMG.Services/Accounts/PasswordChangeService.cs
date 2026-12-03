@@ -27,71 +27,59 @@ namespace TLMG.Services.Accounts
             _sessionAuthorizer = sessionAuthorizer;
         }
 
-        /// <summary>
-        /// Validates the password change request and enforces account permissions.
-        /// </summary>
-        /// <param name="changePasswordRequest">Session token, current and new password.</param>
-        /// <returns>Success or the corresponding error key.</returns>
-        public OperationResult ChangePassword(
-            PasswordChange changePasswordRequest)
+        public OperationResult ChangePassword(PasswordChange changePasswordRequest)
         {
-            string errorKey = ErrorKeys.Common.Unexpected;
+            OperationResult result = new OperationResult
+            {
+                IsSuccess = false,
+                ErrorKey = ErrorKeys.Common.Unexpected
+            };
 
             if (changePasswordRequest != null)
             {
-                string validationErrorKey = PasswordChangeValidator.ValidateNewPassword(
-                    changePasswordRequest.NewPassword);
+                bool isPasswordValid = PasswordChangeValidator.TryValidateNewPassword(
+                    changePasswordRequest.NewPassword, out string validationErrorKey);
 
-                if (validationErrorKey == string.Empty)
+                if (isPasswordValid)
                 {
-                    errorKey = ChangeForSession(changePasswordRequest);
+                    result = ChangeForSession(changePasswordRequest);
                 }
                 else
                 {
-                    errorKey = validationErrorKey;
+                    result.ErrorKey = validationErrorKey;
                 }
             }
 
-            OperationResult changeResult = new OperationResult
-            {
-                IsSuccess = errorKey == string.Empty,
-                ErrorKey = errorKey
-            };
-
-            return changeResult;
+            return result;
         }
 
-        private string ChangeForSession(
-            PasswordChange changePasswordRequest)
+        private OperationResult ChangeForSession(PasswordChange changePasswordRequest)
         {
             SessionAuthorization authorization = _sessionAuthorizer.Authorize(
-                changePasswordRequest.SessionToken,
-                SystemPermission.ChangePassword);
-
-            string errorKey;
+                changePasswordRequest.SessionToken, SystemPermission.ChangePassword);
+            OperationResult result = new OperationResult
+            {
+                IsSuccess = false,
+                ErrorKey = authorization.ErrorKey
+            };
 
             if (authorization.Status == AuthorizationStatus.Granted)
             {
-                PasswordHashLookup hashLookup =
-                    _passwordRepository.FindPasswordHashByUserId(
-                        authorization.UserId);
+                PasswordHashLookup hashLookup = _passwordRepository.FindPasswordHashByUserId(authorization.UserId);
 
                 if (hashLookup == null)
                 {
                     _log.Warn("La consulta de credenciales devolvió un resultado nulo.");
-                    errorKey = ErrorKeys.Password.DataModel;
+                    result.ErrorKey = ErrorKeys.Password.DataModel;
                 }
                 else if (hashLookup.Status == CredentialsLookupStatus.Found
                     && !string.IsNullOrWhiteSpace(hashLookup.PasswordHash))
                 {
-                    errorKey = VerifyAndChange(
-                        authorization.UserId,
-                        hashLookup.PasswordHash,
-                        changePasswordRequest);
+                    result = VerifyAndChange(authorization.UserId, hashLookup.PasswordHash, changePasswordRequest);
                 }
                 else
                 {
-                    errorKey = ResolveLookupErrorKey(hashLookup.Status);
+                    result.ErrorKey = ResolveLookupErrorKey(hashLookup.Status);
 
                     if (hashLookup.Status != CredentialsLookupStatus.NotFound
                         && hashLookup.Status != CredentialsLookupStatus.DataFailure)
@@ -100,65 +88,47 @@ namespace TLMG.Services.Accounts
                     }
                 }
             }
-            else
-            {
-                errorKey = authorization.ErrorKey;
-            }
 
-            return errorKey;
+            return result;
         }
 
-        private string VerifyAndChange(
-            int userId,
-            string storedHash,
-            PasswordChange changePasswordRequest)
+        private OperationResult VerifyAndChange(int userId, string storedHash, PasswordChange changePasswordRequest)
         {
-            string errorKey = ErrorKeys.Password.CurrentPasswordIncorrect;
+            OperationResult result = new OperationResult
+            {
+                IsSuccess = false,
+                ErrorKey = ErrorKeys.Password.CurrentPasswordIncorrect
+            };
 
             if (!string.IsNullOrEmpty(changePasswordRequest.CurrentPassword)
-                && _passwordHasher.VerifyPassword(
-                    changePasswordRequest.CurrentPassword,
-                    storedHash))
+                && _passwordHasher.VerifyPassword(changePasswordRequest.CurrentPassword, storedHash))
             {
-                if (_passwordHasher.VerifyPassword(
-                    changePasswordRequest.NewPassword,
-                    storedHash))
+                if (_passwordHasher.VerifyPassword(changePasswordRequest.NewPassword, storedHash))
                 {
-                    errorKey = ErrorKeys.Password.SamePassword;
+                    result.ErrorKey = ErrorKeys.Password.SamePassword;
                 }
                 else
                 {
-                    string newHash = _passwordHasher.HashPassword(
-                        changePasswordRequest.NewPassword);
+                    string newHash = _passwordHasher.HashPassword(changePasswordRequest.NewPassword);
+                    PasswordChangeStatus changeStatus = _passwordRepository.ChangePassword(userId, storedHash, newHash);
+                    result.IsSuccess = changeStatus == PasswordChangeStatus.Changed;
+                    result.ErrorKey = ResolveChangeErrorKey(changeStatus);
 
-                    PasswordChangeStatus changeStatus =
-                        _passwordRepository.ChangePassword(
-                            userId,
-                            storedHash,
-                            newHash);
-
-                    errorKey = ResolveChangeErrorKey(changeStatus);
-
-                    if (changeStatus == PasswordChangeStatus.Changed)
+                    if (result.IsSuccess)
                     {
-                        _log.InfoFormat(
-                            "El jugador {0} cambió su contraseña.",
-                            userId);
+                        _log.InfoFormat("El jugador {0} cambió su contraseña.", userId);
                     }
                 }
             }
             else
             {
-                _log.WarnFormat(
-                    "Cambio de contraseña rechazado para el jugador {0}.",
-                    userId);
+                _log.WarnFormat("Cambio de contraseña rechazado para el jugador {0}.", userId);
             }
 
-            return errorKey;
+            return result;
         }
 
-        private static string ResolveLookupErrorKey(
-            CredentialsLookupStatus lookupStatus)
+        private static string ResolveLookupErrorKey(CredentialsLookupStatus lookupStatus)
         {
             string errorKey = ErrorKeys.Password.DataModel;
 
@@ -170,34 +140,25 @@ namespace TLMG.Services.Accounts
             return errorKey;
         }
 
-        private static string ResolveChangeErrorKey(
-            PasswordChangeStatus changeStatus)
+        private static string ResolveChangeErrorKey(PasswordChangeStatus changeStatus)
         {
-            string errorKey;
+            string errorKey = ErrorKeys.Password.DataModel;
 
-            switch (changeStatus)
+            if (changeStatus == PasswordChangeStatus.Changed)
             {
-                case PasswordChangeStatus.Changed:
-                    errorKey = string.Empty;
-                    break;
-
-                case PasswordChangeStatus.StaleCredentials:
-                    errorKey = ErrorKeys.Password.CurrentPasswordIncorrect;
-                    break;
-
-                case PasswordChangeStatus.UserNotFound:
-                    errorKey = ErrorKeys.Common.InvalidSession;
-                    break;
-
-                default:
-                    if (changeStatus != PasswordChangeStatus.DataFailure)
-                    {
-                        _log.Warn(
-                            "La escritura de credenciales devolvió un estado desconocido.");
-                    }
-
-                    errorKey = ErrorKeys.Password.DataModel;
-                    break;
+                errorKey = string.Empty;
+            }
+            else if (changeStatus == PasswordChangeStatus.StaleCredentials)
+            {
+                errorKey = ErrorKeys.Password.CurrentPasswordIncorrect;
+            }
+            else if (changeStatus == PasswordChangeStatus.UserNotFound)
+            {
+                errorKey = ErrorKeys.Common.InvalidSession;
+            }
+            else if (changeStatus != PasswordChangeStatus.DataFailure)
+            {
+                _log.Warn("La escritura de credenciales devolvió un estado desconocido.");
             }
 
             return errorKey;

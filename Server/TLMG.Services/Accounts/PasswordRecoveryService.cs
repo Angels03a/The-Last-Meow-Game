@@ -1,4 +1,6 @@
-﻿using TLMG.Contracts.DataContracts;
+﻿using log4net;
+
+using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
 using TLMG.Domain.Repositories;
 using TLMG.Domain.Validators;
@@ -8,7 +10,7 @@ namespace TLMG.Services.Accounts
 {
     public class PasswordRecoveryService
     {
-        private static readonly log4net.ILog _log = log4net.LogManager.GetLogger(typeof(PasswordRecoveryService));
+        private static readonly ILog _log = LogManager.GetLogger(typeof(PasswordRecoveryService));
 
         private readonly IPasswordRepository _passwordRepository;
         private readonly IPasswordHasher _passwordHasher;
@@ -27,73 +29,84 @@ namespace TLMG.Services.Accounts
         public OperationResult RequestResetCode(string email, string cultureCode)
         {
             string normalizedEmail = AccountFieldValidator.NormalizeEmail(email);
-            string errorKey = null;
-
-            if (!AccountFieldValidator.IsEmailValid(normalizedEmail))
+            OperationResult result = new OperationResult
             {
-                errorKey = ErrorKeys.Password.EmailFormat;
-            }
-            else if (!_resetDispatcher.SendResetCode(normalizedEmail, cultureCode))
+                IsSuccess = false,
+                ErrorKey = ErrorKeys.Password.EmailFormat
+            };
+
+            if (AccountFieldValidator.IsEmailValid(normalizedEmail))
             {
-                errorKey = ErrorKeys.Password.DataModel;
+                result.ErrorKey = ErrorKeys.Password.DataModel;
+
+                if (_resetDispatcher.SendResetCode(normalizedEmail, cultureCode))
+                {
+                    result.IsSuccess = true;
+                    result.ErrorKey = string.Empty;
+                }
             }
 
-            OperationResult resetCodeRequestResult = CreateResult(errorKey);
-
-            if (resetCodeRequestResult.IsSuccess)
-            {
-                resetCodeRequestResult.ErrorKey = string.Empty;
-            }
-
-            return resetCodeRequestResult;
+            return result;
         }
 
         public OperationResult VerifyResetCode(string email, string verificationCode)
         {
-            string errorKey = ErrorKeys.Verification.IncorrectCode;
-            bool isSuccess = false;
+            OperationResult result = new OperationResult
+            {
+                IsSuccess = false,
+                ErrorKey = ErrorKeys.Verification.IncorrectCode
+            };
 
             if (!string.IsNullOrWhiteSpace(email) && !string.IsNullOrWhiteSpace(verificationCode))
             {
                 VerificationCodeValidationResult validationResult = _resetDispatcher.ValidateResetCode(
-                    AccountFieldValidator.NormalizeEmail(email),
-                    verificationCode.Trim());
+                    AccountFieldValidator.NormalizeEmail(email), verificationCode.Trim());
+                result.ErrorKey = ErrorKeys.Password.DataModel;
+
                 if (validationResult != null)
                 {
-                    errorKey = VerificationCodeErrors.Resolve(validationResult.Status, ErrorKeys.Password.DataModel);
-                    isSuccess = validationResult.Status == VerificationCodeStatus.Valid;
-                }
-                else
-                {
-                    errorKey = ErrorKeys.Password.DataModel;
+                    result.IsSuccess = validationResult.Status == VerificationCodeStatus.Valid;
+                    result.ErrorKey = VerificationCodeErrors.Resolve(
+                        validationResult.Status, ErrorKeys.Password.DataModel);
                 }
             }
 
-            return new OperationResult { IsSuccess = isSuccess, ErrorKey = errorKey };
+            return result;
         }
 
         public OperationResult ResetPassword(PasswordReset resetPasswordRequest)
         {
-            string errorKey = ErrorKeys.Common.Unexpected;
-            bool isSuccess = false;
+            OperationResult result = new OperationResult
+            {
+                IsSuccess = false,
+                ErrorKey = ErrorKeys.Common.Unexpected
+            };
 
             if (resetPasswordRequest != null)
             {
-                errorKey = PasswordChangeValidator.ValidateNewPassword(resetPasswordRequest.NewPassword);
+                bool isPasswordValid = PasswordChangeValidator.TryValidateNewPassword(
+                    resetPasswordRequest.NewPassword, out string validationErrorKey);
 
-                if (errorKey == string.Empty)
+                if (isPasswordValid)
                 {
-                    errorKey = ApplyReset(resetPasswordRequest, out isSuccess);
+                    result = ApplyReset(resetPasswordRequest);
+                }
+                else
+                {
+                    result.ErrorKey = validationErrorKey;
                 }
             }
 
-            return new OperationResult { IsSuccess = isSuccess, ErrorKey = errorKey };
+            return result;
         }
 
-        private string ApplyReset(PasswordReset resetPasswordRequest, out bool isSuccess)
+        private OperationResult ApplyReset(PasswordReset resetPasswordRequest)
         {
-            string errorKey = ErrorKeys.Verification.ExpiredCode;
-            isSuccess = false;
+            OperationResult result = new OperationResult
+            {
+                IsSuccess = false,
+                ErrorKey = ErrorKeys.Verification.ExpiredCode
+            };
 
             if (!string.IsNullOrWhiteSpace(resetPasswordRequest.Email)
                 && !string.IsNullOrWhiteSpace(resetPasswordRequest.VerificationCode))
@@ -103,47 +116,32 @@ namespace TLMG.Services.Accounts
                     AccountFieldValidator.NormalizeEmail(resetPasswordRequest.Email),
                     VerificationCodeStore.ComputeCodeHash(resetPasswordRequest.VerificationCode.Trim()),
                     newHash);
-                errorKey = ResolveResetErrorKey(resetStatus);
-                isSuccess = resetStatus == PasswordResetStatus.Reset;
+                result.IsSuccess = resetStatus == PasswordResetStatus.Reset;
+                result.ErrorKey = ResolveResetErrorKey(resetStatus);
             }
 
-            return errorKey;
+            return result;
         }
 
         private static string ResolveResetErrorKey(PasswordResetStatus resetStatus)
         {
-            string errorKey;
+            string errorKey = ErrorKeys.Password.DataModel;
 
-            switch (resetStatus)
+            if (resetStatus == PasswordResetStatus.Reset)
             {
-                case PasswordResetStatus.Reset:
-                    errorKey = string.Empty;
-                    break;
-                case PasswordResetStatus.NoVerifiedCode:
-                case PasswordResetStatus.UserNotFound:
-                    errorKey = ErrorKeys.Verification.ExpiredCode;
-                    break;
-                default:
-                    if (resetStatus != PasswordResetStatus.DataFailure)
-                    {
-                        _log.Warn("El restablecimiento de contraseña devolvió un estado desconocido.");
-                    }
-                    errorKey = ErrorKeys.Password.DataModel;
-                    break;
+                errorKey = string.Empty;
+            }
+            else if (resetStatus == PasswordResetStatus.NoVerifiedCode
+                || resetStatus == PasswordResetStatus.UserNotFound)
+            {
+                errorKey = ErrorKeys.Verification.ExpiredCode;
+            }
+            else if (resetStatus != PasswordResetStatus.DataFailure)
+            {
+                _log.Warn("El restablecimiento de contraseña devolvió un estado desconocido.");
             }
 
             return errorKey;
-        }
-
-        private static OperationResult CreateResult(string errorKey)
-        {
-            OperationResult operationResult = new OperationResult
-            {
-                IsSuccess = errorKey == null,
-                ErrorKey = errorKey
-            };
-
-            return operationResult;
         }
     }
 }

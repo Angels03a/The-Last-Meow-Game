@@ -1,5 +1,7 @@
 ﻿using System.Security.Cryptography;
+
 using log4net;
+
 using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
 using TLMG.Domain.Entities;
@@ -29,233 +31,7 @@ namespace TLMG.Services.Accounts
         public OperationResult RequestVerificationCode(PlayerAccountRegistration playerAccountRegistration,
             string cultureCode)
         {
-            OperationResult operationResult = new OperationResult();
-            string validationErrorKey = ValidateRegisterPlayerAccountRequest(playerAccountRegistration,
-                out PlayerRegistration playerRegistration);
-
-            if (validationErrorKey != string.Empty)
-            {
-                operationResult.ErrorKey = validationErrorKey;
-            }
-            else
-            {
-                string normalizedEmail = playerRegistration.Email;
-                string failureKey = FindDuplicateAccountErrorKey(normalizedEmail, playerRegistration.Nickname);
-                if (failureKey == null)
-                {
-                    failureKey = CreatePendingAndSendCode(playerRegistration, normalizedEmail, cultureCode);
-                }
-
-                operationResult.IsSuccess = failureKey == null;
-                operationResult.ErrorKey = failureKey ?? string.Empty;
-            }
-
-            return operationResult;
-        }
-
-        public OperationResult CompleteRegistration(PlayerAccountRegistration playerAccountRegistration,
-            string verificationCode)
-        {
-            OperationResult operationResult = new OperationResult();
-            string errorKey = null;
-            bool isSuccess = false;
-
-            if (playerAccountRegistration == null || string.IsNullOrWhiteSpace(playerAccountRegistration.Email))
-            {
-                errorKey = ErrorKeys.CreateAccount.IncompleteFields;
-            }
-            else if (string.IsNullOrWhiteSpace(verificationCode))
-            {
-                errorKey = ErrorKeys.Verification.IncorrectCode;
-            }
-            else if (_verificationDispatcher == null)
-            {
-                _log.Error("El despachador de códigos de verificación no está configurado.");
-                errorKey = ErrorKeys.Common.Unexpected;
-            }
-
-            if (errorKey == null)
-            {
-                string normalizedEmail = AccountFieldValidator.NormalizeEmail(playerAccountRegistration.Email);
-                PlayerExistenceLookupStatus pendingStatus =
-                    _verificationDispatcher.FindValidPendingRegistration(normalizedEmail, out PendingRegistrationRecord pendingRecord);
-
-                if (pendingStatus == PlayerExistenceLookupStatus.NotFound)
-                {
-                    errorKey = ErrorKeys.Verification.ExpiredCode;
-                }
-                else if (pendingStatus == PlayerExistenceLookupStatus.Exists && pendingRecord != null)
-                {
-                    errorKey = VerifyCodeAndFinalizePlayer(pendingRecord, verificationCode.Trim(), out isSuccess);
-                }
-                else
-                {
-                    errorKey = ErrorKeys.CreateAccount.DataModel;
-                }
-            }
-
-            operationResult.IsSuccess = isSuccess;
-            operationResult.ErrorKey = isSuccess ? string.Empty : errorKey;
-
-            return operationResult;
-        }
-
-        public OperationResult ResendVerificationCode(string email, string cultureCode)
-        {
-            OperationResult operationResult = new OperationResult();
-            string errorKey = null;
-            bool isSuccess = false;
-
-            if (string.IsNullOrWhiteSpace(email))
-            {
-                errorKey = ErrorKeys.CreateAccount.EmailFormat;
-            }
-            else if (_verificationDispatcher == null)
-            {
-                _log.Error("El despachador de códigos de verificación no está configurado.");
-                errorKey = ErrorKeys.Common.Unexpected;
-            }
-            else
-            {
-                string normalizedEmail = AccountFieldValidator.NormalizeEmail(email);
-                PlayerExistenceLookupStatus pendingStatus =
-                    _verificationDispatcher.FindValidPendingRegistration(normalizedEmail, out PendingRegistrationRecord pendingRecord);
-
-                if (pendingStatus == PlayerExistenceLookupStatus.NotFound)
-                {
-                    errorKey = ErrorKeys.Verification.ExpiredCode;
-                }
-                else if (pendingStatus != PlayerExistenceLookupStatus.Exists || pendingRecord == null)
-                {
-                    errorKey = ErrorKeys.CreateAccount.DataModel;
-                }
-                else if (!_verificationDispatcher.SendRegistrationCode(
-                    pendingRecord.PendingId,
-                    normalizedEmail,
-                    cultureCode))
-                {
-                    errorKey = ErrorKeys.CreateAccount.DataModel;
-                }
-                else
-                {
-                    isSuccess = true;
-                }
-            }
-
-            operationResult.IsSuccess = isSuccess;
-            operationResult.ErrorKey = isSuccess ? string.Empty : errorKey;
-
-            return operationResult;
-        }
-
-        private string CreatePendingAndSendCode(
-            PlayerRegistration playerRegistration,
-            string normalizedEmail,
-            string cultureCode)
-        {
-            string errorKey = null;
-
-            if (_verificationDispatcher == null)
-            {
-                _log.Error("El despachador de códigos de verificación no está configurado.");
-                errorKey = ErrorKeys.Common.Unexpected;
-            }
-            else
-            {
-                string passwordHash = null;
-
-                try
-                {
-                    passwordHash = _passwordHasher.HashPassword(playerRegistration.Password);
-                }
-                catch (CryptographicException cryptographicException)
-                {
-                    _log.Error("Falló el hash de la contraseña al crear el registro pendiente.", cryptographicException);
-                    errorKey = ErrorKeys.Common.Unexpected;
-                }
-
-                if (errorKey == null)
-                {
-                    int? pendingId = _verificationDispatcher.SavePendingRegistration(
-                        playerRegistration.Nickname,
-                        normalizedEmail,
-                        passwordHash);
-
-                    if (!pendingId.HasValue)
-                    {
-                        errorKey = ErrorKeys.CreateAccount.DataModel;
-                    }
-                    else if (!_verificationDispatcher.SendRegistrationCode(
-                        pendingId.Value,
-                        normalizedEmail,
-                        cultureCode))
-                    {
-                        errorKey = ErrorKeys.CreateAccount.DataModel;
-                    }
-                }
-            }
-
-            return errorKey;
-        }
-
-        private string VerifyCodeAndFinalizePlayer(PendingRegistrationRecord pendingRecord, string plainCode,
-            out bool isSuccess)
-        {
-            string errorKey = ErrorKeys.CreateAccount.DataModel;
-            isSuccess = false;
-            VerificationCodeValidationResult validationResult =
-                _verificationDispatcher.ValidateRegistrationCode(pendingRecord.PendingId, plainCode);
-
-            if (validationResult == null)
-            {
-                _log.Warn("La validación del código de registro no devolvió resultado.");
-            }
-            else if (validationResult.Status == VerificationCodeStatus.Valid)
-            {
-                errorKey = FinalizePlayer(pendingRecord, out isSuccess);
-            }
-            else
-            {
-                errorKey = VerificationCodeErrors.Resolve(validationResult.Status, ErrorKeys.CreateAccount.DataModel);
-                if (errorKey == ErrorKeys.CreateAccount.DataModel)
-                {
-                    _log.ErrorFormat("Estado de validación no reconocido: {0}.", validationResult.Status);
-                }
-            }
-
-            return errorKey;
-        }
-
-        private string FinalizePlayer(PendingRegistrationRecord pendingRecord, out bool isSuccess)
-        {
-            string errorKey = FindDuplicateAccountErrorKey(pendingRecord.Email, pendingRecord.Nickname);
-            isSuccess = false;
-
-            if (errorKey == null)
-            {
-                bool wasCreated = _playerRepository.CreatePlayer(
-                    pendingRecord.Nickname,
-                    pendingRecord.Email,
-                    pendingRecord.PasswordHash);
-
-                if (wasCreated)
-                {
-                    isSuccess = true;
-                    _verificationDispatcher.DeletePendingRegistration(pendingRecord.PendingId);
-                }
-                else
-                {
-                    errorKey = ErrorKeys.CreateAccount.DataModel;
-                }
-            }
-
-            return errorKey;
-        }
-
-        private static string ValidateRegisterPlayerAccountRequest(PlayerAccountRegistration playerAccountRegistration,
-            out PlayerRegistration playerRegistration)
-        {
-            playerRegistration = null;
+            PlayerRegistration playerRegistration = null;
 
             if (playerAccountRegistration != null)
             {
@@ -268,48 +44,255 @@ namespace TLMG.Services.Accounts
                 };
             }
 
-            string errorKey = PlayerAccountRegistrationValidator.ValidateAccountPlayerRegistration(playerRegistration);
+            bool isValid = PlayerAccountRegistrationValidator.TryValidateAccountPlayerRegistration(
+                playerRegistration, out string validationErrorKey);
+            OperationResult result = new OperationResult
+            {
+                IsSuccess = false,
+                ErrorKey = validationErrorKey
+            };
 
-            return errorKey;
+            if (isValid)
+            {
+                result = CheckAccountAvailability(playerRegistration.Email, playerRegistration.Nickname);
+
+                if (result.IsSuccess)
+                {
+                    result = CreatePendingAndSendCode(playerRegistration, cultureCode);
+                }
+            }
+
+            return result;
         }
 
-        private string FindDuplicateAccountErrorKey(string email, string nickname)
+        public OperationResult CompleteRegistration(PlayerAccountRegistration playerAccountRegistration,
+            string verificationCode)
         {
-            string errorKey = ResolveExistenceErrorKey(
-                _playerRepository.FindEmailExistenceStatus(email),
-                ErrorKeys.CreateAccount.EmailTaken);
-
-            if (errorKey == null)
+            OperationResult result = new OperationResult
             {
-                errorKey = ResolveExistenceErrorKey(
-                    _playerRepository.FindNicknameExistenceStatus(nickname),
-                    ErrorKeys.CreateAccount.NicknameTaken);
+                IsSuccess = false,
+                ErrorKey = ErrorKeys.CreateAccount.IncompleteFields
+            };
+
+            if (playerAccountRegistration != null && !string.IsNullOrWhiteSpace(playerAccountRegistration.Email))
+            {
+                if (string.IsNullOrWhiteSpace(verificationCode))
+                {
+                    result.ErrorKey = ErrorKeys.Verification.IncorrectCode;
+                }
+                else
+                {
+                    string normalizedEmail = AccountFieldValidator.NormalizeEmail(playerAccountRegistration.Email);
+                    result = FindPendingRegistration(normalizedEmail, out PendingRegistrationRecord pendingRecord);
+
+                    if (result.IsSuccess)
+                    {
+                        result = VerifyCodeAndFinalizePlayer(pendingRecord, verificationCode.Trim());
+                    }
+                }
             }
 
-            return errorKey;
+            return result;
         }
 
-        private static string ResolveExistenceErrorKey(
-            PlayerExistenceLookupStatus playerExistenceLookupStatus,
-            string takenErrorKey)
+        public OperationResult ResendVerificationCode(string email, string cultureCode)
         {
-            string errorKey = null;
+            OperationResult result = new OperationResult
+            {
+                IsSuccess = false,
+                ErrorKey = ErrorKeys.CreateAccount.EmailFormat
+            };
 
-            if (playerExistenceLookupStatus == PlayerExistenceLookupStatus.Exists)
+            if (!string.IsNullOrWhiteSpace(email))
             {
-                errorKey = takenErrorKey;
+                string normalizedEmail = AccountFieldValidator.NormalizeEmail(email);
+                result = FindPendingRegistration(normalizedEmail, out PendingRegistrationRecord pendingRecord);
+
+                if (result.IsSuccess && !_verificationDispatcher.SendRegistrationCode(
+                    pendingRecord.PendingId, normalizedEmail, cultureCode))
+                {
+                    result.IsSuccess = false;
+                    result.ErrorKey = ErrorKeys.CreateAccount.DataModel;
+                }
             }
-            else if (playerExistenceLookupStatus == PlayerExistenceLookupStatus.DataFailure)
+
+            return result;
+        }
+
+        private OperationResult CreatePendingAndSendCode(PlayerRegistration playerRegistration, string cultureCode)
+        {
+            OperationResult result = new OperationResult
             {
-                errorKey = ErrorKeys.CreateAccount.DataModel;
+                IsSuccess = false,
+                ErrorKey = ErrorKeys.Common.Unexpected
+            };
+
+            if (_verificationDispatcher == null)
+            {
+                _log.Error("El despachador de códigos de verificación no está configurado.");
             }
-            else if (playerExistenceLookupStatus != PlayerExistenceLookupStatus.NotFound)
+            else
+            {
+                string passwordHash = null;
+                bool wasHashCreated = false;
+
+                try
+                {
+                    passwordHash = _passwordHasher.HashPassword(playerRegistration.Password);
+                    wasHashCreated = true;
+                }
+                catch (CryptographicException cryptographicException)
+                {
+                    _log.Error("Falló el hash de la contraseña al crear el registro pendiente.",
+                        cryptographicException);
+                }
+
+                if (wasHashCreated)
+                {
+                    result.ErrorKey = ErrorKeys.CreateAccount.DataModel;
+                    int? pendingId = _verificationDispatcher.SavePendingRegistration(
+                        playerRegistration.Nickname, playerRegistration.Email, passwordHash);
+
+                    if (pendingId.HasValue && _verificationDispatcher.SendRegistrationCode(
+                        pendingId.Value, playerRegistration.Email, cultureCode))
+                    {
+                        result.IsSuccess = true;
+                        result.ErrorKey = string.Empty;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        private OperationResult FindPendingRegistration(string normalizedEmail, out PendingRegistrationRecord record)
+        {
+            record = null;
+            OperationResult result = new OperationResult
+            {
+                IsSuccess = false,
+                ErrorKey = ErrorKeys.Common.Unexpected
+            };
+
+            if (_verificationDispatcher == null)
+            {
+                _log.Error("El despachador de códigos de verificación no está configurado.");
+            }
+            else
+            {
+                PlayerExistenceLookupStatus status = _verificationDispatcher.FindValidPendingRegistration(
+                    normalizedEmail, out record);
+                result.ErrorKey = ErrorKeys.CreateAccount.DataModel;
+
+                if (status == PlayerExistenceLookupStatus.Exists && record != null)
+                {
+                    result.IsSuccess = true;
+                    result.ErrorKey = string.Empty;
+                }
+                else if (status == PlayerExistenceLookupStatus.NotFound)
+                {
+                    result.ErrorKey = ErrorKeys.Verification.ExpiredCode;
+                }
+            }
+
+            return result;
+        }
+
+        private OperationResult VerifyCodeAndFinalizePlayer(PendingRegistrationRecord pendingRecord, string plainCode)
+        {
+            OperationResult result = new OperationResult
+            {
+                IsSuccess = false,
+                ErrorKey = ErrorKeys.CreateAccount.DataModel
+            };
+            VerificationCodeValidationResult validationResult =
+                _verificationDispatcher.ValidateRegistrationCode(pendingRecord.PendingId, plainCode);
+
+            if (validationResult == null)
+            {
+                _log.Warn("La validación del código de registro no devolvió resultado.");
+            }
+            else if (validationResult.Status == VerificationCodeStatus.Valid)
+            {
+                result = FinalizePlayer(pendingRecord);
+            }
+            else
+            {
+                result.ErrorKey = VerificationCodeErrors.Resolve(
+                    validationResult.Status, ErrorKeys.CreateAccount.DataModel);
+
+                if (validationResult.Status != VerificationCodeStatus.Invalid
+                    && validationResult.Status != VerificationCodeStatus.TooManyAttempts
+                    && validationResult.Status != VerificationCodeStatus.Expired
+                    && validationResult.Status != VerificationCodeStatus.NoActiveCode)
+                {
+                    _log.ErrorFormat("Estado de validación no reconocido: {0}.", validationResult.Status);
+                }
+            }
+
+            return result;
+        }
+
+        private OperationResult FinalizePlayer(PendingRegistrationRecord pendingRecord)
+        {
+            OperationResult result = CheckAccountAvailability(pendingRecord.Email, pendingRecord.Nickname);
+
+            if (result.IsSuccess)
+            {
+                bool wasCreated = _playerRepository.CreatePlayer(
+                    pendingRecord.Nickname, pendingRecord.Email, pendingRecord.PasswordHash);
+
+                if (wasCreated)
+                {
+                    _verificationDispatcher.DeletePendingRegistration(pendingRecord.PendingId);
+                }
+                else
+                {
+                    result.IsSuccess = false;
+                    result.ErrorKey = ErrorKeys.CreateAccount.DataModel;
+                }
+            }
+
+            return result;
+        }
+
+        private OperationResult CheckAccountAvailability(string email, string nickname)
+        {
+            OperationResult result = ResolveExistenceResult(
+                _playerRepository.FindEmailExistenceStatus(email), ErrorKeys.CreateAccount.EmailTaken);
+
+            if (result.IsSuccess)
+            {
+                result = ResolveExistenceResult(
+                    _playerRepository.FindNicknameExistenceStatus(nickname), ErrorKeys.CreateAccount.NicknameTaken);
+            }
+
+            return result;
+        }
+
+        private static OperationResult ResolveExistenceResult(PlayerExistenceLookupStatus status, string takenErrorKey)
+        {
+            OperationResult result = new OperationResult
+            {
+                IsSuccess = false,
+                ErrorKey = ErrorKeys.CreateAccount.DataModel
+            };
+
+            if (status == PlayerExistenceLookupStatus.NotFound)
+            {
+                result.IsSuccess = true;
+                result.ErrorKey = string.Empty;
+            }
+            else if (status == PlayerExistenceLookupStatus.Exists)
+            {
+                result.ErrorKey = takenErrorKey;
+            }
+            else if (status != PlayerExistenceLookupStatus.DataFailure)
             {
                 _log.Warn("La consulta de existencia de cuenta devolvió un estado desconocido.");
-                errorKey = ErrorKeys.CreateAccount.DataModel;
             }
 
-            return errorKey;
+            return result;
         }
     }
 }

@@ -5,34 +5,21 @@ using TLMG.Domain.Validators;
 
 namespace TLMG.Domain.Tests
 {
-    /// <summary>
-    /// Tests of CardsPerPlayerValidator. The supported modes (4, 6 and 8 cards per player) are written here on
-    /// purpose and not read from ValidationRules, so that changing a mode in production breaks a test.
-    /// </summary>
     public class CardsPerPlayerValidatorTests
     {
-        /// <summary>The three game modes are accepted.</summary>
-        /// <param name="cardsPerPlayerCount">Cards per player of a supported mode.</param>
         [Theory]
         [InlineData(4)]
         [InlineData(6)]
         [InlineData(8)]
-        public void ValidateCardsPerPlayerCount_WithSupportedMode_ReturnsNull(int cardsPerPlayerCount)
+        public void TryValidateCardsPerPlayerCount_WithSupportedMode_ReturnsSuccess(int cardsPerPlayerCount)
         {
-            // Arrange
+            string errorKey;
+            bool isValid = CardsPerPlayerValidator.TryValidateCardsPerPlayerCount(cardsPerPlayerCount, out errorKey);
 
-            // Act
-            string errorKey = CardsPerPlayerValidator.ValidateCardsPerPlayerCount(cardsPerPlayerCount);
-
-            // Assert
-            Assert.Null(errorKey);
+            Assert.True(isValid);
+            Assert.Equal(string.Empty, errorKey);
         }
 
-        /// <summary>
-        /// Any other value is rejected: zero and negatives, the values next to each mode, the ones between modes and
-        /// the extremes of the integer range.
-        /// </summary>
-        /// <param name="cardsPerPlayerCount">Cards per player that is not a supported mode.</param>
         [Theory]
         [InlineData(int.MinValue)]
         [InlineData(-4)]
@@ -45,15 +32,13 @@ namespace TLMG.Domain.Tests
         [InlineData(10)]
         [InlineData(48)]
         [InlineData(int.MaxValue)]
-        public void ValidateCardsPerPlayerCount_WithUnsupportedValue_ReturnsCardsPerPlayerNotValidError(
+        public void TryValidateCardsPerPlayerCount_WithUnsupportedValue_ReturnsCardsPerPlayerNotValidError(
             int cardsPerPlayerCount)
         {
-            // Arrange
+            string errorKey;
+            bool isValid = CardsPerPlayerValidator.TryValidateCardsPerPlayerCount(cardsPerPlayerCount, out errorKey);
 
-            // Act
-            string errorKey = CardsPerPlayerValidator.ValidateCardsPerPlayerCount(cardsPerPlayerCount);
-
-            // Assert
+            Assert.False(isValid);
             Assert.Equal(ErrorKeys.Lobby.CardsPerPlayerNotValid, errorKey);
         }
     }

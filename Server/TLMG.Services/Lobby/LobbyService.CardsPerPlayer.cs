@@ -10,85 +10,66 @@ namespace TLMG.Services.Lobby
     {
         public ResultWithNotification<LobbyRoomTransition> ChangeCardsPerPlayer(
             SessionChannelCaller caller,
-            CardsPerPlayerChange operationChangeCardsPerPlayerRequest)
+            CardsPerPlayerChange cardsPerPlayerChange)
         {
-            LobbyRoomTransition operationChangeCardsPerPlayerResult =
-                new LobbyRoomTransition();
+            LobbyRoomTransition roomResult = new LobbyRoomTransition();
+            ResultWithNotification<LobbyRoomTransition> changeCardsResult;
+            string validationErrorKey;
+            bool isValid = TryValidateCardsPerPlayerRequest(cardsPerPlayerChange, out validationErrorKey);
 
-            ResultWithNotification<LobbyRoomTransition> changeCardsPerPlayerResult;
-            string validationErrorKey = ValidateCardsPerPlayerRequest(operationChangeCardsPerPlayerRequest);
-
-            if (validationErrorKey == null)
+            if (isValid)
             {
-                LobbyMembershipChange lobbyMembershipChange = _sessionRegistry.ChangeCardsPerPlayer(
-                    caller, operationChangeCardsPerPlayerRequest.RoomId, operationChangeCardsPerPlayerRequest.CardsPerPlayerCount);
+                LobbyMembershipChange change = _sessionRegistry.ChangeCardsPerPlayer(
+                    caller, cardsPerPlayerChange.RoomId, cardsPerPlayerChange.CardsPerPlayerCount);
+                ApplyRoomOutcome(roomResult, change, true);
 
-                operationChangeCardsPerPlayerResult = CreateChangeCardsPerPlayerResult(
-                    lobbyMembershipChange, operationChangeCardsPerPlayerRequest);
+                if (roomResult.IsSuccess)
+                {
+                    _log.InfoFormat("El jugador {0} cambió las cartas por jugador de la sala {1} a {2}.",
+                        change.UserId, cardsPerPlayerChange.RoomId, cardsPerPlayerChange.CardsPerPlayerCount);
+                }
+                else
+                {
+                    LogRejectedRoomOutcome("cambiar las cartas por jugador", change, cardsPerPlayerChange.RoomId);
+                }
 
-                changeCardsPerPlayerResult = new ResultWithNotification<LobbyRoomTransition>(
-                    operationChangeCardsPerPlayerResult,
-                    SessionNotificationHelper.CreateRoomNotifications(lobbyMembershipChange));
+                changeCardsResult = new ResultWithNotification<LobbyRoomTransition>(
+                    roomResult, SessionNotificationHelper.CreateRoomNotifications(change));
             }
             else
             {
-                operationChangeCardsPerPlayerResult.ErrorKey = validationErrorKey;
-                changeCardsPerPlayerResult =
-                    new ResultWithNotification<LobbyRoomTransition>(operationChangeCardsPerPlayerResult);
+                roomResult.IsSuccess = false;
+                roomResult.ErrorKey = validationErrorKey;
+                changeCardsResult = new ResultWithNotification<LobbyRoomTransition>(roomResult);
             }
 
-            return changeCardsPerPlayerResult;
+            return changeCardsResult;
         }
 
-        private static string ValidateCardsPerPlayerRequest(CardsPerPlayerChange operationChangeCardsPerPlayerRequest)
+        private static bool TryValidateCardsPerPlayerRequest(CardsPerPlayerChange cardsPerPlayerChange,
+            out string errorKey)
         {
-            string errorKey;
+            bool isValid = false;
+            errorKey = ErrorKeys.Common.InvalidSession;
 
-            if (operationChangeCardsPerPlayerRequest == null)
+            if (cardsPerPlayerChange == null)
             {
-                errorKey = ErrorKeys.Common.InvalidSession;
                 _log.Warn("Se rechazó cambiar las cartas por jugador: la petición llegó vacía.");
             }
             else
             {
-                errorKey = CardsPerPlayerValidator.ValidateCardsPerPlayerCount(operationChangeCardsPerPlayerRequest.CardsPerPlayerCount);
+                isValid = CardsPerPlayerValidator.TryValidateCardsPerPlayerCount(
+                    cardsPerPlayerChange.CardsPerPlayerCount, out errorKey);
 
-                if (errorKey != null)
+                if (!isValid)
                 {
                     _log.WarnFormat(
                         "Se rechazó cambiar las cartas por jugador de la sala {0}: el valor {1} no es válido.",
-                        operationChangeCardsPerPlayerRequest.RoomId,
-                        operationChangeCardsPerPlayerRequest.CardsPerPlayerCount);
+                        cardsPerPlayerChange.RoomId, cardsPerPlayerChange.CardsPerPlayerCount);
                 }
             }
 
-            return errorKey;
-        }
-
-        private static LobbyRoomTransition CreateChangeCardsPerPlayerResult(
-            LobbyMembershipChange lobbyMembershipChange,
-            CardsPerPlayerChange operationChangeCardsPlayerRequest)
-        {
-            LobbyRoomTransition operationChangeCardsPerPlayerResult =
-                new LobbyRoomTransition();
-            ApplyOutcome(operationChangeCardsPerPlayerResult, lobbyMembershipChange);
-
-            if (operationChangeCardsPerPlayerResult.IsSuccess)
-            {
-                _log.InfoFormat(
-                    "El jugador {0} cambió las cartas por jugador de la sala {1} a {2}.",
-                    lobbyMembershipChange.UserId,
-                    operationChangeCardsPlayerRequest.RoomId,
-                    operationChangeCardsPlayerRequest.CardsPerPlayerCount);
-            }
-            else
-            {
-                LogRejectedOperation("cambiar las cartas por jugador", lobbyMembershipChange, operationChangeCardsPlayerRequest.RoomId);
-            }
-
-            operationChangeCardsPerPlayerResult.Room = ConvertRoomOrNull(lobbyMembershipChange);
-
-            return operationChangeCardsPerPlayerResult;
+            return isValid;
         }
     }
 }

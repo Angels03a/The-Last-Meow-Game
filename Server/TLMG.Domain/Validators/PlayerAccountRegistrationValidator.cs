@@ -5,70 +5,97 @@ namespace TLMG.Domain.Validators
 {
     public static class PlayerAccountRegistrationValidator
     {
-        public static string ValidateAccountPlayerRegistration(PlayerRegistration playerRegistration)
+        public static bool TryValidateAccountPlayerRegistration(PlayerRegistration playerRegistration,
+            out string errorKey)
         {
-            string errorKey = ErrorKeys.CreateAccount.IncompleteFields;
+            bool isValid = false;
+            errorKey = ErrorKeys.CreateAccount.IncompleteFields;
 
-            if (playerRegistration != null)
+            if (playerRegistration != null
+                && TryValidateNickname(playerRegistration.Nickname, out errorKey)
+                && TryValidateEmail(playerRegistration.Email, out errorKey)
+                && TryValidatePassword(playerRegistration.Password, out errorKey))
             {
-                errorKey = ValidateNickname(playerRegistration.Nickname);
-
-                if (errorKey == string.Empty)
+                if (playerRegistration.HasAcceptedTerms)
                 {
-                    errorKey = ValidateEmail(playerRegistration.Email);
+                    isValid = true;
                 }
-
-                if (errorKey == string.Empty)
-                {
-                    errorKey = ValidatePassword(playerRegistration.Password);
-                }
-
-                if (errorKey == string.Empty && !playerRegistration.HasAcceptedTerms)
+                else
                 {
                     errorKey = ErrorKeys.CreateAccount.Terms;
                 }
             }
+
+            return isValid;
+        }
+
+        public static bool TryValidateNickname(string nickname, out string errorKey)
+        {
+            bool isValid = AccountFieldValidator.IsNicknameValid(nickname);
+            errorKey = string.Empty;
+
+            if (!isValid)
+            {
+                errorKey = ErrorKeys.CreateAccount.NicknameFormat;
+            }
+
+            return isValid;
+        }
+
+        public static bool TryValidateEmail(string email, out string errorKey)
+        {
+            bool isValid = AccountFieldValidator.IsEmailValid(email);
+            errorKey = string.Empty;
+
+            if (!isValid)
+            {
+                errorKey = ErrorKeys.CreateAccount.EmailFormat;
+            }
+
+            return isValid;
+        }
+
+        public static bool TryValidatePassword(string password, out string errorKey)
+        {
+            bool isLengthValid = AccountFieldValidator.IsLengthInRange(
+                password,
+                ValidationRules.PasswordMinimumLength,
+                ValidationRules.PasswordMaximumLength);
+            bool isValid = isLengthValid && HasRequiredCharacterTypes(password);
+            errorKey = string.Empty;
+
+            if (!isValid)
+            {
+                errorKey = ErrorKeys.CreateAccount.PasswordPolicy;
+            }
+
+            return isValid;
+        }
+
+        public static string ValidateAccountPlayerRegistration(PlayerRegistration playerRegistration)
+        {
+            TryValidateAccountPlayerRegistration(playerRegistration, out string errorKey);
 
             return errorKey;
         }
 
         public static string ValidateNickname(string nickname)
         {
-            string errorKey = string.Empty;
-
-            if (!AccountFieldValidator.IsNicknameValid(nickname))
-            {
-                errorKey = ErrorKeys.CreateAccount.NicknameFormat;
-            }
+            TryValidateNickname(nickname, out string errorKey);
 
             return errorKey;
         }
 
         public static string ValidateEmail(string email)
         {
-            string errorKey = string.Empty;
-
-            if (!AccountFieldValidator.IsEmailValid(email))
-            {
-                errorKey = ErrorKeys.CreateAccount.EmailFormat;
-            }
+            TryValidateEmail(email, out string errorKey);
 
             return errorKey;
         }
 
         public static string ValidatePassword(string password)
         {
-            string errorKey = string.Empty;
-            bool isLengthValid = AccountFieldValidator.IsLengthInRange(
-                password,
-                ValidationRules.PasswordMinimumLength,
-                ValidationRules.PasswordMaximumLength);
-            bool isStrong = isLengthValid && HasRequiredCharacterTypes(password);
-
-            if (!isStrong)
-            {
-                errorKey = ErrorKeys.CreateAccount.PasswordPolicy;
-            }
+            TryValidatePassword(password, out string errorKey);
 
             return errorKey;
         }

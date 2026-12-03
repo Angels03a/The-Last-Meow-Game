@@ -11,95 +11,83 @@ namespace TLMG.Services.Lobby
 
         public ResultWithNotification<LobbyRoomTransition> ChangePlayerReadiness(
             SessionChannelCaller caller,
-            PlayerReadinessChange lobbyRequest)
+            PlayerReadinessChange readinessChange)
         {
-            LobbyMembershipChange lobbyMembershipChange;
+            LobbyMembershipChange change;
             int requestedRoomId = LobbyMembershipChange.NoRoomId;
 
-            if (lobbyRequest == null)
+            if (readinessChange == null)
             {
-                lobbyMembershipChange = CreateInvalidSessionChange();
+                change = CreateInvalidSessionChange();
             }
             else
             {
-                requestedRoomId = lobbyRequest.RoomId;
-                lobbyMembershipChange =
-                    _sessionRegistry.ChangePlayerReadiness(caller, requestedRoomId, lobbyRequest.IsReady);
+                requestedRoomId = readinessChange.RoomId;
+                change = _sessionRegistry.ChangePlayerReadiness(caller, requestedRoomId, readinessChange.IsReady);
             }
 
-            LobbyRoomTransition operationChangePlayerReadinessResult = new LobbyRoomTransition();
-            ApplyOutcome(operationChangePlayerReadinessResult, lobbyMembershipChange);
-            operationChangePlayerReadinessResult.Room = ConvertRoomOrNull(lobbyMembershipChange);
+            LobbyRoomTransition roomResult = new LobbyRoomTransition();
+            ApplyRoomOutcome(roomResult, change, true);
 
-            if (!operationChangePlayerReadinessResult.IsSuccess)
-            {
-                LogRejectedOperation("change readiness", lobbyMembershipChange, requestedRoomId);
-            }
-            else
+            if (roomResult.IsSuccess)
             {
                 _matchStartCoordinator.ReconcileCancelledStarts();
             }
+            else
+            {
+                LogRejectedRoomOutcome("cambiar el estado de preparación", change, requestedRoomId);
+            }
 
-            ResultWithNotification<LobbyRoomTransition> changePlayerReadinessResult =
+            ResultWithNotification<LobbyRoomTransition> readinessResult =
                 new ResultWithNotification<LobbyRoomTransition>(
-                    operationChangePlayerReadinessResult,
-                    SessionNotificationHelper.CreateRoomNotifications(lobbyMembershipChange));
+                    roomResult, SessionNotificationHelper.CreateRoomNotifications(change));
 
-            return changePlayerReadinessResult;
+            return readinessResult;
         }
 
-        /// <summary>Requests durable authorization without publishing a match that has not been registered.</summary>
         public ResultWithNotification<MatchStartAuthorization> RequestMatchStart(
             SessionChannelCaller caller,
             MatchStartConfirmation matchStartRequest)
         {
-            LobbyMembershipChange lobbyMembershipChange;
+            LobbyMembershipChange change;
             int requestedRoomId = LobbyMembershipChange.NoRoomId;
 
             if (matchStartRequest == null)
             {
-                lobbyMembershipChange = CreateInvalidSessionChange();
+                change = CreateInvalidSessionChange();
             }
             else
             {
                 requestedRoomId = matchStartRequest.RoomId;
-                lobbyMembershipChange = _matchStartCoordinator.RequestMatchStart(
+                change = _matchStartCoordinator.RequestMatchStart(
                     caller, requestedRoomId, matchStartRequest.CountdownId);
             }
 
-            MatchStartAuthorization operationRequestMatchStartResult =
-                new MatchStartAuthorization();
-            ApplyOutcome(operationRequestMatchStartResult, lobbyMembershipChange);
-            operationRequestMatchStartResult.Room = ConvertRoomOrNull(lobbyMembershipChange);
+            MatchStartAuthorization authorization = new MatchStartAuthorization();
+            ApplyRoomOutcome(authorization, change, true);
 
-            if (operationRequestMatchStartResult.Room != null
-                && operationRequestMatchStartResult.Room.CountdownEndsAtUtc.HasValue)
+            if (authorization.Room != null && authorization.Room.CountdownEndsAtUtc.HasValue)
             {
-                operationRequestMatchStartResult.RetryAfterSeconds = LobbyStartCheckRetrySeconds;
+                authorization.RetryAfterSeconds = LobbyStartCheckRetrySeconds;
             }
 
-            if (!operationRequestMatchStartResult.IsSuccess)
+            if (!authorization.IsSuccess)
             {
-                LogRejectedOperation("request match start", lobbyMembershipChange, requestedRoomId);
+                LogRejectedRoomOutcome("solicitar el inicio de la partida", change, requestedRoomId);
             }
-
-            if (lobbyMembershipChange.RecipientCallbacks.Count > ZeroCount)
+            else if (authorization.Room.MatchId.HasValue && change.RecipientCallbacks.Count > ZeroCount)
             {
                 _log.InfoFormat(
                     "El jugador {0} autorizó la partida {1} en la sala {2} con {3} cartas y {4} jugadores.",
-                    lobbyMembershipChange.UserId,
-                    lobbyMembershipChange.Room.Start.MatchId,
-                    lobbyMembershipChange.RoomId,
-                    lobbyMembershipChange.Room.Start.CardsPerPlayerCount,
-                    lobbyMembershipChange.Room.Players.Count);
+                    change.UserId, authorization.Room.MatchId, change.RoomId,
+                    authorization.Room.CardsPerPlayerCount, authorization.Room.Players.Count);
             }
 
-            ResultWithNotification<MatchStartAuthorization> requestMatchStartResult =
+            ResultWithNotification<MatchStartAuthorization> matchStartResult =
                 new ResultWithNotification<MatchStartAuthorization>(
-                    operationRequestMatchStartResult,
-                    SessionNotificationHelper.CreateRoomNotifications(lobbyMembershipChange));
+                    authorization, SessionNotificationHelper.CreateRoomNotifications(change));
 
-            return requestMatchStartResult;
+            return matchStartResult;
         }
     }
 }

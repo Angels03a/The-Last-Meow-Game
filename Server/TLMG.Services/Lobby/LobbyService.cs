@@ -5,10 +5,10 @@ using log4net;
 
 using TLMG.Contracts;
 using TLMG.Contracts.DataContracts;
+using TLMG.Domain.Authorization;
 using TLMG.Domain.Constants;
 using TLMG.Services.Helpers;
 using TLMG.Services.Sessions;
-using TLMG.Domain.Authorization;
 
 namespace TLMG.Services.Lobby
 {
@@ -45,58 +45,37 @@ namespace TLMG.Services.Lobby
             SessionChannelCaller caller,
             ILobbyManagerCallback lobbyCallback)
         {
-            LobbyRoomTransition operationCreateRoomResult = new LobbyRoomTransition();
+            LobbyRoomTransition roomResult = new LobbyRoomTransition();
             SessionAuthorization authorization = _sessionAuthorizer.Authorize(
-                caller.SessionToken,
-                SystemPermission.CreateRoom);
+                caller.SessionToken, SystemPermission.CreateRoom);
 
-            if (authorization.Status != AuthorizationStatus.Granted)
+            if (authorization.Status == AuthorizationStatus.Granted)
             {
-                operationCreateRoomResult.ErrorKey = authorization.ErrorKey;
-                _log.WarnFormat(
-                    "Se rechazó crear una sala del jugador {0}: {1}.",
-                    authorization.UserId,
-                    authorization.Status);
+                LobbyMembershipChange change = _sessionRegistry.CreateRoom(caller, lobbyCallback);
+                ApplyRoomOutcome(roomResult, change, false);
+
+                if (roomResult.IsSuccess)
+                {
+                    _log.InfoFormat("El jugador {0} creó la sala {1}.", change.UserId, change.RoomId);
+                    _matchStartCoordinator.ReconcileCancelledStarts();
+                }
+                else
+                {
+                    LogRejectedRoomOutcome("crear una sala", change, change.RoomId);
+                }
             }
             else
             {
-                ApplyRoomCreation(caller, lobbyCallback, operationCreateRoomResult);
+                roomResult.IsSuccess = false;
+                roomResult.ErrorKey = authorization.ErrorKey;
+                _log.WarnFormat("Se rechazó crear una sala del jugador {0}: {1}.",
+                    authorization.UserId, authorization.Status);
             }
 
             ResultWithNotification<LobbyRoomTransition> createRoomResult =
-                new ResultWithNotification<LobbyRoomTransition>(operationCreateRoomResult);
-
-            if (operationCreateRoomResult.IsSuccess)
-            {
-                _matchStartCoordinator.ReconcileCancelledStarts();
-            }
+                new ResultWithNotification<LobbyRoomTransition>(roomResult);
 
             return createRoomResult;
-        }
-
-        private void ApplyRoomCreation(
-            SessionChannelCaller caller,
-            ILobbyManagerCallback lobbyCallback,
-            LobbyRoomTransition operationCreateRoomResult)
-        {
-            LobbyMembershipChange lobbyMembershipChange = _sessionRegistry.CreateRoom(caller, lobbyCallback);
-
-            ApplyRoomOutcome(operationCreateRoomResult, lobbyMembershipChange);
-            if (!operationCreateRoomResult.IsSuccess && lobbyMembershipChange.Status == LobbyChangeStatus.Applied)
-            {
-                _log.Error("No se obtuvo una sala válida al crear la sala.");
-            }
-            else if (operationCreateRoomResult.IsSuccess)
-            {
-                _log.InfoFormat(
-                    "El jugador {0} creó la sala {1}.",
-                    lobbyMembershipChange.UserId,
-                    lobbyMembershipChange.RoomId);
-            }
-            else
-            {
-                LogRejectedOperation("crear una sala", lobbyMembershipChange, lobbyMembershipChange.RoomId);
-            }
         }
 
         public ResultWithNotification<LobbyRoomTransition> EnterLobby(
@@ -104,34 +83,29 @@ namespace TLMG.Services.Lobby
             int roomId,
             ILobbyManagerCallback lobbyCallback)
         {
-            LobbyMembershipChange lobbyMembershipChange = _sessionRegistry.EnterRoom(caller, roomId, lobbyCallback);
-            LobbyRoomTransition operationEnterLobbyResult = new LobbyRoomTransition();
-            IReadOnlyList<Action> lobbyNotifications = Array.Empty<Action>();
+            LobbyMembershipChange change = _sessionRegistry.EnterRoom(caller, roomId, lobbyCallback);
+            LobbyRoomTransition roomResult = new LobbyRoomTransition();
+            IReadOnlyList<Action> notifications = Array.Empty<Action>();
 
-            ApplyRoomOutcome(operationEnterLobbyResult, lobbyMembershipChange);
-            if (!operationEnterLobbyResult.IsSuccess && lobbyMembershipChange.Status == LobbyChangeStatus.Applied)
+            ApplyRoomOutcome(roomResult, change, false);
+
+            if (roomResult.IsSuccess)
             {
-                _log.Error("No se obtuvo una sala válida al ingresar a la sala.");
-            }
-            else if (operationEnterLobbyResult.IsSuccess)
-            {
-                lobbyNotifications = SessionNotificationHelper.CreateRoomNotifications(lobbyMembershipChange);
-                _log.InfoFormat("El jugador {0} entró a la sala {1}.", lobbyMembershipChange.UserId, roomId);
+                notifications = SessionNotificationHelper.CreateRoomNotifications(change);
+                _log.InfoFormat("El jugador {0} entró a la sala {1}.", change.UserId, roomId);
+
+                if (!roomResult.Room.MatchId.HasValue)
+                {
+                    _matchStartCoordinator.ReconcileCancelledStarts();
+                }
             }
             else
             {
-                LogRejectedOperation("entrar a una sala", lobbyMembershipChange, roomId);
+                LogRejectedRoomOutcome("entrar a una sala", change, roomId);
             }
 
             ResultWithNotification<LobbyRoomTransition> enterLobbyResult =
-                new ResultWithNotification<LobbyRoomTransition>(
-                    operationEnterLobbyResult,
-                    lobbyNotifications);
-
-            if (operationEnterLobbyResult.IsSuccess && !operationEnterLobbyResult.Room.MatchId.HasValue)
-            {
-                _matchStartCoordinator.ReconcileCancelledStarts();
-            }
+                new ResultWithNotification<LobbyRoomTransition>(roomResult, notifications);
 
             return enterLobbyResult;
         }
@@ -139,83 +113,72 @@ namespace TLMG.Services.Lobby
         public ResultWithNotification<OperationResult> LeaveLobby(string sessionToken)
         {
             IReadOnlyList<MatchViewDelivery> matchViewDeliveries;
-            LobbyMembershipChange lobbyMembershipChange =
-                _sessionRegistry.LeaveRoom(sessionToken, out matchViewDeliveries);
-            OperationResult operationLeaveLobbyResult = new OperationResult();
-            List<Action> lobbyChangeNotifications = new List<Action>();
+            LobbyMembershipChange change = _sessionRegistry.LeaveRoom(sessionToken, out matchViewDeliveries);
+            OperationResult leaveResult = new OperationResult();
+            List<Action> notifications = new List<Action>();
 
-            if (lobbyMembershipChange.Status == LobbyChangeStatus.Applied)
+            if (change.Status == LobbyChangeStatus.Applied)
             {
-                lobbyChangeNotifications.AddRange(SessionNotificationHelper.CreateRoomNotifications(lobbyMembershipChange));
-                lobbyChangeNotifications.AddRange(SessionNotificationHelper.CreateMatchViewNotifications(matchViewDeliveries));
-                operationLeaveLobbyResult.IsSuccess = true;
-                operationLeaveLobbyResult.ErrorKey = string.Empty;
-                _log.InfoFormat(
-                    "El jugador {0} salió de la sala {1}.",
-                    lobbyMembershipChange.UserId,
-                    lobbyMembershipChange.RoomId);
-                LogMatchExit(lobbyMembershipChange);
+                notifications.AddRange(SessionNotificationHelper.CreateRoomNotifications(change));
+                notifications.AddRange(SessionNotificationHelper.CreateMatchViewNotifications(matchViewDeliveries));
+                leaveResult.IsSuccess = true;
+                leaveResult.ErrorKey = string.Empty;
+                _log.InfoFormat("El jugador {0} salió de la sala {1}.", change.UserId, change.RoomId);
+                LogMatchExit(change);
+
+                if (!change.LeftAuthorizedMatch)
+                {
+                    _matchStartCoordinator.ReconcileCancelledStarts();
+                }
             }
-            else if (lobbyMembershipChange.Status == LobbyChangeStatus.NotInRoom)
+            else if (change.Status == LobbyChangeStatus.NotInRoom)
             {
-                operationLeaveLobbyResult.IsSuccess = true;
-                operationLeaveLobbyResult.ErrorKey = string.Empty;
+                leaveResult.IsSuccess = true;
+                leaveResult.ErrorKey = string.Empty;
             }
             else
             {
-                operationLeaveLobbyResult.ErrorKey = ResolveErrorKey(lobbyMembershipChange.Status);
-                LogRejectedOperation("salir de una sala", lobbyMembershipChange, lobbyMembershipChange.RoomId);
+                ApplyOutcome(leaveResult, change);
+                LogRejectedOperation("salir de una sala", change, change.RoomId);
             }
 
             ResultWithNotification<OperationResult> leaveLobbyResult =
-                new ResultWithNotification<OperationResult>(
-                    operationLeaveLobbyResult,
-                    lobbyChangeNotifications);
-
-            if (operationLeaveLobbyResult.IsSuccess && lobbyMembershipChange.Status == LobbyChangeStatus.Applied
-                && !lobbyMembershipChange.LeftAuthorizedMatch)
-            {
-                _matchStartCoordinator.ReconcileCancelledStarts();
-            }
+                new ResultWithNotification<OperationResult>(leaveResult, notifications.AsReadOnly());
 
             return leaveLobbyResult;
         }
 
-        private static void LogMatchExit(LobbyMembershipChange lobbyMembershipChange)
+        private static void LogMatchExit(LobbyMembershipChange change)
         {
-            if (lobbyMembershipChange.LeftAuthorizedMatch)
+            if (change.LeftAuthorizedMatch)
             {
-                _log.InfoFormat(
-                    "El jugador {0} salió voluntariamente de la partida de la sala {1}.",
-                    lobbyMembershipChange.UserId,
-                    lobbyMembershipChange.RoomId);
+                _log.InfoFormat("El jugador {0} salió voluntariamente de la partida de la sala {1}.",
+                    change.UserId, change.RoomId);
             }
         }
 
         public IReadOnlyList<Action> LeaveLobbyByChannel(string channelId)
         {
-            LobbyMembershipChange lobbyMembershipChange = _sessionRegistry.LeaveRoomByChannel(channelId);
-            IReadOnlyList<Action> lobbyChangeNotifications = Array.Empty<Action>();
+            LobbyMembershipChange change = _sessionRegistry.LeaveRoomByChannel(channelId);
+            IReadOnlyList<Action> notifications = Array.Empty<Action>();
 
-            if (lobbyMembershipChange.Status == LobbyChangeStatus.Applied)
+            if (change.Status == LobbyChangeStatus.Applied)
             {
-                lobbyChangeNotifications = SessionNotificationHelper.CreateRoomNotifications(lobbyMembershipChange);
-                _log.InfoFormat(
-                    "El jugador {0} salió de la sala {1} porque su canal de lobby terminó.",
-                    lobbyMembershipChange.UserId,
-                    lobbyMembershipChange.RoomId);
-                SessionNotificationHelper.LogMatchLeftUntouched(lobbyMembershipChange);
+                notifications = SessionNotificationHelper.CreateRoomNotifications(change);
+                _log.InfoFormat("El jugador {0} salió de la sala {1} porque su canal de lobby terminó.",
+                    change.UserId, change.RoomId);
+                SessionNotificationHelper.LogMatchLeftUntouched(change);
                 _matchStartCoordinator.ReconcileCancelledStarts();
             }
 
-            return lobbyChangeNotifications;
+            return notifications;
         }
 
-        private static string ResolveErrorKey(LobbyChangeStatus lobbyChangeStatus)
+        private static string ResolveErrorKey(LobbyChangeStatus status)
         {
             string errorKey;
 
-            if (!_errorKeysByStatus.TryGetValue(lobbyChangeStatus, out errorKey))
+            if (!_errorKeysByStatus.TryGetValue(status, out errorKey))
             {
                 errorKey = ErrorKeys.Common.Unexpected;
             }
@@ -225,60 +188,59 @@ namespace TLMG.Services.Lobby
 
         private static LobbyMembershipChange CreateInvalidSessionChange()
         {
-            LobbyMembershipChange lobbyMembershipChange =
-                LobbyMembershipChange.CreateRejected(LobbyChangeStatus.InvalidSession, LobbyMembershipChange.NoUserId);
+            LobbyMembershipChange change = LobbyMembershipChange.CreateRejected(
+                LobbyChangeStatus.InvalidSession, LobbyMembershipChange.NoUserId);
 
-            return lobbyMembershipChange;
+            return change;
         }
 
-        private static void ApplyRoomOutcome(LobbyRoomTransition result, LobbyMembershipChange change)
+        private static void ApplyRoomOutcome(LobbyRoomTransition result, LobbyMembershipChange change,
+            bool includeRejectedRoom)
         {
             ApplyOutcome(result, change);
-            if (result.IsSuccess)
+            result.Room = null;
+
+            if ((result.IsSuccess || includeRejectedRoom) && change.Room != null)
             {
-                result.Room = ConvertRoomOrNull(change);
-                if (result.Room == null)
-                {
-                    result.IsSuccess = false;
-                    result.ErrorKey = ErrorKeys.Common.Unexpected;
-                }
+                result.Room = LobbyRoomHelper.ConvertToLobbyRoom(change.Room);
+            }
+
+            if (result.IsSuccess && result.Room == null)
+            {
+                result.IsSuccess = false;
+                result.ErrorKey = ErrorKeys.Common.Unexpected;
             }
         }
 
-        private static void ApplyOutcome(OperationResult operationResult, LobbyMembershipChange lobbyMembershipChange)
+        private static void ApplyOutcome(OperationResult result, LobbyMembershipChange change)
         {
-            operationResult.IsSuccess = lobbyMembershipChange.Status == LobbyChangeStatus.Applied;
-            operationResult.ErrorKey = string.Empty;
+            result.IsSuccess = change.Status == LobbyChangeStatus.Applied;
+            result.ErrorKey = string.Empty;
 
-            if (!operationResult.IsSuccess)
+            if (!result.IsSuccess)
             {
-                operationResult.ErrorKey = ResolveErrorKey(lobbyMembershipChange.Status);
+                result.ErrorKey = ResolveErrorKey(change.Status);
             }
         }
 
-        private static LobbyRoom ConvertRoomOrNull(LobbyMembershipChange lobbyMembershipChange)
-        {
-            LobbyRoom lobbyRoom = null;
-
-            if (lobbyMembershipChange.Room != null)
-            {
-                lobbyRoom = LobbyRoomHelper.ConvertToLobbyRoom(lobbyMembershipChange.Room);
-            }
-
-            return lobbyRoom;
-        }
-
-        private static void LogRejectedOperation(
-            string operationDescription,
-            LobbyMembershipChange lobbyMembershipChange,
+        private static void LogRejectedRoomOutcome(string operationDescription, LobbyMembershipChange change,
             int requestedRoomId)
         {
-            _log.WarnFormat(
-                "Se rechazó {0} del jugador {1} para la sala {2}: {3}.",
-                operationDescription,
-                lobbyMembershipChange.UserId,
-                requestedRoomId,
-                lobbyMembershipChange.Status);
+            if (change.Status == LobbyChangeStatus.Applied)
+            {
+                _log.ErrorFormat("No se obtuvo una sala válida al {0}.", operationDescription);
+            }
+            else
+            {
+                LogRejectedOperation(operationDescription, change, requestedRoomId);
+            }
+        }
+
+        private static void LogRejectedOperation(string operationDescription, LobbyMembershipChange change,
+            int requestedRoomId)
+        {
+            _log.WarnFormat("Se rechazó {0} del jugador {1} para la sala {2}: {3}.",
+                operationDescription, change.UserId, requestedRoomId, change.Status);
         }
     }
 }
