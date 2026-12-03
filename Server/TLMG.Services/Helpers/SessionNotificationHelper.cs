@@ -41,14 +41,17 @@ namespace TLMG.Services.Helpers
             if (sessionEnd != null)
             {
                 notifications.AddRange(CreateRoomNotifications(sessionEnd.RoomDeparture));
+
                 if (sessionEnd.MatchViews != null)
                 {
                     notifications.AddRange(CreateMatchViewNotifications(sessionEnd.MatchViews));
                 }
+
                 Friend friend = new Friend
                 {
                     UserId = sessionEnd.UserId,
                     Nickname = sessionEnd.Nickname,
+                    AvatarKey = sessionEnd.AvatarKey,
                     IsOnline = false
                 };
                 notifications.AddRange(CreatePresenceNotifications(sessionEnd.PresenceRecipientCallbacks, friend));
@@ -79,7 +82,8 @@ namespace TLMG.Services.Helpers
             void AbortFriendsChannel()
             {
                 friendsChannel.Abort();
-                _log.InfoFormat("Se cerró el canal de amigos de la sesión revocada del jugador {0}.", sessionEnd.UserId);
+                _log.InfoFormat("Se cerró el canal de amigos de la sesión revocada del jugador {0}.",
+                    sessionEnd.UserId);
             }
 
             IReadOnlyList<Action> readOnlyNotifications = notifications.AsReadOnly();
@@ -102,7 +106,8 @@ namespace TLMG.Services.Helpers
             }
         }
 
-        internal static IReadOnlyList<Action> CreateMatchViewNotifications(IReadOnlyList<MatchViewDelivery> viewDeliveries)
+        internal static IReadOnlyList<Action> CreateMatchViewNotifications(
+            IReadOnlyList<MatchViewDelivery> viewDeliveries)
         {
             List<Action> notifications = new List<Action>();
 

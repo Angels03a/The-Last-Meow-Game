@@ -3,7 +3,6 @@ using TLMG.Contracts.DataContracts;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>Lobby callback that counts calls and saves the last room received.</summary>
     internal sealed class LobbyCallbackStub : ILobbyManagerCallback
     {
         internal int CallCount { get; private set; }
@@ -53,6 +52,9 @@ namespace TLMG.Services.Tests
         {
             CallCount++;
         }
-        public void LobbyHeartbeatEcho(int sequence, string errorKey) { }
+
+        public void LobbyHeartbeatEcho(int sequence, OperationResult heartbeatResult)
+        {
+        }
     }
 }

@@ -20,8 +20,13 @@ namespace TLMG.Services
             ResultWithNotification<LobbyRoomTransition> createRoomResult =
                 _lobbyService.CreateRoom(CreateLobbyCaller(sessionToken), callback);
 
-            SafeNotify(() => callback.CreateRoomResult(createRoomResult.OperationResult));
+            SafeNotify(NotifyCaller);
             SafeNotifyAll(createRoomResult.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.CreateRoomResult(createRoomResult.OperationResult);
+            }
         }
 
         public void EnterLobby(string sessionToken, int roomId)
@@ -33,8 +38,13 @@ namespace TLMG.Services
             ResultWithNotification<LobbyRoomTransition> enterLobbyResult =
                 _lobbyService.EnterLobby(CreateLobbyCaller(sessionToken), roomId, callback);
 
-            SafeNotify(() => callback.EnterLobbyResult(enterLobbyResult.OperationResult));
+            SafeNotify(NotifyCaller);
             SafeNotifyAll(enterLobbyResult.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.EnterLobbyResult(enterLobbyResult.OperationResult);
+            }
         }
 
         public void LeaveLobby(string sessionToken)
@@ -45,49 +55,68 @@ namespace TLMG.Services
             ResultWithNotification<OperationResult> leaveLobbyResult =
                 _lobbyService.LeaveLobby(sessionToken);
 
-            SafeNotify(() => callback.LeaveLobbyResult(leaveLobbyResult.OperationResult));
+            SafeNotify(NotifyCaller);
             SafeNotifyAll(leaveLobbyResult.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.LeaveLobbyResult(leaveLobbyResult.OperationResult);
+            }
         }
 
         public void ChangePlayerReadiness(
             string sessionToken,
-            PlayerReadinessChange changePlayerReadinessRequest)
+            PlayerReadinessChange playerReadinessChange)
         {
             LogChannelOperation("Lobby", "ChangePlayerReadiness", sessionToken);
             ILobbyManagerCallback callback = GetLobbyCallback();
 
             ResultWithNotification<LobbyRoomTransition> changePlayerReadinessResult =
-                _lobbyService.ChangePlayerReadiness(CreateLobbyCaller(sessionToken), changePlayerReadinessRequest);
+                _lobbyService.ChangePlayerReadiness(CreateLobbyCaller(sessionToken), playerReadinessChange);
 
-            SafeNotify(() => callback.ChangePlayerReadinessResult(changePlayerReadinessResult.OperationResult));
+            SafeNotify(NotifyCaller);
             SafeNotifyAll(changePlayerReadinessResult.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.ChangePlayerReadinessResult(changePlayerReadinessResult.OperationResult);
+            }
         }
 
-        public void RequestMatchStart(string sessionToken, MatchStartConfirmation matchStartRequest)
+        public void RequestMatchStart(string sessionToken, MatchStartConfirmation matchStartConfirmation)
         {
             LogChannelOperation("Lobby", "RequestMatchStart", sessionToken);
             ILobbyManagerCallback callback = GetLobbyCallback();
 
-            ResultWithNotification<MatchStartAuthorization> requestMatchStartResult =
-                _lobbyService.RequestMatchStart(CreateLobbyCaller(sessionToken), matchStartRequest);
+            ResultWithNotification<MatchStartAuthorization> matchStartAuthorizationDelivery =
+                _lobbyService.RequestMatchStart(CreateLobbyCaller(sessionToken), matchStartConfirmation);
 
-            SafeNotify(() => callback.RequestMatchStartResult(requestMatchStartResult.OperationResult));
-            SafeNotifyAll(requestMatchStartResult.Notifications);
+            SafeNotify(NotifyCaller);
+            SafeNotifyAll(matchStartAuthorizationDelivery.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.RequestMatchStartResult(matchStartAuthorizationDelivery.OperationResult);
+            }
         }
 
         public void ChangeCardsPerPlayer(
             string sessionToken,
-            CardsPerPlayerChange changeCardsPerPlayerRequest)
+            CardsPerPlayerChange cardsPerPlayerChange)
         {
             LogChannelOperation("Lobby", "ChangeCardsPerPlayer", sessionToken);
             ILobbyManagerCallback callback = GetLobbyCallback();
 
-            ResultWithNotification<LobbyRoomTransition>
-                changeCardsPerPlayerResult = _lobbyService.ChangeCardsPerPlayer(
-                    CreateLobbyCaller(sessionToken), changeCardsPerPlayerRequest);
+            ResultWithNotification<LobbyRoomTransition> changeCardsPerPlayerResult =
+                _lobbyService.ChangeCardsPerPlayer(CreateLobbyCaller(sessionToken), cardsPerPlayerChange);
 
-            SafeNotify(() => callback.ChangeCardsPerPlayerResult(changeCardsPerPlayerResult.OperationResult));
+            SafeNotify(NotifyCaller);
             SafeNotifyAll(changeCardsPerPlayerResult.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.ChangeCardsPerPlayerResult(changeCardsPerPlayerResult.OperationResult);
+            }
         }
 
         private ILobbyManagerCallback GetLobbyCallback()
@@ -138,12 +167,14 @@ namespace TLMG.Services
         {
             SafeNotifyAll(_lobbyService.LeaveLobbyByChannel(_lobbyChannelId));
         }
+
         void ILobbyManager.LobbyHeartbeat(string sessionToken, int sequence, int confirmedSequence)
         {
-            ILobbyManagerCallback callback = OperationContext.Current.GetCallbackChannel<ILobbyManagerCallback>();
-            SafeNotifyAll(_sessionRegistry.ProcessHeartbeat(sessionToken, _lobbyChannelId, HeartbeatChannel.Lobby,
-                sequence, confirmedSequence, callback.LobbyHeartbeatEcho));
+            ILobbyManagerCallback callback =
+                OperationContext.Current.GetCallbackChannel<ILobbyManagerCallback>();
+            SessionChannelCaller caller = new SessionChannelCaller(sessionToken, _lobbyChannelId);
+            HeartbeatPulse pulse = new HeartbeatPulse(HeartbeatChannel.Lobby, sequence, confirmedSequence);
+            SafeNotifyAll(_sessionRegistry.ProcessHeartbeat(caller, pulse, callback.LobbyHeartbeatEcho));
         }
-
     }
 }

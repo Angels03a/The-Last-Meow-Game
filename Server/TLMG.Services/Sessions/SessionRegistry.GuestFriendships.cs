@@ -85,7 +85,11 @@ namespace TLMG.Services.Sessions
                 {
                     if (friendship.SenderUserId == userId || friendship.ReceiverUserId == userId)
                     {
-                        friendships.Add(friendship);
+                        GuestFriendship friendshipSnapshot = friendship.CreateSnapshot(
+                            FindSessionOfUserInLock(friendship.SenderUserId),
+                            FindSessionOfUserInLock(friendship.ReceiverUserId),
+                            friendship.State);
+                        friendships.Add(friendshipSnapshot);
                     }
                 }
             }
@@ -163,9 +167,11 @@ namespace TLMG.Services.Sessions
             }
             else if (existingFriendship != null)
             {
+                GuestFriendship friendshipSnapshot = existingFriendship.CreateSnapshot(
+                    senderSession, guestSession, existingFriendship.State);
                 guestFriendshipChange = GuestFriendshipChange.CreateRejected(
                     GuestFriendshipChangeStatus.AlreadyExists,
-                    existingFriendship);
+                    friendshipSnapshot);
             }
             else
             {
@@ -177,6 +183,8 @@ namespace TLMG.Services.Sessions
                     ReceiverUserId = guestUserId,
                     SenderNickname = senderSession.Nickname,
                     ReceiverNickname = guestSession.Nickname,
+                    SenderAvatarKey = AvatarCatalog.NormalizeKey(senderSession.AvatarKey),
+                    ReceiverAvatarKey = AvatarCatalog.NormalizeKey(guestSession.AvatarKey),
                     State = GuestFriendshipState.Pending
                 };
                 _guestFriendships.Add(newFriendship);
@@ -212,14 +220,21 @@ namespace TLMG.Services.Sessions
             }
             else if (isAccepted)
             {
-                GuestFriendship acceptedFriendship = pendingFriendship.CreateAccepted();
+                GuestFriendship acceptedFriendship = pendingFriendship.CreateSnapshot(
+                    FindSessionOfUserInLock(pendingFriendship.SenderUserId),
+                    FindSessionOfUserInLock(pendingFriendship.ReceiverUserId),
+                    GuestFriendshipState.Accepted);
                 _guestFriendships[friendshipIndex] = acceptedFriendship;
                 guestFriendshipChange = GuestFriendshipChange.CreateApplied(acceptedFriendship);
             }
             else
             {
+                GuestFriendship friendshipSnapshot = pendingFriendship.CreateSnapshot(
+                    FindSessionOfUserInLock(pendingFriendship.SenderUserId),
+                    FindSessionOfUserInLock(pendingFriendship.ReceiverUserId),
+                    pendingFriendship.State);
                 _guestFriendships.RemoveAt(friendshipIndex);
-                guestFriendshipChange = GuestFriendshipChange.CreateApplied(pendingFriendship);
+                guestFriendshipChange = GuestFriendshipChange.CreateApplied(friendshipSnapshot);
             }
 
             return guestFriendshipChange;
@@ -227,7 +242,10 @@ namespace TLMG.Services.Sessions
 
         private void RemoveGuestFriendshipsOfUserInLock(int userId)
         {
-            for (int friendshipIndex = _guestFriendships.Count - 1; friendshipIndex >= 0; friendshipIndex--)
+            const int LastIndexOffset = 1;
+
+            for (int friendshipIndex = _guestFriendships.Count - LastIndexOffset; friendshipIndex >= 0;
+                friendshipIndex--)
             {
                 GuestFriendship friendship = _guestFriendships[friendshipIndex];
 

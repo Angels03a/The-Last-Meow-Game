@@ -1,5 +1,6 @@
 using System;
 using System.ServiceModel;
+
 using TLMG.Contracts;
 using TLMG.Contracts.DataContracts;
 using TLMG.Services.Sessions;
@@ -14,45 +15,56 @@ namespace TLMG.Services
         public void SubscribeToFriends(string sessionToken)
         {
             LogChannelOperation("Friends", "SubscribeToFriends", sessionToken);
-            IFriendsManagerCallback callback = 
+            IFriendsManagerCallback callback =
                 OperationContext.Current.GetCallbackChannel<IFriendsManagerCallback>();
             ObserveFriendsChannel();
 
-            ResultWithNotification<FriendsSubscriptionSnapshot> subscribeToFriendsResultWithNotification =
+            ResultWithNotification<FriendsSubscriptionSnapshot> friendsSubscriptionDelivery =
                 _friendsService.SubscribeToFriends(sessionToken, _friendsChannelId, callback);
 
-            SafeNotify(() => 
-            callback.SubscribeToFriendsResult(subscribeToFriendsResultWithNotification.OperationResult));
-            SafeNotifyAll(subscribeToFriendsResultWithNotification.Notifications);
+            SafeNotify(NotifyCaller);
+            SafeNotifyAll(friendsSubscriptionDelivery.Notifications);
 
+            void NotifyCaller()
+            {
+                callback.SubscribeToFriendsResult(friendsSubscriptionDelivery.OperationResult);
+            }
         }
 
         public void InviteFriendToRoom(string sessionToken, int friendUserId)
         {
             LogChannelOperation("Friends", "InviteFriendToRoom", sessionToken);
-            IFriendsManagerCallback callback = 
+            IFriendsManagerCallback callback =
                 OperationContext.Current.GetCallbackChannel<IFriendsManagerCallback>();
 
-            ResultWithNotification<OperationResult> inviteFriendToRoomResultWithNotification =
+            ResultWithNotification<OperationResult> roomInvitationDelivery =
                 _roomInvitationService.InviteFriendToRoom(sessionToken, friendUserId);
 
-            SafeNotify(() => 
-            callback.InviteFriendToRoomResult(inviteFriendToRoomResultWithNotification.OperationResult));
-            SafeNotifyAll(inviteFriendToRoomResultWithNotification.Notifications);
+            SafeNotify(NotifyCaller);
+            SafeNotifyAll(roomInvitationDelivery.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.InviteFriendToRoomResult(roomInvitationDelivery.OperationResult);
+            }
         }
 
         public void AcceptRoomInvitation(string sessionToken, int invitationId)
         {
             LogChannelOperation("Friends", "AcceptRoomInvitation", sessionToken);
-            IFriendsManagerCallback callback = 
+            IFriendsManagerCallback callback =
                 OperationContext.Current.GetCallbackChannel<IFriendsManagerCallback>();
 
-            ResultWithNotification<RoomInvitationAdmission> acceptRoomInvitationResultWithNotification =
+            ResultWithNotification<RoomInvitationAdmission> roomAdmissionDelivery =
                 _roomInvitationService.AcceptRoomInvitation(sessionToken, invitationId);
 
-            SafeNotify(() => 
-            callback.AcceptRoomInvitationResult(acceptRoomInvitationResultWithNotification.OperationResult));
-            SafeNotifyAll(acceptRoomInvitationResultWithNotification.Notifications);
+            SafeNotify(NotifyCaller);
+            SafeNotifyAll(roomAdmissionDelivery.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.AcceptRoomInvitationResult(roomAdmissionDelivery.OperationResult);
+            }
         }
 
         public void SendFriendRequest(string sessionToken, string friendNickname)
@@ -61,12 +73,16 @@ namespace TLMG.Services
             IFriendsManagerCallback callback =
                 OperationContext.Current.GetCallbackChannel<IFriendsManagerCallback>();
 
-            ResultWithNotification<FriendRequestConfirmation> sendFriendRequestResultWithNotification =
+            ResultWithNotification<FriendRequestConfirmation> friendRequestDelivery =
                 _friendsService.SendFriendRequest(sessionToken, friendNickname);
 
-            SafeNotify(() =>
-                callback.SendFriendRequestResult(sendFriendRequestResultWithNotification.OperationResult));
-            SafeNotifyAll(sendFriendRequestResultWithNotification.Notifications);
+            SafeNotify(NotifyCaller);
+            SafeNotifyAll(friendRequestDelivery.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.SendFriendRequestResult(friendRequestDelivery.OperationResult);
+            }
         }
 
         public void AcceptFriendRequest(string sessionToken, int friendRequestId)
@@ -75,12 +91,16 @@ namespace TLMG.Services
             IFriendsManagerCallback callback =
                 OperationContext.Current.GetCallbackChannel<IFriendsManagerCallback>();
 
-            ResultWithNotification<FriendshipAcceptance> acceptFriendRequestResultWithNotification =
+            ResultWithNotification<FriendshipAcceptance> friendshipAcceptanceDelivery =
                 _friendsService.AcceptFriendRequest(sessionToken, friendRequestId);
 
-            SafeNotify(() =>
-                callback.AcceptFriendRequestResult(acceptFriendRequestResultWithNotification.OperationResult));
-            SafeNotifyAll(acceptFriendRequestResultWithNotification.Notifications);
+            SafeNotify(NotifyCaller);
+            SafeNotifyAll(friendshipAcceptanceDelivery.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.AcceptFriendRequestResult(friendshipAcceptanceDelivery.OperationResult);
+            }
         }
 
         public void DeclineFriendRequest(string sessionToken, int friendRequestId)
@@ -89,12 +109,16 @@ namespace TLMG.Services
             IFriendsManagerCallback callback =
                 OperationContext.Current.GetCallbackChannel<IFriendsManagerCallback>();
 
-            ResultWithNotification<FriendshipDecline> declineFriendRequestResultWithNotification =
+            ResultWithNotification<FriendshipDecline> friendshipDeclineDelivery =
                 _friendsService.DeclineFriendRequest(sessionToken, friendRequestId);
 
-            SafeNotify(() =>
-                callback.DeclineFriendRequestResult(declineFriendRequestResultWithNotification.OperationResult));
-            SafeNotifyAll(declineFriendRequestResultWithNotification.Notifications);
+            SafeNotify(NotifyCaller);
+            SafeNotifyAll(friendshipDeclineDelivery.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.DeclineFriendRequestResult(friendshipDeclineDelivery.OperationResult);
+            }
         }
 
         private void ObserveFriendsChannel()
@@ -130,12 +154,14 @@ namespace TLMG.Services
         {
             SafeNotifyAll(_friendsService.EndSessionByFriendsChannel(_friendsChannelId));
         }
+
         void IFriendsManager.FriendsHeartbeat(string sessionToken, int sequence, int confirmedSequence)
         {
-            IFriendsManagerCallback callback = OperationContext.Current.GetCallbackChannel<IFriendsManagerCallback>();
-            SafeNotifyAll(_sessionRegistry.ProcessHeartbeat(sessionToken, _friendsChannelId, HeartbeatChannel.Friends,
-                sequence, confirmedSequence, callback.FriendsHeartbeatEcho));
+            IFriendsManagerCallback callback =
+                OperationContext.Current.GetCallbackChannel<IFriendsManagerCallback>();
+            SessionChannelCaller caller = new SessionChannelCaller(sessionToken, _friendsChannelId);
+            HeartbeatPulse pulse = new HeartbeatPulse(HeartbeatChannel.Friends, sequence, confirmedSequence);
+            SafeNotifyAll(_sessionRegistry.ProcessHeartbeat(caller, pulse, callback.FriendsHeartbeatEcho));
         }
-
     }
 }

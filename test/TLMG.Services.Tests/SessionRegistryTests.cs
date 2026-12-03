@@ -233,9 +233,13 @@ namespace TLMG.Services.Tests
             SessionRegistry registry = new SessionRegistry();
             string token = registry.StartRegisteredSession(1, PlayerNickname, out SessionEnd replacedSession);
 
-            Action subscribe = () => registry.SubscribeFriendsChannel(token, FriendsChannelId, null, null);
+            void SubscribeWithNullFriendIds()
+            {
+                registry.SubscribeFriendsChannel(
+                    new SessionChannelCaller(token, FriendsChannelId), null, null);
+            }
 
-            Assert.Throws<NullReferenceException>(subscribe);
+            Assert.Throws<NullReferenceException>(SubscribeWithNullFriendIds);
         }
 
         [Fact]

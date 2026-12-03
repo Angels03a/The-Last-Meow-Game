@@ -22,21 +22,17 @@ namespace TLMG.Services.Sessions
         private readonly List<RoomInvitationRecord> _roomInvitations = new List<RoomInvitationRecord>();
         private int _lastInvitationId;
 
-        public FriendsSubscription SubscribeFriendsChannel(
-            string sessionToken,
-            string channelId,
-            IFriendsManagerCallback friendsCallback,
-            IReadOnlyList<int> friendUserIds)
+        public FriendsSubscription SubscribeFriendsChannel(SessionChannelCaller caller,
+            IFriendsManagerCallback friendsCallback, IReadOnlyList<int> friendUserIds)
         {
             FriendsSubscription friendsSubscription =
                 FriendsSubscription.CreateRejected(FriendsChangeStatus.InvalidSession);
 
-            if (!string.IsNullOrEmpty(sessionToken) && !string.IsNullOrEmpty(channelId))
+            if (caller != null && caller.HasSessionAndChannel)
             {
                 lock (_sessionsLock)
                 {
-                    friendsSubscription =
-                        SubscribeFriendsChannelInLock(sessionToken, channelId, friendsCallback, friendUserIds);
+                    friendsSubscription = SubscribeFriendsChannelInLock(caller, friendsCallback, friendUserIds);
                 }
             }
 
@@ -56,8 +52,7 @@ namespace TLMG.Services.Sessions
                     if (_userIdsByFriendsChannelId.TryGetValue(channelId, out userId))
                     {
                         PlayerSession session = _sessionsByToken[_tokensByUserId[userId]];
-                        sessionEnd = new SessionEnd(userId, session.Nickname,
-                            LobbyMembershipChange.CreateRejected(LobbyChangeStatus.NotInRoom, userId),
+                        sessionEnd = new SessionEnd(session, LobbyMembershipChange.CreateRejected(LobbyChangeStatus.NotInRoom, userId),
                             _friendsChannelsByUserId[userId].Callback, FindPresenceRecipientsOfUser(userId));
                         RemoveFriendsChannelOfUser(userId);
                     }
@@ -204,16 +199,14 @@ namespace TLMG.Services.Sessions
             return friendsCallback;
         }
 
-        private FriendsSubscription SubscribeFriendsChannelInLock(
-            string sessionToken,
-            string channelId,
-            IFriendsManagerCallback friendsCallback,
-            IReadOnlyList<int> friendUserIds)
+        private FriendsSubscription SubscribeFriendsChannelInLock(SessionChannelCaller caller,
+            IFriendsManagerCallback friendsCallback, IReadOnlyList<int> friendUserIds)
         {
             FriendsSubscription friendsSubscription;
             PlayerSession playerSession;
+            string channelId = caller.ChannelId;
 
-            if (!_sessionsByToken.TryGetValue(sessionToken, out playerSession))
+            if (!_sessionsByToken.TryGetValue(caller.SessionToken, out playerSession))
             {
                 friendsSubscription = FriendsSubscription.CreateRejected(FriendsChangeStatus.InvalidSession);
             }
@@ -223,7 +216,6 @@ namespace TLMG.Services.Sessions
             }
             else
             {
-
                 IReadOnlyList<IFriendsManagerCallback> presenceRecipients = _noFriendsCallbacks;
 
                 if (!_friendsChannelsByUserId.ContainsKey(playerSession.UserId))
@@ -240,10 +232,7 @@ namespace TLMG.Services.Sessions
                 _userIdsByFriendsChannelId[channelId] = playerSession.UserId;
                 TrackLinkInLock(playerSession, HeartbeatChannel.Friends, channelId);
                 friendsSubscription = FriendsSubscription.CreateApplied(
-                    playerSession.UserId,
-                    playerSession.Nickname,
-                    FindOnlineUserIds(friendUserIds),
-                    presenceRecipients);
+                    playerSession, FindOnlineUserIds(friendUserIds), presenceRecipients);
             }
 
             return friendsSubscription;

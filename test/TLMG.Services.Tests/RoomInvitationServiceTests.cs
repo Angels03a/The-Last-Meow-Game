@@ -13,11 +13,6 @@ using TLMG.Services.Moderation;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Tests of room invitations with the real session registry and a manual clock. Declining a
-    /// pending invitation is not reported to the server, so the invitee stays able to receive it again after the
-    /// renotification interval. Notifications are deferred actions, so the tests run them and check the callbacks.
-    /// </summary>
     public class RoomInvitationServiceTests
     {
         private const int InviterUserId = 1;
@@ -71,7 +66,9 @@ namespace TLMG.Services.Tests
         {
             GuestSessionStart guest = _registry.StartGuestSession();
             FriendsCallbackStub callback = new FriendsCallbackStub();
-            _registry.SubscribeFriendsChannel(guest.SessionToken, "guest-friends", callback, Array.Empty<int>());
+            _registry.SubscribeFriendsChannel(
+                new SessionChannelCaller(guest.SessionToken, "guest-friends"),
+                callback, Array.Empty<int>());
             GuestFriendshipChange change = _registry.CreateGuestFriendRequest(InviterUserId, guest.UserId);
             _registry.AnswerGuestFriendRequest(change.Friendship.FriendshipId, guest.UserId, true);
 
@@ -136,10 +133,8 @@ namespace TLMG.Services.Tests
         [Fact]
         public void InviteFriendToRoom_FirstInvitation_NotifiesTheInviteeOnceWithTheInviterNickname()
         {
-            // Act
             ResultWithNotification<OperationResult> actual = Invite();
 
-            // Assert
             Assert.True(actual.OperationResult.IsSuccess);
             Assert.Equal(string.Empty, actual.OperationResult.ErrorKey);
             RoomInvitation received = Assert.Single(_inviteeCallback.ReceivedInvitations);
@@ -149,14 +144,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void InviteFriendToRoom_RepeatedWhileStillPendingInsideTheInterval_SucceedsWithoutANewNotification()
         {
-            // Arrange
             Invite();
             _clock.Advance(TimeSpan.FromSeconds(RenotifyIntervalSeconds - 1));
 
-            // Act
             ResultWithNotification<OperationResult> repeated = Invite();
 
-            // Assert
             Assert.True(repeated.OperationResult.IsSuccess);
             Assert.Equal(string.Empty, repeated.OperationResult.ErrorKey);
             Assert.Single(_inviteeCallback.ReceivedInvitations);
@@ -165,14 +157,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void InviteFriendToRoom_AfterTheInviteeIgnoredOrDeclinedAndTheIntervalPassed_NotifiesAgainWithTheSameId()
         {
-            // Arrange
             Invite();
             _clock.Advance(TimeSpan.FromSeconds(RenotifyIntervalSeconds));
 
-            // Act
             ResultWithNotification<OperationResult> second = Invite();
 
-            // Assert
             Assert.True(second.OperationResult.IsSuccess);
             Assert.Equal(2, _inviteeCallback.ReceivedInvitations.Count);
             Assert.Equal(
@@ -183,33 +172,28 @@ namespace TLMG.Services.Tests
         [Fact]
         public void InviteFriendToRoom_RepeatedEverySecondForTenSeconds_NotifiesOnlyOncePerInterval()
         {
-            // Act
             for (int second = 0; second < 10; second++)
             {
                 Invite();
                 _clock.Advance(TimeSpan.FromSeconds(1));
             }
 
-            // Assert
             Assert.Equal(2, _inviteeCallback.ReceivedInvitations.Count);
         }
 
         [Fact]
         public void AcceptRoomInvitation_AfterTheSecondNotification_AuthorizesTheRoomAndConsumesTheInvitation()
         {
-            // Arrange
             Invite();
             _clock.Advance(TimeSpan.FromSeconds(RenotifyIntervalSeconds));
             Invite();
             int invitationId = _inviteeCallback.ReceivedInvitations[1].InvitationId;
 
-            // Act
             ResultWithNotification<RoomInvitationAdmission> accepted =
                 _service.AcceptRoomInvitation(_inviteeToken, invitationId);
             ResultWithNotification<RoomInvitationAdmission> acceptedAgain =
                 _service.AcceptRoomInvitation(_inviteeToken, invitationId);
 
-            // Assert
             Assert.True(accepted.OperationResult.IsSuccess);
             Assert.Equal(string.Empty, accepted.OperationResult.ErrorKey);
             Assert.False(acceptedAgain.OperationResult.IsSuccess);
@@ -219,15 +203,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void AcceptRoomInvitation_ByAnotherPlayer_IsRejected()
         {
-            // Arrange
             Invite();
             int invitationId = _inviteeCallback.ReceivedInvitations[0].InvitationId;
 
-            // Act
             ResultWithNotification<RoomInvitationAdmission> actual =
                 _service.AcceptRoomInvitation(_inviterToken, invitationId);
 
-            // Assert
             Assert.False(actual.OperationResult.IsSuccess);
             Assert.Equal(ErrorKeys.Friends.InvitationNotValid, actual.OperationResult.ErrorKey);
         }
@@ -235,18 +216,15 @@ namespace TLMG.Services.Tests
         [Fact]
         public void InviteFriendToRoom_AfterTheRoomClosed_RejectsWithoutNotifyingAndTheOldInvitationIsNotValid()
         {
-            // Arrange
             Invite();
             int invitationId = _inviteeCallback.ReceivedInvitations[0].InvitationId;
             _registry.LeaveRoom(_inviterToken, out IReadOnlyList<MatchViewDelivery> deliveries);
             _clock.Advance(TimeSpan.FromSeconds(RenotifyIntervalSeconds));
 
-            // Act
             ResultWithNotification<OperationResult> repeated = Invite();
             ResultWithNotification<RoomInvitationAdmission> accepted =
                 _service.AcceptRoomInvitation(_inviteeToken, invitationId);
 
-            // Assert
             Assert.False(repeated.OperationResult.IsSuccess);
             Assert.Equal(ErrorKeys.Lobby.NotInRoom, repeated.OperationResult.ErrorKey);
             Assert.Single(_inviteeCallback.ReceivedInvitations);
@@ -257,11 +235,9 @@ namespace TLMG.Services.Tests
         [Fact]
         public void InviteFriendToRoom_WithUnknownSession_RejectsWithoutNotifying()
         {
-            // Act
             ResultWithNotification<OperationResult> actual = _service.InviteFriendToRoom("unknown", InviteeUserId);
             FriendsScenario.Deliver(actual.Notifications);
 
-            // Assert
             Assert.False(actual.OperationResult.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, actual.OperationResult.ErrorKey);
             Assert.Empty(_inviteeCallback.ReceivedInvitations);
@@ -270,11 +246,9 @@ namespace TLMG.Services.Tests
         [Fact]
         public void InviteFriendToRoom_WithAPlayerWhoIsNotAFriend_RejectsWithoutNotifying()
         {
-            // Act
             ResultWithNotification<OperationResult> actual = _service.InviteFriendToRoom(_inviterToken, 99);
             FriendsScenario.Deliver(actual.Notifications);
 
-            // Assert
             Assert.False(actual.OperationResult.IsSuccess);
             Assert.Equal(ErrorKeys.Friends.CannotInvite, actual.OperationResult.ErrorKey);
             Assert.Empty(_inviteeCallback.ReceivedInvitations);
@@ -291,7 +265,9 @@ namespace TLMG.Services.Tests
         private string StartSession(int userId, string nickname, FriendsCallbackStub callback)
         {
             string token = _registry.StartRegisteredSession(userId, nickname, out SessionEnd replacedSession);
-            _registry.SubscribeFriendsChannel(token, "friends" + userId, callback, Array.Empty<int>());
+            _registry.SubscribeFriendsChannel(
+                new SessionChannelCaller(token, "friends" + userId),
+                callback, Array.Empty<int>());
 
             return token;
         }

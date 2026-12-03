@@ -17,28 +17,35 @@ namespace TLMG.Services
             LogChannelOperation("Chat", "SubscribeToChat", sessionToken);
             IChatManagerCallback callback = GetChatCallback();
 
-            ResultWithNotification<OperationResult> subscribeToChatResultWithNotification =
+            ResultWithNotification<OperationResult> chatSubscriptionDelivery =
                 _chatService.SubscribeToChat(CreateChatCaller(sessionToken), callback);
 
-            SafeNotify(() =>
-                callback.SubscribeToChatResult(subscribeToChatResultWithNotification.OperationResult));
+            SafeNotify(NotifyCaller);
+
+            void NotifyCaller()
+            {
+                callback.SubscribeToChatResult(chatSubscriptionDelivery.OperationResult);
+            }
         }
 
-        public void SendChatMessage(string sessionToken, ChatMessageSubmission sendChatMessageRequest)
+        public void SendChatMessage(string sessionToken, ChatMessageSubmission chatMessageSubmission)
         {
             LogChannelOperation("Chat", "SendChatMessage", sessionToken);
             IChatManagerCallback callback = GetChatCallback();
 
-            ResultWithNotification<ChatMessageRejection> sendChatMessageResultWithNotification =
-                _chatService.SendChatMessage(CreateChatCaller(sessionToken), sendChatMessageRequest);
+            ResultWithNotification<ChatMessageRejection> chatMessageDelivery =
+                _chatService.SendChatMessage(CreateChatCaller(sessionToken), chatMessageSubmission);
 
-            if (sendChatMessageResultWithNotification.OperationResult != null)
+            if (chatMessageDelivery.OperationResult != null)
             {
-                SafeNotify(() =>
-                    callback.SendChatMessageResult(sendChatMessageResultWithNotification.OperationResult));
+                SafeNotify(NotifyCaller);
             }
+            SafeNotifyAll(chatMessageDelivery.Notifications);
 
-            SafeNotifyAll(sendChatMessageResultWithNotification.Notifications);
+            void NotifyCaller()
+            {
+                callback.SendChatMessageResult(chatMessageDelivery.OperationResult);
+            }
         }
 
         private IChatManagerCallback GetChatCallback()
@@ -84,12 +91,14 @@ namespace TLMG.Services
         {
             _chatService.RemoveChatChannel(_chatChannelId);
         }
+
         void IChatManager.ChatHeartbeat(string sessionToken, int sequence, int confirmedSequence)
         {
-            IChatManagerCallback callback = OperationContext.Current.GetCallbackChannel<IChatManagerCallback>();
-            SafeNotifyAll(_sessionRegistry.ProcessHeartbeat(sessionToken, _chatChannelId, HeartbeatChannel.Chat,
-                sequence, confirmedSequence, callback.ChatHeartbeatEcho));
+            IChatManagerCallback callback =
+                OperationContext.Current.GetCallbackChannel<IChatManagerCallback>();
+            SessionChannelCaller caller = new SessionChannelCaller(sessionToken, _chatChannelId);
+            HeartbeatPulse pulse = new HeartbeatPulse(HeartbeatChannel.Chat, sequence, confirmedSequence);
+            SafeNotifyAll(_sessionRegistry.ProcessHeartbeat(caller, pulse, callback.ChatHeartbeatEcho));
         }
-
     }
 }

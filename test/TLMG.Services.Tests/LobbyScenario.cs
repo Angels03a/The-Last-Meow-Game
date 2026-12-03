@@ -22,7 +22,6 @@ namespace TLMG.Services.Tests
         {
         }
 
-        /// <summary>Creates a room using the supplied registry, which can use a test clock.</summary>
         internal LobbyScenario(SessionRegistry registry)
         {
             Registry = registry;
@@ -39,7 +38,9 @@ namespace TLMG.Services.Tests
         internal string Authorize(int userId)
         {
             string token = Registry.StartRegisteredSession(userId, "Guest", out SessionEnd replaced);
-            Registry.SubscribeFriendsChannel(token, "friends" + userId, null, Array.Empty<int>());
+            Registry.SubscribeFriendsChannel(
+                new SessionChannelCaller(token, "friends" + userId),
+                null, Array.Empty<int>());
             RoomInvitationCreation invitation = Registry.CreateRoomInvitation(CreatorToken, userId);
             Assert.Equal(FriendsChangeStatus.Applied, invitation.Status);
             RoomInvitationAcceptance acceptance = Registry.AcceptRoomInvitation(token, invitation.InvitationId);

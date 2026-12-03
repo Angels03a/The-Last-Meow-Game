@@ -206,8 +206,7 @@ namespace TLMG.Services.Sessions
                     RemoveInvitationsOfUser(userId);
                     _authorizedRoomIdsByUserId.Remove(userId);
                     _sessionsByToken.Remove(_tokensByUserId[userId]);
-                    replacedSession = new SessionEnd(userId, previous.Nickname,
-                        LobbyMembershipChange.CreateRejected(LobbyChangeStatus.NotInRoom, userId),
+                    replacedSession = new SessionEnd(previous, LobbyMembershipChange.CreateRejected(LobbyChangeStatus.NotInRoom, userId),
                         FindCallbackOfChannel(friendsChannel), recipients);
                 }
                 else if (changed)

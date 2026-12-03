@@ -4,43 +4,45 @@ using TLMG.Contracts.DataContracts;
 
 namespace TLMG.Contracts
 {
-    /// <summary>Delivers room operations and authoritative changes to the client.</summary>
+    /// <summary>Delivers authoritative room operations and membership changes.</summary>
     [ServiceContract]
     public interface ILobbyManagerCallback
     {
-        /// <summary>Delivers the result of creating a room.</summary>
+        /// <summary>Reports whether room creation was accepted.</summary>
         [OperationContract(IsOneWay = true)]
         void CreateRoomResult(LobbyRoomTransition operationCreateRoomResult);
 
-        /// <summary>Delivers the result of entering a room.</summary>
+        /// <summary>Reports whether entry was authorized.</summary>
         [OperationContract(IsOneWay = true)]
         void EnterLobbyResult(LobbyRoomTransition operationEnterLobbyResult);
 
-        /// <summary>Delivers the result of leaving a room.</summary>
+        /// <summary>Reports whether the requested departure was accepted.</summary>
         [OperationContract(IsOneWay = true)]
         void LeaveLobbyResult(OperationResult operationLeaveLobbyResult);
 
-        /// <summary>Announces the authoritative room state.</summary>
+        /// <summary>Delivers the authoritative room state.</summary>
         [OperationContract(IsOneWay = true)]
         void OnLobbyRoomChanged(LobbyRoom lobbyRoom);
 
-        /// <summary>Delivers the result of changing readiness.</summary>
+        /// <summary>Reports whether the readiness change was accepted.</summary>
         [OperationContract(IsOneWay = true)]
         void ChangePlayerReadinessResult(LobbyRoomTransition playerReadinessChangeResult);
 
-        /// <summary>Delivers the result of changing cards per player.</summary>
+        /// <summary>Reports whether the card count change was accepted.</summary>
         [OperationContract(IsOneWay = true)]
         void ChangeCardsPerPlayerResult(LobbyRoomTransition cardsPerPlayerChangeResult);
 
-        /// <summary>Delivers the result of checking the match start.</summary>
+        /// <summary>Reports authorization or the reason the match cannot start.</summary>
         [OperationContract(IsOneWay = true)]
         void RequestMatchStartResult(MatchStartAuthorization matchStartAuthorization);
 
-        /// <summary>Confirms the lobby link heartbeat.</summary>
+        /// <summary>Acknowledges a pulse or reports an invalid session using an explicit result.</summary>
+        /// <param name="sequence">Sequence of the pulse being acknowledged.</param>
+        /// <param name="heartbeatResult">Explicit acceptance or failure of the pulse.</param>
         [OperationContract(IsOneWay = true)]
-        void LobbyHeartbeatEcho(int sequence, string errorKey);
+        void LobbyHeartbeatEcho(int sequence, OperationResult heartbeatResult);
 
-        /// <summary>Notifies the affected player that unanimous voting removed them from the identified room.</summary>
+        /// <summary>Notifies the affected player of confirmed removal from the identified room.</summary>
         [OperationContract(IsOneWay = true)]
         void OnPlayerExpelled(int roomId);
     }

@@ -8,10 +8,6 @@ using TLMG.Services.Moderation;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Escenario de amigos: tres cuentas (Alpha, Bravo y Charlie) con un registro real de sesiones y un repositorio
-    /// en memoria. Alpha siempre está en línea; Bravo lo está por defecto y Charlie nunca tiene canal de amigos.
-    /// </summary>
     internal sealed class FriendsScenario
     {
         internal const int AlphaUserId = 1;
@@ -45,7 +41,8 @@ namespace TLMG.Services.Tests
                 BravoToken = Registry.StartRegisteredSession(BravoUserId, BravoNickname, out SessionEnd replacedBravo);
             }
 
-            CharlieToken = Registry.StartRegisteredSession(CharlieUserId, CharlieNickname, out SessionEnd replacedCharlie);
+            CharlieToken = Registry.StartRegisteredSession(
+                CharlieUserId, CharlieNickname, out SessionEnd replacedCharlie);
         }
 
         internal NoBlocksRepository Blocks { get; } = new NoBlocksRepository();
@@ -66,7 +63,6 @@ namespace TLMG.Services.Tests
 
         internal string CharlieToken { get; }
 
-        /// <summary>Envía los avisos como lo hace ServiceImplementation, fuera de cualquier candado.</summary>
         internal static void Deliver(IReadOnlyList<Action> notifications)
         {
             foreach (Action notification in notifications)
@@ -78,7 +74,9 @@ namespace TLMG.Services.Tests
         private string StartRegisteredSession(int userId, string nickname, FriendsCallbackStub callback)
         {
             string token = Registry.StartRegisteredSession(userId, nickname, out SessionEnd replacedSession);
-            Registry.SubscribeFriendsChannel(token, "friends" + userId, callback, Array.Empty<int>());
+            Registry.SubscribeFriendsChannel(
+                new SessionChannelCaller(token, "friends" + userId),
+                callback, Array.Empty<int>());
 
             return token;
         }

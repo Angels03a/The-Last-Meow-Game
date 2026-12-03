@@ -29,7 +29,9 @@ namespace TLMG.Services.Tests
             lobby.Registry.ConfigureKickHistory(history);
             KickVotingService service = new KickVotingService(lobby.Registry, lobby.MatchStart);
             GuestSessionStart guest = lobby.Registry.StartGuestSession();
-            lobby.Registry.SubscribeFriendsChannel(guest.SessionToken, "friends-guest", null, Array.Empty<int>());
+            lobby.Registry.SubscribeFriendsChannel(
+                new SessionChannelCaller(guest.SessionToken, "friends-guest"),
+                null, Array.Empty<int>());
             RoomInvitationCreation invitation = lobby.Registry.CreateRoomInvitation(lobby.CreatorToken, guest.UserId);
             Assert.Equal(FriendsChangeStatus.Applied, invitation.Status);
             lobby.Registry.AcceptRoomInvitation(guest.SessionToken, invitation.InvitationId);

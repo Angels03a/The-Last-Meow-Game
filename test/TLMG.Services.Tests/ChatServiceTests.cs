@@ -523,7 +523,7 @@ namespace TLMG.Services.Tests
                 throw new NotSupportedException("The service does not answer through this callback.");
             }
 
-            public void ChatHeartbeatEcho(int sequence, string errorKey)
+            public void ChatHeartbeatEcho(int sequence, OperationResult heartbeatResult)
             {
                 throw new NotSupportedException("Heartbeats are outside these tests.");
             }

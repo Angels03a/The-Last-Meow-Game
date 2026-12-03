@@ -22,26 +22,45 @@ namespace TLMG.Services
             ResultWithNotification<OperationResult> subscribeToMatchResult =
                 _matchService.SubscribeToMatch(CreateMatchCaller(sessionToken), matchId, callback);
 
-            SafeNotify(() => callback.SubscribeToMatchResult(subscribeToMatchResult.OperationResult));
+            SafeNotify(NotifyCaller);
             SafeNotifyAll(subscribeToMatchResult.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.SubscribeToMatchResult(subscribeToMatchResult.OperationResult);
+            }
         }
 
         public void TryCatchFugitiveKitten(string sessionToken)
         {
             IMatchManagerCallback callback = GetMatchCallback();
-            ResultWithNotification<OperationResult> result =
+
+            ResultWithNotification<OperationResult> kittenCatchAttemptResult =
                 _matchService.TryCatchFugitiveKitten(CreateMatchCaller(sessionToken));
-            SafeNotify(() => callback.TryCatchFugitiveKittenResult(result.OperationResult));
-            SafeNotifyAll(result.Notifications);
+
+            SafeNotify(NotifyCaller);
+            SafeNotifyAll(kittenCatchAttemptResult.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.TryCatchFugitiveKittenResult(kittenCatchAttemptResult.OperationResult);
+            }
         }
 
         public void CheckFugitiveKittenDeadline(string sessionToken)
         {
             IMatchManagerCallback callback = GetMatchCallback();
-            ResultWithNotification<OperationResult> result =
+
+            ResultWithNotification<OperationResult> kittenDeadlineCheckResult =
                 _matchService.CheckFugitiveKittenDeadline(CreateMatchCaller(sessionToken));
-            SafeNotify(() => callback.CheckFugitiveKittenDeadlineResult(result.OperationResult));
-            SafeNotifyAll(result.Notifications);
+
+            SafeNotify(NotifyCaller);
+            SafeNotifyAll(kittenDeadlineCheckResult.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.CheckFugitiveKittenDeadlineResult(kittenDeadlineCheckResult.OperationResult);
+            }
         }
 
         public void PlaceCard(string sessionToken, MatchCardKind cardKind)
@@ -52,8 +71,13 @@ namespace TLMG.Services
             ResultWithNotification<OperationResult> placeCardResult =
                 _matchService.PlaceCard(CreateMatchCaller(sessionToken), cardKind);
 
-            SafeNotify(() => callback.PlaceCardResult(placeCardResult.OperationResult));
+            SafeNotify(NotifyCaller);
             SafeNotifyAll(placeCardResult.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.PlaceCardResult(placeCardResult.OperationResult);
+            }
         }
 
         public void PlaceBet(string sessionToken, int betValue)
@@ -64,8 +88,13 @@ namespace TLMG.Services
             ResultWithNotification<OperationResult> placeBetResult =
                 _matchService.PlaceBet(CreateMatchCaller(sessionToken), betValue);
 
-            SafeNotify(() => callback.PlaceBetResult(placeBetResult.OperationResult));
+            SafeNotify(NotifyCaller);
             SafeNotifyAll(placeBetResult.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.PlaceBetResult(placeBetResult.OperationResult);
+            }
         }
 
         public void WithdrawFromBet(string sessionToken)
@@ -76,8 +105,13 @@ namespace TLMG.Services
             ResultWithNotification<OperationResult> withdrawFromBetResult =
                 _matchService.WithdrawFromBet(CreateMatchCaller(sessionToken));
 
-            SafeNotify(() => callback.WithdrawFromBetResult(withdrawFromBetResult.OperationResult));
+            SafeNotify(NotifyCaller);
             SafeNotifyAll(withdrawFromBetResult.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.WithdrawFromBetResult(withdrawFromBetResult.OperationResult);
+            }
         }
 
         public void RevealCard(string sessionToken, int pileOwnerUserId)
@@ -88,8 +122,13 @@ namespace TLMG.Services
             ResultWithNotification<OperationResult> revealCardResult =
                 _matchService.RevealCard(CreateMatchCaller(sessionToken), pileOwnerUserId);
 
-            SafeNotify(() => callback.RevealCardResult(revealCardResult.OperationResult));
+            SafeNotify(NotifyCaller);
             SafeNotifyAll(revealCardResult.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.RevealCardResult(revealCardResult.OperationResult);
+            }
         }
 
         public void ChoosePunishmentCard(string sessionToken, int cardIndex)
@@ -100,8 +139,13 @@ namespace TLMG.Services
             ResultWithNotification<OperationResult> choosePunishmentCardResult =
                 _matchService.ChoosePunishmentCard(CreateMatchCaller(sessionToken), cardIndex);
 
-            SafeNotify(() => callback.ChoosePunishmentCardResult(choosePunishmentCardResult.OperationResult));
+            SafeNotify(NotifyCaller);
             SafeNotifyAll(choosePunishmentCardResult.Notifications);
+
+            void NotifyCaller()
+            {
+                callback.ChoosePunishmentCardResult(choosePunishmentCardResult.OperationResult);
+            }
         }
 
         private IMatchManagerCallback GetMatchCallback()
@@ -118,10 +162,6 @@ namespace TLMG.Services
             return matchCaller;
         }
 
-        /// <summary>
-        /// Saves the session callback on the first operation. All operations and cleanup reuse that object so closing
-        /// the channel can compare references regardless of what WCF returns later.
-        /// </summary>
         private void ObserveMatchChannel()
         {
             if (!_isMatchChannelObserved)
@@ -135,10 +175,6 @@ namespace TLMG.Services
             }
         }
 
-        /// <summary>
-        /// Losing the channel removes its callback and can start a reconnection window. It does not count as a
-        /// voluntary exit.
-        /// </summary>
         private void OnMatchChannelClosed(object sender, EventArgs eventArguments)
         {
             LogChannelEnd("Match", "Closed", sender);
@@ -155,12 +191,14 @@ namespace TLMG.Services
         {
             SafeNotifyAll(_matchService.RemoveMatchChannel(_matchChannelId, _matchCallback));
         }
+
         void IMatchManager.MatchHeartbeat(string sessionToken, int sequence, int confirmedSequence)
         {
-            IMatchManagerCallback callback = OperationContext.Current.GetCallbackChannel<IMatchManagerCallback>();
-            SafeNotifyAll(_sessionRegistry.ProcessHeartbeat(sessionToken, _matchChannelId, HeartbeatChannel.Match,
-                sequence, confirmedSequence, callback.MatchHeartbeatEcho));
+            IMatchManagerCallback callback =
+                OperationContext.Current.GetCallbackChannel<IMatchManagerCallback>();
+            SessionChannelCaller caller = new SessionChannelCaller(sessionToken, _matchChannelId);
+            HeartbeatPulse pulse = new HeartbeatPulse(HeartbeatChannel.Match, sequence, confirmedSequence);
+            SafeNotifyAll(_sessionRegistry.ProcessHeartbeat(caller, pulse, callback.MatchHeartbeatEcho));
         }
-
     }
 }

@@ -5,7 +5,6 @@ using TLMG.Contracts.DataContracts;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>Callback de amigos de prueba que guarda los avisos de solicitudes que recibió.</summary>
     internal sealed class FriendsCallbackStub : IFriendsManagerCallback
     {
         internal List<FriendRequest> ReceivedRequests { get; } = new List<FriendRequest>();
@@ -69,6 +68,9 @@ namespace TLMG.Services.Tests
         {
             AddedFriends.Add(friend);
         }
-        public void FriendsHeartbeatEcho(int sequence, string errorKey) { }
+
+        public void FriendsHeartbeatEcho(int sequence, OperationResult heartbeatResult)
+        {
+        }
     }
 }

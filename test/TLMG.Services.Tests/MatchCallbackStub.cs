@@ -6,7 +6,6 @@ using TLMG.Contracts.DataContracts;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>Test match callback that saves results and views in arrival order.</summary>
     internal sealed class MatchCallbackStub : IMatchManagerCallback
     {
         internal List<OperationResult> SubscribeResults { get; } = new List<OperationResult>();
@@ -30,9 +29,13 @@ namespace TLMG.Services.Tests
             SubscribeResults.Add(operationSubscribeToMatchResult);
         }
 
-        public void TryCatchFugitiveKittenResult(OperationResult result) { }
+        public void TryCatchFugitiveKittenResult(OperationResult result)
+        {
+        }
 
-        public void CheckFugitiveKittenDeadlineResult(OperationResult result) { }
+        public void CheckFugitiveKittenDeadlineResult(OperationResult result)
+        {
+        }
 
         public void PlaceCardResult(OperationResult operationPlaceCardResult)
         {
@@ -63,6 +66,9 @@ namespace TLMG.Services.Tests
         {
             Views.Add(matchView);
         }
-        public void MatchHeartbeatEcho(int sequence, string errorKey) { }
+
+        public void MatchHeartbeatEcho(int sequence, OperationResult heartbeatResult)
+        {
+        }
     }
 }

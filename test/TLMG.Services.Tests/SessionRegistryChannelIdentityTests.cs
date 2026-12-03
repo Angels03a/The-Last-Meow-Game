@@ -322,7 +322,6 @@ namespace TLMG.Services.Tests
         [InlineData(CallerShape.ChannelOwnedByAnotherPlayer)]
         public void SubscribeToChatAndToMatch_WithTheSameCallerShape_ReachTheSameVerdict(CallerShape shape)
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             int ownUserId = scenario.UserIds[FirstPlayerIndex];
             int otherUserId = scenario.UserIds[SecondPlayerIndex];
@@ -333,24 +332,17 @@ namespace TLMG.Services.Tests
             SessionChannelCaller caller = BuildCaller(scenario, ownUserId, shape);
             string expectedErrorKey = shape == CallerShape.OwnChannel ? null : ErrorKeys.Common.InvalidSession;
 
-            // Act
             string chatErrorKey = scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub());
             string matchErrorKey = scenario.Registry.SubscribeToMatch(
                 caller, scenario.MatchId, scenario.CallbackOf(ownUserId)).ErrorKey;
 
-            // Assert
             Assert.Equal(expectedErrorKey, chatErrorKey);
             Assert.Equal(expectedErrorKey, matchErrorKey);
         }
 
-        /// <summary>
-        /// The chat and the match are independent channels of the same session: closing one leaves the other
-        /// working, and subscribing to one never subscribes to the other.
-        /// </summary>
         [Fact]
         public void ChatAndMatchChannels_OfTheSameSession_AreIndependent()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             int userId = scenario.UserIds[FirstPlayerIndex];
             SessionChannelCaller chatCaller = ChatCallerOf(scenario, FirstPlayerIndex);
@@ -358,17 +350,13 @@ namespace TLMG.Services.Tests
             Assert.Equal(MatchErrorKeys.NotSubscribed, scenario.Place(userId, MatchCardKind.Safe).ErrorKey);
             scenario.SubscribeAll();
 
-            // Act and assert: closing the match channel keeps the chat working and rejects match actions.
             Assert.True(scenario.CloseMatchChannelOf(userId));
             Assert.Null(SendChat(scenario, chatCaller, out _));
             Assert.Equal(MatchErrorKeys.NotSubscribed, scenario.Place(userId, MatchCardKind.Safe).ErrorKey);
 
-            // Act and assert: the match subscription is restored and verified before the chat is closed.
             Assert.Null(scenario.Subscribe(userId).ErrorKey);
             Assert.Null(scenario.Place(userId, MatchCardKind.Safe).ErrorKey);
 
-            // Act and assert: closing the chat leaves it unsubscribed, and the match channel keeps working
-            // without subscribing to the match again (the turn comes back to the same player after one lap).
             scenario.Registry.RemoveChatChannel(chatCaller.ChannelId);
             Assert.Equal(ErrorKeys.Lobby.ChatNotSubscribed, SendChat(scenario, chatCaller, out _));
             Assert.Null(scenario.Place(scenario.UserIds[SecondPlayerIndex], MatchCardKind.Safe).ErrorKey);
@@ -445,7 +433,6 @@ namespace TLMG.Services.Tests
             return scenario.Registry.AcceptChatMessage(caller, submission, out delivery);
         }
 
-        /// <summary>Chat callback that ignores everything; the tests read the registry results instead.</summary>
         private sealed class ChatCallbackStub : IChatManagerCallback
         {
             public void SubscribeToChatResult(OperationResult operationSubscribeToChatResult)
@@ -460,7 +447,7 @@ namespace TLMG.Services.Tests
             {
             }
 
-            public void ChatHeartbeatEcho(int sequence, string errorKey)
+            public void ChatHeartbeatEcho(int sequence, OperationResult heartbeatResult)
             {
             }
         }

@@ -433,14 +433,7 @@ namespace TLMG.Services.Sessions
             IFriendsManagerCallback friendsCallback = FindCallbackOfChannel(friendsChannel);
             RemoveFriendsChannelOfUser(endedSession.UserId);
             RemoveInvitationsOfUser(endedSession.UserId);
-            SessionEnd sessionEnd =
-                new SessionEnd(
-                    endedSession.UserId,
-                    endedSession.Nickname,
-                    roomDeparture,
-                    friendsCallback,
-                    presenceRecipients);
-            sessionEnd.MatchViews = matchViewDeliveries;
+            SessionEnd sessionEnd = new SessionEnd(endedSession, roomDeparture, friendsCallback, presenceRecipients);
 
             return sessionEnd;
         }

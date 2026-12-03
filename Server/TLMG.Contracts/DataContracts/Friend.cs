@@ -2,21 +2,23 @@
 
 namespace TLMG.Contracts.DataContracts
 {
-    /// <summary>
-    /// Datos de un amigo aceptado y de si está en línea.
-    /// </summary>
+    /// <summary>Public identity and online presence of an accepted friend.</summary>
     [DataContract]
     public class Friend
     {
-        /// <summary>Identificador de la cuenta del amigo (id de User); sirve para invitarlo a una sala.</summary>
+        /// <summary>Identifier used to invite the friend or target friendship operations.</summary>
         [DataMember]
         public int UserId { get; set; }
 
-        /// <summary>Nickname del amigo.</summary>
+        /// <summary>Display name visible to the player viewing the friendship.</summary>
         [DataMember]
         public string Nickname { get; set; }
 
-        /// <summary>Indica si el amigo está en línea, es decir, si tiene un canal de amigos abierto.</summary>
+        /// <summary>Public avatar key normalized by the server.</summary>
+        [DataMember]
+        public string AvatarKey { get; set; }
+
+        /// <summary>Indicates whether the friend has an active friends channel.</summary>
         [DataMember]
         public bool IsOnline { get; set; }
     }

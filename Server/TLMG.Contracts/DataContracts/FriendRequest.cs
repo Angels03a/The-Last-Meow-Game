@@ -2,25 +2,27 @@
 
 namespace TLMG.Contracts.DataContracts
 {
-    /// <summary>
-    /// Solicitud de amistad pendiente, vista desde el jugador que la recibió o la envió.
-    /// </summary>
+    /// <summary>Pending friendship from the perspective of the player viewing it.</summary>
     [DataContract]
     public class FriendRequest
     {
-        /// <summary>Identificador de la solicitud (id de Friendship); se envía al aceptarla o rechazarla.</summary>
+        /// <summary>Identifier used to accept or decline the pending friendship.</summary>
         [DataMember]
         public int FriendRequestId { get; set; }
 
-        /// <summary>Identificador de la cuenta de la otra persona (id de User).</summary>
+        /// <summary>Identifier of the other participant, regardless of who sent the request.</summary>
         [DataMember]
         public int UserId { get; set; }
 
-        /// <summary>Nickname de la otra persona.</summary>
+        /// <summary>Display name of the other participant in the pending request.</summary>
         [DataMember]
         public string Nickname { get; set; }
 
-        /// <summary>true si la recibió el jugador y puede responderla; false si la envió él y espera.</summary>
+        /// <summary>Public avatar key of the other participant, normalized by the server.</summary>
+        [DataMember]
+        public string AvatarKey { get; set; }
+
+        /// <summary>True when the viewing player received the request.</summary>
         [DataMember]
         public bool IsIncoming { get; set; }
     }

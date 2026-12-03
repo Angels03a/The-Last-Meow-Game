@@ -124,6 +124,12 @@
 		<Compile Include="ServiceImplementation.LobbyManager.cs" />
 		<Compile Include="ServiceImplementation.UsersManager.cs" />
 		<Compile Include="Friends\FriendsService.cs" />
+		<Compile Include="Friends\FriendsSubscriptionService.cs" />
+		<Compile Include="Friends\FriendRequestService.cs" />
+		<Compile Include="Friends\RegisteredFriendshipService.cs" />
+		<Compile Include="Friends\FriendRequestAnswerService.cs" />
+		<Compile Include="Friends\FriendshipNotifications.cs" />
+		<Compile Include="Friends\FriendshipErrors.cs" />
 		<Compile Include="Friends\RoomInvitationService.cs" />
 		<Compile Include="Helpers\LobbyRoomHelper.cs" />
 		<Compile Include="Helpers\SessionNotificationHelper.cs" />
@@ -162,6 +168,7 @@
 		<Compile Include="Sessions\SessionRegistry.Heartbeat.cs" />
 		<Compile Include="Sessions\LinkHealth.cs" />
 		<Compile Include="Sessions\HeartbeatChannel.cs" />
+		<Compile Include="Sessions\HeartbeatPulse.cs" />
 		<Compile Include="Sessions\SessionRegistry.Matches.cs" />
 		<Compile Include="Sessions\SessionRegistry.FugitiveKitten.cs" />
 		<Compile Include="Sessions\FugitiveKittenSnapshot.cs" />

@@ -592,9 +592,8 @@ namespace TLMG.Services.Tests
                     sequence++;
                     _sequencesByUserId[userId] = sequence;
                     SessionChannelCaller caller = _scenario.MatchCallerOf(userId);
-                    RunAll(_scenario.Registry.ProcessHeartbeat(
-                        caller.SessionToken, caller.ChannelId, HeartbeatChannel.Match, sequence, sequence - 1,
-                        IgnoreEcho));
+                    HeartbeatPulse pulse = new HeartbeatPulse(HeartbeatChannel.Match, sequence, sequence - 1);
+                    RunAll(_scenario.Registry.ProcessHeartbeat(caller, pulse, IgnoreEcho));
                 }
             }
 
@@ -614,7 +613,7 @@ namespace TLMG.Services.Tests
                 }
             }
 
-            private static void IgnoreEcho(int sequence, string errorKey)
+            private static void IgnoreEcho(int sequence, OperationResult heartbeatResult)
             {
             }
         }

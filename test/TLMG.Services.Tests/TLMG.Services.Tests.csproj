@@ -1,97 +1,99 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <PropertyGroup>
-    <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
-    <OutputType>Library</OutputType>
-    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
-    <LangVersion>7.3</LangVersion>
-    <OutputPath>bin\$(Configuration)\</OutputPath>
-    <AssemblyName>TLMG.Services.Tests</AssemblyName>
-  </PropertyGroup>
-  <ItemGroup>
-    <Reference Include="System" />
-    <Reference Include="System.Core" />
-    <Reference Include="System.ServiceModel" />
-    <Reference Include="System.Runtime.Serialization" />
-    <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\..\Server\TLMG.Domain\TLMG.Domain.csproj" />
-    <ProjectReference Include="..\..\Server\TLMG.Contracts\TLMG.Contracts.csproj" />
-    <ProjectReference Include="..\..\Server\TLMG.Services\TLMG.Services.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <Compile Include="ContractFaultTests.cs" />
-    <Compile Include="KickVotingServiceTests.cs" />
-    <Compile Include="ReportServiceTests.cs" />
-    <Compile Include="ModerationServiceTests.cs" />
-    <Compile Include="GuestSessionServiceTests.cs" />
-    <Compile Include="IdentityAuthorizer.cs" />
-    <Compile Include="NoBlocksRepository.cs" />
-    <Compile Include="LoginReportRepository.cs" />
-    <Compile Include="MatchHistoryStub.cs" />
-    <Compile Include="FailingPasswordHasherStub.cs" />
-    <Compile Include="PasswordRecoveryServiceTests.cs" />
-    <Compile Include="PasswordResetDispatcherTests.cs" />
-    <Compile Include="VerificationCodeRepositoryStub.cs" />
-    <Compile Include="VerificationCodeStoreTests.cs" />
-    <Compile Include="FailingLobbyRegistryStub.cs" />
-    <Compile Include="FriendsCallbackStub.cs" />
-    <Compile Include="FriendshipRepositoryStub.cs" />
-    <Compile Include="FriendsScenario.cs" />
-    <Compile Include="FriendsServiceAcceptRequestTests.cs" />
-    <Compile Include="FriendsServiceDeclineRequestTests.cs" />
-    <Compile Include="FriendsServiceSendRequestTests.cs" />
-    <Compile Include="RoomInvitationServiceTests.cs" />
-    <Compile Include="FriendsServiceSubscribeTests.cs" />
-    <Compile Include="LobbyCallbackStub.cs" />
-    <Compile Include="LobbyReadinessHelper.cs" />
-    <Compile Include="LobbyScenario.cs" />
-    <Compile Include="PlayerProfileServiceTests.cs" />
-    <Compile Include="LobbyServiceCardsPerPlayerTests.cs" />
-    <Compile Include="MatchStartPreparationTests.cs" />
-    <Compile Include="ManualUtcClock.cs" />
-    <Compile Include="MatchCallbackStub.cs" />
-    <Compile Include="MatchPlayScenario.cs" />
-    <Compile Include="ScriptedRandom.cs" />
-    <Compile Include="SessionRegistryMatchDeadlineTests.cs" />
-    <Compile Include="SessionRegistryMatchVersionTests.cs" />
-    <Compile Include="MatchChallengeErrorKeyTests.cs" />
-    <Compile Include="MatchServiceChallengeTests.cs" />
-    <Compile Include="SessionRegistryMatchChallengeTests.cs" />
-    <Compile Include="SessionRegistryMatchPunishmentTests.cs" />
-    <Compile Include="MatchBetErrorKeyTests.cs" />
-    <Compile Include="MatchServiceBettingTests.cs" />
-    <Compile Include="SessionRegistryMatchBettingTests.cs" />
-    <Compile Include="MatchChallengeRecordTests.cs" />
-    <Compile Include="MatchStateScenarios.cs" />
-    <Compile Include="MatchViewVisibilityTests.cs" />
-    <Compile Include="SessionRegistryMatchExitTests.cs" />
-    <Compile Include="MatchServiceTests.cs" />
-    <Compile Include="MatchViewHelperTests.cs" />
-    <Compile Include="MatchAvatarTests.cs" />
-    <Compile Include="ChatServiceTests.cs" />
-    <Compile Include="SessionRegistryMatchPlayAuthorizationTests.cs" />
-    <Compile Include="SessionRegistryMatchPlayTests.cs" />
-    <Compile Include="SessionRegistryFugitiveKittenTests.cs" />
-    <Compile Include="PasswordChangeServiceTests.cs" />
-    <Compile Include="PasswordHasherTests.cs" />
-    <Compile Include="PlayerAccountRegistrationServiceTests.cs" />
-    <Compile Include="PlayerLogInServiceTests.cs" />
-    <Compile Include="PlayerRepositoryStub.cs" />
-    <Compile Include="SessionNotificationHelperTests.cs" />
-    <Compile Include="SessionRegistryCardsPerPlayerTests.cs" />
-    <Compile Include="SessionRegistryFriendsTests.cs" />
-    <Compile Include="LeaderboardServiceTests.cs" />
-    <Compile Include="SessionRegistryMatchesTests.cs" />
-    <Compile Include="SessionRegistryReplacedSessionTests.cs" />
-    <Compile Include="SessionRegistryChannelIdentityTests.cs" />
-    <Compile Include="SessionRegistryTests.cs" />
-    <Compile Include="TestAssembly.cs" />
-  </ItemGroup>
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+	<PropertyGroup>
+		<Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
+		<OutputType>Library</OutputType>
+		<TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+		<LangVersion>7.3</LangVersion>
+		<OutputPath>bin\$(Configuration)\</OutputPath>
+		<AssemblyName>TLMG.Services.Tests</AssemblyName>
+	</PropertyGroup>
+	<ItemGroup>
+		<Reference Include="System" />
+		<Reference Include="System.Core" />
+		<Reference Include="System.ServiceModel" />
+		<Reference Include="System.Runtime.Serialization" />
+		<PackageReference Include="xunit" Version="2.9.3" />
+		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+		<PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+			<PrivateAssets>all</PrivateAssets>
+		</PackageReference>
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\Server\TLMG.Domain\TLMG.Domain.csproj" />
+		<ProjectReference Include="..\..\Server\TLMG.Contracts\TLMG.Contracts.csproj" />
+		<ProjectReference Include="..\..\Server\TLMG.Services\TLMG.Services.csproj" />
+	</ItemGroup>
+	<ItemGroup>
+		<Compile Include="ContractFaultTests.cs" />
+		<Compile Include="KickVotingServiceTests.cs" />
+		<Compile Include="ReportServiceTests.cs" />
+		<Compile Include="ModerationServiceTests.cs" />
+		<Compile Include="GuestSessionServiceTests.cs" />
+		<Compile Include="GuestFriendshipAvatarTests.cs" />
+		<Compile Include="IdentityAuthorizer.cs" />
+		<Compile Include="NoBlocksRepository.cs" />
+		<Compile Include="LoginReportRepository.cs" />
+		<Compile Include="MatchHistoryStub.cs" />
+		<Compile Include="FailingPasswordHasherStub.cs" />
+		<Compile Include="PasswordRecoveryServiceTests.cs" />
+		<Compile Include="PasswordResetDispatcherTests.cs" />
+		<Compile Include="VerificationCodeRepositoryStub.cs" />
+		<Compile Include="VerificationCodeStoreTests.cs" />
+		<Compile Include="FailingLobbyRegistryStub.cs" />
+		<Compile Include="FriendsCallbackStub.cs" />
+		<Compile Include="FriendshipRepositoryStub.cs" />
+		<Compile Include="FriendsScenario.cs" />
+		<Compile Include="FriendsServiceAcceptRequestTests.cs" />
+		<Compile Include="FriendsServiceDeclineRequestTests.cs" />
+		<Compile Include="FriendsServiceSendRequestTests.cs" />
+		<Compile Include="RoomInvitationServiceTests.cs" />
+		<Compile Include="FriendsServiceSubscribeTests.cs" />
+		<Compile Include="FriendsServiceAvatarTests.cs" />
+		<Compile Include="LobbyCallbackStub.cs" />
+		<Compile Include="LobbyReadinessHelper.cs" />
+		<Compile Include="LobbyScenario.cs" />
+		<Compile Include="PlayerProfileServiceTests.cs" />
+		<Compile Include="LobbyServiceCardsPerPlayerTests.cs" />
+		<Compile Include="MatchStartPreparationTests.cs" />
+		<Compile Include="ManualUtcClock.cs" />
+		<Compile Include="MatchCallbackStub.cs" />
+		<Compile Include="MatchPlayScenario.cs" />
+		<Compile Include="ScriptedRandom.cs" />
+		<Compile Include="SessionRegistryMatchDeadlineTests.cs" />
+		<Compile Include="SessionRegistryMatchVersionTests.cs" />
+		<Compile Include="MatchChallengeErrorKeyTests.cs" />
+		<Compile Include="MatchServiceChallengeTests.cs" />
+		<Compile Include="SessionRegistryMatchChallengeTests.cs" />
+		<Compile Include="SessionRegistryMatchPunishmentTests.cs" />
+		<Compile Include="MatchBetErrorKeyTests.cs" />
+		<Compile Include="MatchServiceBettingTests.cs" />
+		<Compile Include="SessionRegistryMatchBettingTests.cs" />
+		<Compile Include="MatchChallengeRecordTests.cs" />
+		<Compile Include="MatchStateScenarios.cs" />
+		<Compile Include="MatchViewVisibilityTests.cs" />
+		<Compile Include="SessionRegistryMatchExitTests.cs" />
+		<Compile Include="MatchServiceTests.cs" />
+		<Compile Include="MatchViewHelperTests.cs" />
+		<Compile Include="MatchAvatarTests.cs" />
+		<Compile Include="ChatServiceTests.cs" />
+		<Compile Include="SessionRegistryMatchPlayAuthorizationTests.cs" />
+		<Compile Include="SessionRegistryMatchPlayTests.cs" />
+		<Compile Include="SessionRegistryFugitiveKittenTests.cs" />
+		<Compile Include="PasswordChangeServiceTests.cs" />
+		<Compile Include="PasswordHasherTests.cs" />
+		<Compile Include="PlayerAccountRegistrationServiceTests.cs" />
+		<Compile Include="PlayerLogInServiceTests.cs" />
+		<Compile Include="PlayerRepositoryStub.cs" />
+		<Compile Include="SessionNotificationHelperTests.cs" />
+		<Compile Include="SessionRegistryCardsPerPlayerTests.cs" />
+		<Compile Include="SessionRegistryFriendsTests.cs" />
+		<Compile Include="LeaderboardServiceTests.cs" />
+		<Compile Include="SessionRegistryMatchesTests.cs" />
+		<Compile Include="SessionRegistryReplacedSessionTests.cs" />
+		<Compile Include="SessionRegistryChannelIdentityTests.cs" />
+		<Compile Include="SessionRegistryTests.cs" />
+		<Compile Include="TestAssembly.cs" />
+	</ItemGroup>
+	<Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

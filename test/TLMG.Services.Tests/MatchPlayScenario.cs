@@ -11,10 +11,6 @@ using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Started room with an authorized match. The first player creates it, the others join in ID order and everyone is
-    /// ready in four-card mode. Two scenarios can share a registry and clock.
-    /// </summary>
     internal sealed class MatchPlayScenario
     {
         internal const int FirstUserId = 1;
@@ -87,7 +83,6 @@ namespace TLMG.Services.Tests
 
         internal int CreatorUserId => UserIds[0];
 
-        /// <summary>Creates another match in the same registry with different player IDs.</summary>
         internal MatchPlayScenario CreateAnotherMatch(int playerCount, int firstUserId)
         {
             return new MatchPlayScenario(playerCount, firstUserId, Clock, RandomSource, this, CardsPerPlayerCount);
@@ -167,10 +162,6 @@ namespace TLMG.Services.Tests
             return Registry.ChoosePunishmentCard(MatchCallerOf(userId), cardIndex);
         }
 
-        /// <summary>
-        /// Prepares a challenge. The first and third players place safe cards and the second places the given card. The
-        /// first player bids and both others fold.
-        /// </summary>
         internal void ReachChallengeReady(MatchCardKind secondPlayerCard, int betValue)
         {
             Place(UserIds[0], MatchCardKind.Safe);
@@ -181,16 +172,12 @@ namespace TLMG.Services.Tests
             Withdraw(UserIds[2]);
         }
 
-        /// <summary>The first player wins the round by revealing one card from their own pile.</summary>
         internal void WinRoundWithABetOfOne()
         {
             ReachChallengeReady(MatchCardKind.Safe, 1);
             Reveal(UserIds[0], UserIds[0]);
         }
 
-        /// <summary>
-        /// The first player fails on the second player's Fatal Cat. The second player chooses blindly.
-        /// </summary>
         internal void ReachBlindPunishment()
         {
             ReachChallengeReady(MatchCardKind.FatalCat, 2);
@@ -198,7 +185,6 @@ namespace TLMG.Services.Tests
             Reveal(UserIds[0], UserIds[1]);
         }
 
-        /// <summary>The first player fails on their own Fatal Cat and chooses a card from their visible hand.</summary>
         internal void ReachOwnPunishment()
         {
             Place(UserIds[0], MatchCardKind.FatalCat);
@@ -210,7 +196,6 @@ namespace TLMG.Services.Tests
             Reveal(UserIds[0], UserIds[0]);
         }
 
-        /// <summary>Each player places a safe card in turn, starting with the creator.</summary>
         internal void PlaceOneSafeCardEach()
         {
             foreach (int userId in UserIds)
@@ -219,7 +204,6 @@ namespace TLMG.Services.Tests
             }
         }
 
-        /// <summary>Current player view obtained by subscribing again with the player's callback.</summary>
         internal MatchView ReadViewAs(int userId)
         {
             return Subscribe(userId).ViewDeliveries[0].MatchView;
@@ -230,25 +214,21 @@ namespace TLMG.Services.Tests
             return ReadViewAs(userId).Version;
         }
 
-        /// <summary>Tells the registry that the player's match channel closed with its current callback.</summary>
         internal bool CloseMatchChannelOf(int userId)
         {
             return Registry.RemoveMatchChannel(MatchChannelPrefix + userId, CallbackOf(userId));
         }
 
-        /// <summary>Recipient callbacks in delivery order.</summary>
         internal static IEnumerable<IMatchManagerCallback> RecipientsOf(MatchDelivery delivery)
         {
             return delivery.ViewDeliveries.Select(viewDelivery => viewDelivery.Callback);
         }
 
-        /// <summary>Caller with the first player's match channel and the supplied token.</summary>
         internal static SessionChannelCaller CallerWithToken(string sessionToken)
         {
             return new SessionChannelCaller(sessionToken, MatchChannelPrefix + FirstUserId);
         }
 
-        /// <summary>All players leave the room in entry order.</summary>
         internal void LeaveAll()
         {
             foreach (int userId in UserIds)
@@ -274,7 +254,9 @@ namespace TLMG.Services.Tests
             {
                 string token = StartSessionOf(userId);
                 _tokensByUserId[userId] = token;
-                Registry.SubscribeFriendsChannel(token, FriendsChannelPrefix + userId, null, Array.Empty<int>());
+                Registry.SubscribeFriendsChannel(
+                    new SessionChannelCaller(token, FriendsChannelPrefix + userId),
+                    null, Array.Empty<int>());
                 RoomInvitationCreation invitation = Registry.CreateRoomInvitation(TokenOf(CreatorUserId), userId);
                 Assert.Equal(FriendsChangeStatus.Applied, invitation.Status);
                 RoomInvitationAcceptance acceptance = Registry.AcceptRoomInvitation(token, invitation.InvitationId);

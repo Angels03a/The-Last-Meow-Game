@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+
 using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
 using TLMG.Services.Helpers;
@@ -9,53 +10,85 @@ namespace TLMG.Services.Sessions
 {
     public partial class SessionRegistry
     {
-        private static readonly TimeSpan _linkSilence = TimeSpan.FromSeconds(9);
-        private static readonly TimeSpan _sessionSilence = TimeSpan.FromSeconds(30);
-        private static readonly TimeSpan _minimumPulseInterval = TimeSpan.FromSeconds(1);
+        private const int NoConfirmedSequence = 0;
+        private const int LinkSilenceSeconds = 9;
+        private const int SessionSilenceSeconds = 30;
+        private const int MinimumPulseIntervalSeconds = 1;
+
+        private static readonly TimeSpan _linkSilence = TimeSpan.FromSeconds(LinkSilenceSeconds);
+        private static readonly TimeSpan _sessionSilence = TimeSpan.FromSeconds(SessionSilenceSeconds);
+        private static readonly TimeSpan _minimumPulseInterval = TimeSpan.FromSeconds(MinimumPulseIntervalSeconds);
         private DateTime _nextHeartbeatSweepUtc;
 
         private void TrackLinkInLock(PlayerSession session, HeartbeatChannel channel, string channelId)
         {
             DateTime nowUtc = _readUtcNow();
             session.LastActivityUtc = nowUtc;
-            if (!session.Links.TryGetValue(channel, out LinkHealth link) || link.ChannelId != channelId)
+            LinkHealth link;
+
+            if (!session.Links.TryGetValue(channel, out link) || link.ChannelId != channelId)
             {
                 session.Links[channel] = new LinkHealth(channelId, nowUtc);
             }
         }
 
-        public IReadOnlyList<Action> ProcessHeartbeat(string token, string channelId, HeartbeatChannel channel,
-            int sequence, int confirmedSequence, Action<int, string> echo)
+        public IReadOnlyList<Action> ProcessHeartbeat(SessionChannelCaller caller, HeartbeatPulse pulse,
+            Action<int, OperationResult> echo)
         {
             List<Action> notifications = new List<Action>();
             lock (_sessionsLock)
             {
                 DateTime nowUtc = _readUtcNow();
                 EvaluateHeartbeatDeadlinesInLock(nowUtc, notifications);
-                if (string.IsNullOrEmpty(token) || !_sessionsByToken.TryGetValue(token, out PlayerSession session))
+                PlayerSession session;
+                LinkHealth link;
+
+                if (string.IsNullOrEmpty(caller.SessionToken)
+                    || !_sessionsByToken.TryGetValue(caller.SessionToken, out session))
                 {
-                    notifications.Add(() => echo(sequence, ErrorKeys.Common.InvalidSession));
+                    notifications.Add(NotifyInvalidSession);
                 }
-                else if (session.Links.TryGetValue(channel, out LinkHealth link)
-                    && link.ChannelId == channelId && IsCurrentLinkInLock(session.UserId, channel, channelId)
-                    && HasValidHeartbeatSequence(link, sequence, confirmedSequence)
+                else if (session.Links.TryGetValue(pulse.Channel, out link)
+                    && link.ChannelId == caller.ChannelId
+                    && IsCurrentLinkInLock(session.UserId, pulse.Channel, caller.ChannelId)
+                    && HasValidHeartbeatSequence(link, pulse.Sequence, pulse.ConfirmedSequence)
                     && HasValidHeartbeatTime(link, nowUtc))
                 {
-                    if (confirmedSequence != 0)
+                    if (pulse.ConfirmedSequence != NoConfirmedSequence)
                     {
                         link.EvidenceUtc = nowUtc;
                     }
 
                     session.LastActivityUtc = nowUtc;
                     link.LastPulseUtc = nowUtc;
-                    link.Sequence = sequence;
-                    notifications.Add(() => echo(sequence, null));
+                    link.Sequence = pulse.Sequence;
+                    notifications.Add(NotifyAcceptedPulse);
                 }
             }
 
             PersistPendingMatchFinalizations();
             PersistPendingKickVotings();
             IReadOnlyList<Action> readOnlyNotifications = notifications.AsReadOnly();
+
+            void NotifyInvalidSession()
+            {
+                OperationResult heartbeatResult = new OperationResult
+                {
+                    IsSuccess = false,
+                    ErrorKey = ErrorKeys.Common.InvalidSession
+                };
+                echo(pulse.Sequence, heartbeatResult);
+            }
+
+            void NotifyAcceptedPulse()
+            {
+                OperationResult heartbeatResult = new OperationResult
+                {
+                    IsSuccess = true,
+                    ErrorKey = string.Empty
+                };
+                echo(pulse.Sequence, heartbeatResult);
+            }
 
             return readOnlyNotifications;
         }
@@ -77,9 +110,8 @@ namespace TLMG.Services.Sessions
 
         private static bool HasValidHeartbeatSequence(LinkHealth link, int sequence, int confirmedSequence)
         {
-            const int noConfirmedSequence = 0;
-            bool hasValidSequence = sequence > link.Sequence && confirmedSequence >= noConfirmedSequence
-                && (confirmedSequence == noConfirmedSequence || confirmedSequence == link.Sequence);
+            bool hasValidSequence = sequence > link.Sequence && confirmedSequence >= NoConfirmedSequence
+                && (confirmedSequence == NoConfirmedSequence || confirmedSequence == link.Sequence);
 
             return hasValidSequence;
         }
@@ -95,14 +127,21 @@ namespace TLMG.Services.Sessions
         private bool IsCurrentLinkInLock(int userId, HeartbeatChannel channel, string channelId)
         {
             Dictionary<string, int> channelOwners = _matchUserIdsByChannelId;
-            switch (channel)
+            if (channel == HeartbeatChannel.Friends)
             {
-                case HeartbeatChannel.Friends: channelOwners = _userIdsByFriendsChannelId; break;
-                case HeartbeatChannel.Lobby: channelOwners = _userIdsByChannelId; break;
-                case HeartbeatChannel.Chat: channelOwners = _chatUserIdsByChannelId; break;
+                channelOwners = _userIdsByFriendsChannelId;
+            }
+            else if (channel == HeartbeatChannel.Lobby)
+            {
+                channelOwners = _userIdsByChannelId;
+            }
+            else if (channel == HeartbeatChannel.Chat)
+            {
+                channelOwners = _chatUserIdsByChannelId;
             }
 
-            bool isCurrentLink = channelOwners.TryGetValue(channelId, out int owner) && owner == userId;
+            int ownerUserId;
+            bool isCurrentLink = channelOwners.TryGetValue(channelId, out ownerUserId) && ownerUserId == userId;
 
             return isCurrentLink;
         }
@@ -122,18 +161,18 @@ namespace TLMG.Services.Sessions
         private void ExpireSilentLinksInLock(DateTime nowUtc, List<Action> notifications,
             HashSet<MatchRecord> changedMatches)
         {
-            var expiredLinks = (from session in _sessionsByToken.Values
-                                from entry in session.Links
-                                where entry.Value.EvidenceUtc + _linkSilence <= nowUtc
-                                orderby entry.Value.EvidenceUtc, entry.Key
-                                select new { Session = session, Channel = entry.Key, Link = entry.Value }).ToArray();
-            foreach (var expiredLink in expiredLinks)
+            ExpiredLink[] expiredLinks = (from session in _sessionsByToken.Values
+                                          from entry in session.Links
+                                          where entry.Value.EvidenceUtc + _linkSilence <= nowUtc
+                                          orderby entry.Value.EvidenceUtc, entry.Key
+                                          select new ExpiredLink(session, entry.Key, entry.Value)).ToArray();
+
+            foreach (ExpiredLink expiredLink in expiredLinks)
             {
                 expiredLink.Session.Links.Remove(expiredLink.Channel);
                 if (IsCurrentLinkInLock(expiredLink.Session.UserId, expiredLink.Channel, expiredLink.Link.ChannelId))
                 {
-                    ExpireLinkInLock(expiredLink.Session, expiredLink.Channel, expiredLink.Link.EvidenceUtc + _linkSilence,
-                        notifications, changedMatches);
+                    ExpireLinkInLock(expiredLink, notifications, changedMatches);
                 }
             }
         }
@@ -175,46 +214,66 @@ namespace TLMG.Services.Sessions
             }
         }
 
-        private void ExpireLinkInLock(PlayerSession session, HeartbeatChannel channel, DateTime detectedUtc,
-            List<Action> notifications, HashSet<MatchRecord> changedMatches)
+        private void ExpireLinkInLock(ExpiredLink expiredLink, List<Action> notifications,
+            HashSet<MatchRecord> changedMatches)
         {
+            PlayerSession session = expiredLink.Session;
             int userId = session.UserId;
-            switch (channel)
+
+            if (expiredLink.Channel == HeartbeatChannel.Match)
             {
-                case HeartbeatChannel.Match:
-                    MatchChannel matchLink = _matchChannelsByUserId[userId];
-                    RemoveMatchChannelOfUserInLock(userId);
-                    if (_matchesById.TryGetValue(matchLink.MatchId, out MatchRecord match))
+                MatchChannel matchLink = _matchChannelsByUserId[userId];
+                RemoveMatchChannelOfUserInLock(userId);
+                MatchRecord match;
+                if (_matchesById.TryGetValue(matchLink.MatchId, out match))
+                {
+                    DateTime detectedUtc = expiredLink.Link.EvidenceUtc + _linkSilence;
+                    bool expiredDeadlines = ExpireMatchDeadlinesInLock(match, detectedUtc);
+                    bool openedGrace = OpenMatchGraceInLock(match, userId, detectedUtc);
+                    if (expiredDeadlines || openedGrace)
                     {
-                        if (ExpireMatchDeadlinesInLock(match, detectedUtc) | OpenMatchGraceInLock(match, userId,
-                            detectedUtc))
-                        {
-                            changedMatches.Add(match);
-                        }
+                        changedMatches.Add(match);
                     }
-                    break;
-                case HeartbeatChannel.Friends:
-                    Friend disconnectedFriend = new Friend
-                    {
-                        UserId = userId,
-                        Nickname = session.Nickname,
-                        IsOnline = false
-                    };
-                    notifications.AddRange(SessionNotificationHelper.CreatePresenceNotifications(
-                        FindPresenceRecipientsOfUser(userId), disconnectedFriend));
-                    RemoveFriendsChannelOfUser(userId);
-                    break;
-                case HeartbeatChannel.Chat:
-                    RemoveChatChannelOfUserInLock(userId);
-                    break;
-                case HeartbeatChannel.Lobby:
-                    if (!DetachStartedLobbyChannelInLock(userId))
-                    {
-                        notifications.AddRange(SessionNotificationHelper.CreateRoomNotifications(
-                            RemoveUserFromRoom(userId, RoomExitCause.LobbyChannelClosed, out _)));
-                    }
-                    break;
+                }
             }
+            else if (expiredLink.Channel == HeartbeatChannel.Friends)
+            {
+                Friend disconnectedFriend = new Friend
+                {
+                    UserId = userId,
+                    Nickname = session.Nickname,
+                    AvatarKey = AvatarCatalog.NormalizeKey(session.AvatarKey),
+                    IsOnline = false
+                };
+                notifications.AddRange(SessionNotificationHelper.CreatePresenceNotifications(
+                    FindPresenceRecipientsOfUser(userId), disconnectedFriend));
+                RemoveFriendsChannelOfUser(userId);
+            }
+            else if (expiredLink.Channel == HeartbeatChannel.Chat)
+            {
+                RemoveChatChannelOfUserInLock(userId);
+            }
+            else if (expiredLink.Channel == HeartbeatChannel.Lobby && !DetachStartedLobbyChannelInLock(userId))
+            {
+                notifications.AddRange(SessionNotificationHelper.CreateRoomNotifications(
+                    RemoveUserFromRoom(userId, RoomExitCause.LobbyChannelClosed, out _)));
+            }
+        }
+
+        private sealed class ExpiredLink
+        {
+            internal ExpiredLink(PlayerSession session, HeartbeatChannel channel, LinkHealth link)
+            {
+                Session = session;
+                Channel = channel;
+                Link = link;
+            }
+
+            internal PlayerSession Session { get; }
+
+            internal HeartbeatChannel Channel { get; }
+
+            internal LinkHealth Link { get; }
         }
     }
 }

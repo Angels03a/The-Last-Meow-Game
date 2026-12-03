@@ -54,6 +54,7 @@
 		<Compile Include="IChatManager.cs" />
 		<Compile Include="IMatchManager.cs" />
 		<Compile Include="IMatchManagerCallback.cs" />
+
 		<Compile Include="DataContracts\MatchCardKind.cs" />
 		<Compile Include="DataContracts\MatchChallengeStatus.cs" />
 		<Compile Include="DataContracts\MatchChallengeView.cs" />

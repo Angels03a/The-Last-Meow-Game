@@ -1,4 +1,6 @@
-﻿namespace TLMG.Services.Sessions
+﻿using TLMG.Domain.Constants;
+
+namespace TLMG.Services.Sessions
 {
     public sealed class GuestFriendship
     {
@@ -12,21 +14,40 @@
 
         public string ReceiverNickname { get; internal set; }
 
+        public string SenderAvatarKey { get; internal set; } = AvatarCatalog.DefaultAvatarKey;
+
+        public string ReceiverAvatarKey { get; internal set; } = AvatarCatalog.DefaultAvatarKey;
+
         public GuestFriendshipState State { get; internal set; }
 
-        internal GuestFriendship CreateAccepted()
+        internal GuestFriendship CreateSnapshot(PlayerSession senderSession, PlayerSession receiverSession,
+            GuestFriendshipState friendshipState)
         {
-            GuestFriendship acceptedFriendship = new GuestFriendship
+            GuestFriendship friendshipSnapshot = new GuestFriendship
             {
                 FriendshipId = FriendshipId,
                 SenderUserId = SenderUserId,
                 ReceiverUserId = ReceiverUserId,
                 SenderNickname = SenderNickname,
                 ReceiverNickname = ReceiverNickname,
-                State = GuestFriendshipState.Accepted
+                SenderAvatarKey = AvatarCatalog.NormalizeKey(SenderAvatarKey),
+                ReceiverAvatarKey = AvatarCatalog.NormalizeKey(ReceiverAvatarKey),
+                State = friendshipState
             };
 
-            return acceptedFriendship;
+            if (senderSession != null)
+            {
+                friendshipSnapshot.SenderNickname = senderSession.Nickname;
+                friendshipSnapshot.SenderAvatarKey = AvatarCatalog.NormalizeKey(senderSession.AvatarKey);
+            }
+
+            if (receiverSession != null)
+            {
+                friendshipSnapshot.ReceiverNickname = receiverSession.Nickname;
+                friendshipSnapshot.ReceiverAvatarKey = AvatarCatalog.NormalizeKey(receiverSession.AvatarKey);
+            }
+
+            return friendshipSnapshot;
         }
     }
 }
