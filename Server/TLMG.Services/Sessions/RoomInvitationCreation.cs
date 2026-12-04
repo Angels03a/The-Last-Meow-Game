@@ -16,7 +16,7 @@ namespace TLMG.Services.Sessions
             Status = status;
             InvitationId = invitationId;
             InviterNickname = inviterNickname;
-            ShouldNotifyInvitee = isInviteeNotificationRequired;
+            HasInviteeNotificationRequired = isInviteeNotificationRequired;
             InviteeCallback = inviteeCallback;
         }
 
@@ -26,7 +26,7 @@ namespace TLMG.Services.Sessions
 
         public string InviterNickname { get; }
 
-        public bool ShouldNotifyInvitee { get; }
+        public bool HasInviteeNotificationRequired { get; }
 
         public IFriendsManagerCallback InviteeCallback { get; }
 

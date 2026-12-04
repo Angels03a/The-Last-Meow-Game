@@ -47,7 +47,7 @@ namespace TLMG.Client.ViewModels
                 WinnerAvatarEmoji = AvatarCatalog.FindEmoji(winner.AvatarKey);
             }
 
-            EndedByCollectiveAbandonment = finishedMatch != null
+            HasEndedByCollectiveAbandonment = finishedMatch != null
                 && finishedMatch.Phase == MatchRoundPhase.MatchFinished
                 && finishedMatch.WinnerUserId == NoWinnerUserId;
             Standings = finishedMatch?.FinalStandings;
@@ -77,7 +77,7 @@ namespace TLMG.Client.ViewModels
 
         public string WinnerAvatarEmoji { get; }
 
-        public bool EndedByCollectiveAbandonment { get; }
+        public bool HasEndedByCollectiveAbandonment { get; }
 
         public MatchStandingView[] Standings { get; }
 

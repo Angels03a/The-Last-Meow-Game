@@ -12,7 +12,7 @@ namespace TLMG.Domain.Engine
         private const int FirstLeavingPlayerIndex = 0;
         private const int SingleEffectiveTimeCount = 1;
 
-        public bool EndedByCollectiveAbandonment => Phase == RoundPhase.MatchFinished && Winner == null;
+        public bool HasEndedByCollectiveAbandonment => Phase == RoundPhase.MatchFinished && Winner == null;
 
         public PlayerExitStatus RemovePlayer(int playerId, PlayerExit exit, Func<int, int> chooseRandomCardIndex)
         {

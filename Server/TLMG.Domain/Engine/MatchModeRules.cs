@@ -38,7 +38,7 @@ namespace TLMG.Domain.Engine
 
         public int NonWinnerBonusPoints { get; }
 
-        public bool AllowsExtraLife => CardsPerPlayerCount == ValidationRules.EightCardsPerPlayerCount;
+        public bool CanGrantExtraLife => CardsPerPlayerCount == ValidationRules.EightCardsPerPlayerCount;
 
         public static bool TryCreateFromCardsPerPlayerCount(int cardsPerPlayerCount, out MatchModeRules modeRules)
         {

@@ -28,7 +28,7 @@ namespace TLMG.Client.Behaviors
 
         private static void OnInputTypeChanged(
             DependencyObject dependencyObject,
-            DependencyPropertyChangedEventArgs eventArgs)
+            DependencyPropertyChangedEventArgs eventArguments)
         {
             if (dependencyObject is TextBox textBox)
             {
@@ -36,7 +36,7 @@ namespace TLMG.Client.Behaviors
                 textBox.PreviewKeyDown -= OnPreviewKeyDown;
                 DataObject.RemovePastingHandler(textBox, OnPasting);
 
-                ValidationInputType newInputType = (ValidationInputType)eventArgs.NewValue;
+                ValidationInputType newInputType = (ValidationInputType)eventArguments.NewValue;
 
                 if (newInputType != ValidationInputType.None)
                 {

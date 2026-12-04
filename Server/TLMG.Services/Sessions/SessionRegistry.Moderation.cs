@@ -34,18 +34,21 @@ namespace TLMG.Services.Sessions
             PlayerSession playerSession;
             List<LobbyMember> members;
 
-            if (_sessionsByToken.TryGetValue(caller.SessionToken, out playerSession)
-                && !CanReconnectToLobbyInLock(playerSession.UserId, roomId, caller.ChannelId)
-                && !IsUserOrChannelInRoom(playerSession.UserId, caller.ChannelId)
-                && TryFindAuthorizedRoom(playerSession.UserId, roomId, out members))
+            if (_sessionsByToken.TryGetValue(caller.SessionToken, out playerSession))
             {
-                if (!blocks.WasLookupSuccessful)
+                bool isNewRoomEntry = !CanReconnectToLobbyInLock(playerSession.UserId, roomId, caller.ChannelId)
+                    && !IsUserOrChannelInRoom(playerSession.UserId, caller.ChannelId);
+
+                if (isNewRoomEntry && TryFindAuthorizedRoom(playerSession.UserId, roomId, out members))
                 {
-                    status = LobbyChangeStatus.DataFailure;
-                }
-                else if (!IsRoomCompatibleWithBlocksInLock(roomId, blocks))
-                {
-                    status = LobbyChangeStatus.NotAuthorized;
+                    if (!blocks.WasLookupSuccessful)
+                    {
+                        status = LobbyChangeStatus.DataFailure;
+                    }
+                    else if (!IsRoomCompatibleWithBlocksInLock(roomId, blocks))
+                    {
+                        status = LobbyChangeStatus.NotAuthorized;
+                    }
                 }
             }
 

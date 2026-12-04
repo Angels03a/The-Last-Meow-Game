@@ -125,7 +125,7 @@ namespace TLMG.Services.Lobby
                 _log.InfoFormat("El jugador {0} salió de la sala {1}.", change.UserId, change.RoomId);
                 LogMatchExit(change);
 
-                if (!change.LeftAuthorizedMatch)
+                if (!change.HasLeftAuthorizedMatch)
                 {
                     _matchStartCoordinator.ReconcileCancelledStarts();
                 }
@@ -150,7 +150,7 @@ namespace TLMG.Services.Lobby
 
         private static void LogMatchExit(LobbyMembershipChange change)
         {
-            if (change.LeftAuthorizedMatch)
+            if (change.HasLeftAuthorizedMatch)
             {
                 _log.InfoFormat("El jugador {0} salió voluntariamente de la partida de la sala {1}.",
                     change.UserId, change.RoomId);

@@ -170,16 +170,19 @@ namespace TLMG.Services.Sessions
             bool canEnterAnotherRoom = _tokensByUserId.ContainsKey(userId)
                 && !_roomIdsByUserId.ContainsKey(userId);
 
-            if (canEnterAnotherRoom
-                && _membersByRoomId.ContainsKey(roomId)
-                && !_startsByRoomId[roomId].MatchId.HasValue
-                && !IsExcludedFromRoomInLock(userId, roomId))
+            if (canEnterAnotherRoom && _membersByRoomId.ContainsKey(roomId))
             {
-                _authorizedRoomIdsByUserId[userId] = new HashSet<int>
+                bool isRoomOpenToUser = !_startsByRoomId[roomId].MatchId.HasValue
+                    && !IsExcludedFromRoomInLock(userId, roomId);
+
+                if (isRoomOpenToUser)
                 {
-                    roomId
-                };
-                wasIssued = true;
+                    _authorizedRoomIdsByUserId[userId] = new HashSet<int>
+                    {
+                        roomId
+                    };
+                    wasIssued = true;
+                }
             }
 
             return wasIssued;

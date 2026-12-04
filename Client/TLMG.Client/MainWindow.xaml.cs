@@ -52,9 +52,9 @@ namespace TLMG.Client
 
         private static NavigationManager Navigation => ((App)Application.Current).Navigation;
 
-        public void ShowScreen(UserControl newScreen, bool saveInHistory = true)
+        public void ShowScreen(UserControl newScreen, bool canSaveInHistory = true)
         {
-            Navigation.ShowExistingScreen(newScreen, saveInHistory);
+            Navigation.ShowExistingScreen(newScreen, canSaveInHistory);
         }
 
         public void ClearHistory()

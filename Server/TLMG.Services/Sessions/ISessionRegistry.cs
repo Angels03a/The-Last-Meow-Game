@@ -22,9 +22,9 @@ namespace TLMG.Services.Sessions
         bool TryLogOut(string sessionToken, out SessionEnd sessionEnd, out bool hasActiveParticipation);
 
         /// <summary>Evaluates expired connections and prepares notifications for delivery outside the lock.</summary>
-        /// <param name="force">Whether to evaluate regardless of the scheduled sweep interval.</param>
+        /// <param name="isEvaluationForced">Whether to evaluate regardless of the scheduled sweep interval.</param>
         /// <returns>Deferred notifications, never null.</returns>
-        IReadOnlyList<Action> EvaluateConnectionDeadlines(bool force = true);
+        IReadOnlyList<Action> EvaluateConnectionDeadlines(bool isEvaluationForced = true);
 
         /// <summary>Retrieves the room and match that the current session may recover.</summary>
         /// <param name="sessionToken">Current session token.</param>

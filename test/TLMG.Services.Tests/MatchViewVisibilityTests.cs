@@ -299,6 +299,15 @@ namespace TLMG.Services.Tests
         }
 
         [Fact]
+        public void CreateMatchView_WithGuestOutsideMatch_DoesNotPublishStandings()
+        {
+            MatchState match = MatchStateScenarios.ReachMatchFinished();
+            MatchViewContext context = MatchStateScenarios.CreateContext(match, null, new[] { UnknownUserId });
+
+            Assert.Null(MatchViewHelper.CreateMatchView(context, First).FinalStandings);
+        }
+
+        [Fact]
         public void CreateMatchView_LastActivePlayer_ProjectsWinnerAndDepartures()
         {
             MatchState match = MatchStateScenarios.CreateStarted();

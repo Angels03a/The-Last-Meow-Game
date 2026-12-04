@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Data;
+using System.Data.SqlClient;
 using System.IO;
 using System.Linq;
 using System.ServiceModel;
@@ -72,9 +74,14 @@ namespace TLMG.Server
                     database.User.Any();
                 }
             }
-            catch (Exception exception)
+            catch (SqlException sqlException)
             {
-                _log.Error("No se pudo preparar Entity Framework; el servidor continuará el arranque.", exception);
+                _log.Error("SQL Server no pudo preparar Entity Framework; el servidor continuará el arranque.",
+                    sqlException);
+            }
+            catch (DataException dataException)
+            {
+                _log.Error("No se pudo preparar Entity Framework; el servidor continuará el arranque.", dataException);
             }
         }
 

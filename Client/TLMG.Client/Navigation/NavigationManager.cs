@@ -66,9 +66,9 @@ namespace TLMG.Client.Navigation
             _history.Clear();
         }
 
-        public void ShowExistingScreen(object view, bool saveInHistory)
+        public void ShowExistingScreen(object view, bool canSaveInHistory)
         {
-            Show(new ScreenEntry(view, null), saveInHistory);
+            Show(new ScreenEntry(view, null), canSaveInHistory);
         }
 
         private void Show(ScreenEntry newEntry, bool isHistoryEntryRequested)

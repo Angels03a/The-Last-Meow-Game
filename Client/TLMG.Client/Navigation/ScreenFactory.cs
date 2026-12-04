@@ -184,18 +184,7 @@ namespace TLMG.Client.Navigation
             }
             else if (screenId == ScreenId.FugitiveKitten)
             {
-                screenEntry = new ScreenEntry(null, null);
-                if (parameter is Guid matchId && HasFugitiveKittenDependencies())
-                {
-                    FugitiveKittenViewModel fugitiveKittenViewModel = new FugitiveKittenViewModel(
-                        _navigationManager, _matchConnection, _lobbyConnection, matchId);
-                    screenEntry = new ScreenEntry(new FugitiveKittenScreen(fugitiveKittenViewModel),
-                        fugitiveKittenViewModel);
-                }
-                else
-                {
-                    _log.Warn("No se pudo inicializar la pantalla del gatito fugitivo.");
-                }
+                screenEntry = CreateFugitiveKittenScreenEntry(parameter);
             }
             else if (screenId == ScreenId.MatchClosed)
             {
@@ -205,6 +194,32 @@ namespace TLMG.Client.Navigation
             else
             {
                 screenEntry = new ScreenEntry(null, null);
+            }
+
+            return screenEntry;
+        }
+
+        private ScreenEntry CreateFugitiveKittenScreenEntry(object parameter)
+        {
+            ScreenEntry screenEntry = new ScreenEntry(null, null);
+            bool isCreated = false;
+
+            if (parameter is Guid matchId && HasFugitiveKittenDependencies())
+            {
+                FugitiveKittenViewModel fugitiveKittenViewModel = new FugitiveKittenViewModel(
+                    _navigationManager, _matchConnection, _lobbyConnection, matchId);
+                isCreated = FugitiveKittenScreen.TryCreate(fugitiveKittenViewModel,
+                    out FugitiveKittenScreen fugitiveKittenScreen);
+
+                if (isCreated)
+                {
+                    screenEntry = new ScreenEntry(fugitiveKittenScreen, fugitiveKittenViewModel);
+                }
+            }
+
+            if (!isCreated)
+            {
+                _log.Warn("No se pudo inicializar la pantalla del gatito fugitivo.");
             }
 
             return screenEntry;

@@ -10,65 +10,6 @@ namespace TLMG.Services.Sessions
 {
     public partial class SessionRegistry
     {
-        private sealed class FugitiveKittenState
-        {
-            internal FugitiveKittenState(DateTime startedAtUtc)
-            {
-                StartedAtUtc = startedAtUtc;
-                PausedAtUtc = startedAtUtc;
-                ExpiresAtUtc = startedAtUtc.AddMilliseconds(FugitiveKittenRoute.WindowMilliseconds);
-                Route = new FugitiveKittenRoute();
-                Color = "Orange";
-            }
-
-            internal DateTime StartedAtUtc { get; private set; }
-            internal DateTime ExpiresAtUtc { get; private set; }
-            internal DateTime? PausedAtUtc { get; private set; }
-
-            internal bool SetPaused(bool isPaused, DateTime nowUtc)
-            {
-                bool hasPauseChanged = !IsResolved && isPaused != PausedAtUtc.HasValue;
-
-                if (hasPauseChanged)
-                {
-                    if (isPaused)
-                    {
-                        PausedAtUtc = nowUtc;
-                    }
-                    else
-                    {
-                        TimeSpan pausedDuration = nowUtc - PausedAtUtc.Value;
-                        StartedAtUtc += pausedDuration;
-                        ExpiresAtUtc += pausedDuration;
-                        PausedAtUtc = null;
-                    }
-                }
-
-                return hasPauseChanged;
-            }
-            internal FugitiveKittenRoute Route { get; }
-            internal string Color { get; }
-            internal FugitiveKittenStatus Outcome { get; private set; }
-            internal int? WinnerUserId { get; private set; }
-            internal bool IsResolved => Outcome != FugitiveKittenStatus.InProgress;
-
-            internal bool Expire(DateTime nowUtc)
-            {
-                bool hasExpired = !IsResolved && !PausedAtUtc.HasValue && nowUtc >= ExpiresAtUtc;
-                if (hasExpired)
-                {
-                    Outcome = FugitiveKittenStatus.Escaped;
-                }
-                return hasExpired;
-            }
-
-            internal void MarkCaught(int userId)
-            {
-                WinnerUserId = userId;
-                Outcome = FugitiveKittenStatus.Caught;
-            }
-        }
-
         public MatchDelivery TryCatchFugitiveKitten(SessionChannelCaller caller)
         {
             return RunFugitiveKittenOperation(caller, CatchKittenInLock);
@@ -240,6 +181,66 @@ namespace TLMG.Services.Sessions
                 }
             }
             return snapshot;
+        }
+
+        private sealed class FugitiveKittenState
+        {
+            internal FugitiveKittenState(DateTime startedAtUtc)
+            {
+                StartedAtUtc = startedAtUtc;
+                PausedAtUtc = startedAtUtc;
+                ExpiresAtUtc = startedAtUtc.AddMilliseconds(FugitiveKittenRoute.WindowMilliseconds);
+                Route = new FugitiveKittenRoute();
+                Color = "Orange";
+            }
+
+            internal DateTime StartedAtUtc { get; private set; }
+            internal DateTime ExpiresAtUtc { get; private set; }
+            internal DateTime? PausedAtUtc { get; private set; }
+            internal FugitiveKittenRoute Route { get; }
+            internal string Color { get; }
+            internal FugitiveKittenStatus Outcome { get; private set; }
+            internal int? WinnerUserId { get; private set; }
+            internal bool IsResolved => Outcome != FugitiveKittenStatus.InProgress;
+
+            internal bool SetPaused(bool isPaused, DateTime nowUtc)
+            {
+                bool hasPauseChanged = !IsResolved && isPaused != PausedAtUtc.HasValue;
+
+                if (hasPauseChanged)
+                {
+                    if (isPaused)
+                    {
+                        PausedAtUtc = nowUtc;
+                    }
+                    else
+                    {
+                        TimeSpan pausedDuration = nowUtc - PausedAtUtc.Value;
+                        StartedAtUtc += pausedDuration;
+                        ExpiresAtUtc += pausedDuration;
+                        PausedAtUtc = null;
+                    }
+                }
+
+                return hasPauseChanged;
+            }
+
+            internal bool Expire(DateTime nowUtc)
+            {
+                bool isRunning = !IsResolved && !PausedAtUtc.HasValue;
+                bool hasExpired = isRunning && nowUtc >= ExpiresAtUtc;
+                if (hasExpired)
+                {
+                    Outcome = FugitiveKittenStatus.Escaped;
+                }
+                return hasExpired;
+            }
+
+            internal void MarkCaught(int userId)
+            {
+                WinnerUserId = userId;
+                Outcome = FugitiveKittenStatus.Caught;
+            }
         }
     }
 }

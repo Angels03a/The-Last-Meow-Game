@@ -93,7 +93,7 @@ namespace TLMG.Services.Helpers
 
         internal static void LogMatchLeftUntouched(LobbyMembershipChange roomDeparture)
         {
-            bool hasLeftMatchUntouched = roomDeparture.LeftAuthorizedMatch
+            bool hasLeftMatchUntouched = roomDeparture.HasLeftAuthorizedMatch
                 && roomDeparture.ExitCause != RoomExitCause.Voluntary
                 && roomDeparture.ExitCause != RoomExitCause.Sanctioned
                 && roomDeparture.ExitCause != RoomExitCause.VotedOut;

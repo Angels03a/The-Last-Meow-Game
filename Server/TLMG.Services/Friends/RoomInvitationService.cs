@@ -208,7 +208,7 @@ namespace TLMG.Services.Friends
             List<Action> roomInvitationNotifications = new List<Action>();
 
             if (roomInvitationCreation.Status == FriendsChangeStatus.Applied
-                && roomInvitationCreation.ShouldNotifyInvitee)
+                && roomInvitationCreation.HasInviteeNotificationRequired)
             {
                 RoomInvitation roomInvitation = new RoomInvitation
                 {

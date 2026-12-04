@@ -65,7 +65,7 @@ namespace TLMG.Domain.Tests
             FinalStandings result = FinalStandings.CalculateFromMatch(match, guestPlayerIds);
 
             Assert.Equal(PlayerExitStatus.MatchFinished, status);
-            Assert.True(match.EndedByCollectiveAbandonment);
+            Assert.True(match.HasEndedByCollectiveAbandonment);
             Assert.Null(match.Winner);
             AssertStandings(result, new[] { PlayerDId, PlayerCId, PlayerAId, PlayerBId },
                 new[] { expectedFirstPoints, 2, 0, 0 });
@@ -95,7 +95,7 @@ namespace TLMG.Domain.Tests
 
             Assert.Equal(PlayerExitStatus.MatchFinished, status);
             Assert.Equal(PlayerAId, match.Winner.PlayerId);
-            Assert.False(match.EndedByCollectiveAbandonment);
+            Assert.False(match.HasEndedByCollectiveAbandonment);
         }
 
 

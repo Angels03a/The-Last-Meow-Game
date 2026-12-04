@@ -62,16 +62,11 @@ namespace TLMG.Services.Sessions
         {
             bool wasPrepared = false;
             PlayerSession reporter;
-            int reporterRoomId;
-            int targetRoomId;
             LobbyStartState roomState;
 
-            if (_sessionsByToken.TryGetValue(sessionToken, out reporter) && reporter.IsRegistered
-                && reporter.UserId != report.ReportedUserId && IsRegisteredReportTargetInLock(report.ReportedUserId)
-                && _roomIdsByUserId.TryGetValue(reporter.UserId, out reporterRoomId)
-                && _roomIdsByUserId.TryGetValue(report.ReportedUserId, out targetRoomId)
-                && reporterRoomId == targetRoomId && _startsByRoomId.TryGetValue(reporterRoomId, out roomState)
-                && roomState.RoomScopeId != Guid.Empty)
+            if (_sessionsByToken.TryGetValue(sessionToken, out reporter)
+                && CanReportTargetInLock(reporter, report.ReportedUserId)
+                && TryFindSharedReportRoomInLock(reporter.UserId, report.ReportedUserId, out roomState))
             {
                 report.ReporterUserId = reporter.UserId;
                 report.RoomScopeId = roomState.RoomScopeId;
@@ -80,6 +75,33 @@ namespace TLMG.Services.Sessions
             }
 
             return wasPrepared;
+        }
+
+        private bool CanReportTargetInLock(PlayerSession reporter, int targetUserId)
+        {
+            bool canReport = reporter.IsRegistered && reporter.UserId != targetUserId
+                && IsRegisteredReportTargetInLock(targetUserId);
+
+            return canReport;
+        }
+
+        private bool TryFindSharedReportRoomInLock(int reporterUserId, int targetUserId,
+            out LobbyStartState roomState)
+        {
+            roomState = null;
+            int reporterRoomId;
+            int targetRoomId;
+            bool isSharedRoomFound = _roomIdsByUserId.TryGetValue(reporterUserId, out reporterRoomId)
+                && _roomIdsByUserId.TryGetValue(targetUserId, out targetRoomId)
+                && reporterRoomId == targetRoomId;
+
+            if (isSharedRoomFound)
+            {
+                isSharedRoomFound = _startsByRoomId.TryGetValue(reporterRoomId, out roomState)
+                    && roomState.RoomScopeId != Guid.Empty;
+            }
+
+            return isSharedRoomFound;
         }
 
         private bool IsRegisteredReportTargetInLock(int targetUserId)

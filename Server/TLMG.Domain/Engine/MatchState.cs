@@ -105,7 +105,7 @@ namespace TLMG.Domain.Engine
             {
                 extraLifeStatus = ExtraLifeStatus.PlayerNotInMatch;
             }
-            else if (!ModeRules.AllowsExtraLife)
+            else if (!ModeRules.CanGrantExtraLife)
             {
                 extraLifeStatus = ExtraLifeStatus.ModeDoesNotAllowExtraLife;
             }

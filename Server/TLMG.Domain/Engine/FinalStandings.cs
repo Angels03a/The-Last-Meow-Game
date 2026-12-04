@@ -25,28 +25,35 @@ namespace TLMG.Domain.Engine
 
         public static FinalStandings CalculateFromMatch(MatchState match, IEnumerable<int> guestPlayerIds)
         {
-            HashSet<int> guestIds = ValidateGuests(match, guestPlayerIds);
-            FinalStandings finalStandings;
+            FinalStandingsStatus status = ValidateGuests(match, guestPlayerIds, out HashSet<int> guestIds);
+            IReadOnlyList<PlayerStanding> standings = new List<PlayerStanding>();
 
-            if (match.Phase != RoundPhase.MatchFinished)
+            if (status == FinalStandingsStatus.Calculated && match.Phase != RoundPhase.MatchFinished)
             {
-                finalStandings = new FinalStandings(FinalStandingsStatus.MatchNotFinished, new List<PlayerStanding>());
-            }
-            else
-            {
-                finalStandings = new FinalStandings(FinalStandingsStatus.Calculated, CreateStandings(match, guestIds));
+                status = FinalStandingsStatus.MatchNotFinished;
             }
 
-            return finalStandings;
+            if (status == FinalStandingsStatus.Calculated)
+            {
+                status = CreateStandings(match, guestIds, out standings);
+            }
+
+            return new FinalStandings(status, standings);
         }
 
-        public static int CalculatePoints(int position, int countedPlayerCount, MatchModeRules modeRules)
+        public static (FinalStandingsStatus Status, int Points) CalculatePoints(int position,
+            int countedPlayerCount, MatchModeRules modeRules)
         {
-            ValidatePointsArguments(position, countedPlayerCount, modeRules);
-            int bonusPoints = SelectBonusPoints(modeRules, position == FirstPosition);
-            int points = AddBasePoints(position, countedPlayerCount, bonusPoints);
+            FinalStandingsStatus status = ValidatePointsArguments(position, countedPlayerCount, modeRules);
+            int points = MinimumPoints;
 
-            return points;
+            if (status == FinalStandingsStatus.Calculated)
+            {
+                int bonusPoints = SelectBonusPoints(modeRules, position == FirstPosition);
+                points = AddBasePoints(position, countedPlayerCount, bonusPoints);
+            }
+
+            return (status, points);
         }
 
         private static int SelectBonusPoints(MatchModeRules modeRules, bool isWinner)
@@ -91,71 +98,112 @@ namespace TLMG.Domain.Engine
             return playersByPosition;
         }
 
-        private static IReadOnlyList<PlayerStanding> CreateStandings(MatchState match, HashSet<int> guestIds)
+        private static FinalStandingsStatus CreateStandings(MatchState match, HashSet<int> guestIds,
+            out IReadOnlyList<PlayerStanding> standings)
         {
             List<MatchPlayer> playersByPosition = OrderPlayersByPosition(match);
-            List<PlayerStanding> standings = new List<PlayerStanding>();
+            List<PlayerStanding> calculatedStandings = new List<PlayerStanding>();
             int countedPlayerCount = match.Players.Count(player => !player.HasLeftMatch);
+            FinalStandingsStatus status = FinalStandingsStatus.NotCalculated;
+            bool hasValidStandings = true;
+            int playerIndex = 0;
 
-            foreach (MatchPlayer player in playersByPosition)
+            while (hasValidStandings && playerIndex < playersByPosition.Count)
             {
-                int position = standings.Count + FirstPosition;
+                MatchPlayer player = playersByPosition[playerIndex];
+                int position = calculatedStandings.Count + FirstPosition;
                 int points = GuestPoints;
 
                 if (!player.HasLeftMatch && !guestIds.Contains(player.PlayerId))
                 {
-                    ValidatePointsArguments(position, countedPlayerCount, match.ModeRules);
-                    int bonusPoints = SelectBonusPoints(match.ModeRules, ReferenceEquals(player, match.Winner));
-                    points = AddBasePoints(position, countedPlayerCount, bonusPoints);
+                    FinalStandingsStatus pointsStatus =
+                        ValidatePointsArguments(position, countedPlayerCount, match.ModeRules);
+                    hasValidStandings = pointsStatus == FinalStandingsStatus.Calculated;
+
+                    if (hasValidStandings)
+                    {
+                        int bonusPoints = SelectBonusPoints(match.ModeRules, ReferenceEquals(player, match.Winner));
+                        points = AddBasePoints(position, countedPlayerCount, bonusPoints);
+                    }
+                    else
+                    {
+                        status = pointsStatus;
+                    }
                 }
 
-                standings.Add(new PlayerStanding(player.PlayerId, position, points));
+                if (hasValidStandings)
+                {
+                    calculatedStandings.Add(new PlayerStanding(player.PlayerId, position, points));
+                }
+
+                playerIndex++;
             }
 
-            return standings.AsReadOnly();
+            standings = new List<PlayerStanding>();
+
+            if (hasValidStandings)
+            {
+                status = FinalStandingsStatus.Calculated;
+                standings = calculatedStandings.AsReadOnly();
+            }
+
+            return status;
         }
 
-        private static HashSet<int> ValidateGuests(MatchState match, IEnumerable<int> guestPlayerIds)
+        private static FinalStandingsStatus ValidateGuests(MatchState match, IEnumerable<int> guestPlayerIds,
+            out HashSet<int> guestIds)
         {
+            FinalStandingsStatus status;
+            guestIds = new HashSet<int>();
+
             if (match == null)
             {
-                throw new ArgumentNullException(nameof(match));
+                status = FinalStandingsStatus.MissingMatch;
             }
-
-            if (guestPlayerIds == null)
+            else if (guestPlayerIds == null)
             {
-                throw new ArgumentNullException(nameof(guestPlayerIds));
+                status = FinalStandingsStatus.MissingGuestPlayerIds;
             }
-
-            HashSet<int> guestIds = new HashSet<int>(guestPlayerIds);
-
-            if (!guestIds.IsSubsetOf(match.Players.Select(player => player.PlayerId)))
+            else
             {
-                throw new ArgumentException("Un invitado no es jugador de la partida.", nameof(guestPlayerIds));
+                guestIds.UnionWith(guestPlayerIds);
+                status = FinalStandingsStatus.GuestNotInMatch;
+
+                if (guestIds.IsSubsetOf(match.Players.Select(player => player.PlayerId)))
+                {
+                    status = FinalStandingsStatus.Calculated;
+                }
             }
 
-            return guestIds;
+            return status;
         }
 
-        private static void ValidatePointsArguments(int position, int countedPlayerCount, MatchModeRules modeRules)
+        private static FinalStandingsStatus ValidatePointsArguments(int position, int countedPlayerCount,
+            MatchModeRules modeRules)
         {
-            if (modeRules == null)
-            {
-                throw new ArgumentNullException(nameof(modeRules));
-            }
-
+            FinalStandingsStatus status;
             bool hasValidCount = countedPlayerCount >= FirstPosition
                 && countedPlayerCount <= ValidationRules.MaximumPlayersPerMatchCount;
+            bool hasValidPosition = position >= FirstPosition && position <= countedPlayerCount;
 
-            if (!hasValidCount)
+            if (modeRules == null)
             {
-                throw new ArgumentOutOfRangeException(nameof(countedPlayerCount));
+                status = FinalStandingsStatus.MissingModeRules;
+            }
+            else if (!hasValidCount)
+            {
+                status = FinalStandingsStatus.InvalidCountedPlayerCount;
+            }
+            else if (!hasValidPosition)
+            {
+                status = FinalStandingsStatus.InvalidPosition;
+            }
+            else
+            {
+                status = FinalStandingsStatus.Calculated;
             }
 
-            if (position < FirstPosition || position > countedPlayerCount)
-            {
-                throw new ArgumentOutOfRangeException(nameof(position));
-            }
+            return status;
         }
     }
 }

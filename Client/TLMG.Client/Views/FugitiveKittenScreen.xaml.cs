@@ -85,16 +85,29 @@ namespace TLMG.Client.Views
 
         private readonly FugitiveKittenViewModel _viewModel;
 
-        public FugitiveKittenScreen(FugitiveKittenViewModel viewModel)
+        private FugitiveKittenScreen(FugitiveKittenViewModel viewModel)
         {
             InitializeComponent();
-            _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+            _viewModel = viewModel;
             DataContext = _viewModel;
             Loaded += OnFugitiveKittenScreenLoaded;
             Unloaded += OnFugitiveKittenScreenUnloaded;
             DrawStars();
             ApplyKittenColor(_viewModel.KittenColor);
             ShowSceneState(_viewModel.SceneState);
+        }
+
+        internal static bool TryCreate(FugitiveKittenViewModel viewModel, out FugitiveKittenScreen screen)
+        {
+            screen = null;
+            bool isCreated = viewModel != null;
+
+            if (isCreated)
+            {
+                screen = new FugitiveKittenScreen(viewModel);
+            }
+
+            return isCreated;
         }
 
         protected override void UpdateDynamicLabels()

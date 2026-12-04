@@ -49,21 +49,25 @@ namespace TLMG.Services.Sessions
                 {
                     notifications.Add(NotifyInvalidSession);
                 }
-                else if (PlayerExit.IsUtc(nowUtc) && session.Links.TryGetValue(pulse.Channel, out link)
-                    && link.ChannelId == caller.ChannelId
-                    && IsCurrentLinkInLock(session.UserId, pulse.Channel, caller.ChannelId)
-                    && HasValidHeartbeatSequence(link, pulse.Sequence, pulse.ConfirmedSequence)
-                    && HasValidHeartbeatTime(link, nowUtc))
+                else if (PlayerExit.IsUtc(nowUtc) && session.Links.TryGetValue(pulse.Channel, out link))
                 {
-                    if (pulse.ConfirmedSequence != NoConfirmedSequence)
-                    {
-                        link.EvidenceUtc = nowUtc;
-                    }
+                    bool isCurrentCallerLink = link.ChannelId == caller.ChannelId
+                        && IsCurrentLinkInLock(session.UserId, pulse.Channel, caller.ChannelId);
 
-                    session.LastActivityUtc = nowUtc;
-                    link.LastPulseUtc = nowUtc;
-                    link.Sequence = pulse.Sequence;
-                    notifications.Add(NotifyAcceptedPulse);
+                    if (isCurrentCallerLink
+                        && HasValidHeartbeatSequence(link, pulse.Sequence, pulse.ConfirmedSequence)
+                        && HasValidHeartbeatTime(link, nowUtc))
+                    {
+                        if (pulse.ConfirmedSequence != NoConfirmedSequence)
+                        {
+                            link.EvidenceUtc = nowUtc;
+                        }
+
+                        session.LastActivityUtc = nowUtc;
+                        link.LastPulseUtc = nowUtc;
+                        link.Sequence = pulse.Sequence;
+                        notifications.Add(NotifyAcceptedPulse);
+                    }
                 }
             }
 
@@ -94,12 +98,12 @@ namespace TLMG.Services.Sessions
             return readOnlyNotifications;
         }
 
-        public IReadOnlyList<Action> EvaluateConnectionDeadlines(bool force = true)
+        public IReadOnlyList<Action> EvaluateConnectionDeadlines(bool isEvaluationForced = true)
         {
             List<Action> notifications = new List<Action>();
             lock (_sessionsLock)
             {
-                EvaluateHeartbeatDeadlinesInLock(_readUtcNow(), notifications, force);
+                EvaluateHeartbeatDeadlinesInLock(_readUtcNow(), notifications, isEvaluationForced);
             }
 
             PersistPendingMatchFinalizations();

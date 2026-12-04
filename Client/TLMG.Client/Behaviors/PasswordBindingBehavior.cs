@@ -83,7 +83,7 @@ namespace TLMG.Client.Behaviors
 
         private static void OnBindPasswordChanged(
             DependencyObject element,
-            DependencyPropertyChangedEventArgs eventArgs)
+            DependencyPropertyChangedEventArgs eventArguments)
         {
             PasswordBox passwordBox = element as PasswordBox;
 
@@ -91,7 +91,7 @@ namespace TLMG.Client.Behaviors
             {
                 passwordBox.PasswordChanged -= OnPasswordBoxPasswordChanged;
 
-                if ((bool)eventArgs.NewValue)
+                if ((bool)eventArguments.NewValue)
                 {
                     passwordBox.PasswordChanged += OnPasswordBoxPasswordChanged;
                     CopyBoundPasswordToPasswordBox(passwordBox);
@@ -101,7 +101,7 @@ namespace TLMG.Client.Behaviors
 
         private static void OnBoundPasswordChanged(
             DependencyObject element,
-            DependencyPropertyChangedEventArgs eventArgs)
+            DependencyPropertyChangedEventArgs eventArguments)
         {
             PasswordBox passwordBox = element as PasswordBox;
 

@@ -17,14 +17,14 @@ namespace TLMG.Services.Sessions
             Room = roomUpdate.Room;
             RecipientCallbacks = roomUpdate.RecipientCallbacks;
             ExitCause = RoomExitCause.None;
-            LeftAuthorizedMatch = false;
+            HasLeftAuthorizedMatch = false;
         }
 
         private LobbyMembershipChange(LobbyDeparture lobbyDeparture, LobbyRoomUpdate roomUpdate)
             : this(LobbyChangeStatus.Applied, lobbyDeparture.UserId, roomUpdate)
         {
             ExitCause = lobbyDeparture.ExitCause;
-            LeftAuthorizedMatch = lobbyDeparture.LeftAuthorizedMatch;
+            HasLeftAuthorizedMatch = lobbyDeparture.HasLeftAuthorizedMatch;
         }
 
         public LobbyChangeStatus Status { get; }
@@ -39,7 +39,7 @@ namespace TLMG.Services.Sessions
 
         public RoomExitCause ExitCause { get; }
 
-        public bool LeftAuthorizedMatch { get; }
+        public bool HasLeftAuthorizedMatch { get; }
 
         public static LobbyMembershipChange CreateRejected(LobbyChangeStatus status, int userId)
         {

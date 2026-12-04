@@ -252,37 +252,72 @@ namespace TLMG.Domain.Tests
         }
 
         [Fact]
-        public void CalculateFromMatch_WithNullGuests_ThrowsArgumentNullException()
-        {
-            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
-
-            Action calculateStandings = () => FinalStandings.CalculateFromMatch(match, null);
-
-            ArgumentNullException exception = Assert.Throws<ArgumentNullException>(calculateStandings);
-            Assert.Equal("guestPlayerIds", exception.ParamName);
-        }
-
-        [Fact]
-        public void CalculateFromMatch_WithNullMatch_ThrowsArgumentNullException()
-        {
-            MatchState match = null;
-
-            Action calculateStandings = () => FinalStandings.CalculateFromMatch(match, _noGuests);
-
-            ArgumentNullException exception = Assert.Throws<ArgumentNullException>(calculateStandings);
-            Assert.Equal("match", exception.ParamName);
-        }
-
-        [Fact]
-        public void CalculateFromMatch_WithGuestOutsideMatch_ThrowsArgumentException()
+        public void CalculateFromMatch_WithNullGuests_ReturnsMissingGuestPlayerIdsWithoutStandings()
         {
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
             WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
 
-            Action calculateStandings = () => FinalStandings.CalculateFromMatch(match, new[] { UnknownPlayerId });
+            FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, null);
 
-            ArgumentException exception = Assert.Throws<ArgumentException>(calculateStandings);
-            Assert.Equal("guestPlayerIds", exception.ParamName);
+            Assert.Equal(FinalStandingsStatus.MissingGuestPlayerIds, finalStandings.Status);
+            Assert.Empty(finalStandings.Standings);
+        }
+
+        [Fact]
+        public void CalculateFromMatch_WithNullGuestsAndUnfinishedMatch_ReturnsMissingGuestPlayerIds()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+
+            FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, null);
+
+            Assert.Equal(FinalStandingsStatus.MissingGuestPlayerIds, finalStandings.Status);
+            Assert.Empty(finalStandings.Standings);
+        }
+
+        [Fact]
+        public void CalculateFromMatch_WithNullMatchAndValidGuests_ReturnsMissingMatchWithoutStandings()
+        {
+            MatchState match = null;
+
+            FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
+
+            Assert.Equal(FinalStandingsStatus.MissingMatch, finalStandings.Status);
+            Assert.Empty(finalStandings.Standings);
+        }
+
+        [Fact]
+        public void CalculateFromMatch_WithNullMatch_ReturnsMissingMatchWithoutStandings()
+        {
+            MatchState match = null;
+
+            FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, null);
+
+            Assert.Equal(FinalStandingsStatus.MissingMatch, finalStandings.Status);
+            Assert.Empty(finalStandings.Standings);
+        }
+
+        [Fact]
+        public void CalculateFromMatch_WithGuestOutsideMatch_ReturnsGuestNotInMatchWithoutStandings()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
+
+            FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, new[] { UnknownPlayerId });
+
+            Assert.Equal(FinalStandingsStatus.GuestNotInMatch, finalStandings.Status);
+            Assert.Empty(finalStandings.Standings);
+            Assert.Equal(RoundPhase.MatchFinished, match.Phase);
+        }
+
+        [Fact]
+        public void CalculateFromMatch_WithGuestOutsideUnfinishedMatch_ReturnsGuestNotInMatch()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+
+            FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, new[] { UnknownPlayerId });
+
+            Assert.Equal(FinalStandingsStatus.GuestNotInMatch, finalStandings.Status);
+            Assert.Empty(finalStandings.Standings);
         }
 
         [Theory]
@@ -386,53 +421,73 @@ namespace TLMG.Domain.Tests
                 FourCardsPerPlayer,
                 out MatchModeRules modeRules));
 
-            int points = FinalStandings.CalculatePoints(countedPlayerCount, countedPlayerCount, modeRules);
+            (FinalStandingsStatus Status, int Points) result =
+                FinalStandings.CalculatePoints(countedPlayerCount, countedPlayerCount, modeRules);
 
-            Assert.Equal(NoPoints, points);
+            Assert.Equal(FinalStandingsStatus.Calculated, result.Status);
+            Assert.Equal(NoPoints, result.Points);
         }
 
         [Theory]
         [InlineData(ZeroPosition)]
         [InlineData(FourCountedPlayers)]
-        public void CalculatePoints_WithPositionOutOfRange_ThrowsArgumentOutOfRangeException(int position)
+        public void CalculatePoints_WithPositionOutOfRange_ReturnsInvalidPosition(int position)
         {
             Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
                 FourCardsPerPlayer,
                 out MatchModeRules modeRules));
 
-            Action calculatePoints = () => FinalStandings.CalculatePoints(position, ThreeCountedPlayers, modeRules);
+            (FinalStandingsStatus Status, int Points) result =
+                FinalStandings.CalculatePoints(position, ThreeCountedPlayers, modeRules);
 
-            ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(calculatePoints);
-            Assert.Equal("position", exception.ParamName);
+            Assert.Equal(FinalStandingsStatus.InvalidPosition, result.Status);
         }
 
         [Theory]
         [InlineData(NoCountedPlayers)]
         [InlineData(SevenCountedPlayers)]
-        public void CalculatePoints_WithCountedPlayerCountOutOfRange_ThrowsArgumentOutOfRangeException(
+        public void CalculatePoints_WithCountedPlayerCountOutOfRange_ReturnsInvalidCountedPlayerCount(
             int countedPlayerCount)
         {
             Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
                 FourCardsPerPlayer,
                 out MatchModeRules modeRules));
 
-            Action calculatePoints = () =>
+            (FinalStandingsStatus Status, int Points) result =
                 FinalStandings.CalculatePoints(FirstPosition, countedPlayerCount, modeRules);
 
-            ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(calculatePoints);
-            Assert.Equal("countedPlayerCount", exception.ParamName);
+            Assert.Equal(FinalStandingsStatus.InvalidCountedPlayerCount, result.Status);
         }
 
         [Fact]
-        public void CalculatePoints_WithNullModeRules_ThrowsArgumentNullException()
+        public void CalculatePoints_WithNullModeRulesAndValidArguments_ReturnsMissingModeRules()
         {
             MatchModeRules modeRules = null;
 
-            Action calculatePoints = () =>
+            (FinalStandingsStatus Status, int Points) result =
                 FinalStandings.CalculatePoints(FirstPosition, ThreeCountedPlayers, modeRules);
 
-            ArgumentNullException exception = Assert.Throws<ArgumentNullException>(calculatePoints);
-            Assert.Equal("modeRules", exception.ParamName);
+            Assert.Equal(FinalStandingsStatus.MissingModeRules, result.Status);
+        }
+
+        [Fact]
+        public void CalculatePoints_DefaultResult_IsNotCalculated()
+        {
+            (FinalStandingsStatus Status, int Points) result = default((FinalStandingsStatus Status, int Points));
+
+            Assert.Equal(FinalStandingsStatus.NotCalculated, result.Status);
+            Assert.NotEqual(FinalStandingsStatus.Calculated, result.Status);
+        }
+
+        [Fact]
+        public void CalculatePoints_WithNullModeRules_ReturnsMissingModeRules()
+        {
+            MatchModeRules modeRules = null;
+
+            (FinalStandingsStatus Status, int Points) result =
+                FinalStandings.CalculatePoints(ZeroPosition, NoCountedPlayers, modeRules);
+
+            Assert.Equal(FinalStandingsStatus.MissingModeRules, result.Status);
         }
 
         private static int CalculateModePoints(int cardsPerPlayerCount, int countedPlayerCount, int position)
@@ -441,9 +496,11 @@ namespace TLMG.Domain.Tests
                 cardsPerPlayerCount,
                 out MatchModeRules modeRules));
 
-            int points = FinalStandings.CalculatePoints(position, countedPlayerCount, modeRules);
+            (FinalStandingsStatus Status, int Points) result =
+                FinalStandings.CalculatePoints(position, countedPlayerCount, modeRules);
+            Assert.Equal(FinalStandingsStatus.Calculated, result.Status);
 
-            return points;
+            return result.Points;
         }
 
         private static MatchState CreateSixPlayerMatch()

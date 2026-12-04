@@ -132,17 +132,21 @@ namespace TLMG.Client.Communication
 
             bool canRequestEntry = _session.HasSession && roomId > NoRoomId && _roomState.CanRequestRoomEntry;
 
-            if (canRequestEntry
-                && !_invitations.IsAcceptancePending && !_recoveryState.LobbyUntil.HasValue
-                && _lifecycle.Open())
+            if (canRequestEntry)
             {
-                wasRequestEnterLobbySent = ConnectionSender.TrySend(SendRoomEntry,
-                    "entrar a una sala", _lifecycle.Close);
+                bool hasPendingTransition = _invitations.IsAcceptancePending || _recoveryState.LobbyUntil.HasValue;
 
-                if (wasRequestEnterLobbySent)
+                if (!hasPendingTransition && _lifecycle.Open())
                 {
-                    _roomState.EnteringRoomId = roomId;
-                    _roomState.RoomEntryUntil = _clock.ElapsedMilliseconds + RoomOperationConfirmationMilliseconds;
+                    wasRequestEnterLobbySent = ConnectionSender.TrySend(SendRoomEntry,
+                        "entrar a una sala", _lifecycle.Close);
+
+                    if (wasRequestEnterLobbySent)
+                    {
+                        _roomState.EnteringRoomId = roomId;
+                        _roomState.RoomEntryUntil =
+                            _clock.ElapsedMilliseconds + RoomOperationConfirmationMilliseconds;
+                    }
                 }
             }
 

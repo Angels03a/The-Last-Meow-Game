@@ -62,7 +62,7 @@ namespace TLMG.Services.Tests
             }
 
             Assert.Equal(RoundPhase.MatchFinished, match.Phase);
-            Assert.Equal(isAbandoned, match.EndedByCollectiveAbandonment);
+            Assert.Equal(isAbandoned, match.HasEndedByCollectiveAbandonment);
             GameFinalization finalization = new GameFinalization { IsAbandoned = isAbandoned };
 
             Assert.True(GameFinalizationBuilder.TryPopulateParticipantRecords(
@@ -89,6 +89,18 @@ namespace TLMG.Services.Tests
 
             Assert.False(GameFinalizationBuilder.TryPopulateParticipantRecords(
                 MatchStateScenarios.CreateStarted(), Array.Empty<int>(), finalization));
+            Assert.Same(original, finalization.Participants);
+        }
+
+        [Fact]
+        public void FinishedMatchWithGuestOutsideMatch_RejectsAndLeavesParticipantsIntact()
+        {
+            const int UnknownUserId = 99;
+            GameParticipantRecord[] original = { new GameParticipantRecord() };
+            GameFinalization finalization = new GameFinalization { Participants = original };
+
+            Assert.False(GameFinalizationBuilder.TryPopulateParticipantRecords(
+                MatchStateScenarios.ReachMatchFinished(), new[] { UnknownUserId }, finalization));
             Assert.Same(original, finalization.Participants);
         }
     }

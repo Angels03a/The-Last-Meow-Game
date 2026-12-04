@@ -28,9 +28,10 @@ namespace TLMG.Client.Behaviors
             }
         }
 
-        private static void OnIsBusyChanged(DependencyObject element, DependencyPropertyChangedEventArgs eventArgs)
+        private static void OnIsBusyChanged(DependencyObject element,
+            DependencyPropertyChangedEventArgs eventArguments)
         {
-            bool isBusy = (bool)eventArgs.NewValue;
+            bool isBusy = (bool)eventArguments.NewValue;
             FrameworkElement frameworkElement = element as FrameworkElement;
 
             if (frameworkElement != null)

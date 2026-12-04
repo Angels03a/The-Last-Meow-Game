@@ -108,10 +108,15 @@ namespace TLMG.Services.Sessions
             {
                 foreach (MatchPlayer player in match.MatchState.Players)
                 {
-                    if (!player.HasLeftMatch && _roomIdsByUserId.TryGetValue(player.PlayerId, out int playerRoomId)
-                        && playerRoomId == roomId)
+                    if (!player.HasLeftMatch)
                     {
-                        participants.Add(player.PlayerId);
+                        bool isInVotingRoom = _roomIdsByUserId.TryGetValue(player.PlayerId, out int playerRoomId)
+                            && playerRoomId == roomId;
+
+                        if (isInVotingRoom)
+                        {
+                            participants.Add(player.PlayerId);
+                        }
                     }
                 }
             }

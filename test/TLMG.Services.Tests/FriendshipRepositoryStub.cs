@@ -254,9 +254,9 @@ namespace TLMG.Services.Tests
             FriendshipWriteStatus status = FriendshipWriteStatus.StateChanged;
 
             bool hasMatchingReceiver = row != null && row.ReceiverUserId == receiverUserId;
+            bool isPendingForReceiver = hasMatchingReceiver && row.State == FriendshipState.Pending;
 
-            if (hasMatchingReceiver && row.State == FriendshipState.Pending
-                && !IsStateChangeForcedOnWrite)
+            if (isPendingForReceiver && !IsStateChangeForcedOnWrite)
             {
                 row.State = newState;
                 status = FriendshipWriteStatus.Applied;

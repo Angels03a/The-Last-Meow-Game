@@ -22,7 +22,7 @@ namespace TLMG.Client.Views
         {
             string winnerTitle;
 
-            if (_viewModel.EndedByCollectiveAbandonment)
+            if (_viewModel.HasEndedByCollectiveAbandonment)
             {
                 winnerTitle = TryFindResource(CollectiveAbandonmentKey) as string ?? string.Empty;
             }

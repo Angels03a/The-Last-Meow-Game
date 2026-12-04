@@ -11,12 +11,14 @@ namespace TLMG.Services.Sessions
 {
     public partial class SessionRegistry
     {
-        private readonly Dictionary<Guid, MatchRecord> _matchesById = new Dictionary<Guid, MatchRecord>();
-
         private const int InitialMatchVersion = 1;
+        private const int ReconnectGraceSeconds = 15;
+        private const int FirstMatchLinkSeconds = 9;
 
         private static readonly IReadOnlyList<MatchViewDelivery> _noMatchViewDeliveries =
             new List<MatchViewDelivery>().AsReadOnly();
+
+        private readonly Dictionary<Guid, MatchRecord> _matchesById = new Dictionary<Guid, MatchRecord>();
 
         internal MatchSnapshot FindMatchOfParticipant(Guid matchId, int userId)
         {
@@ -74,9 +76,6 @@ namespace TLMG.Services.Sessions
 
             return recoveryContext;
         }
-
-        private const int ReconnectGraceSeconds = 15;
-        private const int FirstMatchLinkSeconds = 9;
 
         private bool ExpireMatchDeadlinesInLock(MatchRecord match, DateTime nowUtc)
         {
@@ -471,7 +470,7 @@ namespace TLMG.Services.Sessions
                 FirstLinkDeadlineUtc = nowUtc.AddSeconds(FirstMatchLinkSeconds);
                 AwaitingFirstLink = new HashSet<int>(participantUserIds);
 
-                if (matchState.ModeRules.AllowsExtraLife)
+                if (matchState.ModeRules.CanGrantExtraLife)
                 {
                     Kitten = new FugitiveKittenState(nowUtc);
                 }

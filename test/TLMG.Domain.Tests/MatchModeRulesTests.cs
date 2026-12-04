@@ -64,7 +64,7 @@ namespace TLMG.Domain.Tests
                 cardsPerPlayerCount,
                 out MatchModeRules modeRules));
 
-            Assert.Equal(isExtraLifeExpected, modeRules.AllowsExtraLife);
+            Assert.Equal(isExtraLifeExpected, modeRules.CanGrantExtraLife);
         }
 
         [Theory]

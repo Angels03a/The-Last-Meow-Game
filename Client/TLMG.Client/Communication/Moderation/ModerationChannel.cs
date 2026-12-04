@@ -37,9 +37,9 @@ namespace TLMG.Client.Communication
 
             bool canStartOperation = _pendingOperation == ModerationOperation.None
                 && operation != ModerationOperation.None;
+            bool hasOperationInput = !string.IsNullOrWhiteSpace(sessionToken) && send != null;
 
-            if (canStartOperation
-                && !string.IsNullOrWhiteSpace(sessionToken) && send != null)
+            if (canStartOperation && hasOperationInput)
             {
                 try
                 {

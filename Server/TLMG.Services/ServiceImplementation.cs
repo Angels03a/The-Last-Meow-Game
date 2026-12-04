@@ -41,6 +41,8 @@ namespace TLMG.Services
         private static ReportService _reportService;
         private static KickVotingService _kickVotingService;
 
+        private readonly Guid _diagnosticChannelId = Guid.NewGuid();
+
         public static void ConfigureDependencies(ServiceDependencies serviceDependencies)
         {
             _sessionRegistry = serviceDependencies.SessionRegistry;
@@ -83,8 +85,6 @@ namespace TLMG.Services
             SystemFault fault = new SystemFault { SystemErrorMessage = ErrorKeys.Common.OutOfMemory };
             return new FaultException<SystemFault>(fault, new FaultReason("Memoria insuficiente en el servidor."));
         }
-
-        private readonly Guid _diagnosticChannelId = Guid.NewGuid();
 
         private void LogChannelOperation(string channelType, string operation, string sessionToken)
         {

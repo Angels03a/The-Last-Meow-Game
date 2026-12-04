@@ -172,7 +172,7 @@ namespace TLMG.Services.Tests
                 scenario.TokenOf(scenario.UserIds[1]), out deliveries);
 
             Assert.Equal(RoomExitCause.Voluntary, change.ExitCause);
-            Assert.True(change.LeftAuthorizedMatch);
+            Assert.True(change.HasLeftAuthorizedMatch);
         }
 
         [Fact]
@@ -183,7 +183,7 @@ namespace TLMG.Services.Tests
 
             LobbyMembershipChange change = scenario.Registry.LeaveRoom(scenario.CreatorToken, out deliveries);
 
-            Assert.False(change.LeftAuthorizedMatch);
+            Assert.False(change.HasLeftAuthorizedMatch);
             Assert.Empty(deliveries);
             Assert.Equal(RoomExitCause.Voluntary, change.ExitCause);
         }
@@ -235,7 +235,7 @@ namespace TLMG.Services.Tests
 
             MatchView after = scenario.ReadViewAs(creatorUserId);
             Assert.Equal(ExitCause, change.ExitCause);
-            Assert.True(change.LeftAuthorizedMatch);
+            Assert.True(change.HasLeftAuthorizedMatch);
             Assert.Equal(before.Version, after.Version);
             Assert.Equal(before.RoundNumber, after.RoundNumber);
             Assert.False(after.Players.Single(player => player.UserId == leavingUserId).HasLeftMatch);
