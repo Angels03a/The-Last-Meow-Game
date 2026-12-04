@@ -110,46 +110,6 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Margin="24,32,24,32">
-                        <Grid Margin="0,0,0,24" Visibility="Collapsed">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Style="{StaticResource FriendAvatarBorderStyle}">
-                                <TextBlock Text="🐱"
-                                           Style="{StaticResource FriendAvatarEmojiStyle}"
-                                           FontFamily="Segoe UI Emoji" />
-                            </Border>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
-                                <TextBlock Style="{StaticResource FriendNameTextStyle}" />
-                                <TextBlock Text="{DynamicResource Lobby_RoomCreator}"
-                                           Style="{StaticResource StatusTextOfflineStyle}" />
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid Margin="0,0,0,32" Visibility="Collapsed">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" HorizontalAlignment="Center">
-                                <TextBlock Text=""
-                                           Style="{StaticResource ProfileStatValueStyle}"
-                                           Foreground="{StaticResource Brush_Gold}" />
-                                <TextBlock Text="{DynamicResource Common_Wins}"
-                                           Style="{StaticResource StatCardLabelStyle}"
-                                           HorizontalAlignment="Center" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" HorizontalAlignment="Center">
-                                <TextBlock Text=""
-                                           Style="{StaticResource ProfileStatValueStyle}"
-                                           Foreground="{StaticResource Brush_LilacLight}" />
-                                <TextBlock Text="{DynamicResource Common_Rank}"
-                                           Style="{StaticResource StatCardLabelStyle}"
-                                           HorizontalAlignment="Center" />
-                            </StackPanel>
-                        </Grid>
-
                         <Button Content="{DynamicResource Lobby_InviteFriends}"
                                 Style="{StaticResource ActionGhostSmallButtonStyle}"
                                 Margin="0,0,0,16"
@@ -329,25 +289,6 @@
                     </Grid>
                 </Grid>
             </Grid>
-
-            <Border Grid.Column="2" Style="{StaticResource SidePanelRightBorderStyle}" Visibility="Collapsed">
-                <StackPanel VerticalAlignment="Center" Margin="24,0">
-                    <TextBlock Text="{DynamicResource Lobby_PlayersReadyTitle}"
-                               Style="{StaticResource StatCardLabelStyle}"
-                               HorizontalAlignment="Center"
-                               Margin="0,0,0,16" />
-                    <TextBlock Text=""
-                               FontSize="48"
-                               FontWeight="Black"
-                               Foreground="{StaticResource Brush_Gold}"
-                               HorizontalAlignment="Center"
-                               Margin="0,0,0,24" />
-                    <TextBlock Text="{DynamicResource Lobby_ReadyHint}"
-                               Style="{StaticResource StatusTextOfflineStyle}"
-                               TextAlignment="Center"
-                               TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
 
         </Grid>
     </Grid>

@@ -100,9 +100,6 @@ namespace TLMG.Client.ViewModels
 
             ExitCommand = new RelayCommand(ExecuteExit);
             _openModerationCommand = new RelayCommand<ModerationMode>(OpenModeration, CanOpenModeration);
-            DemoRevealCardsCommand = new RelayCommand(ExecuteDemoRevealCards);
-            DemoGameOverCommand = new RelayCommand(ExecuteDemoGameOver);
-            DemoInactivityCommand = new RelayCommand(ExecuteDemoInactivity);
         }
 
         public ICommand PlaceCardCommand => _placeCardCommand;
@@ -118,9 +115,6 @@ namespace TLMG.Client.ViewModels
             && _lobbyConnection.CurrentRoom != null && !_lobbyConnection.IsChatSubscribed;
         public ICommand ExitCommand { get; }
         public ICommand OpenModerationCommand { get { return _openModerationCommand; } }
-        public ICommand DemoRevealCardsCommand { get; }
-        public ICommand DemoGameOverCommand { get; }
-        public ICommand DemoInactivityCommand { get; }
 
         public GameNotification Notification
         {
@@ -142,14 +136,12 @@ namespace TLMG.Client.ViewModels
             get { return _isMatchUnavailable; }
             private set { SetProperty(ref _isMatchUnavailable, value); }
         }
-        public bool IsDemoPanelVisible
+        private bool HasCurrentMatch
         {
             get
             {
                 LobbyRoom currentRoom = _lobbyConnection.CurrentRoom;
-                bool isDemoPanelVisible = currentRoom == null || !currentRoom.MatchId.HasValue;
-
-                return isDemoPanelVisible;
+                return currentRoom != null && currentRoom.MatchId.HasValue;
             }
         }
         public bool IsCompactHand => _matchModeSettings.IsCompactHand;
@@ -249,7 +241,7 @@ namespace TLMG.Client.ViewModels
         {
             bool wasSubscriptionSent = _matchConnection.IsMatchSubscribed || _matchConnection.SubscribeToCurrentMatch();
 
-            if (!wasSubscriptionSent && IsDemoPanelVisible)
+            if (!wasSubscriptionSent && !HasCurrentMatch)
             {
                 _dialogManager.ShowError(NotInMatchErrorKey);
             }
@@ -269,7 +261,7 @@ namespace TLMG.Client.ViewModels
         {
             string recoveryMessage = string.Empty;
 
-            if (!IsDemoPanelVisible)
+            if (HasCurrentMatch)
             {
                 recoveryMessage = MatchRecoveryMessageFormatter.Describe(_matchConnection);
             }
@@ -739,19 +731,5 @@ namespace TLMG.Client.ViewModels
             _moderationNavigation.Open(roomId, targetUserId, mode);
         }
 
-        private void ExecuteDemoRevealCards()
-        {
-            _navigationManager.NavigateToWithoutHistory(ScreenId.RoundResult);
-        }
-
-        private void ExecuteDemoGameOver()
-        {
-            _navigationManager.NavigateToWithoutHistory(ScreenId.GameOver);
-        }
-
-        private void ExecuteDemoInactivity()
-        {
-            _navigationManager.NavigateToWithoutHistory(ScreenId.MatchClosed);
-        }
     }
 }

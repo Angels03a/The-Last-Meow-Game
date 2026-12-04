@@ -556,7 +556,6 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0"
@@ -617,22 +616,6 @@
                     </StackPanel>
                 </Border>
 
-                <StackPanel Grid.Row="3"
-                            Style="{StaticResource GameplayDemoPanelStyle}"
-                            Visibility="{Binding IsDemoPanelVisible,
-                                Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <TextBlock Text="{DynamicResource Gameplay_DemoTitle}"
-                               Style="{StaticResource GameplayDemoTitleTextStyle}" />
-                    <Button Content="{DynamicResource Gameplay_DemoRevealCardsButton}"
-                            Style="{StaticResource GameplayDemoButtonStyle}"
-                            Command="{Binding DemoRevealCardsCommand}" />
-                    <Button Content="{DynamicResource Gameplay_DemoGameOverButton}"
-                            Style="{StaticResource GameplayDemoButtonStyle}"
-                            Command="{Binding DemoGameOverCommand}" />
-                    <Button Content="{DynamicResource Gameplay_DemoInactivityButton}"
-                            Style="{StaticResource GameplayDemoButtonStyle}"
-                            Command="{Binding DemoInactivityCommand}" />
-                </StackPanel>
             </Grid>
         </Border>
     </Grid>

@@ -58,11 +58,6 @@ namespace TLMG.Client
             Navigation.ShowExistingScreen(newScreen, saveInHistory);
         }
 
-        public void GoBack()
-        {
-            Navigation.GoBack();
-        }
-
         public void ClearHistory()
         {
             Navigation.ClearHistory();

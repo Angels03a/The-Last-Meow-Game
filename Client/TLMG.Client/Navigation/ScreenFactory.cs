@@ -32,7 +32,6 @@ namespace TLMG.Client.Navigation
             ScreenId.Lobby,
             ScreenId.Gameplay,
             ScreenId.GameOver,
-            ScreenId.RoundResult,
             ScreenId.FugitiveKitten,
             ScreenId.MatchClosed
         };
@@ -182,11 +181,6 @@ namespace TLMG.Client.Navigation
                 GameOverViewModel gameOverViewModel = new GameOverViewModel(
                     _navigationManager, _lobbyConnection, _dialogManager, parameter as MatchView);
                 screenEntry = new ScreenEntry(new GameOverScreen(gameOverViewModel), gameOverViewModel);
-            }
-            else if (screenId == ScreenId.RoundResult)
-            {
-                RoundResultViewModel roundResultViewModel = new RoundResultViewModel(_navigationManager);
-                screenEntry = new ScreenEntry(new RoundResultScreen(roundResultViewModel), roundResultViewModel);
             }
             else if (screenId == ScreenId.FugitiveKitten)
             {

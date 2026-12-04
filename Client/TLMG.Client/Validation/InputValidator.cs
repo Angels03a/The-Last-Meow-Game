@@ -19,8 +19,6 @@ namespace TLMG.Client.Validation
         private const string ChatEmptyErrorKey = "Lobby_ChatEmptyError";
         private const string ChatTooLongErrorKey = "Lobby_ChatTooLongError";
         private const string ChatCharactersErrorKey = "Lobby_ChatCharactersError";
-        private const string ReportCommentTooLongErrorKey = "Moderation_CommentTooLongError";
-        private const string ReportCommentCharactersErrorKey = "Moderation_CommentCharactersError";
 
         public static bool CanAcceptTextInput(string proposedText, ValidationInputType inputType)
         {
@@ -212,28 +210,6 @@ namespace TLMG.Client.Validation
             return isValid;
         }
 
-        internal static bool TryValidateReportComment(string commentText, out string errorKey)
-        {
-            bool isValid = false;
-            string trimmedComment = (commentText ?? string.Empty).Trim();
-
-            if (trimmedComment.Length > ValidationConstants.ReportCommentMaximumLength)
-            {
-                errorKey = ReportCommentTooLongErrorKey;
-            }
-            else if (ContainsSurrogateOrControl(trimmedComment))
-            {
-                errorKey = ReportCommentCharactersErrorKey;
-            }
-            else
-            {
-                isValid = true;
-                errorKey = string.Empty;
-            }
-
-            return isValid;
-        }
-
         private static bool IsEmailStructureValid(string trimmedEmail)
         {
             bool isLengthValid = trimmedEmail.Length >= ValidationConstants.EmailMinimumLength
@@ -313,11 +289,5 @@ namespace TLMG.Client.Validation
             return hasDisallowedCharacter;
         }
 
-        public static bool CanEnterChatText(string text)
-        {
-            bool canEnterChatText = CanAcceptTextInput(text, ValidationInputType.ChatMessage);
-
-            return canEnterChatText;
-        }
     }
 }

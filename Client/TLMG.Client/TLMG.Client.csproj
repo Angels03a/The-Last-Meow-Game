@@ -192,7 +192,6 @@
     <Compile Include="ViewModels\FriendsViewModel.cs" />
     <Compile Include="ViewModels\MatchClosedViewModel.cs" />
     <Compile Include="ViewModels\GameOverViewModel.cs" />
-    <Compile Include="ViewModels\RoundResultViewModel.cs" />
     <Compile Include="ViewModels\ModerationViewModel.cs" />
     <Compile Include="ViewModels\GameplayViewModel.cs" />
     <Compile Include="ViewModels\HowToPlayViewModel.cs" />
@@ -264,9 +263,6 @@
     </Compile>
     <Compile Include="Views\ProfileScreen.xaml.cs">
       <DependentUpon>ProfileScreen.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="Views\RoundResult.xaml.cs">
-      <DependentUpon>RoundResult.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\VerificationScreen.xaml.cs">
       <DependentUpon>VerificationScreen.xaml</DependentUpon>
@@ -375,10 +371,6 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Views\ProfileScreen.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="Views\RoundResult.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

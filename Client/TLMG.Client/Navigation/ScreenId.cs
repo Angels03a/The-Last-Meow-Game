@@ -20,8 +20,7 @@
         HowToPlay,
         Lobby,
         Gameplay,
-        RoundResult,
-        GameOver,
+        GameOver = 16,
         MatchClosed,
         Moderation,
         FugitiveKitten
