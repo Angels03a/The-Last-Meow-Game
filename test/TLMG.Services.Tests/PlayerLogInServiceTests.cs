@@ -265,7 +265,25 @@ namespace TLMG.Services.Tests
             Assert.Equal(new[] { PlayerUserId }, _repository.UpdatedLogInUserIds);
         }
 
-        private PlayerLogInService CreateServiceWithActiveAccount()
+        [Fact]
+        public void LogIn_WithRejectedSessionReplacement_ReturnsUnexpectedWithoutTokenOrNotifications()
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(ValidationRules.MinimumPlayersPerMatchCount);
+            scenario.SubscribeAll();
+            PlayerLogInService service = CreateServiceWithActiveAccount(scenario.Registry);
+            _repository.Credentials.UserId = scenario.CreatorUserId;
+            scenario.Clock.SetKind(DateTimeKind.Unspecified);
+
+            ResultWithNotification<SessionAuthentication> result = service.LogIn(CreateRequest(SyntheticPassword));
+
+            Assert.False(result.OperationResult.IsSuccess);
+            Assert.Equal(ErrorKeys.Common.Unexpected, result.OperationResult.ErrorKey);
+            Assert.Null(result.OperationResult.SessionToken);
+            Assert.Empty(result.Notifications);
+            Assert.True(scenario.Registry.TryFindSessionByToken(scenario.TokenOf(scenario.CreatorUserId), out _));
+        }
+
+        private PlayerLogInService CreateServiceWithActiveAccount(SessionRegistry registry = null)
         {
             _repository.Credentials = new PlayerCredentials
             {
@@ -276,10 +294,13 @@ namespace TLMG.Services.Tests
                 PasswordHash = _hasher.HashPassword(SyntheticPassword)
             };
 
+            registry = registry ?? _registry;
             _reports = new LoginReportRepository(_repository);
-            ReportService reports = new ReportService(_reports, _registry,
-                MatchHistoryStub.CreateCoordinator(_registry));
-            return new PlayerLogInService(_repository, _hasher, _registry, reports);
+            ReportService reports = new ReportService(
+                _reports,
+                registry,
+                MatchHistoryStub.CreateCoordinator(registry));
+            return new PlayerLogInService(_repository, _hasher, registry, reports);
         }
 
         private static LogInCredentials CreateRequest(string password)

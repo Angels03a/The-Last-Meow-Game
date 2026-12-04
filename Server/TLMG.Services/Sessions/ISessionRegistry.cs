@@ -10,8 +10,8 @@ namespace TLMG.Services.Sessions
     {
         /// <summary>Starts a registered session and revokes the previous session, if present.</summary>
         /// <param name="newSession">Authenticated player's session.</param>
-        /// <param name="replacedSession">Previous session notifications, or null if none existed.</param>
-        /// <returns>The new session token.</returns>
+        /// <param name="replacedSession">Previous session notifications, or null when no session was replaced.</param>
+        /// <returns>The new token, or null if replacement is rejected and the previous session is preserved.</returns>
         string StartRegisteredSession(PlayerSession newSession, out SessionEnd replacedSession);
 
         /// <summary>Revokes the token only if the player has no active participation.</summary>

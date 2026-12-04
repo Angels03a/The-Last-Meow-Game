@@ -14,7 +14,6 @@ namespace TLMG.Domain.Tests
         private static readonly DateTime _startedAtUtc = new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
         private static readonly DateTime _effectiveAtUtc = _startedAtUtc.AddSeconds(GraceSeconds);
 
-        /// <summary>Checks PlayerExit_WithStartBeforeEffective_KeepsBothTimes.</summary>
         [Theory]
         [InlineData(DateTimeKind.Utc)]
         [InlineData(DateTimeKind.Local)]

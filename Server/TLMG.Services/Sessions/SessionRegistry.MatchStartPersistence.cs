@@ -252,7 +252,9 @@ namespace TLMG.Services.Sessions
             else
             {
                 pendingMatchStart.HasDefinitiveRejection = true;
-                lobbyMembershipChange = LobbyMembershipChange.CreateRejected(LobbyChangeStatus.MatchStartPersistenceFailed, userId);
+                lobbyMembershipChange = LobbyMembershipChange.CreateRejected(
+                    LobbyChangeStatus.MatchStartPersistenceFailed,
+                    userId);
             }
 
             return lobbyMembershipChange;

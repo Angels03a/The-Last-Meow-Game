@@ -216,6 +216,14 @@ namespace TLMG.Services.Sessions
             return wasEnded;
         }
 
+        private bool TryFindMatchOfRoomMemberInLock(int userId, out MatchRecord match)
+        {
+            match = null;
+            return _roomIdsByUserId.TryGetValue(userId, out int roomId)
+                && _startsByRoomId[roomId].MatchId is Guid matchId
+                && _matchesById.TryGetValue(matchId, out match);
+        }
+
         private bool TryPreserveMatchOnReplacementInLock(
             PlayerSession previous,
             out SessionEnd replacedSession,
@@ -226,9 +234,7 @@ namespace TLMG.Services.Sessions
             matchViews = _noMatchViewDeliveries;
             int userId = previous.UserId;
 
-            if (_roomIdsByUserId.TryGetValue(userId, out int roomId)
-                && _startsByRoomId[roomId].MatchId is Guid matchId
-                && _matchesById.TryGetValue(matchId, out MatchRecord match))
+            if (TryFindMatchOfRoomMemberInLock(userId, out MatchRecord match))
             {
                 DateTime nowUtc = _readUtcNow();
                 bool changed = ExpireMatchDeadlinesInLock(match, nowUtc);
