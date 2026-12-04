@@ -4,7 +4,6 @@ using System.Linq;
 
 using log4net;
 
-using TLMG.Domain.Constants;
 using TLMG.Domain.Engine;
 using TLMG.Domain.Repositories;
 
@@ -37,7 +36,8 @@ namespace TLMG.Services.Sessions
                     Participants = Array.Empty<GameParticipantRecord>()
                 };
 
-                if (TryPopulateParticipantRecords(matchRecord, gameFinalization))
+                if (GameFinalizationBuilder.TryPopulateParticipantRecords(
+                    matchRecord.MatchState, matchRecord.GuestUserIds, gameFinalization))
                 {
                     _pendingMatchFinalizations.Add(gameFinalization.MatchId, gameFinalization);
                     matchRecord.HasQueuedFinalization = true;
@@ -47,131 +47,6 @@ namespace TLMG.Services.Sessions
                     _matchFinalizationLog.ErrorFormat("La clasificación final de la partida {0} es inválida.", matchRecord.MatchId);
                 }
             }
-        }
-
-        private static bool TryPopulateParticipantRecords(MatchRecord matchRecord, GameFinalization gameFinalization)
-        {
-            bool hasValidRecords = false;
-
-            if (gameFinalization.IsAbandoned)
-            {
-                hasValidRecords = TryBuildParticipantRecords(matchRecord, gameFinalization, Array.Empty<PlayerStanding>());
-            }
-            else
-            {
-                FinalStandings finalStandings = FinalStandings.CalculateFromMatch(
-                    matchRecord.MatchState, matchRecord.GuestUserIds);
-
-                if (finalStandings != null && finalStandings.Status == FinalStandingsStatus.Calculated
-                    && finalStandings.Standings != null)
-                {
-                    hasValidRecords = TryBuildParticipantRecords(matchRecord, gameFinalization, finalStandings.Standings);
-                }
-            }
-
-            return hasValidRecords;
-        }
-
-        private static bool TryBuildParticipantRecords(MatchRecord matchRecord,
-            GameFinalization gameFinalization, IEnumerable<PlayerStanding> standings)
-        {
-            List<GameParticipantRecord> participantRecords = new List<GameParticipantRecord>();
-            List<MatchPlayer> registeredPlayers = (from player in matchRecord.MatchState.Players
-                                                   where !matchRecord.GuestUserIds.Contains(player.PlayerId)
-                                                   select player).ToList();
-            bool hasValidRecords = true;
-
-            for (int playerIndex = 0; hasValidRecords && playerIndex < registeredPlayers.Count; playerIndex++)
-            {
-                MatchPlayer player = registeredPlayers[playerIndex];
-                PlayerStanding standing = null;
-
-                if (!gameFinalization.IsAbandoned)
-                {
-                    standing = (from finalStanding in standings
-                                where finalStanding.PlayerId == player.PlayerId
-                                select finalStanding).FirstOrDefault();
-                }
-
-                GameParticipantFinalStatus finalStatus = ResolveParticipantFinalStatus(
-                    matchRecord.MatchState, player, gameFinalization.IsAbandoned);
-                hasValidRecords = (gameFinalization.IsAbandoned || standing != null)
-                    && (!player.HasLeftMatch || finalStatus != GameParticipantFinalStatus.Unclassified);
-
-                if (hasValidRecords)
-                {
-                    participantRecords.Add(CreateParticipantRecord(player, standing, finalStatus));
-                }
-            }
-
-            if (hasValidRecords)
-            {
-                gameFinalization.Participants = participantRecords.AsReadOnly();
-            }
-
-            return hasValidRecords;
-        }
-
-        private static GameParticipantRecord CreateParticipantRecord(MatchPlayer player, PlayerStanding standing,
-            GameParticipantFinalStatus finalStatus)
-        {
-            GameParticipantRecord participantRecord = new GameParticipantRecord
-            {
-                UserId = player.PlayerId,
-                Points = ValidationRules.InitialStatisticValue,
-                FinalStatus = finalStatus
-            };
-
-            if (standing != null)
-            {
-                participantRecord.Position = standing.Position;
-                participantRecord.Points = standing.Points;
-            }
-
-            if (player.HasLeftMatch)
-            {
-                participantRecord.LeftAtUtc = player.Exit.EffectiveAtUtc;
-            }
-
-            return participantRecord;
-        }
-
-        private static GameParticipantFinalStatus ResolveParticipantFinalStatus(MatchState matchState,
-            MatchPlayer player, bool isAbandoned)
-        {
-            GameParticipantFinalStatus participantFinalStatus = GameParticipantFinalStatus.Unclassified;
-
-            if (player.HasLeftMatch)
-            {
-                PlayerExitCause cause = player.Exit.Cause;
-
-                if (cause == PlayerExitCause.Voluntary)
-                {
-                    participantFinalStatus = GameParticipantFinalStatus.Abandoned;
-                }
-                else if (cause == PlayerExitCause.Disconnection || cause == PlayerExitCause.VotedOut
-                    || cause == PlayerExitCause.Sanctioned)
-                {
-                    participantFinalStatus = GameParticipantFinalStatus.Kicked;
-                }
-            }
-            else if (!isAbandoned)
-            {
-                if (ReferenceEquals(matchState.Winner, player))
-                {
-                    participantFinalStatus = GameParticipantFinalStatus.Winner;
-                }
-                else if (player.IsEliminated)
-                {
-                    participantFinalStatus = GameParticipantFinalStatus.Eliminated;
-                }
-                else
-                {
-                    participantFinalStatus = GameParticipantFinalStatus.Survivor;
-                }
-            }
-
-            return participantFinalStatus;
         }
 
         private void PersistPendingMatchFinalizations()

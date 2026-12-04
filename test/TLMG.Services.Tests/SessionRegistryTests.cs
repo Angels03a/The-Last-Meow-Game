@@ -21,6 +21,21 @@ namespace TLMG.Services.Tests
         [InlineData(null)]
         [InlineData("")]
         [InlineData("unknown")]
+        public void TryLogOut_WithInvalidToken_RejectsWithoutProtectingParticipation(string token)
+        {
+            SessionRegistry registry = new SessionRegistry();
+
+            bool ended = registry.TryLogOut(token, out SessionEnd sessionEnd, out bool hasActiveParticipation);
+
+            Assert.False(ended);
+            Assert.Null(sessionEnd);
+            Assert.False(hasActiveParticipation);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("unknown")]
         public void TryFindSessionByToken_WithUnknownToken_RejectsRequest(string token)
         {
             SessionRegistry registry = new SessionRegistry();

@@ -26,6 +26,7 @@
 	</ItemGroup>
 	<ItemGroup>
 		<Compile Include="ContractFaultTests.cs" />
+		<Compile Include="GameFinalizationBuilderTests.cs" />
 		<Compile Include="KickVotingServiceTests.cs" />
 		<Compile Include="ReportServiceTests.cs" />
 		<Compile Include="ModerationServiceTests.cs" />

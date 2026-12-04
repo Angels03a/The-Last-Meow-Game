@@ -317,9 +317,7 @@ namespace TLMG.Services.Sessions
         {
             MatchRecord recoverableMatch = null;
 
-            if (_roomIdsByUserId.TryGetValue(userId, out int roomId)
-                && _startsByRoomId[roomId].MatchId is Guid matchId
-                && _matchesById.TryGetValue(matchId, out MatchRecord match))
+            if (TryFindMatchOfRoomMemberInLock(userId, out MatchRecord match))
             {
                 bool hasRecoverablePlayer = (from player in match.MatchState.Players
                                              where player.PlayerId == userId && !player.HasLeftMatch
@@ -335,9 +333,7 @@ namespace TLMG.Services.Sessions
 
         private bool HasActiveParticipationInLock(int userId)
         {
-            bool hasActiveParticipation = _roomIdsByUserId.TryGetValue(userId, out int roomId)
-                && _startsByRoomId[roomId].MatchId is Guid matchId
-                && _matchesById.TryGetValue(matchId, out MatchRecord match)
+            bool hasActiveParticipation = TryFindMatchOfRoomMemberInLock(userId, out MatchRecord match)
                 && match.MatchState.Phase != RoundPhase.MatchFinished
                 && (from player in match.MatchState.Players
                     where player.PlayerId == userId && player.IsInPlay

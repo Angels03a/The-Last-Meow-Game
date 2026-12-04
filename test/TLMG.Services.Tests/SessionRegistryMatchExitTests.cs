@@ -588,6 +588,23 @@ namespace TLMG.Services.Tests
         }
 
         [Fact]
+        public void GetRecoveryContext_AfterMatchFinished_AllowsWinnerToRecoverAndLogOut()
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
+            scenario.SubscribeAll();
+            string token = scenario.TokenOf(scenario.CreatorUserId);
+            LeaveRoomEveryPlayerExcept(scenario, scenario.CreatorUserId);
+
+            SessionRecovery recovery = scenario.Registry.GetRecoveryContext(token).OperationResult;
+            Assert.True(recovery.IsSuccess);
+            Assert.Equal(scenario.MatchId, recovery.MatchId);
+            Assert.Equal(scenario.RoomId, recovery.RoomId);
+            Assert.True(scenario.Registry.TryLogOut(token, out SessionEnd sessionEnd, out bool hasActiveParticipation));
+            Assert.NotNull(sessionEnd);
+            Assert.False(hasActiveParticipation);
+        }
+
+        [Fact]
         public void SubscribeToMatch_WhenTheMatchFinishedBeforeTheSubscription_ReturnsTheTerminalView()
         {
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);

@@ -110,6 +110,7 @@
 		<Compile Include="Sessions\LobbyStartSnapshot.cs" />
 		<Compile Include="Sessions\SessionRegistry.GuestFriendships.cs" />
 		<Compile Include="Sessions\SessionRegistry.Identity.cs" />
+		<Compile Include="Sessions\GameFinalizationBuilder.cs" />
 		<Compile Include="Sessions\SessionRegistry.MatchFinalization.cs" />
 		<Compile Include="Sessions\SessionRegistry.MatchStartPersistence.cs" />
 		<Compile Include="Sessions\SessionRegistry.Moderation.cs" />

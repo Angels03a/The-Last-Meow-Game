@@ -34,6 +34,23 @@ namespace TLMG.Services.Tests
         private static readonly DateTime _startUtc = new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
 
         [Fact]
+        public void LeaveRoom_AfterFinalizationAndRepeatedSweep_PersistsTheMatchOnce()
+        {
+            MatchStartScenario start = new MatchStartScenario(MinimumPlayerCount, FourCardsPerPlayer);
+            SessionRegistry registry = start.Scenario.Registry;
+            MatchHistoryStub history = new MatchHistoryStub();
+            registry.ConfigureMatchHistory(history);
+            MatchStartCoordinator coordinator = new MatchStartCoordinator(registry, history);
+            start.Clock.Advance(TimeSpan.FromSeconds(CountdownSeconds));
+            LobbyMembershipChange change = coordinator.RequestMatchStart(start.CallerOf(CreatorUserId),
+                start.Scenario.RoomId, start.ArmedRoom.Room.Start.CountdownId);
+
+            start.LeaveAll();
+            registry.EvaluateConnectionDeadlines();
+            Assert.Equal(change.Room.Start.MatchId.Value, Assert.Single(history.Finalizations).MatchId);
+        }
+
+        [Fact]
         public void RequestMatchStart_WithReservedMatchAndInvalidTime_DefersWriteUntilClockRecovers()
         {
             MatchStartScenario start = new MatchStartScenario(MinimumPlayerCount, FourCardsPerPlayer);

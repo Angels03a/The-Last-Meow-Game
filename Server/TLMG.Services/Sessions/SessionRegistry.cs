@@ -148,14 +148,16 @@ namespace TLMG.Services.Sessions
 
         public bool EndSession(string sessionToken, out SessionEnd sessionEnd)
         {
-            bool wasEnded = EndSession(sessionToken, false, out sessionEnd, out _);
+            bool wasEnded = EndSession(sessionToken, false, out sessionEnd) == SessionEndStatus.Ended;
 
             return wasEnded;
         }
 
         public bool TryLogOut(string sessionToken, out SessionEnd sessionEnd, out bool hasActiveParticipation)
         {
-            bool wasEnded = EndSession(sessionToken, true, out sessionEnd, out hasActiveParticipation);
+            SessionEndStatus status = EndSession(sessionToken, true, out sessionEnd);
+            hasActiveParticipation = status == SessionEndStatus.ActiveParticipationProtected;
+            bool wasEnded = status == SessionEndStatus.Ended;
 
             return wasEnded;
         }
@@ -180,10 +182,16 @@ namespace TLMG.Services.Sessions
             return DateTime.UtcNow;
         }
 
-        private bool EndSession(string sessionToken, bool protectParticipation, out SessionEnd sessionEnd,
-            out bool hasActiveParticipation)
+        private enum SessionEndStatus
         {
-            hasActiveParticipation = false;
+            InvalidSession,
+            ActiveParticipationProtected,
+            Ended
+        }
+
+        private SessionEndStatus EndSession(string sessionToken, bool protectParticipation, out SessionEnd sessionEnd)
+        {
+            SessionEndStatus status = SessionEndStatus.InvalidSession;
             sessionEnd = null;
 
             if (!string.IsNullOrEmpty(sessionToken))
@@ -194,26 +202,26 @@ namespace TLMG.Services.Sessions
 
                     if (_sessionsByToken.TryGetValue(sessionToken, out endedSession))
                     {
-                        hasActiveParticipation = protectParticipation &&
-                            HasActiveParticipationInLock(endedSession.UserId);
-
-                        if (!hasActiveParticipation)
+                        if (protectParticipation && HasActiveParticipationInLock(endedSession.UserId))
+                        {
+                            status = SessionEndStatus.ActiveParticipationProtected;
+                        }
+                        else
                         {
                             sessionEnd = EndSessionInLock(endedSession, RoomExitCause.SessionEnded);
+                            status = SessionEndStatus.Ended;
                         }
                     }
                 }
             }
 
-            bool wasEnded = sessionEnd != null;
-
-            if (wasEnded)
+            if (status == SessionEndStatus.Ended)
             {
                 _log.InfoFormat("Sesión cerrada para el jugador {0}.", sessionEnd.UserId);
                 LogDepartureOfEndedSession(sessionEnd);
             }
 
-            return wasEnded;
+            return status;
         }
 
         private bool TryFindMatchOfRoomMemberInLock(int userId, out MatchRecord match)

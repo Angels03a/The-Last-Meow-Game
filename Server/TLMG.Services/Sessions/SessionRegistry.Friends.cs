@@ -279,8 +279,7 @@ namespace TLMG.Services.Sessions
             }
             else
             {
-                roomInvitationCreation =
-                    CreateOrFindInvitation(inviterSession, friendUserId, roomId, inviteeChannel.Callback);
+                roomInvitationCreation = CreateOrFindInvitation(inviterSession, inviteeChannel, roomId);
             }
 
             return roomInvitationCreation;
@@ -397,16 +396,15 @@ namespace TLMG.Services.Sessions
 
         private RoomInvitationCreation CreateOrFindInvitation(
             PlayerSession inviterSession,
-            int friendUserId,
-            int roomId,
-            IFriendsManagerCallback inviteeCallback)
+            FriendsChannel inviteeChannel,
+            int roomId)
         {
             RoomInvitationRecord invitation = _roomInvitations.Find(IsMatchingInvitation);
 
             bool IsMatchingInvitation(RoomInvitationRecord pending)
             {
                 bool isMatching = pending.InviterUserId == inviterSession.UserId
-                    && pending.InviteeUserId == friendUserId && pending.RoomId == roomId;
+                    && pending.InviteeUserId == inviteeChannel.UserId && pending.RoomId == roomId;
 
                 return isMatching;
             }
@@ -418,7 +416,7 @@ namespace TLMG.Services.Sessions
             {
                 _lastInvitationId++;
                 invitation = new RoomInvitationRecord(
-                    _lastInvitationId, inviterSession.UserId, friendUserId, roomId, nowUtc);
+                    _lastInvitationId, inviterSession.UserId, inviteeChannel.UserId, roomId, nowUtc);
                 _roomInvitations.Add(invitation);
             }
             else if (shouldNotifyInvitee)
@@ -430,7 +428,7 @@ namespace TLMG.Services.Sessions
                 invitation.InvitationId,
                 inviterSession.Nickname,
                 shouldNotifyInvitee,
-                inviteeCallback);
+                inviteeChannel.Callback);
 
             return roomInvitationCreation;
         }

@@ -15,6 +15,7 @@ namespace TLMG.Services.Tests
 
         internal Action<Guid> AfterRegistration { get; set; }
         internal List<Guid> Registrations { get; } = new List<Guid>();
+        internal List<GameFinalization> Finalizations { get; } = new List<GameFinalization>();
         internal List<Guid> Cancellations { get; } = new List<Guid>();
 
         internal static MatchStartCoordinator CreateCoordinator(SessionRegistry registry)
@@ -54,6 +55,7 @@ namespace TLMG.Services.Tests
 
         public GameFinalizationStatus FinalizeMatch(GameFinalization gameFinalization)
         {
+            Finalizations.Add(gameFinalization);
             GameFinalizationStatus status = GameFinalizationStatus.InvalidFinalization;
             if (gameFinalization != null && _gameIds.ContainsKey(gameFinalization.MatchId))
             {
