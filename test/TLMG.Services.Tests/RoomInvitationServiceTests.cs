@@ -7,9 +7,8 @@ using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
 using TLMG.Domain.Repositories;
 using TLMG.Services.Friends;
-using TLMG.Services.Sessions;
-
 using TLMG.Services.Moderation;
+using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
@@ -115,19 +114,6 @@ namespace TLMG.Services.Tests
             Assert.Equal(ErrorKeys.Lobby.CannotJoinRoom, first.ErrorKey);
             Assert.False(second.IsSuccess);
             Assert.Equal(ErrorKeys.Friends.InvitationNotValid, second.ErrorKey);
-        }
-
-        private sealed class BlockedInviterRepository : NoBlocksRepository
-        {
-            public override BlockListLookup FindBlocksInvolvingUser(int userId)
-            {
-                BlockRelationship block = new BlockRelationship
-                {
-                    BlockerUserId = InviteeUserId,
-                    BlockedUserId = InviterUserId
-                };
-                return new BlockListLookup { WasLookupSuccessful = true, Relationships = new[] { block } };
-            }
         }
 
         [Fact]
@@ -270,6 +256,19 @@ namespace TLMG.Services.Tests
                 callback, Array.Empty<int>());
 
             return token;
+        }
+
+        private sealed class BlockedInviterRepository : NoBlocksRepository
+        {
+            public override BlockListLookup FindBlocksInvolvingUser(int userId)
+            {
+                BlockRelationship block = new BlockRelationship
+                {
+                    BlockerUserId = InviteeUserId,
+                    BlockedUserId = InviterUserId
+                };
+                return new BlockListLookup { WasLookupSuccessful = true, Relationships = new[] { block } };
+            }
         }
     }
 }

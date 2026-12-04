@@ -2,9 +2,8 @@ using System;
 using System.Collections.Generic;
 
 using TLMG.Services.Friends;
-using TLMG.Services.Sessions;
-
 using TLMG.Services.Moderation;
+using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {

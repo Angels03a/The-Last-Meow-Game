@@ -37,19 +37,19 @@ namespace TLMG.Client.Views
 
         public Models.DialogResult Result { get; private set; }
 
-        private void OnYesClick(object sender, RoutedEventArgs eventArgs)
+        private void OnYesClick(object sender, RoutedEventArgs eventArguments)
         {
             Result = Models.DialogResult.Yes;
             Close();
         }
 
-        private void OnNoClick(object sender, RoutedEventArgs eventArgs)
+        private void OnNoClick(object sender, RoutedEventArgs eventArguments)
         {
             Result = Models.DialogResult.No;
             Close();
         }
 
-        private void OnAcceptClick(object sender, RoutedEventArgs eventArgs)
+        private void OnAcceptClick(object sender, RoutedEventArgs eventArguments)
         {
             Result = Models.DialogResult.Accept;
             Close();

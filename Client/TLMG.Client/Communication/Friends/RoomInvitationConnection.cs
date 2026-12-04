@@ -2,6 +2,7 @@
 using System.Diagnostics;
 
 using log4net;
+
 using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
@@ -10,7 +11,6 @@ namespace TLMG.Client.Communication
     {
         private const int NoInvitationId = 0;
         private const int ConfirmationMilliseconds = 10000;
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private static readonly ILog _log = LogManager.GetLogger(typeof(RoomInvitationConnection));
 
         private readonly object _eventSender;
@@ -89,7 +89,7 @@ namespace TLMG.Client.Communication
                 else
                 {
                     _acceptanceUntil = null;
-                    result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
+                    result = OperationResultNormalizer.Normalize(result, ErrorMessageHelper.UnexpectedErrorKey);
                     AcceptInvitationResultReceived?.Invoke(_eventSender,
                         new ServerEventArgs<RoomInvitationAdmission>(result));
                 }
@@ -113,7 +113,8 @@ namespace TLMG.Client.Communication
             if (wasAcceptancePending && _session.HasSession)
             {
                 RoomInvitationAdmission failure =
-                    OperationResultNormalizer.CreateFailure<RoomInvitationAdmission>(UnexpectedErrorKey);
+                    OperationResultNormalizer.CreateFailure<RoomInvitationAdmission>(
+                        ErrorMessageHelper.UnexpectedErrorKey);
                 AcceptInvitationResultReceived?.Invoke(_eventSender,
                     new ServerEventArgs<RoomInvitationAdmission>(failure));
             }

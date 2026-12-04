@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+
 using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
 using TLMG.Domain.Engine;
@@ -24,25 +25,26 @@ namespace TLMG.Services.Sessions
             internal DateTime ExpiresAtUtc { get; private set; }
             internal DateTime? PausedAtUtc { get; private set; }
 
-            internal bool SetPaused(bool paused, DateTime nowUtc)
+            internal bool SetPaused(bool isPaused, DateTime nowUtc)
             {
-                if (IsResolved || paused == PausedAtUtc.HasValue)
+                bool hasPauseChanged = !IsResolved && isPaused != PausedAtUtc.HasValue;
+
+                if (hasPauseChanged)
                 {
-                    return false;
+                    if (isPaused)
+                    {
+                        PausedAtUtc = nowUtc;
+                    }
+                    else
+                    {
+                        TimeSpan pausedDuration = nowUtc - PausedAtUtc.Value;
+                        StartedAtUtc += pausedDuration;
+                        ExpiresAtUtc += pausedDuration;
+                        PausedAtUtc = null;
+                    }
                 }
 
-                if (paused)
-                {
-                    PausedAtUtc = nowUtc;
-                }
-                else
-                {
-                    TimeSpan pausedDuration = nowUtc - PausedAtUtc.Value;
-                    StartedAtUtc += pausedDuration;
-                    ExpiresAtUtc += pausedDuration;
-                    PausedAtUtc = null;
-                }
-                return true;
+                return hasPauseChanged;
             }
             internal FugitiveKittenRoute Route { get; }
             internal string Color { get; }
@@ -52,12 +54,12 @@ namespace TLMG.Services.Sessions
 
             internal bool Expire(DateTime nowUtc)
             {
-                bool expired = !IsResolved && !PausedAtUtc.HasValue && nowUtc >= ExpiresAtUtc;
-                if (expired)
+                bool hasExpired = !IsResolved && !PausedAtUtc.HasValue && nowUtc >= ExpiresAtUtc;
+                if (hasExpired)
                 {
                     Outcome = FugitiveKittenStatus.Escaped;
                 }
-                return expired;
+                return hasExpired;
             }
 
             internal void MarkCaught(int userId)
@@ -107,24 +109,24 @@ namespace TLMG.Services.Sessions
 
         private MatchDelivery CatchKittenInLock(MatchRecord match, int userId, DateTime nowUtc)
         {
-            bool changed = ExpireMatchDeadlinesInLock(match, nowUtc);
+            bool hasStateChanged = ExpireMatchDeadlinesInLock(match, nowUtc);
             FugitiveKittenState kitten = match.Kitten;
-            bool available = kitten != null && !kitten.IsResolved && !kitten.PausedAtUtc.HasValue;
-            bool rejected = false;
-            if (available && match.MatchState.Phase != RoundPhase.MatchFinished
+            bool isAvailable = kitten != null && !kitten.IsResolved && !kitten.PausedAtUtc.HasValue;
+            bool wasRejected = false;
+            if (isAvailable && match.MatchState.Phase != RoundPhase.MatchFinished
                 && kitten.Route.CanCatchAt(nowUtc - kitten.StartedAtUtc))
             {
-                rejected = match.MatchState.GrantExtraLife(userId) != ExtraLifeStatus.Granted;
-                if (!rejected)
+                wasRejected = match.MatchState.GrantExtraLife(userId) != ExtraLifeStatus.Granted;
+                if (!wasRejected)
                 {
                     kitten.MarkCaught(userId);
-                    changed = true;
+                    hasStateChanged = true;
                 }
             }
 
-            IReadOnlyList<MatchViewDelivery> views = PublishKittenChangesInLock(match, changed);
+            IReadOnlyList<MatchViewDelivery> views = PublishKittenChangesInLock(match, hasStateChanged);
             MatchDelivery delivery;
-            if (rejected)
+            if (wasRejected)
             {
                 delivery = MatchDelivery.CreateRejected(ErrorKeys.Common.Unexpected, views);
             }
@@ -138,9 +140,11 @@ namespace TLMG.Services.Sessions
 
         private MatchDelivery CheckKittenDeadlineInLock(MatchRecord match, int userId, DateTime nowUtc)
         {
-            bool changed = ExpireMatchDeadlinesInLock(match, nowUtc);
-            IReadOnlyList<MatchViewDelivery> views = PublishKittenChangesInLock(match, changed);
-            if (!changed && match.Kitten != null && match.Kitten.IsResolved)
+            bool hasStateChanged = ExpireMatchDeadlinesInLock(match, nowUtc);
+            IReadOnlyList<MatchViewDelivery> views = PublishKittenChangesInLock(match, hasStateChanged);
+            bool hasUnchangedKitten = !hasStateChanged && match.Kitten != null;
+
+            if (hasUnchangedKitten && match.Kitten.IsResolved)
             {
                 MatchChannel channel = _matchChannelsByUserId[userId];
                 MatchViewDelivery ownView = CreateViewDeliveryInLock(match, userId, channel.Callback);
@@ -150,10 +154,10 @@ namespace TLMG.Services.Sessions
             return MatchDelivery.CreateAccepted(views);
         }
 
-        private IReadOnlyList<MatchViewDelivery> PublishKittenChangesInLock(MatchRecord match, bool changed)
+        private IReadOnlyList<MatchViewDelivery> PublishKittenChangesInLock(MatchRecord match, bool hasStateChanged)
         {
             IReadOnlyList<MatchViewDelivery> views = _noMatchViewDeliveries;
-            if (changed)
+            if (hasStateChanged)
             {
                 match.Version++;
                 views = CreateViewDeliveriesInLock(match);

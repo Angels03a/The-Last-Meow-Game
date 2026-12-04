@@ -140,7 +140,7 @@ namespace TLMG.Domain.Engine
 
         private int GetMaximumBetValue() => Math.Min(CardsOnTable, ModeRules.CardsPerPlayerCount);
 
-        private int CountRemainingBettors() => _players.Count(player => IsBetting(player));
+        private int CountRemainingBettors() => _players.Count(IsBetting);
 
         private static bool IsBetting(MatchPlayer player) => !player.HasWithdrawnFromBet && player.IsInPlay;
 

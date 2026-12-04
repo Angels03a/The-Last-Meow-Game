@@ -11,7 +11,9 @@ namespace TLMG.Contracts.DataContracts
         [DataMember]
         public int TargetUserId { get; set; }
 
-        /// <summary>Identifies a supported report reason by its stable name, independent of the display language.</summary>
+        /// <summary>
+        /// Identifies a supported report reason by its stable name, independent of the display language.
+        /// </summary>
         [DataMember]
         public string ReasonCode { get; set; } = string.Empty;
 

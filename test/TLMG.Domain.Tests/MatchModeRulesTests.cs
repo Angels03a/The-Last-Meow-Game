@@ -39,13 +39,13 @@ namespace TLMG.Domain.Tests
         [InlineData(8, true)]
         public void TryCreateFromCardsPerPlayerCount_WithSupportedCount_AllowsExtraLifeOnlyInEightMode(
             int cardsPerPlayerCount,
-            bool expectedAllowsExtraLife)
+            bool isExtraLifeExpected)
         {
             Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
                 cardsPerPlayerCount,
                 out MatchModeRules modeRules));
 
-            Assert.Equal(expectedAllowsExtraLife, modeRules.AllowsExtraLife);
+            Assert.Equal(isExtraLifeExpected, modeRules.AllowsExtraLife);
         }
 
         [Theory]

@@ -2,6 +2,7 @@
 using System.Diagnostics;
 
 using log4net;
+
 using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
@@ -110,23 +111,7 @@ namespace TLMG.Client.Communication
 
             if (isFinishedLeave)
             {
-                bool isSameRoom = _roomState.CurrentRoom != null
-                    && _roomState.CurrentRoom.RoomId == _roomState.FinishedLeaveRoomId.Value
-                    && _roomState.CurrentRoom.MatchId == _roomState.FinishedLeaveMatchId;
-                _roomState.FinishedLeaveRoomId = null;
-                _roomState.FinishedLeaveMatchId = null;
-                if (operationLeaveLobbyResult.IsSuccess && isSameRoom)
-                {
-                    _clearRoom();
-                }
-                else if (!isSameRoom)
-                {
-                    operationLeaveLobbyResult =
-                        OperationResultNormalizer.CreateFailure<OperationResult>(RoomOperationErrorKey);
-                }
-
-                FinishedMatchLeaveResultReceived?.Invoke(
-                    _eventSender, new ServerEventArgs<OperationResult>(operationLeaveLobbyResult));
+                CompleteFinishedMatchLeave(operationLeaveLobbyResult);
             }
             else if (!operationLeaveLobbyResult.IsSuccess)
             {
@@ -141,6 +126,27 @@ namespace TLMG.Client.Communication
             LobbyRoomTransition result = OperationResultNormalizer.CreateFailure<LobbyRoomTransition>(
                 RoomOperationErrorKey);
             EnterLobbyResultReceived?.Invoke(_eventSender, new ServerEventArgs<LobbyRoomTransition>(result));
+        }
+
+        private void CompleteFinishedMatchLeave(OperationResult operationLeaveLobbyResult)
+        {
+            bool isSameRoom = _roomState.CurrentRoom != null
+                && _roomState.CurrentRoom.RoomId == _roomState.FinishedLeaveRoomId.Value
+                && _roomState.CurrentRoom.MatchId == _roomState.FinishedLeaveMatchId;
+            _roomState.FinishedLeaveRoomId = null;
+            _roomState.FinishedLeaveMatchId = null;
+            if (operationLeaveLobbyResult.IsSuccess && isSameRoom)
+            {
+                _clearRoom();
+            }
+            else if (!isSameRoom)
+            {
+                operationLeaveLobbyResult =
+                    OperationResultNormalizer.CreateFailure<OperationResult>(RoomOperationErrorKey);
+            }
+
+            FinishedMatchLeaveResultReceived?.Invoke(
+                _eventSender, new ServerEventArgs<OperationResult>(operationLeaveLobbyResult));
         }
     }
 }

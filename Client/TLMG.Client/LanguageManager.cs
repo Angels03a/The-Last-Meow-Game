@@ -14,7 +14,6 @@ namespace TLMG.Client
         private const string EnglishCulturePrefix = "en";
         private const int NotFoundIndex = -1;
         private const int FirstIndex = 0;
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
 
         private static readonly Regex _languageDictionaryRegex = new Regex(
             @"Languages[/\\]Strings\.[a-zA-Z]{2}-[a-zA-Z]{2}\.xaml",
@@ -63,11 +62,12 @@ namespace TLMG.Client
 
             if (Application.Current != null)
             {
-                text = Application.Current.TryFindResource(resourceKey ?? UnexpectedErrorKey) as string;
+                text = Application.Current.TryFindResource(
+                    resourceKey ?? ErrorMessageHelper.UnexpectedErrorKey) as string;
 
                 if (text == null)
                 {
-                    text = Application.Current.TryFindResource(UnexpectedErrorKey) as string;
+                    text = Application.Current.TryFindResource(ErrorMessageHelper.UnexpectedErrorKey) as string;
                 }
             }
 

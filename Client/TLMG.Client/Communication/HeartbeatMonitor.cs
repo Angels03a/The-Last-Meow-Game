@@ -135,7 +135,9 @@ namespace TLMG.Client.Communication
             {
                 callback.Heartbeat.PendingHeartbeat = NoHeartbeatSequence;
 
-                if (heartbeatResult != null && heartbeatResult.IsSuccess && heartbeatResult.ErrorKey == string.Empty)
+                bool hasSuccessfulEcho = heartbeatResult != null && heartbeatResult.IsSuccess;
+
+                if (hasSuccessfulEcho && heartbeatResult.ErrorKey == string.Empty)
                 {
                     callback.Heartbeat.ConfirmedHeartbeat = sequence;
                     callback.Heartbeat.LastHeartbeatEchoAt = now;

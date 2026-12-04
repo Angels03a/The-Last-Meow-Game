@@ -88,9 +88,9 @@ namespace TLMG.DataAccess.Repositories
                             && (friendship.id_user_receiver == userId
                                 || friendship.id_user_receiver == otherUserId)
                         select friendship;
-                    bool areAcceptedFriends = acceptedFriendships.Any();
+                    bool hasAcceptedFriendship = acceptedFriendships.Any();
 
-                    if (areAcceptedFriends)
+                    if (hasAcceptedFriendship)
                     {
                         friendshipLookupStatus = FriendshipLookupStatus.Accepted;
                     }
@@ -325,7 +325,7 @@ namespace TLMG.DataAccess.Repositories
 
         public FriendshipWriteStatus ReactivateFriendRequest(int friendshipId, int senderUserId, int receiverUserId)
         {
-            const string command = @"UPDATE dbo.Friendship
+            const string Command = @"UPDATE dbo.Friendship
                                     SET state = @pendingState,
                                     id_user_sender = @senderUserId,
                                     id_user_receiver = @receiverUserId,
@@ -344,7 +344,7 @@ namespace TLMG.DataAccess.Repositories
             };
 
             FriendshipWriteStatus friendshipWriteStatus = FriendshipWriteCommands.ExecuteFriendshipUpdate(
-                command,
+                Command,
                 parameters,
                 string.Format("reactivar la solicitud de amistad {0}", friendshipId));
 
@@ -356,7 +356,7 @@ namespace TLMG.DataAccess.Repositories
             int receiverUserId,
             FriendshipState newState)
         {
-            const string command = @"UPDATE dbo.Friendship
+            const string Command = @"UPDATE dbo.Friendship
                                     SET state = @newState
                                     WHERE id_friendship = @friendshipId
                                     AND id_user_receiver = @receiverUserId
@@ -372,7 +372,7 @@ namespace TLMG.DataAccess.Repositories
             };
 
             FriendshipWriteStatus friendshipWriteStatus = FriendshipWriteCommands.ExecuteFriendshipUpdate(
-                command,
+                Command,
                 parameters,
                 string.Format("responder la solicitud de amistad {0}", friendshipId));
 

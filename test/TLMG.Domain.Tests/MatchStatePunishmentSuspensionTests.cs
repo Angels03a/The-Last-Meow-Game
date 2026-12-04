@@ -72,7 +72,7 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateBlindPunishment();
             match.SuspendPunishment(PlayerBId, _disconnectUtc);
 
-            PunishmentStatus status = match.ExpirePunishment(_deadlineUtc, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ExpirePunishment(_deadlineUtc, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.CardRemoved, status);
             Assert.Equal(ThreeLives, GetPlayer(match, PlayerAId).Lives);
@@ -109,7 +109,7 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateBlindPunishment();
             match.SuspendPunishment(PlayerAId, _disconnectUtc);
 
-            PunishmentStatus status = match.ExpirePunishment(_returnUtc, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ExpirePunishment(_returnUtc, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.PunishmentSuspended, status);
             Assert.Equal(FourLives, GetPlayer(match, PlayerAId).Lives);
@@ -135,7 +135,7 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateOwnPunishment();
             match.SuspendPunishment(PlayerAId, _disconnectUtc);
 
-            PunishmentStatus status = match.ResumePunishment(PlayerAId, _returnUtc, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ResumePunishment(PlayerAId, _returnUtc, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.Resumed, status);
             Assert.Equal(_resumedDeadlineUtc, match.PendingPunishment.DeadlineUtc);
@@ -148,7 +148,7 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateOwnPunishment();
             match.SuspendPunishment(PlayerAId, _disconnectUtc);
-            match.ResumePunishment(PlayerAId, _returnUtc, cardCount => FirstCardIndex);
+            match.ResumePunishment(PlayerAId, _returnUtc, SelectFirstCard);
             int safeCardIndex = IndexOfCard(match, PlayerAId, SafeCard);
 
             PunishmentStatus status = match.ChoosePunishmentCard(PlayerAId, safeCardIndex, _returnUtc);
@@ -191,7 +191,7 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateBlindPunishment();
             match.SuspendPunishment(PlayerAId, _deadlineUtc);
 
-            PunishmentStatus status = match.ExpirePunishment(_deadlineUtc, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ExpirePunishment(_deadlineUtc, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.CardRemoved, status);
             Assert.Null(match.PendingPunishment);
@@ -216,7 +216,7 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateBlindPunishment();
 
-            PunishmentStatus status = match.ResumePunishment(PlayerAId, _disconnectUtc, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ResumePunishment(PlayerAId, _disconnectUtc, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.PunishmentNotSuspended, status);
             Assert.Equal(_deadlineUtc, match.PendingPunishment.DeadlineUtc);
@@ -228,10 +228,10 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateBlindPunishment();
             match.SuspendPunishment(PlayerAId, _disconnectUtc);
-            match.ResumePunishment(PlayerAId, _returnUtc, cardCount => FirstCardIndex);
+            match.ResumePunishment(PlayerAId, _returnUtc, SelectFirstCard);
 
             PunishmentStatus status = match.ResumePunishment(PlayerAId, _resumedDeadlineUtc,
-                cardCount => FirstCardIndex);
+                SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.PunishmentNotSuspended, status);
             Assert.Equal(_resumedDeadlineUtc, match.PendingPunishment.DeadlineUtc);
@@ -246,7 +246,7 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateBlindPunishment();
             match.SuspendPunishment(PlayerAId, _disconnectUtc);
 
-            PunishmentStatus status = match.ResumePunishment(playerId, _returnUtc, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ResumePunishment(playerId, _returnUtc, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.NotThePunished, status);
             Assert.Equal(_remainingAtDisconnect, match.PendingPunishment.RemainingTime);
@@ -270,7 +270,7 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateBlindPunishment();
             match.SuspendPunishment(PlayerAId, _disconnectUtc);
 
-            PunishmentStatus status = match.ResumePunishment(UnknownPlayerId, _returnUtc, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ResumePunishment(UnknownPlayerId, _returnUtc, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.PlayerNotInMatch, status);
             Assert.Equal(_remainingAtDisconnect, match.PendingPunishment.RemainingTime);
@@ -292,7 +292,7 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
 
-            PunishmentStatus status = match.ResumePunishment(PlayerAId, _returnUtc, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ResumePunishment(PlayerAId, _returnUtc, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.NoPunishmentPending, status);
             Assert.Null(match.PendingPunishment);
@@ -326,7 +326,7 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateMatchFinishedByLastSurvivor();
 
-            PunishmentStatus status = match.ResumePunishment(PlayerCId, _returnUtc, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ResumePunishment(PlayerCId, _returnUtc, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.NoPunishmentPending, status);
             Assert.Equal(RoundPhase.MatchFinished, match.Phase);
@@ -338,7 +338,7 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateBlindPunishment();
             match.SuspendPunishment(PlayerAId, _disconnectUtc);
 
-            PunishmentStatus status = match.ResumePunishment(PlayerAId, _returnUtc, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ResumePunishment(PlayerAId, _returnUtc, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.Resumed, status);
             Assert.Equal(_resumedDeadlineUtc, match.PendingPunishment.DeadlineUtc);
@@ -351,7 +351,7 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateBlindPunishment();
             match.SuspendPunishment(PlayerAId, _disconnectUtc);
-            match.ResumePunishment(PlayerAId, _returnUtc, cardCount => FirstCardIndex);
+            match.ResumePunishment(PlayerAId, _returnUtc, SelectFirstCard);
 
             PunishmentStatus status = match.ChoosePunishmentCard(PlayerBId, FirstCardIndex, _returnUtc);
 
@@ -365,10 +365,10 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateBlindPunishment();
             match.SuspendPunishment(PlayerAId, _disconnectUtc);
-            match.ResumePunishment(PlayerAId, _returnUtc, cardCount => FirstCardIndex);
+            match.ResumePunishment(PlayerAId, _returnUtc, SelectFirstCard);
 
             PunishmentStatus status = match.ExpirePunishment(_resumedDeadlineUtc.AddTicks(-OneTick),
-                cardCount => FirstCardIndex);
+                SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.DeadlineNotReached, status);
             Assert.Equal(FourLives, GetPlayer(match, PlayerAId).Lives);
@@ -379,9 +379,9 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateBlindPunishment();
             match.SuspendPunishment(PlayerAId, _disconnectUtc);
-            match.ResumePunishment(PlayerAId, _returnUtc, cardCount => FirstCardIndex);
+            match.ResumePunishment(PlayerAId, _returnUtc, SelectFirstCard);
 
-            PunishmentStatus status = match.ExpirePunishment(_resumedDeadlineUtc, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ExpirePunishment(_resumedDeadlineUtc, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.CardRemoved, status);
             Assert.Equal(ThreeLives, GetPlayer(match, PlayerAId).Lives);
@@ -392,7 +392,7 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateBlindPunishment();
             match.SuspendPunishment(PlayerAId, _disconnectUtc);
-            match.ResumePunishment(PlayerAId, _returnUtc, cardCount => FirstCardIndex);
+            match.ResumePunishment(PlayerAId, _returnUtc, SelectFirstCard);
 
             PunishmentStatus status = match.ChoosePunishmentCard(PlayerBId, FirstCardIndex, _resumedDeadlineUtc);
 
@@ -405,11 +405,11 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateBlindPunishment();
             match.SuspendPunishment(PlayerAId, _disconnectUtc);
-            match.ResumePunishment(PlayerAId, _returnUtc, cardCount => FirstCardIndex);
+            match.ResumePunishment(PlayerAId, _returnUtc, SelectFirstCard);
             match.SuspendPunishment(PlayerAId, _nowUtc.AddSeconds(SecondDisconnectAfterSeconds));
 
             PunishmentStatus status = match.ResumePunishment(PlayerAId, _nowUtc.AddSeconds(SecondReturnAfterSeconds),
-                cardCount => FirstCardIndex);
+                SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.Resumed, status);
             Assert.Equal(_nowUtc.AddSeconds(SecondResumedDeadlineAfterSeconds), match.PendingPunishment.DeadlineUtc);
@@ -424,7 +424,7 @@ namespace TLMG.Domain.Tests
 
             match.SuspendPunishment(PlayerAId, _disconnectUtc);
             match.ChoosePunishmentCard(PlayerBId, FirstCardIndex, _returnUtc);
-            match.ExpirePunishment(_returnUtc, cardCount => FirstCardIndex);
+            match.ExpirePunishment(_returnUtc, SelectFirstCard);
             match.PlaceCard(match.PlayerInTurn.PlayerId, SafeCard);
 
             Assert.Equal(matchBeforeSuspension, DescribeMatch(match));
@@ -441,9 +441,9 @@ namespace TLMG.Domain.Tests
             AssertExactlyOneTimeValue(punishment);
             match.SuspendPunishment(PlayerAId, _returnUtc);
             AssertExactlyOneTimeValue(punishment);
-            match.ResumePunishment(PlayerAId, _returnUtc, cardCount => FirstCardIndex);
+            match.ResumePunishment(PlayerAId, _returnUtc, SelectFirstCard);
             AssertExactlyOneTimeValue(punishment);
-            match.ResumePunishment(PlayerAId, _returnUtc, cardCount => FirstCardIndex);
+            match.ResumePunishment(PlayerAId, _returnUtc, SelectFirstCard);
 
             AssertExactlyOneTimeValue(punishment);
         }
@@ -471,7 +471,7 @@ namespace TLMG.Domain.Tests
             match.SuspendPunishment(PlayerAId, _disconnectUtc);
             DateTime notUtcTime = DateTime.SpecifyKind(_returnUtc, timeKind);
 
-            PunishmentStatus status = match.ResumePunishment(PlayerAId, notUtcTime, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ResumePunishment(PlayerAId, notUtcTime, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.TimeNotUtc, status);
             Assert.Equal(_remainingAtDisconnect, match.PendingPunishment.RemainingTime);
@@ -636,5 +636,7 @@ namespace TLMG.Domain.Tests
         {
             Assert.NotEqual(punishment.DeadlineUtc.HasValue, punishment.RemainingTime.HasValue);
         }
+
+        private static int SelectFirstCard(int cardCount) => FirstCardIndex;
     }
 }

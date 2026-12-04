@@ -49,7 +49,8 @@ namespace TLMG.Services.Tests
             scenario.Clock.SetKind(DateTimeKind.Utc);
             MatchDelivery placed = scenario.Place(userId, MatchCardKind.Safe);
             Assert.True(placed.IsSuccess);
-            Assert.All(placed.ViewDeliveries, item => Assert.Equal(version + 1, item.MatchView.Version));
+            Assert.All(placed.ViewDeliveries, viewDelivery => Assert.Equal(
+                version + 1, viewDelivery.MatchView.Version));
         }
 
         [Theory]
@@ -75,7 +76,8 @@ namespace TLMG.Services.Tests
             Assert.False(expired.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotInMatch, expired.ErrorKey);
             Assert.NotEmpty(expired.ViewDeliveries);
-            Assert.All(expired.ViewDeliveries, item => Assert.Equal(version + 1, item.MatchView.Version));
+            Assert.All(expired.ViewDeliveries, viewDelivery => Assert.Equal(
+                version + 1, viewDelivery.MatchView.Version));
             Assert.Empty(scenario.Subscribe(userId).ViewDeliveries);
         }
 
@@ -103,8 +105,8 @@ namespace TLMG.Services.Tests
 
             IReadOnlyList<MatchViewDelivery> deliveries = LeaveVoluntarily(scenario, leavingUserId);
 
-            MatchView creatorView = deliveries.Single(item => ReferenceEquals(
-                item.Callback, scenario.CallbackOf(creatorUserId))).MatchView;
+            MatchView creatorView = deliveries.Single(viewDelivery => ReferenceEquals(
+                viewDelivery.Callback, scenario.CallbackOf(creatorUserId))).MatchView;
             Assert.Equal(SecondRound, creatorView.RoundNumber);
             Assert.Equal(AfterOnePlacementAndExitVersion, creatorView.Version);
             Assert.Equal(creatorUserId, creatorView.PlayerInTurnUserId);
@@ -137,7 +139,8 @@ namespace TLMG.Services.Tests
 
             IReadOnlyList<MatchViewDelivery> deliveries = LeaveVoluntarily(scenario, scenario.CreatorUserId);
 
-            Assert.All(deliveries, item => Assert.Equal(scenario.UserIds[1], item.MatchView.PlayerInTurnUserId));
+            Assert.All(deliveries, viewDelivery => Assert.Equal(
+                scenario.UserIds[1], viewDelivery.MatchView.PlayerInTurnUserId));
         }
 
         [Fact]
@@ -221,17 +224,17 @@ namespace TLMG.Services.Tests
         [Fact]
         public void EndSession_DuringMatch_ReportsTheCauseAndLeavesTheEngineUntouched()
         {
-            const RoomExitCause exitCause = RoomExitCause.SessionEnded;
+            const RoomExitCause ExitCause = RoomExitCause.SessionEnded;
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             int creatorUserId = scenario.CreatorUserId;
             int leavingUserId = scenario.UserIds[1];
             MatchView before = scenario.ReadViewAs(creatorUserId);
 
-            LobbyMembershipChange change = LeaveByCause(scenario, leavingUserId, exitCause);
+            LobbyMembershipChange change = LeaveByCause(scenario, leavingUserId, ExitCause);
 
             MatchView after = scenario.ReadViewAs(creatorUserId);
-            Assert.Equal(exitCause, change.ExitCause);
+            Assert.Equal(ExitCause, change.ExitCause);
             Assert.True(change.LeftAuthorizedMatch);
             Assert.Equal(before.Version, after.Version);
             Assert.Equal(before.RoundNumber, after.RoundNumber);
@@ -267,7 +270,8 @@ namespace TLMG.Services.Tests
 
             MatchDelivery recovery = scenario.Subscribe(userId);
 
-            MatchView recovered = recovery.ViewDeliveries.Single(item => item.Callback == scenario.CallbackOf(userId))
+            MatchView recovered = recovery.ViewDeliveries.Single(
+                viewDelivery => viewDelivery.Callback == scenario.CallbackOf(userId))
                 .MatchView;
             Assert.Null(recovery.ErrorKey);
             Assert.Equal(before.RoundNumber, recovered.RoundNumber);
@@ -332,7 +336,7 @@ namespace TLMG.Services.Tests
             Assert.Equal(ErrorKeys.Common.InvalidSession, scenario.Subscribe(userId).ErrorKey);
             Assert.False(scenario.CloseMatchChannelOf(userId));
             Assert.Null(recovered.ErrorKey);
-            Assert.Equal(round, recovered.ViewDeliveries.Single(item => item.Callback == callback)
+            Assert.Equal(round, recovered.ViewDeliveries.Single(viewDelivery => viewDelivery.Callback == callback)
                 .MatchView.RoundNumber);
         }
 
@@ -348,7 +352,7 @@ namespace TLMG.Services.Tests
                 new SessionChannelCaller(token, friendsLink),
                 new FriendsCallbackStub(), Array.Empty<int>());
 
-            int echoes = SendFriendsHeartbeats(scenario, token, friendsLink, FriendsHeartbeatCount);
+            int echoes = SendFriendsHeartbeats(scenario, token, friendsLink);
 
             Assert.Equal(FriendsHeartbeatCount, echoes);
             Assert.Equal(MatchErrorKeys.NotInMatch, scenario.Subscribe(userId).ErrorKey);
@@ -462,9 +466,11 @@ namespace TLMG.Services.Tests
             scenario.Registry.StartRegisteredSession(replacedUserId, "Replacement", out SessionEnd replaced);
 
             Assert.Equal(MinimumPlayerCount - 1, replaced.MatchViews.Count);
-            Assert.DoesNotContain(replaced.MatchViews, item => item.Callback == scenario.CallbackOf(replacedUserId));
-            Assert.All(replaced.MatchViews, item => Assert.Equal(previousVersion + 1, item.MatchView.Version));
-            Assert.All(replaced.MatchViews, item => Assert.False(item.MatchView.CanPlaceCard));
+            Assert.DoesNotContain(replaced.MatchViews, viewDelivery => viewDelivery.Callback == scenario.CallbackOf(
+                replacedUserId));
+            Assert.All(replaced.MatchViews, viewDelivery => Assert.Equal(
+                previousVersion + 1, viewDelivery.MatchView.Version));
+            Assert.All(replaced.MatchViews, viewDelivery => Assert.False(viewDelivery.MatchView.CanPlaceCard));
         }
 
         [Fact]
@@ -580,7 +586,8 @@ namespace TLMG.Services.Tests
             MatchDelivery delivery = scenario.Registry.SubscribeToMatch(
                 new SessionChannelCaller(token, "recovered-match"), room.Room.Start.MatchId.Value, callback);
 
-            MatchView view = delivery.ViewDeliveries.Single(item => item.Callback == callback).MatchView;
+            MatchView view = delivery.ViewDeliveries.Single(
+                viewDelivery => viewDelivery.Callback == callback).MatchView;
             Assert.Null(delivery.ErrorKey);
             Assert.Equal(cards, view.OwnHandCards.Count);
             Assert.Empty(view.OwnPileCards);
@@ -686,7 +693,7 @@ namespace TLMG.Services.Tests
             int matchViewsBefore = scenario.CallbackOf(remainingUserId).Views.Count;
 
             ResultWithNotification<OperationResult> result = lobbyService.LeaveLobby(scenario.TokenOf(leavingUserId));
-            Array.ForEach(result.Notifications.ToArray(), notification => notification());
+            RunNotifications(result.Notifications.ToArray());
 
             Assert.True(result.OperationResult.IsSuccess);
             Assert.Equal(lobbyCallsBefore + 1, scenario.LobbyCallbackOf(remainingUserId).CallCount);
@@ -742,8 +749,7 @@ namespace TLMG.Services.Tests
         private static int SendFriendsHeartbeats(
             MatchPlayScenario scenario,
             string token,
-            string friendsLink,
-            int count)
+            string friendsLink)
         {
             int echoes = 0;
             int sentSequence = 0;
@@ -756,7 +762,7 @@ namespace TLMG.Services.Tests
                 echoes++;
             }
 
-            for (int sequence = 1; sequence <= count; sequence++)
+            for (int sequence = 1; sequence <= FriendsHeartbeatCount; sequence++)
             {
                 sentSequence = sequence;
                 IReadOnlyList<Action> notifications = scenario.Registry.ProcessHeartbeat(
@@ -769,7 +775,6 @@ namespace TLMG.Services.Tests
 
             return echoes;
         }
-
 
         private static void RunNotifications(IEnumerable<Action> notifications)
         {

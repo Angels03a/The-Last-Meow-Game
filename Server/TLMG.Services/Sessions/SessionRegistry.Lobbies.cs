@@ -39,7 +39,8 @@ namespace TLMG.Services.Sessions
             return lobbyMembershipChange;
         }
 
-        public LobbyMembershipChange EnterRoom(SessionChannelCaller caller, int roomId, ILobbyManagerCallback lobbyCallback)
+        public LobbyMembershipChange EnterRoom(
+            SessionChannelCaller caller, int roomId, ILobbyManagerCallback lobbyCallback)
         {
             LobbyMembershipChange lobbyMembershipChange = CreateRejectedWithoutUser(LobbyChangeStatus.InvalidSession);
 
@@ -166,8 +167,10 @@ namespace TLMG.Services.Sessions
         {
             bool wasIssued = false;
 
-            if (_tokensByUserId.ContainsKey(userId)
-                && !_roomIdsByUserId.ContainsKey(userId)
+            bool canEnterAnotherRoom = _tokensByUserId.ContainsKey(userId)
+                && !_roomIdsByUserId.ContainsKey(userId);
+
+            if (canEnterAnotherRoom
                 && _membersByRoomId.ContainsKey(roomId)
                 && !_startsByRoomId[roomId].MatchId.HasValue
                 && !IsExcludedFromRoomInLock(userId, roomId))
@@ -224,7 +227,10 @@ namespace TLMG.Services.Sessions
             if (_roomIdsByUserId.TryGetValue(userId, out int currentRoomId) && currentRoomId == roomId)
             {
                 MatchRecord recoverableMatch = FindRecoverableMatchInLock(userId);
-                if (recoverableMatch != null && HasValidLobbyReconnectDeadline(recoverableMatch, userId)
+                bool hasRecoverableMatch = recoverableMatch != null
+                    && HasValidLobbyReconnectDeadline(recoverableMatch, userId);
+
+                if (hasRecoverableMatch
                     && !_userIdsByChannelId.ContainsKey(channelId))
                 {
                     canReconnect = (from member in _membersByRoomId[roomId]
@@ -319,9 +325,9 @@ namespace TLMG.Services.Sessions
 
         private LobbyDeparture CreateDepartureInLock(int userId, RoomExitCause exitCause)
         {
-            bool leftAuthorizedMatch = _roomIdsByUserId.TryGetValue(userId, out int roomId)
+            bool hasLeftAuthorizedMatch = _roomIdsByUserId.TryGetValue(userId, out int roomId)
                 && _startsByRoomId[roomId].MatchId.HasValue;
-            LobbyDeparture departure = new LobbyDeparture(userId, exitCause, leftAuthorizedMatch);
+            LobbyDeparture departure = new LobbyDeparture(userId, exitCause, hasLeftAuthorizedMatch);
             return departure;
         }
 

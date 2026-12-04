@@ -17,7 +17,7 @@ namespace TLMG.Services.Sessions
 
         public MatchStartPreparation PrepareMatchStart(SessionChannelCaller caller, int roomId, long countdownId)
         {
-            MatchStartPreparation macthStartPreparation;
+            MatchStartPreparation matchStartPreparation;
 
             lock (_sessionsLock)
             {
@@ -26,19 +26,21 @@ namespace TLMG.Services.Sessions
 
                 if (lobbyChangeStatus == LobbyChangeStatus.Applied)
                 {
-                    macthStartPreparation = PrepareMatchStartInLock(playerSession.UserId, roomId, countdownId);
+                    matchStartPreparation = PrepareMatchStartInLock(playerSession.UserId, roomId, countdownId);
                 }
                 else
                 {
-                    macthStartPreparation = new MatchStartPreparation(CreateRejectedWithoutUser(lobbyChangeStatus), null);
+                    matchStartPreparation = new MatchStartPreparation(CreateRejectedWithoutUser(
+                        lobbyChangeStatus), null);
                 }
             }
 
-            return macthStartPreparation;
+            return matchStartPreparation;
         }
 
         public LobbyMembershipChange CompleteMatchStart(
-            SessionChannelCaller caller, MatchStartPreparation matchStartPreparation, GameRegistrationResult gameRegistrationResult)
+            SessionChannelCaller caller, MatchStartPreparation matchStartPreparation,
+            GameRegistrationResult gameRegistrationResult)
         {
             LobbyMembershipChange lobbyMemberChange;
 
@@ -98,7 +100,8 @@ namespace TLMG.Services.Sessions
                 }
             }
 
-            MatchStartPreparation matchStartPreparation = new MatchStartPreparation(lobbyMembershipChange, gameRegistration);
+            MatchStartPreparation matchStartPreparation = new MatchStartPreparation(
+                lobbyMembershipChange, gameRegistration);
 
             return matchStartPreparation;
         }
@@ -154,19 +157,20 @@ namespace TLMG.Services.Sessions
 
         private static bool IsCompletablePreparation(MatchStartPreparation preparation)
         {
-            bool complete = preparation != null && preparation.GameRegistration != null;
-            if (complete)
+            bool isComplete = preparation != null && preparation.GameRegistration != null;
+            if (isComplete)
             {
                 LobbyMembershipChange membership = preparation.LobbyMembershipChange;
-                complete = membership != null && membership.Status == LobbyChangeStatus.Applied
+                isComplete = membership != null && membership.Status == LobbyChangeStatus.Applied
                     && membership.Room != null;
             }
 
-            return complete;
+            return isComplete;
         }
 
         private LobbyMembershipChange CompleteMatchStartInLock(
-            SessionChannelCaller caller, MatchStartPreparation matchStartPreparation, GameRegistrationResult gameRegistrationResult)
+            SessionChannelCaller caller, MatchStartPreparation matchStartPreparation,
+            GameRegistrationResult gameRegistrationResult)
         {
             LobbyMembershipChange lobbyMembershipChange = CreateRejectedWithoutUser(LobbyChangeStatus.NotAuthorized);
 
@@ -180,7 +184,7 @@ namespace TLMG.Services.Sessions
                     && ReferenceEquals(pendingMatchStart.GameRegistration, matchStartPreparation.GameRegistration);
                 GameRegistrationStatus registrationStatus = ResolveRegistrationStatus(gameRegistrationResult);
 
-                bool shouldApplyRegistration = false;
+                bool canApplyRegistration = false;
 
                 if (isCurrentReservation)
                 {
@@ -192,7 +196,7 @@ namespace TLMG.Services.Sessions
 
                     if (canPublish)
                     {
-                        shouldApplyRegistration = !pendingMatchStart.HasDefinitiveRejection;
+                        canApplyRegistration = !pendingMatchStart.HasDefinitiveRejection;
                     }
                     else
                     {
@@ -200,7 +204,7 @@ namespace TLMG.Services.Sessions
                     }
                 }
 
-                if (shouldApplyRegistration)
+                if (canApplyRegistration)
                 {
                     lobbyMembershipChange = ApplyRegistrationResultInLock(
                         playerSession.UserId, roomId, registrationStatus);
@@ -269,10 +273,12 @@ namespace TLMG.Services.Sessions
             LobbyStartState startState = _startsByRoomId[roomId];
             List<LobbyMember> members = _membersByRoomId[roomId];
             GameRegistration gameRegistration = reservation.GameRegistration;
-            LobbyStartState authorizedStart = CreateAuthorizedStart(startState, gameRegistration.MatchId, gameRegistration.StartedAtUtc);
+            LobbyStartState authorizedStart = CreateAuthorizedStart(
+                startState, gameRegistration.MatchId, gameRegistration.StartedAtUtc);
             LobbyMembershipChange lobbyMembershipChange = LobbyMembershipChange.CreateApplied(
                 userId,
-                new LobbyRoomUpdate(roomId, CreateRoomSnapshot(roomId, members, authorizedStart), CopyCallbacks(members)));
+                new LobbyRoomUpdate(roomId, CreateRoomSnapshot(roomId, members, authorizedStart), CopyCallbacks(
+                    members)));
 
             _matchesById[gameRegistration.MatchId] = matchRecord;
             _startsByRoomId[roomId] = authorizedStart;
@@ -313,7 +319,10 @@ namespace TLMG.Services.Sessions
             {
                 gameRegistrationStatus = gameRegistrationResult.GameRegistrationStatus;
 
-                if ((gameRegistrationStatus == GameRegistrationStatus.Created || gameRegistrationStatus == GameRegistrationStatus.AlreadyRegistered)
+                bool wasRegistered = gameRegistrationStatus == GameRegistrationStatus.Created
+                    || gameRegistrationStatus == GameRegistrationStatus.AlreadyRegistered;
+
+                if (wasRegistered
                     && gameRegistrationResult.GameId < MinimumPersistedGameId)
                 {
                     gameRegistrationStatus = GameRegistrationStatus.DataFailure;

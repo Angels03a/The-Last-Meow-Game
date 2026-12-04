@@ -122,7 +122,8 @@ namespace TLMG.Services.Tests
             MatchCallbackStub oldCallback = new MatchCallbackStub();
             MatchCallbackStub newCallback = new MatchCallbackStub();
             SessionChannelCaller oldCaller = scenario.MatchCallerOf(scenario.CreatorUserId);
-            SessionChannelCaller newCaller = new SessionChannelCaller(scenario.TokenOf(scenario.CreatorUserId), SecondChannelId);
+            SessionChannelCaller newCaller = new SessionChannelCaller(scenario.TokenOf(
+                scenario.CreatorUserId), SecondChannelId);
             scenario.Registry.SubscribeToMatch(oldCaller, scenario.MatchId, oldCallback);
             scenario.Registry.SubscribeToMatch(newCaller, scenario.MatchId, newCallback);
 
@@ -138,7 +139,8 @@ namespace TLMG.Services.Tests
         {
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.Subscribe(scenario.CreatorUserId);
-            SessionChannelCaller newCaller = new SessionChannelCaller(scenario.TokenOf(scenario.CreatorUserId), SecondChannelId);
+            SessionChannelCaller newCaller = new SessionChannelCaller(scenario.TokenOf(
+                scenario.CreatorUserId), SecondChannelId);
             scenario.Registry.SubscribeToMatch(newCaller, scenario.MatchId, new MatchCallbackStub());
 
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
@@ -198,8 +200,10 @@ namespace TLMG.Services.Tests
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
             Assert.Null(delivery.ErrorKey);
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(SecondVersion, item.MatchView.Version));
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(guestUserId, item.MatchView.PlayerInTurnUserId));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
+                SecondVersion, viewDelivery.MatchView.Version));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
+                guestUserId, viewDelivery.MatchView.PlayerInTurnUserId));
         }
 
         [Fact]
@@ -211,8 +215,8 @@ namespace TLMG.Services.Tests
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
             Assert.Equal(
-                scenario.UserIds.Select(userId => scenario.CallbackOf(userId)),
-                delivery.ViewDeliveries.Select(item => item.Callback));
+                scenario.UserIds.Select(scenario.CallbackOf),
+                delivery.ViewDeliveries.Select(viewDelivery => viewDelivery.Callback));
             MatchView creatorView = delivery.ViewDeliveries[0].MatchView;
             MatchView guestView = delivery.ViewDeliveries[1].MatchView;
             Assert.Equal(new[] { MatchCardKind.Safe }, creatorView.OwnPileCards);
@@ -231,7 +235,8 @@ namespace TLMG.Services.Tests
             MatchPlayerView creatorEntry = delivery.ViewDeliveries[1].MatchView.Players[0];
             Assert.Equal(OneCard, creatorEntry.PileCardCount);
             Assert.Equal(MatchPlayScenario.CardsPerPlayerCount - OneCard, creatorEntry.HandCardCount);
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(OneCard, item.MatchView.Players[0].PileCardCount));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
+                OneCard, viewDelivery.MatchView.Players[0].PileCardCount));
         }
 
         [Fact]
@@ -245,7 +250,7 @@ namespace TLMG.Services.Tests
 
             Assert.Equal(
                 new[] { scenario.CallbackOf(scenario.CreatorUserId), scenario.CallbackOf(scenario.UserIds[2]) },
-                delivery.ViewDeliveries.Select(item => item.Callback));
+                delivery.ViewDeliveries.Select(viewDelivery => viewDelivery.Callback));
         }
 
         [Fact]
@@ -270,7 +275,8 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Place(scenario.UserIds[1], MatchCardKind.Safe);
 
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(ThirdVersion, item.MatchView.Version));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
+                ThirdVersion, viewDelivery.MatchView.Version));
         }
 
         [Fact]
@@ -279,7 +285,8 @@ namespace TLMG.Services.Tests
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             MatchCallbackStub oldCallback = new MatchCallbackStub();
             SessionChannelCaller oldCaller = scenario.MatchCallerOf(scenario.CreatorUserId);
-            SessionChannelCaller newCaller = new SessionChannelCaller(scenario.TokenOf(scenario.CreatorUserId), SecondChannelId);
+            SessionChannelCaller newCaller = new SessionChannelCaller(scenario.TokenOf(
+                scenario.CreatorUserId), SecondChannelId);
             scenario.Registry.SubscribeToMatch(oldCaller, scenario.MatchId, oldCallback);
             MatchCallbackStub newCallback = scenario.CallbackOf(scenario.CreatorUserId);
             scenario.Registry.SubscribeToMatch(newCaller, scenario.MatchId, newCallback);
@@ -387,9 +394,11 @@ namespace TLMG.Services.Tests
             MatchDelivery returned = scenario.Subscribe(closingUserId);
 
             Assert.Equal(MinimumPlayerCount - 1, closeDeliveries.Count);
-            Assert.All(closeDeliveries, item => Assert.Equal(SecondVersion + 1, item.MatchView.Version));
+            Assert.All(closeDeliveries, viewDelivery => Assert.Equal(
+                SecondVersion + 1, viewDelivery.MatchView.Version));
             Assert.Equal(MinimumPlayerCount, returned.ViewDeliveries.Count);
-            Assert.All(returned.ViewDeliveries, item => Assert.Equal(SecondVersion + 2, item.MatchView.Version));
+            Assert.All(returned.ViewDeliveries, viewDelivery => Assert.Equal(
+                SecondVersion + 2, viewDelivery.MatchView.Version));
         }
 
         [Theory]

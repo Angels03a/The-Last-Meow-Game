@@ -1,5 +1,6 @@
-using TLMG.Domain.Moderation;
 using Xunit;
+
+using TLMG.Domain.Moderation;
 
 namespace TLMG.Domain.Tests
 {

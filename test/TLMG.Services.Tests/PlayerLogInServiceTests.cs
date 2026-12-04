@@ -6,9 +6,8 @@ using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
 using TLMG.Domain.Repositories;
 using TLMG.Services.Accounts;
-using TLMG.Services.Sessions;
-
 using TLMG.Services.Moderation;
+using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
@@ -199,10 +198,22 @@ namespace TLMG.Services.Tests
         public void LogIn_WhenLookupIsIncompleteOrUnknown_RejectsWithoutSession(int scenario)
         {
             PlayerLogInService service = CreateServiceWithActiveAccount();
-            if (scenario == 0) _repository.Credentials.PasswordHash = null;
-            if (scenario == 1) _repository.Credentials.Nickname = null;
-            if (scenario == 2) _repository.Credentials.UserId = 0;
-            if (scenario == 3) _repository.Credentials.Status = (CredentialsLookupStatus)999;
+            if (scenario == 0)
+            {
+                _repository.Credentials.PasswordHash = null;
+            }
+            if (scenario == 1)
+            {
+                _repository.Credentials.Nickname = null;
+            }
+            if (scenario == 2)
+            {
+                _repository.Credentials.UserId = 0;
+            }
+            if (scenario == 3)
+            {
+                _repository.Credentials.Status = (CredentialsLookupStatus)999;
+            }
 
             SessionAuthentication result = service.LogIn(CreateRequest(SyntheticPassword)).OperationResult;
 
@@ -213,7 +224,7 @@ namespace TLMG.Services.Tests
         public void LogIn_WhenLastLogInUpdateFails_RejectsWithDataModelErrorAndNoSession()
         {
             PlayerLogInService service = CreateServiceWithActiveAccount();
-            _repository.UpdateSucceeds = false;
+            _repository.IsUpdateSuccessful = false;
 
             SessionAuthentication result = service.LogIn(CreateRequest(SyntheticPassword)).OperationResult;
 
@@ -227,7 +238,7 @@ namespace TLMG.Services.Tests
         public void LogIn_WhenTheRepositoryThrows_PropagatesTheExceptionWithoutSession()
         {
             PlayerLogInService service = CreateServiceWithActiveAccount();
-            _repository.ThrowOnLookup = true;
+            _repository.IsLookupExceptionEnabled = true;
 
             void LogIn()
             {

@@ -32,12 +32,12 @@ namespace TLMG.Client.Communication
 
         internal void Cancel()
         {
-            bool changed = Until.HasValue || IsExhausted;
+            bool hasStateChanged = Until.HasValue || IsExhausted;
             Until = null;
             LobbyUntil = null;
             Context = null;
             IsExhausted = false;
-            if (changed)
+            if (hasStateChanged)
             {
                 Changed?.Invoke(_eventSender, EventArgs.Empty);
             }

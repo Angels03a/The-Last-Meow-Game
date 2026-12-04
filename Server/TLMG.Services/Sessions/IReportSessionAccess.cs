@@ -14,7 +14,9 @@ namespace TLMG.Services.Sessions
         /// <summary>Completes the report identity and scope only while both registered players share a room.</summary>
         OperationResult PrepareReport(string sessionToken, PlayerReport report, out DateTime operationTimeUtc);
 
-        /// <summary>Revokes the account's current session and returns notifications to dispatch outside the lock.</summary>
+        /// <summary>
+        /// Revokes the account's current session and returns notifications to dispatch outside the lock.
+        /// </summary>
         IReadOnlyList<Action> RevokeSanctionedSession(int userId, DateTime operationTimeUtc);
     }
 }

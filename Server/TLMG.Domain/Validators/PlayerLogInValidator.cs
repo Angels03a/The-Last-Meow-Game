@@ -10,8 +10,10 @@ namespace TLMG.Domain.Validators
             bool isValid = false;
             errorKey = ErrorKeys.Login.IncompleteFields;
 
-            if (playerLogIn != null
-                && !string.IsNullOrWhiteSpace(playerLogIn.Email)
+            bool hasEmail = playerLogIn != null
+                && !string.IsNullOrWhiteSpace(playerLogIn.Email);
+
+            if (hasEmail
                 && !string.IsNullOrWhiteSpace(playerLogIn.Password))
             {
                 if (AccountFieldValidator.IsEmailValid(playerLogIn.Email))

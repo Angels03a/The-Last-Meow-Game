@@ -64,15 +64,15 @@ namespace TLMG.Services.Sessions
 
         public bool AreGuestFriends(int userId, int otherUserId)
         {
-            bool areFriends;
+            bool hasFriendship;
 
             lock (_sessionsLock)
             {
                 GuestFriendship friendship = FindGuestPairInLock(userId, otherUserId);
-                areFriends = friendship != null && friendship.State == GuestFriendshipState.Accepted;
+                hasFriendship = friendship != null && friendship.State == GuestFriendshipState.Accepted;
             }
 
-            return areFriends;
+            return hasFriendship;
         }
 
         public IReadOnlyList<GuestFriendship> FindGuestFriendships(int userId)

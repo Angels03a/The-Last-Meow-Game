@@ -3,11 +3,11 @@ using System.Runtime.Serialization;
 
 namespace TLMG.Contracts.DataContracts
 {
-    /// <summary>Rechazo de un envío; la aceptación se confirma mediante el eco.</summary>
+    /// <summary>Rejection of a chat submission. An accepted submission is confirmed by an echo.</summary>
     [DataContract]
     public class ChatMessageRejection : OperationResult
     {
-        /// <summary>Identificador recibido; vacío si no había petición.</summary>
+        /// <summary>Submitted identifier, or an empty identifier when the request was missing.</summary>
         [DataMember]
         public Guid ClientMessageId { get; set; }
     }

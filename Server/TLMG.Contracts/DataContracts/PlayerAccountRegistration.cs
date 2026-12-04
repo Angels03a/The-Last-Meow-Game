@@ -2,27 +2,25 @@
 
 namespace TLMG.Contracts.DataContracts
 {
-    /// <summary>
-    /// Datos que el jugador captura en la pantalla de crear cuenta.
-    /// </summary>
+    /// <summary>Player input for creating an account.</summary>
     [DataContract]
     public class PlayerAccountRegistration
     {
-        /// <summary>Nickname que el jugador quiere usar.</summary>
+        /// <summary>Requested nickname.</summary>
         [DataMember]
         public string Nickname { get; set; }
 
-        /// <summary>Correo de la cuenta.</summary>
+        /// <summary>Account email address.</summary>
         [DataMember]
         public string Email { get; set; }
 
         /// <summary>
-        /// Contraseña tal como la escribió el jugador; el servidor la hashea y nunca la guarda ni la registra.
+        /// Password entered by the player. The server hashes it and never stores or logs the plaintext.
         /// </summary>
         [DataMember]
         public string Password { get; set; }
 
-        /// <summary>Indica si el jugador aceptó los términos y condiciones.</summary>
+        /// <summary>Indicates whether the player accepted the terms and conditions.</summary>
         [DataMember]
         public bool HasAcceptedTerms { get; set; }
     }

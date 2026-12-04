@@ -28,11 +28,6 @@ namespace TLMG.Domain.Constants
         public const int PasswordMinimumLength = 12;
         public const int PasswordMaximumLength = 128;
 
-        public static readonly Regex NicknameRegex = 
-            new Regex(@"^[a-zA-Z0-9_]+\z", RegexOptions.Compiled);
-        public static readonly Regex EmailRegex = 
-            new Regex(@"^[a-zA-Z0-9.]{6,30}@[^@\s]+\.[^@\s]+\z", RegexOptions.Compiled);
-
         public const int FourCardsPerPlayerCount = 4;
         public const int SixCardsPerPlayerCount = 6;
         public const int EightCardsPerPlayerCount = 8;
@@ -45,7 +40,12 @@ namespace TLMG.Domain.Constants
         public const int PunishmentChoiceSeconds = 10;
 
         public const int ChatMaximumMessageLengthCharacters = 160;
-        public const string ChatAllowedCharacters = 
+        public const string ChatAllowedCharacters =
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁÉÍÓÚáéíóúÑñ0123456789 ,?¿";
+
+        public static readonly Regex NicknameRegex =
+            new Regex(@"^[a-zA-Z0-9_]+\z", RegexOptions.Compiled);
+        public static readonly Regex EmailRegex =
+            new Regex(@"^[a-zA-Z0-9.]{6,30}@[^@\s]+\.[^@\s]+\z", RegexOptions.Compiled);
     }
 }

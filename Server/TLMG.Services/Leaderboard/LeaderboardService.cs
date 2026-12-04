@@ -60,8 +60,10 @@ namespace TLMG.Services.Leaderboard
                         MaximumLeaderboardPlayerCount,
                         registeredUserId);
 
-                if (leaderboardLookup != null
-                    && leaderboardLookup.WasLeaderboardLookupSuccessful
+                bool hasSuccessfulLookup = leaderboardLookup != null
+                    && leaderboardLookup.WasLeaderboardLookupSuccessful;
+
+                if (hasSuccessfulLookup
                     && leaderboardLookup.Players != null)
                 {
                     leaderboardResponse.Players =

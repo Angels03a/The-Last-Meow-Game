@@ -4,7 +4,9 @@ using System.Data;
 using System.Data.Entity;
 using System.Data.SqlClient;
 using System.Linq;
+
 using log4net;
+
 using TLMG.DataAccess.DatabaseModel;
 using TLMG.Domain.Constants;
 using TLMG.Domain.Repositories;
@@ -23,8 +25,9 @@ namespace TLMG.DataAccess.Repositories
             {
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
                 {
-                    bool playerExists = (from user in context.User where user.email == email select user.id_user).Any();
-                    playerExistenceLookupStatus = ConvertToExistenceStatus(playerExists);
+                    bool hasMatchingPlayer =
+                        (from user in context.User where user.email == email select user.id_user).Any();
+                    playerExistenceLookupStatus = ConvertToExistenceStatus(hasMatchingPlayer);
                 }
             }
             catch (SqlException sqlException)
@@ -49,10 +52,10 @@ namespace TLMG.DataAccess.Repositories
             {
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
                 {
-                    bool playerExists = (from user in context.User
+                    bool hasMatchingPlayer = (from user in context.User
                                          where user.nickname == nickname
                                          select user.id_user).Any();
-                    playerExistenceLookupStatus = ConvertToExistenceStatus(playerExists);
+                    playerExistenceLookupStatus = ConvertToExistenceStatus(hasMatchingPlayer);
                 }
             }
             catch (SqlException sqlException)
@@ -242,11 +245,11 @@ namespace TLMG.DataAccess.Repositories
             }
         }
 
-        private static PlayerExistenceLookupStatus ConvertToExistenceStatus(bool playerExists)
+        private static PlayerExistenceLookupStatus ConvertToExistenceStatus(bool hasMatchingPlayer)
         {
             PlayerExistenceLookupStatus playerExistenceLookupStatus = PlayerExistenceLookupStatus.NotFound;
 
-            if (playerExists)
+            if (hasMatchingPlayer)
             {
                 playerExistenceLookupStatus = PlayerExistenceLookupStatus.Exists;
             }

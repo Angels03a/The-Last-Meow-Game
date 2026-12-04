@@ -1,10 +1,12 @@
 using System;
+
 using Xunit;
+
 using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
 using TLMG.Services.Helpers;
-using TLMG.Services.Sessions;
 using TLMG.Services.Moderation;
+using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
@@ -25,9 +27,10 @@ namespace TLMG.Services.Tests
         {
             SessionRegistry registry = new SessionRegistry();
 
-            bool ended = registry.TryLogOut(token, out SessionEnd sessionEnd, out bool hasActiveParticipation);
+            bool wasSessionEnded = registry.TryLogOut(
+                token, out SessionEnd sessionEnd, out bool hasActiveParticipation);
 
-            Assert.False(ended);
+            Assert.False(wasSessionEnded);
             Assert.Null(sessionEnd);
             Assert.False(hasActiveParticipation);
         }
@@ -40,9 +43,9 @@ namespace TLMG.Services.Tests
         {
             SessionRegistry registry = new SessionRegistry();
 
-            bool actual = registry.TryFindSessionByToken(token, out PlayerSession session);
+            bool wasSessionFound = registry.TryFindSessionByToken(token, out PlayerSession session);
 
-            Assert.False(actual);
+            Assert.False(wasSessionFound);
         }
 
         [Theory]
@@ -53,9 +56,9 @@ namespace TLMG.Services.Tests
         {
             SessionRegistry registry = new SessionRegistry();
 
-            bool actual = registry.EndSession(token, out SessionEnd sessionEnd);
+            bool wasSessionEnded = registry.EndSession(token, out SessionEnd sessionEnd);
 
-            Assert.False(actual);
+            Assert.False(wasSessionEnded);
         }
 
         [Theory]
@@ -67,9 +70,9 @@ namespace TLMG.Services.Tests
             SessionRegistry registry = new SessionRegistry();
             SessionChannelCaller caller = new SessionChannelCaller(token, LobbyChannelId);
 
-            LobbyMembershipChange actual = registry.CreateRoom(caller, null);
+            LobbyMembershipChange wasSessionEnded = registry.CreateRoom(caller, null);
 
-            Assert.Equal(LobbyChangeStatus.InvalidSession, actual.Status);
+            Assert.Equal(LobbyChangeStatus.InvalidSession, wasSessionEnded.Status);
         }
 
         [Theory]
@@ -80,9 +83,9 @@ namespace TLMG.Services.Tests
         {
             SessionRegistry registry = new SessionRegistry();
 
-            LobbyMembershipChange actual = registry.LeaveRoom(token, out _);
+            LobbyMembershipChange wasSessionEnded = registry.LeaveRoom(token, out _);
 
-            Assert.Equal(LobbyChangeStatus.InvalidSession, actual.Status);
+            Assert.Equal(LobbyChangeStatus.InvalidSession, wasSessionEnded.Status);
         }
 
         [Fact]
@@ -91,9 +94,9 @@ namespace TLMG.Services.Tests
             SessionRegistry registry = new SessionRegistry();
             string token = registry.StartRegisteredSession(1, PlayerNickname, out SessionEnd replacedSession);
 
-            bool found = registry.TryFindSessionByToken(token, out PlayerSession session);
+            bool wasSessionFound = registry.TryFindSessionByToken(token, out PlayerSession session);
 
-            Assert.True(found);
+            Assert.True(wasSessionFound);
         }
 
         [Fact]
@@ -103,9 +106,9 @@ namespace TLMG.Services.Tests
             string token = registry.StartRegisteredSession(1, PlayerNickname, out SessionEnd replacedSession);
             registry.StartRegisteredSession(1, PlayerNickname, out replacedSession);
 
-            bool found = registry.TryFindSessionByToken(token, out PlayerSession session);
+            bool wasSessionFound = registry.TryFindSessionByToken(token, out PlayerSession session);
 
-            Assert.False(found);
+            Assert.False(wasSessionFound);
         }
 
         [Fact]
@@ -115,9 +118,9 @@ namespace TLMG.Services.Tests
             string token = registry.StartRegisteredSession(1, PlayerNickname, out SessionEnd replacedSession);
             registry.EndSession(token, out SessionEnd endedSession);
 
-            bool found = registry.TryFindSessionByToken(token, out PlayerSession session);
+            bool wasSessionFound = registry.TryFindSessionByToken(token, out PlayerSession session);
 
-            Assert.False(found);
+            Assert.False(wasSessionFound);
         }
 
         [Theory]
@@ -126,9 +129,9 @@ namespace TLMG.Services.Tests
         [InlineData("AVATAR_UNKNOWN", AvatarCatalog.DefaultAvatarKey)]
         public void CreateRoom_WithSession_AddsCreatorAndAvatar(string storedAvatarKey, string expectedAvatarKey)
         {
-            const int playerUserId = 1;
+            const int PlayerUserId = 1;
             SessionRegistry registry = new SessionRegistry();
-            PlayerSession session = PlayerSession.CreateRegistered(playerUserId, PlayerNickname, storedAvatarKey);
+            PlayerSession session = PlayerSession.CreateRegistered(PlayerUserId, PlayerNickname, storedAvatarKey);
             string token = registry.StartRegisteredSession(session, out SessionEnd replacedSession);
             SessionChannelCaller caller = new SessionChannelCaller(token, LobbyChannelId);
 
@@ -136,43 +139,43 @@ namespace TLMG.Services.Tests
             LobbyRoom room = LobbyRoomHelper.ConvertToLobbyRoom(change.Room);
 
             LobbyPlayer player = Assert.Single(room.Players);
-            Assert.Equal(playerUserId, player.UserId);
+            Assert.Equal(PlayerUserId, player.UserId);
             Assert.Equal(expectedAvatarKey, player.AvatarKey);
         }
 
         [Fact]
         public void TryUpdateProfile_WithSavedProfile_PropagatesAvatarToRoom()
         {
-            const int playerUserId = 1;
-            const string updatedAvatarKey = "AVATAR_ROCKET";
-            const string updatedNickname = "Updated";
+            const int PlayerUserId = 1;
+            const string UpdatedAvatarKey = "AVATAR_ROCKET";
+            const string UpdatedNickname = "Updated";
             SessionRegistry registry = new SessionRegistry();
             string token = registry.StartRegisteredSession(
-                playerUserId, PlayerNickname, out SessionEnd replacedSession);
+                PlayerUserId, PlayerNickname, out SessionEnd replacedSession);
             SessionChannelCaller caller = new SessionChannelCaller(token, LobbyChannelId);
 
-            bool wasUpdated = registry.TryUpdateProfile(token, updatedNickname, updatedAvatarKey);
+            bool wasUpdated = registry.TryUpdateProfile(token, UpdatedNickname, UpdatedAvatarKey);
             LobbyMembershipChange change = registry.CreateRoom(caller, null);
             LobbyRoom room = LobbyRoomHelper.ConvertToLobbyRoom(change.Room);
 
             Assert.True(wasUpdated);
             LobbyPlayer player = Assert.Single(room.Players);
-            Assert.Equal(updatedNickname, player.Nickname);
-            Assert.Equal(updatedAvatarKey, player.AvatarKey);
+            Assert.Equal(UpdatedNickname, player.Nickname);
+            Assert.Equal(UpdatedAvatarKey, player.AvatarKey);
         }
 
         [Fact]
         public void TryUpdateProfile_WithUnknownToken_DoesNotChangeActiveSession()
         {
-            const int playerUserId = 1;
-            const string unknownToken = "unknown";
-            const string updatedNickname = "Updated";
-            const string updatedAvatarKey = "AVATAR_ROCKET";
+            const int PlayerUserId = 1;
+            const string UnknownToken = "unknown";
+            const string UpdatedNickname = "Updated";
+            const string UpdatedAvatarKey = "AVATAR_ROCKET";
             SessionRegistry registry = new SessionRegistry();
-            PlayerSession session = PlayerSession.CreateRegistered(playerUserId, PlayerNickname);
+            PlayerSession session = PlayerSession.CreateRegistered(PlayerUserId, PlayerNickname);
             registry.StartRegisteredSession(session, out SessionEnd replacedSession);
 
-            bool wasUpdated = registry.TryUpdateProfile(unknownToken, updatedNickname, updatedAvatarKey);
+            bool wasUpdated = registry.TryUpdateProfile(UnknownToken, UpdatedNickname, UpdatedAvatarKey);
 
             Assert.False(wasUpdated);
             Assert.Equal(PlayerNickname, session.Nickname);

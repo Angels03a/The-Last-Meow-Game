@@ -1,15 +1,13 @@
 ﻿namespace TLMG.Domain.Repositories
 {
-    /// <summary>
-    /// Acceso a la persistencia del chat; el historial sirve solo como evidencia para reportes.
-    /// </summary>
+    /// <summary>Stores chat history as evidence for player reports.</summary>
     public interface IChatMessageRepository
     {
-        /// <summary>Guarda un mensaje de chat ya aceptado por el servidor.</summary>
-        /// <param name="chatMessageRecord">Datos del mensaje; no debe ser null.</param>
+        /// <summary>Stores a chat message already accepted by the server.</summary>
+        /// <param name="chatMessageRecord">The accepted message record, which must be non-null.</param>
         /// <returns>
-        /// Saved si quedó guardado, un rechazo esperado, o DataFailure si la base de datos falló; un fallo nunca
-        /// debe impedir que el mensaje llegue a los jugadores.
+        /// Saved on success, an expected rejection, or DataFailure on a database failure. Persistence failure must not
+        /// prevent player delivery.
         /// </returns>
         ChatMessageSaveStatus SaveChatMessage(ChatMessageRecord chatMessageRecord);
     }

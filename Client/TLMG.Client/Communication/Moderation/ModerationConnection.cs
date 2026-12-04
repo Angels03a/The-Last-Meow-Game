@@ -123,34 +123,49 @@ namespace TLMG.Client.Communication
         {
             if (_session.HasSession)
             {
-                if (result.IsSuccess && (operation == ModerationOperation.Block
-                    || operation == ModerationOperation.Unblock))
+                if (result.IsSuccess && IsBlockListChange(operation))
                 {
                     _friends.RequestFriendList();
                 }
 
-                if (operation == ModerationOperation.Block)
-                {
-                    BlockPlayerResultReceived?.Invoke(this, new ServerEventArgs<OperationResult>(result));
-                }
-                else if (operation == ModerationOperation.Unblock)
-                {
-                    UnblockPlayerResultReceived?.Invoke(this, new ServerEventArgs<OperationResult>(result));
-                }
-                else if (operation == ModerationOperation.GetBlockedPlayers)
+                if (operation == ModerationOperation.GetBlockedPlayers)
                 {
                     BlockedPlayerList blockedPlayers = (BlockedPlayerList)result;
                     BlockedPlayersReceived?.Invoke(this, new ServerEventArgs<BlockedPlayerList>(blockedPlayers));
                 }
-                else if (operation == ModerationOperation.Report)
+                else
                 {
-                    ReportPlayerResultReceived?.Invoke(this, new ServerEventArgs<OperationResult>(result));
-                }
-                else if (operation == ModerationOperation.VoteToKick)
-                {
-                    KickVoteResultReceived?.Invoke(this, new ServerEventArgs<OperationResult>(result));
+                    NotifyPlayerOperationResult(operation, result);
                 }
             }
+        }
+
+        private static bool IsBlockListChange(ModerationOperation operation)
+        {
+            return operation == ModerationOperation.Block || operation == ModerationOperation.Unblock;
+        }
+
+        private void NotifyPlayerOperationResult(ModerationOperation operation, OperationResult result)
+        {
+            EventHandler<ServerEventArgs<OperationResult>> handler = null;
+
+            switch (operation)
+            {
+                case ModerationOperation.Block:
+                    handler = BlockPlayerResultReceived;
+                    break;
+                case ModerationOperation.Unblock:
+                    handler = UnblockPlayerResultReceived;
+                    break;
+                case ModerationOperation.Report:
+                    handler = ReportPlayerResultReceived;
+                    break;
+                case ModerationOperation.VoteToKick:
+                    handler = KickVoteResultReceived;
+                    break;
+            }
+
+            handler?.Invoke(this, new ServerEventArgs<OperationResult>(result));
         }
     }
 }

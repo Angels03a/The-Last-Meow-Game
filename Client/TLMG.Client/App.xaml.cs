@@ -13,7 +13,6 @@ namespace TLMG.Client
 {
     public partial class App : Application
     {
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private static readonly ILog _log = LogManager.GetLogger(typeof(App));
         private IDialogManager _dialogs;
 
@@ -62,7 +61,7 @@ namespace TLMG.Client
             ServerConnection.Disconnect();
             Navigation.ClearHistory();
             Navigation.NavigateToWithoutHistory(ScreenId.Login);
-            _dialogs.ShowError(UnexpectedErrorKey);
+            _dialogs.ShowError(ErrorMessageHelper.UnexpectedErrorKey);
             eventArguments.Handled = true;
         }
 

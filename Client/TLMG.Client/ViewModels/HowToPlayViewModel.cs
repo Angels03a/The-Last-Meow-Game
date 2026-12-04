@@ -98,7 +98,9 @@ namespace TLMG.Client.ViewModels
             int stepNumber;
             bool isNumber = int.TryParse(stepText, NumberStyles.None, CultureInfo.InvariantCulture, out stepNumber);
 
-            if (isNumber && stepNumber >= FirstStepNumber && stepNumber <= LastStepNumber)
+            bool hasMinimumStepNumber = isNumber && stepNumber >= FirstStepNumber;
+
+            if (hasMinimumStepNumber && stepNumber <= LastStepNumber)
             {
                 CurrentStep = stepNumber;
             }

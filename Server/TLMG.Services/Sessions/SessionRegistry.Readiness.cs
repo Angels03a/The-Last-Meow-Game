@@ -35,7 +35,8 @@ namespace TLMG.Services.Sessions
             return lobbyMembershipChange;
         }
 
-        public LobbyMembershipChange ChangeCardsPerPlayer(SessionChannelCaller caller, int roomId, int cardsPerPlayerCount)
+        public LobbyMembershipChange ChangeCardsPerPlayer(
+            SessionChannelCaller caller, int roomId, int cardsPerPlayerCount)
         {
             LobbyMembershipChange lobbyMembershipChange;
 
@@ -166,14 +167,14 @@ namespace TLMG.Services.Sessions
             LobbyStartState lobbyStartState = _startsByRoomId[roomId];
             bool hasRequiredPlayerCount = lobbyMembers.Count >= ValidationRules.MinimumPlayersPerMatchCount
                 && lobbyMembers.Count <= ValidationRules.MaximumPlayersPerMatchCount;
-            bool areReady = hasRequiredPlayerCount;
+            bool isLobbyReady = hasRequiredPlayerCount;
 
-            for (int memberIndex = 0; areReady && memberIndex < lobbyMembers.Count; memberIndex++)
+            for (int memberIndex = 0; isLobbyReady && memberIndex < lobbyMembers.Count; memberIndex++)
             {
-                areReady = lobbyStartState.ReadyUserIds.Contains(lobbyMembers[memberIndex].UserId);
+                isLobbyReady = lobbyStartState.ReadyUserIds.Contains(lobbyMembers[memberIndex].UserId);
             }
 
-            return areReady;
+            return isLobbyReady;
         }
 
         private LobbyMembershipChange ChangeCardsPerPlayerInLock(int userId, int roomId, int cardsPerPlayerCount)
@@ -200,7 +201,8 @@ namespace TLMG.Services.Sessions
                 RefreshLobbyCountdownInLock(roomId);
                 lobbyMembershipChange = LobbyMembershipChange.CreateApplied(
                     userId,
-                    new LobbyRoomUpdate(roomId, CreateRoomSnapshot(roomId, lobbyMembers), CopyCallbacksExceptUser(lobbyMembers, userId)));
+                    new LobbyRoomUpdate(roomId, CreateRoomSnapshot(roomId, lobbyMembers), CopyCallbacksExceptUser(
+                        lobbyMembers, userId)));
             }
 
             return lobbyMembershipChange;

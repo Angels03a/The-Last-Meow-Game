@@ -131,7 +131,7 @@ namespace TLMG.Client.ViewModels
             UpdateActiveLanguage();
         }
 
-        private void OnLanguageChanged(object sender, EventArgs eventArgs)
+        private void OnLanguageChanged(object sender, EventArgs eventArguments)
         {
             UpdateVolumeTexts();
             UpdateActiveLanguage();

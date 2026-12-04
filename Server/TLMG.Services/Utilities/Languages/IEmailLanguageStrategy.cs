@@ -1,5 +1,8 @@
 ﻿namespace TLMG.Services.Utilities.Languages
 {
+    /// <summary>
+    /// Supplies localized verification and password reset subjects and fallback message bodies.
+    /// </summary>
     public interface IEmailLanguageStrategy
     {
         string CulturePrefix { get; }

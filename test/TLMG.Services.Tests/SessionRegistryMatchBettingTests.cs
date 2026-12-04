@@ -31,13 +31,16 @@ namespace TLMG.Services.Tests
 
             Assert.Null(delivery.ErrorKey);
             Assert.Equal(MinimumPlayerCount, delivery.ViewDeliveries.Count);
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(MatchRoundPhase.Betting, item.MatchView.Phase));
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(TwoCards, item.MatchView.CurrentBet));
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(bettorUserId, item.MatchView.BetLeaderUserId));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
+                MatchRoundPhase.Betting, viewDelivery.MatchView.Phase));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
+                TwoCards, viewDelivery.MatchView.CurrentBet));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
+                bettorUserId, viewDelivery.MatchView.BetLeaderUserId));
             int nextBettorUserId = scenario.UserIds[1];
             Assert.All(
                 delivery.ViewDeliveries,
-                item => Assert.Equal(nextBettorUserId, item.MatchView.PlayerInTurnUserId));
+                viewDelivery => Assert.Equal(nextBettorUserId, viewDelivery.MatchView.PlayerInTurnUserId));
         }
 
         [Fact]
@@ -65,8 +68,8 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Withdraw(scenario.UserIds[2]);
 
-            MatchView bettorView = delivery.ViewDeliveries.Single(item => ReferenceEquals(
-                item.Callback, scenario.CallbackOf(bettorUserId))).MatchView;
+            MatchView bettorView = delivery.ViewDeliveries.Single(viewDelivery => ReferenceEquals(
+                viewDelivery.Callback, scenario.CallbackOf(bettorUserId))).MatchView;
             Assert.Equal(MatchRoundPhase.ChallengeReady, bettorView.Phase);
             Assert.True(bettorView.CanRevealCard);
             Assert.Equal(bettorUserId, bettorView.PlayerInTurnUserId);
@@ -232,8 +235,8 @@ namespace TLMG.Services.Tests
 
             scenario.Registry.LeaveRoom(scenario.TokenOf(scenario.UserIds[1]), out deliveries);
 
-            MatchView bettorView = deliveries.Single(item => ReferenceEquals(
-                item.Callback, scenario.CallbackOf(bettorUserId))).MatchView;
+            MatchView bettorView = deliveries.Single(viewDelivery => ReferenceEquals(
+                viewDelivery.Callback, scenario.CallbackOf(bettorUserId))).MatchView;
             Assert.Equal(MatchRoundPhase.PlacingCards, bettorView.Phase);
             Assert.Equal(0, bettorView.CurrentBet);
             Assert.Equal(0, bettorView.BetLeaderUserId);
@@ -255,9 +258,10 @@ namespace TLMG.Services.Tests
 
             scenario.Registry.LeaveRoom(scenario.TokenOf(bettorUserId), out deliveries);
 
-            Assert.All(deliveries, item => Assert.Null(item.MatchView.Challenge));
-            Assert.All(deliveries, item => Assert.Equal(MatchRoundPhase.PlacingCards, item.MatchView.Phase));
-            Assert.All(deliveries, item => Assert.False(item.MatchView.CanRevealCard));
+            Assert.All(deliveries, viewDelivery => Assert.Null(viewDelivery.MatchView.Challenge));
+            Assert.All(deliveries, viewDelivery => Assert.Equal(
+                MatchRoundPhase.PlacingCards, viewDelivery.MatchView.Phase));
+            Assert.All(deliveries, viewDelivery => Assert.False(viewDelivery.MatchView.CanRevealCard));
         }
 
         private static MatchPlayScenario StartWithOneCardEach()

@@ -252,12 +252,12 @@ namespace TLMG.Services.Sessions
         private static void UpdateChallengeAfterExit(MatchRecord matchRecord, PlayerExitStatus exitStatus)
         {
             MatchChallengeRecord challenge = matchRecord.LastChallenge;
-            bool endsRound = exitStatus == PlayerExitStatus.RoundRestarted
+            bool hasRoundEnded = exitStatus == PlayerExitStatus.RoundRestarted
                 || exitStatus == PlayerExitStatus.MatchFinished;
 
             if (challenge != null)
             {
-                if (challenge.ChallengeStatus == MatchChallengeStatus.InProgress && endsRound)
+                if (challenge.ChallengeStatus == MatchChallengeStatus.InProgress && hasRoundEnded)
                 {
                     matchRecord.LastChallenge = null;
                 }

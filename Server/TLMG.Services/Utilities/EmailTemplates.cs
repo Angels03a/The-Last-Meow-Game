@@ -1,25 +1,27 @@
-﻿using log4net;
-using System;
+﻿using System;
 using System.IO;
+
+using log4net;
+
 using TLMG.Services.Utilities.Languages;
 
 namespace TLMG.Services.Utilities
 {
     public static class EmailTemplates
     {
-        private static readonly ILog _log = LogManager.GetLogger(typeof(EmailTemplates));
-        private static readonly EmailLanguageStrategyFactory StrategyFactory = new EmailLanguageStrategyFactory();
 
         private const string CodePlaceholder = "{{CODE}}";
+        private static readonly ILog _log = LogManager.GetLogger(typeof(EmailTemplates));
+        private static readonly EmailLanguageStrategyFactory _strategyFactory = new EmailLanguageStrategyFactory();
 
         private static string GetTemplateContent(string templateBaseName, IEmailLanguageStrategy languageStrategy, 
             string fallbackContent)
         {
-            const string htmlExtension = ".html";
+            const string HtmlExtension = ".html";
             string baseDirectoryPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Templates");
 
             string content = fallbackContent;
-            string fileName = templateBaseName + languageStrategy.LanguageSuffix + htmlExtension;
+            string fileName = templateBaseName + languageStrategy.LanguageSuffix + HtmlExtension;
             string templatePath = Path.Combine(baseDirectoryPath, fileName);
 
             try
@@ -28,19 +30,19 @@ namespace TLMG.Services.Utilities
             }
             catch (FileNotFoundException exception)
             {
-                _log.Error($"Template file not found: {templatePath}", exception);
+                _log.Error($"No se encontró el archivo de plantilla: {templatePath}", exception);
             }
             catch (DirectoryNotFoundException exception)
             {
-                _log.Error($"Templates directory not found: {baseDirectoryPath}", exception);
+                _log.Error($"No se encontró el directorio de plantillas: {baseDirectoryPath}", exception);
             }
             catch (UnauthorizedAccessException exception)
             {
-                _log.Error($"Read permission denied for template: {templatePath}", exception);
+                _log.Error($"Se denegó la lectura de la plantilla: {templatePath}", exception);
             }
             catch (IOException exception)
             {
-                _log.Error($"I/O error reading template file: {templatePath}", exception);
+                _log.Error($"Error de entrada/salida al leer la plantilla: {templatePath}", exception);
             }
 
             return content;
@@ -48,7 +50,7 @@ namespace TLMG.Services.Utilities
 
         public static string GetAccountVerificationBody(string code, string cultureCode)
         {
-            IEmailLanguageStrategy strategy = StrategyFactory.GetStrategy(cultureCode);
+            IEmailLanguageStrategy strategy = _strategyFactory.GetStrategy(cultureCode);
             string fallbackContent = strategy.GetAccountVerificationFallback(code);
             string htmlContent = GetTemplateContent("AccountVerification", strategy, fallbackContent);
 
@@ -58,7 +60,7 @@ namespace TLMG.Services.Utilities
 
         public static string GetPasswordResetBody(string code, string cultureCode)
         {
-            IEmailLanguageStrategy strategy = StrategyFactory.GetStrategy(cultureCode);
+            IEmailLanguageStrategy strategy = _strategyFactory.GetStrategy(cultureCode);
             string fallbackContent = strategy.GetPasswordResetFallback(code);
             string htmlContent = GetTemplateContent("PasswordReset", strategy, fallbackContent);
 
@@ -68,14 +70,14 @@ namespace TLMG.Services.Utilities
 
         public static string GetAccountVerificationSubject(string cultureCode)
         {
-            IEmailLanguageStrategy strategy = StrategyFactory.GetStrategy(cultureCode);
+            IEmailLanguageStrategy strategy = _strategyFactory.GetStrategy(cultureCode);
             string subject = strategy.GetAccountVerificationSubject();
             return subject;
         }
 
         public static string GetPasswordResetSubject(string cultureCode)
         {
-            IEmailLanguageStrategy strategy = StrategyFactory.GetStrategy(cultureCode);
+            IEmailLanguageStrategy strategy = _strategyFactory.GetStrategy(cultureCode);
             string subject = strategy.GetPasswordResetSubject();
             return subject;
         }

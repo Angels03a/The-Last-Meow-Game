@@ -14,7 +14,6 @@ namespace TLMG.Client.ViewModels
     public class GameOverViewModel : ViewModelBase
     {
         private const int NoWinnerUserId = 0;
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private const string VictoryTitleKey = "GameOver_VictoryNoticeTitle";
         private const string VictoryBodyKey = "GameOver_VictoryNoticeBody";
         private const string VictoryIcon = "★";
@@ -97,7 +96,9 @@ namespace TLMG.Client.ViewModels
         {
             MatchPlayerView winner = null;
 
-            if (finishedMatch != null && finishedMatch.Players != null
+            bool hasPlayerList = finishedMatch != null && finishedMatch.Players != null;
+
+            if (hasPlayerList
                 && finishedMatch.WinnerUserId != NoWinnerUserId)
             {
                 foreach (MatchPlayerView player in finishedMatch.Players)
@@ -153,22 +154,24 @@ namespace TLMG.Client.ViewModels
                     bool wasLeaveSent = _finishedMatchId.HasValue
                         && _lobbyConnection.LeaveFinishedMatch(_finishedMatchId.Value);
 
-                    if (!wasLeaveSent && !_isDisposed && _isLeavingMatch)
+                    bool canHandleLeaveFailure = !wasLeaveSent && !_isDisposed;
+
+                    if (canHandleLeaveFailure && _isLeavingMatch)
                     {
                         SetLeavingMatchState(false);
-                        _dialogManager.ShowError(UnexpectedErrorKey);
+                        _dialogManager.ShowError(ErrorMessageHelper.UnexpectedErrorKey);
                     }
                 }
             }
         }
 
         private void OnFinishedMatchLeaveResultReceived(
-            object sender, ServerEventArgs<OperationResult> eventArgs)
+            object sender, ServerEventArgs<OperationResult> eventArguments)
         {
             if (_isLeavingMatch && !_isDisposed)
             {
                 SetLeavingMatchState(false);
-                OperationResult leaveConfirmation = eventArgs.Payload;
+                OperationResult leaveConfirmation = eventArguments.Payload;
 
                 if (leaveConfirmation != null && leaveConfirmation.IsSuccess)
                 {
@@ -176,7 +179,7 @@ namespace TLMG.Client.ViewModels
                 }
                 else
                 {
-                    _dialogManager.ShowError(leaveConfirmation?.ErrorKey ?? UnexpectedErrorKey);
+                    _dialogManager.ShowError(leaveConfirmation?.ErrorKey ?? ErrorMessageHelper.UnexpectedErrorKey);
                 }
             }
         }

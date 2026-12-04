@@ -63,7 +63,9 @@ namespace TLMG.Client.Presentation
             MatchBoard matchBoard = CreateEmptyBoard();
             List<MatchPlayerEntry> matchPlayers;
 
-            if (matchView != null && matchView.Players != null
+            bool hasPlayerList = matchView != null && matchView.Players != null;
+
+            if (hasPlayerList
                 && TryCreatePlayerEntries(matchView, cardsPerPlayer, out matchPlayers))
             {
                 ApplyPlayers(matchBoard, matchPlayers, localUserId);
@@ -82,6 +84,11 @@ namespace TLMG.Client.Presentation
             }
 
             return matchBoard;
+        }
+
+        internal static int CountRevealedCards(MatchChallengeView challenge)
+        {
+            return challenge.RevealedCards?.Length ?? NoCards;
         }
 
         private static void ApplyPlayers(MatchBoard matchBoard, List<MatchPlayerEntry> matchPlayers, int localUserId)
@@ -121,7 +128,7 @@ namespace TLMG.Client.Presentation
 
             if (matchBoard.HasChallenge)
             {
-                matchBoard.RevealedCount = matchView.Challenge.RevealedCards?.Length ?? NoCards;
+                matchBoard.RevealedCount = CountRevealedCards(matchView.Challenge);
                 matchBoard.PromisedCount = matchView.Challenge.PromisedCount;
                 matchBoard.ChallengeOutcome = matchView.Challenge.ChallengeStatus;
             }
@@ -213,7 +220,9 @@ namespace TLMG.Client.Presentation
 
             int opponentCount = players.Count - IndexOffset;
 
-            if (localPlayerIndex != NoLocalPlayerIndex && opponentCount > FirstIndex
+            bool hasOpponentsToArrange = localPlayerIndex != NoLocalPlayerIndex && opponentCount > FirstIndex;
+
+            if (hasOpponentsToArrange
                 && opponentCount <= _opponentLayouts.Length)
             {
                 OpponentSlot[] opponentLayout = _opponentLayouts[opponentCount - IndexOffset];

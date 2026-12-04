@@ -61,7 +61,8 @@ namespace TLMG.Services.Moderation
             if (!wasSaved)
             {
                 _pending.Enqueue(voting);
-                _log.ErrorFormat("Completed kick voting {0} is pending persistence: {1}.", voting.VotingId, status);
+                _log.ErrorFormat(
+                    "La votación de expulsión {0} sigue pendiente de guardado: {1}.", voting.VotingId, status);
             }
 
             return wasSaved;

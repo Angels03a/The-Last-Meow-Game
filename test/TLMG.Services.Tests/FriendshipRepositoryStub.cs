@@ -13,23 +13,23 @@ namespace TLMG.Services.Tests
 
         internal List<StoredFriendship> Rows { get; } = new List<StoredFriendship>();
 
-        internal bool ThrowOnAnyCall { get; set; }
+        internal bool IsExceptionEnabled { get; set; }
 
-        internal bool FailPendingLookup { get; set; }
+        internal bool IsPendingLookupFailureEnabled { get; set; }
 
-        internal bool FailCandidateLookup { get; set; }
+        internal bool IsCandidateLookupFailureEnabled { get; set; }
 
-        internal bool FailRecordLookup { get; set; }
+        internal bool IsRecordLookupFailureEnabled { get; set; }
         internal FriendLookupStatus? CandidateStatusOverride { get; set; }
         internal FriendLookupStatus? RecordStatusOverride { get; set; }
 
-        internal bool FailFriendListLookup { get; set; }
+        internal bool IsFriendListLookupFailureEnabled { get; set; }
 
         internal int AnswerWriteCount { get; private set; }
 
-        internal bool ForceDuplicateOnCreate { get; set; }
+        internal bool IsDuplicateForcedOnCreate { get; set; }
 
-        internal bool ForceStateChangedOnWrite { get; set; }
+        internal bool IsStateChangeForcedOnWrite { get; set; }
 
         internal void AddUser(int userId, string nickname)
         {
@@ -83,7 +83,8 @@ namespace TLMG.Services.Tests
                 }
             }
 
-            return new FriendListLookup { WasFriendListLookupSuccessful = !FailFriendListLookup, Friends = friends };
+            return new FriendListLookup { WasFriendListLookupSuccessful = !IsFriendListLookupFailureEnabled,
+                Friends = friends };
         }
 
         public FriendshipLookupStatus FindFriendshipStatus(int userId, int otherUserId)
@@ -103,26 +104,26 @@ namespace TLMG.Services.Tests
         public FriendCandidateLookup FindFriendCandidateByNickname(string nickname)
         {
             CheckForSimulatedFailure();
-            if (CandidateStatusOverride.HasValue)
-            {
-                return new FriendCandidateLookup { Status = CandidateStatusOverride.Value };
-            }
             FriendCandidateLookup lookup = new FriendCandidateLookup { Status = FriendLookupStatus.NotFound };
 
-            if (FailCandidateLookup)
+            if (CandidateStatusOverride.HasValue)
+            {
+                lookup.Status = CandidateStatusOverride.Value;
+            }
+            else if (IsCandidateLookupFailureEnabled)
             {
                 lookup.Status = FriendLookupStatus.DataFailure;
-
-                return lookup;
             }
-
-            foreach (KeyValuePair<int, string> user in _nicknamesByUserId)
+            else
             {
-                if (string.Equals(user.Value, nickname, StringComparison.OrdinalIgnoreCase))
+                foreach (KeyValuePair<int, string> user in _nicknamesByUserId)
                 {
-                    lookup.Status = FriendLookupStatus.Found;
-                    lookup.UserId = user.Key;
-                    lookup.Nickname = user.Value;
+                    if (string.Equals(user.Value, nickname, StringComparison.OrdinalIgnoreCase))
+                    {
+                        lookup.Status = FriendLookupStatus.Found;
+                        lookup.UserId = user.Key;
+                        lookup.Nickname = user.Value;
+                    }
                 }
             }
 
@@ -132,33 +133,44 @@ namespace TLMG.Services.Tests
         public FriendshipRecordLookup FindFriendshipRecord(int userId, int otherUserId)
         {
             CheckForSimulatedFailure();
+            FriendshipRecordLookup lookup;
+
             if (RecordStatusOverride.HasValue)
             {
-                return new FriendshipRecordLookup { Status = RecordStatusOverride.Value };
+                lookup = new FriendshipRecordLookup { Status = RecordStatusOverride.Value };
             }
-
-            if (FailRecordLookup)
+            else if (IsRecordLookupFailureEnabled)
             {
-                return new FriendshipRecordLookup { Status = FriendLookupStatus.DataFailure };
+                lookup = new FriendshipRecordLookup { Status = FriendLookupStatus.DataFailure };
+            }
+            else
+            {
+                StoredFriendship row = Rows.Find(candidate =>
+                    (candidate.SenderUserId == userId && candidate.ReceiverUserId == otherUserId)
+                    || (candidate.SenderUserId == otherUserId && candidate.ReceiverUserId == userId));
+
+                lookup = CreateRecordLookup(row);
             }
 
-            StoredFriendship row = Rows.Find(candidate =>
-                (candidate.SenderUserId == userId && candidate.ReceiverUserId == otherUserId)
-                || (candidate.SenderUserId == otherUserId && candidate.ReceiverUserId == userId));
-
-            return CreateRecordLookup(row);
+            return lookup;
         }
 
         public FriendshipRecordLookup FindFriendshipRecordById(int friendshipId)
         {
             CheckForSimulatedFailure();
 
-            if (FailRecordLookup)
+            FriendshipRecordLookup lookup;
+
+            if (IsRecordLookupFailureEnabled)
             {
-                return new FriendshipRecordLookup { Status = FriendLookupStatus.DataFailure };
+                lookup = new FriendshipRecordLookup { Status = FriendLookupStatus.DataFailure };
+            }
+            else
+            {
+                lookup = CreateRecordLookup(Find(friendshipId));
             }
 
-            return CreateRecordLookup(Find(friendshipId));
+            return lookup;
         }
 
         public PendingFriendRequestsLookup FindPendingFriendRequests(int userId)
@@ -166,7 +178,7 @@ namespace TLMG.Services.Tests
             CheckForSimulatedFailure();
             PendingFriendRequestsLookup lookup = new PendingFriendRequestsLookup
             {
-                WasLookupSuccessful = !FailPendingLookup,
+                WasLookupSuccessful = !IsPendingLookupFailureEnabled,
                 Requests = new List<PendingFriendRequest>()
             };
 
@@ -175,7 +187,9 @@ namespace TLMG.Services.Tests
                 bool isIncoming = row.ReceiverUserId == userId;
                 bool isOfUser = isIncoming || row.SenderUserId == userId;
 
-                if (isOfUser && row.State == FriendshipState.Pending && !FailPendingLookup)
+                bool isPendingForUser = isOfUser && row.State == FriendshipState.Pending;
+
+                if (isPendingForUser && !IsPendingLookupFailureEnabled)
                 {
                     int otherUserId = row.ReceiverUserId;
 
@@ -201,9 +215,10 @@ namespace TLMG.Services.Tests
         {
             CheckForSimulatedFailure();
             FriendshipWriteResult result = new FriendshipWriteResult { Status = FriendshipWriteStatus.DuplicatePair };
-            bool pairExists = FindFriendshipRecord(senderUserId, receiverUserId).Status == FriendLookupStatus.Found;
+            bool hasExistingPair = FindFriendshipRecord(
+                senderUserId, receiverUserId).Status == FriendLookupStatus.Found;
 
-            if (!pairExists && !ForceDuplicateOnCreate)
+            if (!hasExistingPair && !IsDuplicateForcedOnCreate)
             {
                 result.Status = FriendshipWriteStatus.Applied;
                 result.FriendshipId = Seed(senderUserId, receiverUserId, FriendshipState.Pending);
@@ -218,7 +233,9 @@ namespace TLMG.Services.Tests
             StoredFriendship row = Find(friendshipId);
             FriendshipWriteStatus status = FriendshipWriteStatus.StateChanged;
 
-            if (row != null && row.State == FriendshipState.Rejected && !ForceStateChangedOnWrite)
+            bool hasRejectedRequest = row != null && row.State == FriendshipState.Rejected;
+
+            if (hasRejectedRequest && !IsStateChangeForcedOnWrite)
             {
                 row.State = FriendshipState.Pending;
                 row.SenderUserId = senderUserId;
@@ -236,8 +253,10 @@ namespace TLMG.Services.Tests
             StoredFriendship row = Find(friendshipId);
             FriendshipWriteStatus status = FriendshipWriteStatus.StateChanged;
 
-            if (row != null && row.ReceiverUserId == receiverUserId && row.State == FriendshipState.Pending
-                && !ForceStateChangedOnWrite)
+            bool hasMatchingReceiver = row != null && row.ReceiverUserId == receiverUserId;
+
+            if (hasMatchingReceiver && row.State == FriendshipState.Pending
+                && !IsStateChangeForcedOnWrite)
             {
                 row.State = newState;
                 status = FriendshipWriteStatus.Applied;
@@ -248,7 +267,7 @@ namespace TLMG.Services.Tests
 
         private void CheckForSimulatedFailure()
         {
-            if (ThrowOnAnyCall)
+            if (IsExceptionEnabled)
             {
                 throw new InvalidOperationException("Fallo simulado del repositorio de amistades.");
             }

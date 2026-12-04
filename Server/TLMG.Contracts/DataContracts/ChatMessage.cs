@@ -3,31 +3,31 @@ using System.Runtime.Serialization;
 
 namespace TLMG.Contracts.DataContracts
 {
-    /// <summary>Mensaje aceptado; su retransmisión al emisor confirma la aceptación.</summary>
+    /// <summary>An accepted chat message. The echo to the sender confirms acceptance.</summary>
     [DataContract]
     public class ChatMessage
     {
-        /// <summary>Sala destinataria.</summary>
+        /// <summary>Destination room.</summary>
         [DataMember]
         public int RoomId { get; set; }
 
-        /// <summary>Identificador recibido del emisor.</summary>
+        /// <summary>Identifier supplied by the sender.</summary>
         [DataMember]
         public Guid ClientMessageId { get; set; }
 
-        /// <summary>Cuenta emisora obtenida de la sesión vigente.</summary>
+        /// <summary>Sender's account identifier from the active session.</summary>
         [DataMember]
         public int SenderUserId { get; set; }
 
-        /// <summary>Nickname obtenido de la sesión vigente.</summary>
+        /// <summary>Sender's nickname from the active session.</summary>
         [DataMember]
         public string SenderNickname { get; set; }
 
-        /// <summary>Texto validado y normalizado.</summary>
+        /// <summary>Validated and normalized text.</summary>
         [DataMember]
         public string Text { get; set; }
 
-        /// <summary>Instante UTC reservado al aceptar el envío.</summary>
+        /// <summary>UTC timestamp assigned when the server accepts the message.</summary>
         [DataMember]
         public DateTime SentAtUtc { get; set; }
     }

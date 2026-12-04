@@ -40,7 +40,9 @@ namespace TLMG.Client.Views
         {
             Button clickedButton = sender as Button;
 
-            if (clickedButton == btnTabFriends || clickedButton == btnTabPending
+            bool isFriendsOrPendingTab = clickedButton == btnTabFriends || clickedButton == btnTabPending;
+
+            if (isFriendsOrPendingTab
                 || (clickedButton == btnTabBlocked && _viewModel.IsRegisteredPlayer))
             {
                 SwitchTab(clickedButton);

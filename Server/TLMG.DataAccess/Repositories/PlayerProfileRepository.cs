@@ -27,7 +27,8 @@ namespace TLMG.DataAccess.Repositories
             try
             {
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
-                using (DbContextTransaction transaction = context.Database.BeginTransaction(IsolationLevel.Serializable))
+                using (DbContextTransaction transaction = context.Database.BeginTransaction(
+                    IsolationLevel.Serializable))
                 {
                     PlayerProfileLookup storedProfile = ReadProfile(context, userId);
 
@@ -100,13 +101,13 @@ namespace TLMG.DataAccess.Repositories
             {
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
                 {
-                    bool nicknameExists = (from user in context.User.AsNoTracking()
+                    bool isNicknameTaken = (from user in context.User.AsNoTracking()
                                            where user.nickname == nickname && user.id_user != userId
                                            select user).Any();
 
                     existenceStatus = PlayerExistenceLookupStatus.NotFound;
 
-                    if (nicknameExists)
+                    if (isNicknameTaken)
                     {
                         existenceStatus = PlayerExistenceLookupStatus.Exists;
                     }

@@ -6,7 +6,6 @@ namespace TLMG.Client.Communication
 {
     internal sealed class LobbySettingsConnection
     {
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private readonly object _eventSender;
         private readonly SessionState _session;
         private readonly LobbyLifecycle _lifecycle;
@@ -92,7 +91,7 @@ namespace TLMG.Client.Communication
 
         internal void NotifyCardsPerPlayerResult(LobbyRoomTransition result)
         {
-            result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
+            result = OperationResultNormalizer.Normalize(result, ErrorMessageHelper.UnexpectedErrorKey);
             if (result.Room != null)
             {
                 _roomState.NotifyRoomChanged(result.Room);
@@ -104,14 +103,14 @@ namespace TLMG.Client.Communication
 
         internal void NotifyReadinessResult(LobbyRoomTransition result)
         {
-            result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
+            result = OperationResultNormalizer.Normalize(result, ErrorMessageHelper.UnexpectedErrorKey);
             _roomState.NotifyRoomChanged(result.Room);
             ReadinessResultReceived?.Invoke(_eventSender, new ServerEventArgs<LobbyRoomTransition>(result));
         }
 
         internal void NotifyMatchStartResult(MatchStartAuthorization result)
         {
-            result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
+            result = OperationResultNormalizer.Normalize(result, ErrorMessageHelper.UnexpectedErrorKey);
             _roomState.NotifyRoomChanged(result.Room);
             _roomState.Countdown.ApplyMatchStartResult(result);
             MatchStartResultReceived?.Invoke(_eventSender,
@@ -123,7 +122,9 @@ namespace TLMG.Client.Communication
             LobbyRoom currentRoom = _roomState.CurrentRoom;
             bool hasLobbyChannel = currentRoom != null && _channel.IsAvailable;
 
-            if (hasLobbyChannel && currentRoom.CountdownId == eventArguments.Payload && !currentRoom.InGame)
+            bool hasCurrentCountdown = hasLobbyChannel && currentRoom.CountdownId == eventArguments.Payload;
+
+            if (hasCurrentCountdown && !currentRoom.InGame)
             {
                 MatchStartConfirmation request = new MatchStartConfirmation
                 {

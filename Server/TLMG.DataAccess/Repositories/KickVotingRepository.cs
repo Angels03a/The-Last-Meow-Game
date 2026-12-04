@@ -13,11 +13,11 @@ namespace TLMG.DataAccess.Repositories
 {
     public sealed class KickVotingRepository : IKickVotingRepository
     {
-        private static readonly ILog _log = LogManager.GetLogger(typeof(KickVotingRepository));
         private const string RecordVotingCommand = "EXEC dbo.RecordCompletedKickVoting @voting_id, "
             + "@room_scope_id, @match_id, @id_user_receiver, @guest_receiver_session_id, @completed_at_utc, @voters";
         private const string VoterListTypeName = "dbo.KickVoterList";
         private const byte TimestampScale = 3;
+        private static readonly ILog _log = LogManager.GetLogger(typeof(KickVotingRepository));
         private static readonly IReadOnlyDictionary<string, KickVotingWriteStatus> _statuses =
             new Dictionary<string, KickVotingWriteStatus>(StringComparer.Ordinal)
             {

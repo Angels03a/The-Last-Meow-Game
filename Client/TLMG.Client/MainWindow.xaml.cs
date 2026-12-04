@@ -21,7 +21,6 @@ namespace TLMG.Client
         private const string ErrorTitleKey = "Common_ErrorTitle";
         private const string MessageTitleKey = "MainWindow_Title";
         private const string PlayerExpelledMessageKey = "Moderation_PlayerExpelledMessage";
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private const int NoRoomId = 0;
         private const int NoInvitationId = 0;
         private static readonly ILog _log = LogManager.GetLogger(typeof(MainWindow));
@@ -99,9 +98,9 @@ namespace TLMG.Client
             DialogManager.ShowDialog(GameDialogFactory.CreateNotice(ConnectionLostMessageKey, ErrorTitleKey));
         }
 
-        private void OnRoomInvitationReceived(object sender, ServerEventArgs<RoomInvitation> serverEventArguments)
+        private void OnRoomInvitationReceived(object sender, ServerEventArgs<RoomInvitation> eventArguments)
         {
-            RoomInvitation roomInvitation = serverEventArguments?.Payload;
+            RoomInvitation roomInvitation = eventArguments?.Payload;
 
             if (roomInvitation == null || roomInvitation.InvitationId <= NoInvitationId)
             {
@@ -132,7 +131,7 @@ namespace TLMG.Client
                 {
                     if (!ServerConnection.AcceptRoomInvitation(roomInvitation.InvitationId))
                     {
-                        ShowServerError(UnexpectedErrorKey);
+                        ShowServerError(ErrorMessageHelper.UnexpectedErrorKey);
                     }
                 }
             }
@@ -144,10 +143,10 @@ namespace TLMG.Client
 
         private void OnAcceptInvitationResultReceived(
             object sender,
-            ServerEventArgs<RoomInvitationAdmission> serverEventArguments)
+            ServerEventArgs<RoomInvitationAdmission> eventArguments)
         {
             RoomInvitationAdmission result = ServerConnectionManager.NormalizeOperationResult(
-                serverEventArguments?.Payload);
+                eventArguments?.Payload);
 
             if (ServerConnection.HasSession)
             {
@@ -158,21 +157,21 @@ namespace TLMG.Client
                 else if (result.RoomId <= NoRoomId)
                 {
                     _log.Warn("La confirmación de invitación no identificó una sala válida.");
-                    ShowServerError(UnexpectedErrorKey);
+                    ShowServerError(ErrorMessageHelper.UnexpectedErrorKey);
                 }
                 else if (!ServerConnection.EnterLobby(result.RoomId))
                 {
-                    ShowServerError(UnexpectedErrorKey);
+                    ShowServerError(ErrorMessageHelper.UnexpectedErrorKey);
                 }
             }
         }
 
         private void OnEnterLobbyResultReceived(
             object sender,
-            ServerEventArgs<LobbyRoomTransition> serverEventArguments)
+            ServerEventArgs<LobbyRoomTransition> eventArguments)
         {
             LobbyRoomTransition result = ServerConnectionManager.NormalizeOperationResult(
-                serverEventArguments?.Payload);
+                eventArguments?.Payload);
             LobbyRoom currentRoom = ServerConnection.CurrentRoom;
 
             if (ServerConnection.HasSession)
@@ -184,7 +183,7 @@ namespace TLMG.Client
                 else if (result.Room == null || currentRoom == null || result.Room.RoomId != currentRoom.RoomId)
                 {
                     _log.Warn("La confirmación de ingreso no coincide con la sala actual.");
-                    ShowServerError(UnexpectedErrorKey);
+                    ShowServerError(ErrorMessageHelper.UnexpectedErrorKey);
                 }
                 else if (!currentRoom.InGame)
                 {
@@ -196,7 +195,9 @@ namespace TLMG.Client
 
         private void OnPlayerExpelled(object sender, ServerEventArgs<int> eventArguments)
         {
-            if (eventArguments != null && eventArguments.Payload > NoRoomId && ServerConnection.HasSession)
+            bool hasRoomIdentifier = eventArguments != null && eventArguments.Payload > NoRoomId;
+
+            if (hasRoomIdentifier && ServerConnection.HasSession)
             {
                 _matchNavigation.EndMatchContext();
                 DialogManager.ShowDialog(GameDialogFactory.CreateNotice(PlayerExpelledMessageKey, MessageTitleKey));
@@ -213,7 +214,7 @@ namespace TLMG.Client
             if (string.IsNullOrWhiteSpace(errorKey))
             {
                 _log.Warn("No se recibió una clave de error en la notificación del servidor.");
-                errorKey = UnexpectedErrorKey;
+                errorKey = ErrorMessageHelper.UnexpectedErrorKey;
             }
 
             DialogManager.ShowDialog(GameDialogFactory.CreateNotice(errorKey, ErrorTitleKey));

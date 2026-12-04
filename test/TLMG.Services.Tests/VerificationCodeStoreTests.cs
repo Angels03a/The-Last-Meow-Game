@@ -43,14 +43,14 @@ namespace TLMG.Services.Tests
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        public void SavePasswordResetCode_WithAnyRepositoryResult_ReturnsThatResult(bool repositorySucceeds)
+        public void SavePasswordResetCode_WithAnyRepositoryResult_ReturnsThatResult(bool isRepositorySuccessful)
         {
             VerificationCodeStore store = CreateStore();
-            _repository.SaveCodeSucceeds = repositorySucceeds;
+            _repository.IsCodeSaveSuccessful = isRepositorySuccessful;
 
             bool wasSaved = store.SavePasswordResetCode(PlayerUserId, PlainCode);
 
-            Assert.Equal(repositorySucceeds, wasSaved);
+            Assert.Equal(isRepositorySuccessful, wasSaved);
             Assert.Single(_repository.SavedCodes);
         }
 
@@ -180,7 +180,8 @@ namespace TLMG.Services.Tests
             VerificationCodeStore store = CreateStore();
             _repository.PendingRegistrationToReturn = CreatePending(DateTime.UtcNow.AddHours(1));
 
-            PlayerExistenceLookupStatus status = store.FindValidPendingRegistration("whiskers@example.com", out PendingRegistrationRecord found);
+            PlayerExistenceLookupStatus status = store.FindValidPendingRegistration(
+                "whiskers@example.com", out PendingRegistrationRecord found);
 
             Assert.Same(_repository.PendingRegistrationToReturn, found);
             Assert.Equal(PlayerExistenceLookupStatus.Exists, status);
@@ -193,7 +194,8 @@ namespace TLMG.Services.Tests
             VerificationCodeStore store = CreateStore();
             _repository.PendingRegistrationToReturn = CreatePending(DateTime.UtcNow.AddHours(-1));
 
-            PlayerExistenceLookupStatus status = store.FindValidPendingRegistration("whiskers@example.com", out PendingRegistrationRecord found);
+            PlayerExistenceLookupStatus status = store.FindValidPendingRegistration(
+                "whiskers@example.com", out PendingRegistrationRecord found);
 
             Assert.Null(found);
             Assert.Equal(PlayerExistenceLookupStatus.NotFound, status);
@@ -206,7 +208,8 @@ namespace TLMG.Services.Tests
             VerificationCodeStore store = CreateStore();
             _repository.PendingRegistrationToReturn = null;
 
-            PlayerExistenceLookupStatus status = store.FindValidPendingRegistration("whiskers@example.com", out PendingRegistrationRecord found);
+            PlayerExistenceLookupStatus status = store.FindValidPendingRegistration(
+                "whiskers@example.com", out PendingRegistrationRecord found);
 
             Assert.Null(found);
             Assert.Equal(PlayerExistenceLookupStatus.NotFound, status);

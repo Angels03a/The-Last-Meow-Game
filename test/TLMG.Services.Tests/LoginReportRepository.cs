@@ -1,4 +1,5 @@
 using System;
+
 using TLMG.Domain.Constants;
 using TLMG.Domain.Repositories;
 
@@ -8,16 +9,16 @@ namespace TLMG.Services.Tests
     {
         private readonly PlayerRepositoryStub _players;
 
+        internal LoginReportRepository(PlayerRepositoryStub players)
+        {
+            _players = players;
+        }
+
         internal int WriteCount { get; private set; }
 
         internal Func<PlayerReport, ReportWriteStatus> WriteReport { get; set; }
 
         internal SuspensionLiftStatus? StatusOverride { get; set; }
-
-        internal LoginReportRepository(PlayerRepositoryStub players)
-        {
-            _players = players;
-        }
 
         public SuspensionLiftStatus LiftExpiredSuspension(int userId, DateTime nowUtc)
         {
@@ -26,7 +27,9 @@ namespace TLMG.Services.Tests
             {
                 status = SuspensionLiftStatus.NotSuspended;
                 PlayerCredentials credentials = _players.Credentials;
-                if (credentials != null && credentials.UserId == userId
+                bool hasMatchingCredentials = credentials != null && credentials.UserId == userId;
+
+                if (hasMatchingCredentials
                     && credentials.State == ValidationRules.SuspendedUserState)
                 {
                     status = SuspensionLiftStatus.DataFailure;

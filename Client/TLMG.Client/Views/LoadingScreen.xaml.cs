@@ -19,9 +19,9 @@ namespace TLMG.Client.Views
 
         public event EventHandler LoadingCompleted;
 
-        private void OnScreenLoaded(object sender, RoutedEventArgs e)
+        private void OnScreenLoaded(object sender, RoutedEventArgs eventArguments)
         {
-            var loadingAnimation = new DoubleAnimation
+            DoubleAnimation loadingAnimation = new DoubleAnimation
             {
                 From = InitialLoadingBarWidthPixels,
                 To = TargetLoadingBarWidthPixels,
@@ -39,7 +39,7 @@ namespace TLMG.Client.Views
                 loadingAnimation);
         }
 
-        private void OnLoadingAnimationCompleted(object sender, EventArgs e)
+        private void OnLoadingAnimationCompleted(object sender, EventArgs eventArguments)
         {
             LoadingCompleted?.Invoke(this, EventArgs.Empty);
         }

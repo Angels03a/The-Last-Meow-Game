@@ -1,10 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
+
 using TLMG.Domain.Repositories;
 
 namespace TLMG.Services.Sessions
 {
-    /// <summary>Coordinates reservations without exposing mutable gameplay state or accessing SQL under the session lock.</summary>
+    /// <summary>
+    /// Coordinates reservations without exposing mutable gameplay state or accessing SQL under the session lock.
+    /// </summary>
     public interface IMatchStartRegistry
     {
         /// <summary>Reserves one start attempt or returns the current room state.</summary>

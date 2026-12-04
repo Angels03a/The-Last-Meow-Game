@@ -7,7 +7,6 @@ namespace TLMG.Client.Communication
 {
     internal sealed class ChatConnection
     {
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private readonly object _eventSender;
         private readonly SessionState _session;
         private readonly LobbyRoomState _roomState;
@@ -67,7 +66,7 @@ namespace TLMG.Client.Communication
         {
             if (IsCurrentCallback(callback))
             {
-                result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
+                result = OperationResultNormalizer.Normalize(result, ErrorMessageHelper.UnexpectedErrorKey);
                 IsSubscribed = result.IsSuccess;
                 SubscriptionUntil = null;
 
@@ -90,12 +89,12 @@ namespace TLMG.Client.Communication
         {
             if (IsCurrentCallback(callback) && result != null)
             {
-                result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
+                result = OperationResultNormalizer.Normalize(result, ErrorMessageHelper.UnexpectedErrorKey);
                 string errorKey = result.ErrorKey;
 
                 if (result.IsSuccess)
                 {
-                    errorKey = UnexpectedErrorKey;
+                    errorKey = ErrorMessageHelper.UnexpectedErrorKey;
                 }
 
                 ChatErrorReceived?.Invoke(_eventSender, new ServerEventArgs<string>(errorKey));
@@ -115,7 +114,7 @@ namespace TLMG.Client.Communication
 
         internal void Retry()
         {
-            if (!_channel.IsAvailable && _session.HasRegisteredSession && _roomState.CurrentRoom != null)
+            if (CanOpenRoomChat())
             {
                 RecoveryAttempts = 0;
             }
@@ -138,8 +137,7 @@ namespace TLMG.Client.Communication
                 ConnectionTimeouts.Send(_channel.Channel, Subscribe);
             }
 
-            bool needsChannel = !_channel.IsAvailable && _session.HasRegisteredSession;
-            if (needsChannel && _roomState.CurrentRoom != null)
+            if (CanOpenRoomChat())
             {
                 bool wasOpened = ConnectionSender.TrySend(OpenChannel, "abrir el canal de chat", Close);
                 if (wasOpened)
@@ -162,6 +160,13 @@ namespace TLMG.Client.Communication
         {
             RecoveryAttempts = 0;
             SubscriptionUntil = null;
+        }
+
+        private bool CanOpenRoomChat()
+        {
+            bool hasDisconnectedChannel = !_channel.IsAvailable && _session.HasRegisteredSession;
+
+            return hasDisconnectedChannel && _roomState.CurrentRoom != null;
         }
 
         private bool IsCurrentCallback(ChatCallback callback)

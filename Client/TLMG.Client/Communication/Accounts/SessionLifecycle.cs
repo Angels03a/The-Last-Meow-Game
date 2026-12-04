@@ -55,7 +55,7 @@ namespace TLMG.Client.Communication
             {
                 wasRegisterSessionStarted = true;
                 _matchRecovery.Request();
-                _matchRecovery.Discover(notifyMatchContextEnded: false);
+                _matchRecovery.Discover(isEndNotificationRequested: false);
                 if (_sessionState.HasSession)
                 {
                     _heartbeatSupervisor.Start();

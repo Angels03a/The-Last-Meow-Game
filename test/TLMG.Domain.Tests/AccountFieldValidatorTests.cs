@@ -15,13 +15,13 @@ namespace TLMG.Domain.Tests
         [InlineData(MinimumLength, true)]
         [InlineData(MaximumLength, true)]
         [InlineData(MaximumLength + 1, false)]
-        public void IsLengthInRange_AtBoundaries_IsInclusive(int length, bool expectedIsInRange)
+        public void IsLengthInRange_AtBoundaries_IsInclusive(int length, bool isInRangeExpected)
         {
             string text = new string('a', length);
 
             bool isInRange = AccountFieldValidator.IsLengthInRange(text, MinimumLength, MaximumLength);
 
-            Assert.Equal(expectedIsInRange, isInRange);
+            Assert.Equal(isInRangeExpected, isInRange);
         }
 
         [Fact]

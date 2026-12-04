@@ -1,6 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+
 using TLMG.Client.Validation;
 
 namespace TLMG.Client.Behaviors
@@ -46,9 +47,9 @@ namespace TLMG.Client.Behaviors
             }
         }
 
-        private static void OnPreviewKeyDown(object sender, KeyEventArgs eventArgs)
+        private static void OnPreviewKeyDown(object sender, KeyEventArgs eventArguments)
         {
-            if (sender is TextBox textBox && eventArgs.Key == Key.Space)
+            if (sender is TextBox textBox && eventArguments.Key == Key.Space)
             {
                 ValidationInputType inputType = GetInputType(textBox);
                 bool isSpaceBlocked = inputType == ValidationInputType.Nickname
@@ -57,28 +58,28 @@ namespace TLMG.Client.Behaviors
 
                 if (isSpaceBlocked)
                 {
-                    eventArgs.Handled = true;
+                    eventArguments.Handled = true;
                 }
             }
         }
 
-        private static void OnPreviewTextInput(object sender, TextCompositionEventArgs eventArgs)
+        private static void OnPreviewTextInput(object sender, TextCompositionEventArgs eventArguments)
         {
             if (sender is TextBox textBox)
             {
                 ValidationInputType inputType = GetInputType(textBox);
-                string proposedText = BuildProposedText(textBox, eventArgs.Text);
+                string proposedText = BuildProposedText(textBox, eventArguments.Text);
                 bool isAllowed = InputValidator.CanAcceptTextInput(proposedText, inputType);
 
-                eventArgs.Handled = !isAllowed;
+                eventArguments.Handled = !isAllowed;
             }
         }
 
-        private static void OnPasting(object sender, DataObjectPastingEventArgs eventArgs)
+        private static void OnPasting(object sender, DataObjectPastingEventArgs eventArguments)
         {
             if (sender is TextBox textBox)
             {
-                string pastedText = eventArgs.DataObject.GetData(DataFormats.UnicodeText) as string;
+                string pastedText = eventArguments.DataObject.GetData(DataFormats.UnicodeText) as string;
                 bool isPastedTextValid = false;
 
                 if (pastedText != null)
@@ -90,7 +91,7 @@ namespace TLMG.Client.Behaviors
 
                 if (!isPastedTextValid)
                 {
-                    eventArgs.CancelCommand();
+                    eventArguments.CancelCommand();
                 }
             }
         }

@@ -254,7 +254,8 @@ namespace TLMG.DataAccess.Repositories
                 }
                 else if (CanFinalizeGame(game, registeredParticipants))
                 {
-                    SaveParticipantRecords(registeredParticipants, participantRecordsByUserId, gameFinalization.IsAbandoned);
+                    SaveParticipantRecords(
+                        registeredParticipants, participantRecordsByUserId, gameFinalization.IsAbandoned);
                     game.state = finalGameState;
                     game.game_ending_date = endedAtUtc;
                     finalizationStatus = GameFinalizationStatus.Saved;
@@ -356,9 +357,9 @@ namespace TLMG.DataAccess.Repositories
         private static void UpdatePlayerStatistics(Player player, GameParticipantRecord participantRecord,
             DateTime pointsReachedAtUtc)
         {
-            const int statisticIncrement = 1;
+            const int StatisticIncrement = 1;
             player.total_points += participantRecord.Points;
-            player.total_games_played += statisticIncrement;
+            player.total_games_played += StatisticIncrement;
 
             if (participantRecord.Points > ValidationRules.InitialStatisticValue)
             {
@@ -367,7 +368,7 @@ namespace TLMG.DataAccess.Repositories
 
             if (participantRecord.FinalStatus == GameParticipantFinalStatus.Winner)
             {
-                player.total_wins += statisticIncrement;
+                player.total_wins += StatisticIncrement;
             }
         }
 
@@ -477,12 +478,12 @@ namespace TLMG.DataAccess.Repositories
 
         private static bool HasRankedPosition(GameParticipantRecord participantRecord)
         {
-            const int firstPosition = 1;
+            const int FirstPosition = 1;
             bool isWinner = participantRecord.FinalStatus == GameParticipantFinalStatus.Winner;
             bool hasRankedPosition = participantRecord.Position.HasValue
-                && participantRecord.Position.Value >= firstPosition
+                && participantRecord.Position.Value >= FirstPosition
                 && participantRecord.Position.Value <= ValidationRules.MaximumPlayersPerMatchCount
-                && isWinner == (participantRecord.Position.Value == firstPosition)
+                && isWinner == (participantRecord.Position.Value == FirstPosition)
                 && participantRecord.FinalStatus != GameParticipantFinalStatus.Unclassified;
 
             return hasRankedPosition;
@@ -490,25 +491,25 @@ namespace TLMG.DataAccess.Repositories
 
         private static string ConvertFinalStatusToDatabaseValue(GameParticipantFinalStatus participantFinalStatus)
         {
-            const string winnerStatus = "OUTCOME_WINNER";
-            const string eliminatedStatus = "OUTCOME_ELIMINATED";
-            const string abandonedStatus = "OUTCOME_ABANDONED";
-            const string kickedStatus = "OUTCOME_KICKED";
+            const string WinnerStatus = "OUTCOME_WINNER";
+            const string EliminatedStatus = "OUTCOME_ELIMINATED";
+            const string AbandonedStatus = "OUTCOME_ABANDONED";
+            const string KickedStatus = "OUTCOME_KICKED";
             string databaseFinalStatus = null;
 
             switch (participantFinalStatus)
             {
                 case GameParticipantFinalStatus.Winner:
-                    databaseFinalStatus = winnerStatus;
+                    databaseFinalStatus = WinnerStatus;
                     break;
                 case GameParticipantFinalStatus.Eliminated:
-                    databaseFinalStatus = eliminatedStatus;
+                    databaseFinalStatus = EliminatedStatus;
                     break;
                 case GameParticipantFinalStatus.Abandoned:
-                    databaseFinalStatus = abandonedStatus;
+                    databaseFinalStatus = AbandonedStatus;
                     break;
                 case GameParticipantFinalStatus.Kicked:
-                    databaseFinalStatus = kickedStatus;
+                    databaseFinalStatus = KickedStatus;
                     break;
             }
 
@@ -542,7 +543,8 @@ namespace TLMG.DataAccess.Repositories
                     };
 
                     if (HasMatchingRegistration(existingGame, gameRegistration, gameModeText)
-                        && HasMatchingRegisteredParticipants(context, existingGame.id_game, gameRegistration.RegisteredUserIds))
+                        && HasMatchingRegisteredParticipants(
+                            context, existingGame.id_game, gameRegistration.RegisteredUserIds))
                     {
                         gameRegistrationResult.GameRegistrationStatus = GameRegistrationStatus.AlreadyRegistered;
                         gameRegistrationResult.GameId = existingGame.id_game;
@@ -608,11 +610,11 @@ namespace TLMG.DataAccess.Repositories
                 GameId = NoGameId
             };
 
-            const int emptyParticipantCount = 0;
+            const int EmptyParticipantCount = 0;
             List<int> registeredUserIds = new List<int>(gameRegistration.RegisteredUserIds);
             List<int> registeredPlayerIds = new List<int>();
 
-            if (registeredUserIds.Count > emptyParticipantCount)
+            if (registeredUserIds.Count > EmptyParticipantCount)
             {
                 registeredPlayerIds = (from player in context.Player
                                        where registeredUserIds.Contains(player.id_user)
@@ -724,9 +726,9 @@ namespace TLMG.DataAccess.Repositories
 
         private static bool TryConvertToModeText(int cardsPerPlayerCount, out string gameModeText)
         {
-            const string fourCardsMode = "MODE_FOUR_CARDS";
-            const string sixCardsMode = "MODE_SIX_CARDS";
-            const string eightCardsMode = "MODE_EIGHT_CARDS";
+            const string FourCardsMode = "MODE_FOUR_CARDS";
+            const string SixCardsMode = "MODE_SIX_CARDS";
+            const string EightCardsMode = "MODE_EIGHT_CARDS";
 
             bool isValidMode = true;
             gameModeText = null;
@@ -734,13 +736,13 @@ namespace TLMG.DataAccess.Repositories
             switch (cardsPerPlayerCount)
             {
                 case ValidationRules.FourCardsPerPlayerCount:
-                    gameModeText = fourCardsMode;
+                    gameModeText = FourCardsMode;
                     break;
                 case ValidationRules.SixCardsPerPlayerCount:
-                    gameModeText = sixCardsMode;
+                    gameModeText = SixCardsMode;
                     break;
                 case ValidationRules.EightCardsPerPlayerCount:
-                    gameModeText = eightCardsMode;
+                    gameModeText = EightCardsMode;
                     break;
                 default:
                     isValidMode = false;

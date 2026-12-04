@@ -44,8 +44,10 @@ namespace TLMG.Client.Views
         {
             string propertyName = eventArguments.PropertyName;
 
-            if (propertyName == nameof(GameplayViewModel.PhaseLabelKey)
-                || propertyName == nameof(GameplayViewModel.CurrentRoundNumber)
+            bool hasRoundLabelChanged = propertyName == nameof(GameplayViewModel.PhaseLabelKey)
+                || propertyName == nameof(GameplayViewModel.CurrentRoundNumber);
+
+            if (hasRoundLabelChanged
                 || propertyName == nameof(GameplayViewModel.HasMatchView))
             {
                 UpdateDynamicLabels();

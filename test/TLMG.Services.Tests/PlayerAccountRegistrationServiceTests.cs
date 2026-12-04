@@ -138,7 +138,7 @@ namespace TLMG.Services.Tests
         public void CompleteRegistration_WhenSavingFails_ReturnsDataModelError()
         {
             PlayerAccountRegistrationService service = CreateServiceWithCodes(CreatePendingCodes());
-            _repository.SaveSucceeds = false;
+            _repository.IsSaveSuccessful = false;
 
             OperationResult result = service.CompleteRegistration(CreateValidRequest(), "123456");
 
@@ -165,7 +165,7 @@ namespace TLMG.Services.Tests
         public void RequestVerificationCode_WhenTheRepositoryThrows_PropagatesTheExceptionWithoutWriting()
         {
             PlayerAccountRegistrationService service = CreateService();
-            _repository.ThrowOnLookup = true;
+            _repository.IsLookupExceptionEnabled = true;
 
             void RequestCode()
             {
@@ -191,13 +191,14 @@ namespace TLMG.Services.Tests
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        public void Registration_WhenExistenceStatusIsUnknown_RejectsBeforeCreatingOrSending(bool unknownEmail)
+        public void Registration_WhenExistenceStatusIsUnknown_RejectsBeforeCreatingOrSending(bool isEmailUnknown)
         {
             VerificationCodeRepositoryStub codes = new VerificationCodeRepositoryStub();
-            AccountVerificationDispatcher dispatcher = new AccountVerificationDispatcher(new VerificationCodeStore(codes), null);
+            AccountVerificationDispatcher dispatcher = new AccountVerificationDispatcher(new VerificationCodeStore(
+                codes), null);
             PlayerAccountRegistrationService service = new PlayerAccountRegistrationService(
                 _repository, new PasswordHasher(), dispatcher);
-            if (unknownEmail)
+            if (isEmailUnknown)
             {
                 _repository.EmailStatus = (PlayerExistenceLookupStatus)999;
                 _repository.NicknameStatus = PlayerExistenceLookupStatus.NotFound;
@@ -290,7 +291,8 @@ namespace TLMG.Services.Tests
         [InlineData(VerificationCodeStatus.NoActiveCode, ErrorKeys.Verification.ExpiredCode)]
         [InlineData(VerificationCodeStatus.TooManyAttempts, ErrorKeys.Verification.AttemptsExhausted)]
         [InlineData((VerificationCodeStatus)999, ErrorKeys.CreateAccount.DataModel)]
-        public void CompleteRegistration_WithRejectedCode_DoesNotCreateAccount(VerificationCodeStatus status, string key)
+        public void CompleteRegistration_WithRejectedCode_DoesNotCreateAccount(
+            VerificationCodeStatus status, string key)
         {
             VerificationCodeRepositoryStub codes = CreatePendingCodes();
             codes.ValidationResultToReturn = new VerificationCodeValidationResult { Status = status };
@@ -332,7 +334,7 @@ namespace TLMG.Services.Tests
         public void ResendVerificationCode_WhenSavingCodeFails_Rejects()
         {
             VerificationCodeRepositoryStub codes = CreatePendingCodes();
-            codes.SaveCodeSucceeds = false;
+            codes.IsCodeSaveSuccessful = false;
             PlayerAccountRegistrationService service = CreateServiceWithCodes(codes);
 
             OperationResult result = service.ResendVerificationCode(SyntheticEmail, CultureCode);
@@ -346,9 +348,11 @@ namespace TLMG.Services.Tests
         [InlineData(PlayerExistenceLookupStatus.DataFailure)]
         [InlineData((PlayerExistenceLookupStatus)999)]
         [InlineData(PlayerExistenceLookupStatus.Exists)]
-        public void Registration_WhenPendingLookupFails_RejectsWithoutCreatingOrSending(PlayerExistenceLookupStatus status)
+        public void Registration_WhenPendingLookupFails_RejectsWithoutCreatingOrSending(
+            PlayerExistenceLookupStatus status)
         {
-            VerificationCodeRepositoryStub codes = new VerificationCodeRepositoryStub { PendingStatusToReturn = status };
+            VerificationCodeRepositoryStub codes = new VerificationCodeRepositoryStub { PendingStatusToReturn =
+                status };
             PlayerAccountRegistrationService service = CreateServiceWithCodes(codes);
 
             OperationResult confirmation = service.CompleteRegistration(CreateValidRequest(), "123456");

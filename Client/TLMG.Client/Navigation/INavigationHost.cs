@@ -1,13 +1,9 @@
 ﻿namespace TLMG.Client.Navigation
 {
-    /// <summary>
-    /// Contenedor que muestra la pantalla actual.
-    /// </summary>
+    /// <summary>Hosts the current screen.</summary>
     public interface INavigationHost
     {
-        /// <summary>
-        /// Pantalla que se está mostrando.
-        /// </summary>
+        /// <summary>The screen currently on display.</summary>
         object CurrentScreen { get; set; }
     }
 }

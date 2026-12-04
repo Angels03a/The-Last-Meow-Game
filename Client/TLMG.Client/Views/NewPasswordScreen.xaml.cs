@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+
 using TLMG.Client.ViewModels;
 
 namespace TLMG.Client.Views
@@ -35,21 +36,21 @@ namespace TLMG.Client.Views
             UpdatePasswordStrengthDisplay();
         }
 
-        private void OnScreenLoaded(object sender, RoutedEventArgs e)
+        private void OnScreenLoaded(object sender, RoutedEventArgs eventArguments)
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             UpdatePasswordStrengthDisplay();
         }
 
-        private void OnScreenUnloaded(object sender, RoutedEventArgs e)
+        private void OnScreenUnloaded(object sender, RoutedEventArgs eventArguments)
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         }
 
-        private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
+        private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs eventArguments)
         {
-            if (e.PropertyName == nameof(NewPasswordViewModel.PasswordStrengthScore))
+            if (eventArguments.PropertyName == nameof(NewPasswordViewModel.PasswordStrengthScore))
             {
                 UpdatePasswordStrengthDisplay();
             }

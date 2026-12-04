@@ -1,7 +1,9 @@
 using System;
 using System.Linq;
-using TLMG.Domain.Engine;
+
 using Xunit;
+
+using TLMG.Domain.Engine;
 
 namespace TLMG.Domain.Tests
 {
@@ -36,10 +38,10 @@ namespace TLMG.Domain.Tests
         [InlineData(14250, true)]
         [InlineData(14251, false)]
         [InlineData(15000, false)]
-        public void Catch_UsesInclusiveServerTolerance(int milliseconds, bool expected)
+        public void Catch_UsesInclusiveServerTolerance(int milliseconds, bool isCatchExpected)
         {
             FugitiveKittenRoute route = new FugitiveKittenRoute();
-            Assert.Equal(expected, route.CanCatchAt(TimeSpan.FromMilliseconds(milliseconds)));
+            Assert.Equal(isCatchExpected, route.CanCatchAt(TimeSpan.FromMilliseconds(milliseconds)));
         }
 
         [Fact]
@@ -81,14 +83,14 @@ namespace TLMG.Domain.Tests
             FugitiveKittenRoute route = new FugitiveKittenRoute();
             int tolerance = FugitiveKittenRoute.CatchToleranceMilliseconds;
 
-            foreach (KittenRouteSegment segment in route.Segments.Where(item => item.IsCatchable))
+            foreach (KittenRouteSegment segment in route.Segments.Where(routeSegment => routeSegment.IsCatchable))
             {
                 Assert.True(route.CanCatchAt(TimeSpan.FromMilliseconds(segment.StartMilliseconds)));
                 Assert.True(route.CanCatchAt(TimeSpan.FromMilliseconds(segment.EndMilliseconds + tolerance)));
                 Assert.False(route.CanCatchAt(TimeSpan.FromMilliseconds(segment.EndMilliseconds + tolerance + 1)));
             }
 
-            foreach (KittenRouteSegment segment in route.Segments.Where(item => !item.IsCatchable))
+            foreach (KittenRouteSegment segment in route.Segments.Where(routeSegment => !routeSegment.IsCatchable))
             {
                 Assert.False(route.CanCatchAt(TimeSpan.FromMilliseconds(segment.StartMilliseconds + tolerance + 1)));
             }
@@ -106,11 +108,11 @@ namespace TLMG.Domain.Tests
         [InlineData(149999999L, false)]
         [InlineData(150000000L, false)]
         [InlineData(600000000L, false)]
-        public void Catch_UsesExactTickBoundariesAndExpiration(long ticks, bool expected)
+        public void Catch_UsesExactTickBoundariesAndExpiration(long ticks, bool isCatchExpected)
         {
             FugitiveKittenRoute route = new FugitiveKittenRoute();
 
-            Assert.Equal(expected, route.CanCatchAt(TimeSpan.FromTicks(ticks)));
+            Assert.Equal(isCatchExpected, route.CanCatchAt(TimeSpan.FromTicks(ticks)));
         }
     }
 }

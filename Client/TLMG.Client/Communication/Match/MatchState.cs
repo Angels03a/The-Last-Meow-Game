@@ -9,7 +9,7 @@ namespace TLMG.Client.Communication
     {
         private readonly Stopwatch _confirmationClock;
         private readonly Stopwatch _viewAge = new Stopwatch();
-        private bool _subscriptionAccepted;
+        private bool _isSubscriptionAccepted;
         private MatchView _pendingView;
 
         internal MatchState(Stopwatch confirmationClock)
@@ -40,28 +40,28 @@ namespace TLMG.Client.Communication
 
         internal void AcceptSubscription()
         {
-            _subscriptionAccepted = true;
+            _isSubscriptionAccepted = true;
         }
 
         internal bool BufferView(MatchView view)
         {
             bool isVersionCompatible = CurrentView == null || view.Version >= CurrentView.Version;
             bool isNewerThanPending = MatchViewVersionHelper.ShouldDisplay(_pendingView, view);
-            bool shouldBuffer = IsSubscriptionPending() && isVersionCompatible && isNewerThanPending;
+            bool canBufferView = IsSubscriptionPending() && isVersionCompatible && isNewerThanPending;
 
-            if (shouldBuffer)
+            if (canBufferView)
             {
                 _pendingView = view;
             }
 
-            return shouldBuffer;
+            return canBufferView;
         }
 
         internal MatchView ConfirmSubscription()
         {
             MatchView confirmedView = null;
 
-            if (_subscriptionAccepted && _pendingView != null)
+            if (_isSubscriptionAccepted && _pendingView != null)
             {
                 confirmedView = _pendingView;
                 _pendingView = null;
@@ -74,22 +74,22 @@ namespace TLMG.Client.Communication
 
         internal bool ApplyView(MatchView view)
         {
-            bool shouldDisplay = MatchViewVersionHelper.ShouldDisplay(CurrentView, view);
+            bool canDisplayView = MatchViewVersionHelper.ShouldDisplay(CurrentView, view);
 
-            if (shouldDisplay)
+            if (canDisplayView)
             {
                 CurrentView = view;
                 _viewAge.Restart();
             }
 
-            return shouldDisplay;
+            return canDisplayView;
         }
 
         internal void ResetSubscription()
         {
             IsSubscribed = false;
             SubscriptionUntil = null;
-            _subscriptionAccepted = false;
+            _isSubscriptionAccepted = false;
             _pendingView = null;
         }
 

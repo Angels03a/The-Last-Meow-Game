@@ -12,10 +12,10 @@ namespace TLMG.Services.Sessions
     public partial class SessionRegistry : ISessionRegistry, IMatchRegistry, ILobbyRegistry, IChatRegistry,
         IFriendsChannelRegistry, IRoomInvitationRegistry
     {
-        private static readonly ILog _log = LogManager.GetLogger(typeof(SessionRegistry));
 
         private const int MinimumRandomIndex = 0;
         private const int InvalidRandomIndex = -1;
+        private static readonly ILog _log = LogManager.GetLogger(typeof(SessionRegistry));
 
         private readonly object _sessionsLock = new object();
         private readonly Func<DateTime> _readUtcNow;
@@ -182,14 +182,8 @@ namespace TLMG.Services.Sessions
             return DateTime.UtcNow;
         }
 
-        private enum SessionEndStatus
-        {
-            InvalidSession,
-            ActiveParticipationProtected,
-            Ended
-        }
-
-        private SessionEndStatus EndSession(string sessionToken, bool protectParticipation, out SessionEnd sessionEnd)
+        private SessionEndStatus EndSession(
+            string sessionToken, bool isParticipationProtected, out SessionEnd sessionEnd)
         {
             SessionEndStatus status = SessionEndStatus.InvalidSession;
             sessionEnd = null;
@@ -202,7 +196,7 @@ namespace TLMG.Services.Sessions
 
                     if (_sessionsByToken.TryGetValue(sessionToken, out endedSession))
                     {
-                        if (protectParticipation && HasActiveParticipationInLock(endedSession.UserId))
+                        if (isParticipationProtected && HasActiveParticipationInLock(endedSession.UserId))
                         {
                             status = SessionEndStatus.ActiveParticipationProtected;
                         }
@@ -245,20 +239,20 @@ namespace TLMG.Services.Sessions
             if (TryFindMatchOfRoomMemberInLock(userId, out MatchRecord match))
             {
                 DateTime nowUtc = _readUtcNow();
-                bool changed = ExpireMatchDeadlinesInLock(match, nowUtc);
+                bool hasStateChanged = ExpireMatchDeadlinesInLock(match, nowUtc);
 
                 bool isRecoverable = FindRecoverableMatchInLock(userId) != null;
                 if (isRecoverable && _matchChannelsByUserId.ContainsKey(userId))
                 {
-                    bool hadGrace = match.Disconnections.ContainsKey(userId);
+                    bool wasInGracePeriod = match.Disconnections.ContainsKey(userId);
                     canReplace = TryDetachMatchLinkInLock(match, userId, nowUtc);
-                    changed |= !hadGrace && match.Disconnections.ContainsKey(userId);
+                    hasStateChanged |= !wasInGracePeriod && match.Disconnections.ContainsKey(userId);
                 }
 
                 if (isRecoverable && canReplace)
                 {
 
-                    if (changed)
+                    if (hasStateChanged)
                     {
                         match.Version++;
                         matchViews = CreateViewDeliveriesInLock(match);
@@ -276,7 +270,7 @@ namespace TLMG.Services.Sessions
                         LobbyMembershipChange.CreateRejected(LobbyChangeStatus.NotInRoom, userId),
                         FindCallbackOfChannel(friendsChannel), recipients);
                 }
-                else if (changed)
+                else if (hasStateChanged)
                 {
                     match.Version++;
                     matchViews = CreateViewDeliveriesInLock(match);
@@ -304,6 +298,13 @@ namespace TLMG.Services.Sessions
             }
 
             return sessionEnd;
+        }
+
+        private enum SessionEndStatus
+        {
+            InvalidSession,
+            ActiveParticipationProtected,
+            Ended
         }
     }
 }

@@ -23,8 +23,6 @@ namespace TLMG.Services.Moderation
         private readonly IReportSessionAccess _sessionAccess;
         private readonly IMatchStartCoordinator _matchStartCoordinator;
 
-        internal object AccountStateSynchronizationRoot { get; } = new object();
-
         public ReportService(IReportRepository reportRepository, IReportSessionAccess sessionAccess,
             IMatchStartCoordinator matchStartCoordinator)
         {
@@ -33,6 +31,8 @@ namespace TLMG.Services.Moderation
             _matchStartCoordinator = matchStartCoordinator;
         }
 
+        internal object AccountStateSynchronizationRoot { get; } = new object();
+
         public ResultWithNotification<OperationResult> ReportPlayer(string sessionToken, ReportSubmission submission)
         {
             OperationResult operation = new OperationResult { ErrorKey = ErrorKeys.Common.Unexpected };
@@ -40,7 +40,8 @@ namespace TLMG.Services.Moderation
 
             lock (AccountStateSynchronizationRoot)
             {
-                SessionAuthorization authorization = _sessionAccess.Authorize(sessionToken, SystemPermission.ReportPlayer);
+                SessionAuthorization authorization = _sessionAccess.Authorize(
+                    sessionToken, SystemPermission.ReportPlayer);
                 PlayerReport report = new PlayerReport();
 
                 if (authorization.Status != AuthorizationStatus.Granted)

@@ -237,10 +237,10 @@ namespace TLMG.Services.Tests
             LobbyMembershipChange change = start.RequestStartAfterCountdown();
             string token = start.TokenOf(CreatorUserId);
 
-            bool loggedOut = start.Scenario.Registry.TryLogOut(token, out SessionEnd sessionEnd,
+            bool wasLoggedOut = start.Scenario.Registry.TryLogOut(token, out SessionEnd sessionEnd,
                 out bool hasActiveParticipation);
 
-            Assert.False(loggedOut);
+            Assert.False(wasLoggedOut);
             Assert.True(hasActiveParticipation);
             Assert.Null(sessionEnd);
             Assert.True(start.Scenario.Registry.TryFindSessionByToken(token, out _));
@@ -253,10 +253,10 @@ namespace TLMG.Services.Tests
             SessionRegistry registry = new SessionRegistry();
             string token = registry.StartRegisteredSession(CreatorUserId, "Creator", out _);
 
-            bool loggedOut = registry.TryLogOut(token, out SessionEnd sessionEnd,
+            bool wasLoggedOut = registry.TryLogOut(token, out SessionEnd sessionEnd,
                 out bool hasActiveParticipation);
 
-            Assert.True(loggedOut);
+            Assert.True(wasLoggedOut);
             Assert.False(hasActiveParticipation);
             Assert.NotNull(sessionEnd);
             Assert.False(registry.TryFindSessionByToken(token, out _));
@@ -379,8 +379,8 @@ namespace TLMG.Services.Tests
             LobbyScenario scenario = new LobbyScenario();
             LobbyCallbackStub secondCallback = new LobbyCallbackStub();
             LobbyCallbackStub thirdCallback = new LobbyCallbackStub();
-            LobbyReadinessHelper.AddPlayer(scenario, FirstGuestUserId, "lobby2", secondCallback);
-            LobbyReadinessHelper.AddPlayer(scenario, FirstGuestUserId + 1, "lobby3", thirdCallback);
+            scenario.AddPlayer(FirstGuestUserId, "lobby2", secondCallback);
+            scenario.AddPlayer(FirstGuestUserId + 1, "lobby3", thirdCallback);
 
             LobbyMembershipChange change = LobbyReadinessHelper.MarkReady(
                 scenario, scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
@@ -525,7 +525,8 @@ namespace TLMG.Services.Tests
             start.Clock.Advance(TimeSpan.FromSeconds(CountdownSeconds));
 
             LobbyMembershipChange change = start.Scenario.MatchStart.RequestMatchStart(
-                new SessionChannelCaller(outsiderToken, "outsider"), start.Scenario.RoomId, before.Room.Start.CountdownId);
+                new SessionChannelCaller(
+                    outsiderToken, "outsider"), start.Scenario.RoomId, before.Room.Start.CountdownId);
 
             Assert.Equal(LobbyChangeStatus.NotInRoom, change.Status);
             Assert.Null(change.Room);
@@ -548,7 +549,8 @@ namespace TLMG.Services.Tests
             start.Clock.Advance(TimeSpan.FromSeconds(CountdownSeconds));
 
             LobbyMembershipChange change = start.Scenario.MatchStart.RequestMatchStart(
-                new SessionChannelCaller(token, LobbyReadinessHelper.CreatorChannelId), start.Scenario.RoomId, countdownId);
+                new SessionChannelCaller(
+                    token, LobbyReadinessHelper.CreatorChannelId), start.Scenario.RoomId, countdownId);
 
             Assert.Equal(LobbyChangeStatus.InvalidSession, change.Status);
             Assert.Null(change.Room);
@@ -650,8 +652,7 @@ namespace TLMG.Services.Tests
 
                 foreach (int userId in UserIdsInJoinOrder.Skip(1))
                 {
-                    _tokensByUserId[userId] = LobbyReadinessHelper.AddPlayer(
-                        Scenario, userId, ChannelOf(userId), null);
+                    _tokensByUserId[userId] = Scenario.AddPlayer(userId, ChannelOf(userId), null);
                 }
 
                 Scenario.Registry.ChangeCardsPerPlayer(CallerOf(CreatorUserId), Scenario.RoomId, cardsPerPlayerCount);

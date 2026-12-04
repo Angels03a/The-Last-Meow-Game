@@ -48,15 +48,18 @@ namespace TLMG.Services.Tests
 
             Assert.All(
                 delivery.ViewDeliveries,
-                item => Assert.Equal(MatchRoundPhase.MatchFinished, item.MatchView.Phase));
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(scenario.UserIds[0], item.MatchView.WinnerUserId));
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(NoUserId, item.MatchView.PlayerInTurnUserId));
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(
-                MatchChallengeStatus.Succeeded, item.MatchView.Challenge.ChallengeStatus));
-            Assert.All(delivery.ViewDeliveries, item => Assert.False(item.MatchView.CanPlaceCard));
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(3, item.MatchView.FinalStandings.Count));
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(scenario.UserIds[0],
-                item.MatchView.FinalStandings[0].UserId));
+                viewDelivery => Assert.Equal(MatchRoundPhase.MatchFinished, viewDelivery.MatchView.Phase));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
+                scenario.UserIds[0], viewDelivery.MatchView.WinnerUserId));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
+                NoUserId, viewDelivery.MatchView.PlayerInTurnUserId));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
+                MatchChallengeStatus.Succeeded, viewDelivery.MatchView.Challenge.ChallengeStatus));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.False(viewDelivery.MatchView.CanPlaceCard));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
+                3, viewDelivery.MatchView.FinalStandings.Count));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(scenario.UserIds[0],
+                viewDelivery.MatchView.FinalStandings[0].UserId));
         }
 
         [Fact]
@@ -68,8 +71,8 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Reveal(bettorUserId, bettorUserId);
 
-            MatchView otherView = delivery.ViewDeliveries.Single(item => ReferenceEquals(
-                item.Callback, scenario.CallbackOf(scenario.UserIds[2]))).MatchView;
+            MatchView otherView = delivery.ViewDeliveries.Single(viewDelivery => ReferenceEquals(
+                viewDelivery.Callback, scenario.CallbackOf(scenario.UserIds[2]))).MatchView;
             MatchPlayerView bettor = otherView.Players.Single(player => player.UserId == bettorUserId);
             MatchPlayerView second = otherView.Players.Single(player => player.UserId == scenario.UserIds[1]);
             Assert.Equal(new[] { MatchCardKind.Safe }, bettor.RevealedPileCards);
@@ -197,7 +200,7 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Place(scenario.UserIds[0], MatchCardKind.Safe);
 
-            Assert.All(delivery.ViewDeliveries, item => Assert.Null(item.MatchView.Challenge));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Null(viewDelivery.MatchView.Challenge));
         }
 
         [Fact]

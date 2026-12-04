@@ -84,7 +84,10 @@ namespace TLMG.Services.Tests
         private static void RunNotifications(ResultWithNotification<OperationResult> result)
         {
             Action[] notifications = result.Notifications.ToArray();
-            Array.ForEach(notifications, notification => notification());
+            foreach (Action notification in notifications)
+            {
+                notification();
+            }
         }
     }
 }

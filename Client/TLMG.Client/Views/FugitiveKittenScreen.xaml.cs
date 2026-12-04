@@ -1,15 +1,16 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.ComponentModel;
-using TLMG.Client.Models;
-using TLMG.Client.ViewModels;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
+
+using TLMG.Client.Models;
+using TLMG.Client.ViewModels;
 
 namespace TLMG.Client.Views
 {
@@ -59,6 +60,13 @@ namespace TLMG.Client.Views
         private const double StarOpacityStep = 0.06;
         private const int SceneWidth = 1280;
         private const int SceneHeight = 720;
+
+        private const string TopLeftDoorPoint = "P1";
+        private const string TopRightDoorPoint = "P2";
+        private const string BottomLeftDoorPoint = "P3";
+        private const string BottomRightDoorPoint = "P4";
+        private const string TopBoxPoint = "E1";
+        private const string BottomBoxPoint = "E2";
 
         private const string CaughtByOtherFormatKey = "FugitiveKitten_CaughtByOtherFormat";
         private const string OtherExtraLifeFormatKey = "FugitiveKitten_OtherExtraLifeFormat";
@@ -141,7 +149,7 @@ namespace TLMG.Client.Views
             return (Brush)FindResource(brushKey);
         }
 
-            private void ShowSceneState(KittenSceneState sceneState)
+        private void ShowSceneState(KittenSceneState sceneState)
         {
             ResetScene();
 
@@ -399,7 +407,7 @@ namespace TLMG.Client.Views
             shutTransform.BeginAnimation(ScaleTransform.ScaleYProperty, shutAnimation);
         }
 
-        private void OnFugitiveKittenScreenLoaded(object sender, RoutedEventArgs e)
+        private void OnFugitiveKittenScreenLoaded(object sender, RoutedEventArgs eventArguments)
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -411,16 +419,16 @@ namespace TLMG.Client.Views
             Focus();
         }
 
-        private void OnFugitiveKittenScreenUnloaded(object sender, RoutedEventArgs eventArgs)
+        private void OnFugitiveKittenScreenUnloaded(object sender, RoutedEventArgs eventArguments)
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.Deactivate();
             StopOpacityAnimations();
         }
 
-        private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs eventArgs)
+        private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs eventArguments)
         {
-            string propertyName = eventArgs.PropertyName;
+            string propertyName = eventArguments.PropertyName;
 
             if (!TryApplyPresentationChange(propertyName))
             {
@@ -458,8 +466,10 @@ namespace TLMG.Client.Views
 
         private void ApplyMovementAndConnectionChange(string propertyName)
         {
-            if (propertyName == nameof(FugitiveKittenViewModel.Progress)
-                || propertyName == nameof(FugitiveKittenViewModel.Origin)
+            bool hasMovementChanged = propertyName == nameof(FugitiveKittenViewModel.Progress)
+                || propertyName == nameof(FugitiveKittenViewModel.Origin);
+
+            if (hasMovementChanged
                 || propertyName == nameof(FugitiveKittenViewModel.Destination))
             {
                 UpdatePosition();
@@ -510,12 +520,12 @@ namespace TLMG.Client.Views
             pnlDoorTopRightGlow.BeginAnimation(OpacityProperty, null);
             pnlDoorBottomLeftGlow.BeginAnimation(OpacityProperty, null);
             pnlDoorBottomRightGlow.BeginAnimation(OpacityProperty, null);
-            pnlDoorTopLeftGlow.Opacity = ResolveGlowOpacity("P1");
-            pnlDoorTopRightGlow.Opacity = ResolveGlowOpacity("P2");
-            pnlDoorBottomLeftGlow.Opacity = ResolveGlowOpacity("P3");
-            pnlDoorBottomRightGlow.Opacity = ResolveGlowOpacity("P4");
-            pnlBoxTopGlow.Opacity = ResolveGlowOpacity("E1");
-            pnlBoxBottomGlow.Opacity = ResolveGlowOpacity("E2");
+            pnlDoorTopLeftGlow.Opacity = ResolveGlowOpacity(TopLeftDoorPoint);
+            pnlDoorTopRightGlow.Opacity = ResolveGlowOpacity(TopRightDoorPoint);
+            pnlDoorBottomLeftGlow.Opacity = ResolveGlowOpacity(BottomLeftDoorPoint);
+            pnlDoorBottomRightGlow.Opacity = ResolveGlowOpacity(BottomRightDoorPoint);
+            pnlBoxTopGlow.Opacity = ResolveGlowOpacity(TopBoxPoint);
+            pnlBoxBottomGlow.Opacity = ResolveGlowOpacity(BottomBoxPoint);
         }
 
         private double ResolveGlowOpacity(string point)
@@ -536,22 +546,22 @@ namespace TLMG.Client.Views
 
             switch (point)
             {
-                case "P1":
+                case TopLeftDoorPoint:
                     position = new Point(82, 326);
                     break;
-                case "P2":
+                case TopRightDoorPoint:
                     position = new Point(1102, 326);
                     break;
-                case "P3":
+                case BottomLeftDoorPoint:
                     position = new Point(82, 536);
                     break;
-                case "P4":
+                case BottomRightDoorPoint:
                     position = new Point(1102, 536);
                     break;
-                case "E1":
+                case TopBoxPoint:
                     position = new Point(592, 326);
                     break;
-                case "E2":
+                case BottomBoxPoint:
                     position = new Point(592, 536);
                     break;
                 default:
@@ -577,11 +587,11 @@ namespace TLMG.Client.Views
             }
 
             pnlKitten.RenderTransform = new ScaleTransform(horizontalScale, NormalScale);
-            bool firstPose = _viewModel.AlternatePose;
+            bool isFirstPose = _viewModel.AlternatePose;
             Visibility firstPoseVisibility = Visibility.Collapsed;
             Visibility secondPoseVisibility = Visibility.Visible;
 
-            if (firstPose)
+            if (isFirstPose)
             {
                 firstPoseVisibility = Visibility.Visible;
                 secondPoseVisibility = Visibility.Collapsed;

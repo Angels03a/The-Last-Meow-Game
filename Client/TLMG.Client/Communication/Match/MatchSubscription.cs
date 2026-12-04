@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.ServiceModel;
 
 using log4net;
+
 using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
@@ -10,7 +11,6 @@ namespace TLMG.Client.Communication
     internal sealed class MatchSubscription
     {
         private static readonly ILog _log = LogManager.GetLogger(typeof(MatchSubscription));
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private readonly object _eventSender;
         private readonly SessionState _session;
         private readonly LobbyRoomState _roomState;
@@ -81,7 +81,8 @@ namespace TLMG.Client.Communication
             if (_channel.IsCurrentCallback(callback)
                 && _state.IsSubscriptionPending())
             {
-                subscriptionResult = OperationResultNormalizer.Normalize(subscriptionResult, UnexpectedErrorKey);
+                subscriptionResult = OperationResultNormalizer.Normalize(
+                    subscriptionResult, ErrorMessageHelper.UnexpectedErrorKey);
                 if (subscriptionResult.IsSuccess)
                 {
                     _state.AcceptSubscription();
@@ -153,11 +154,11 @@ namespace TLMG.Client.Communication
 
         internal void Close()
         {
-            bool hadClient = _channel.IsAvailable;
+            bool wasChannelAvailable = _channel.IsAvailable;
             _state.ResetSubscription();
             _channel.Abort();
 
-            if (hadClient)
+            if (wasChannelAvailable)
             {
                 if (_roomState.CurrentRoom?.MatchId.HasValue == true)
                 {

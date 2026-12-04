@@ -4,7 +4,9 @@ using TLMG.Contracts.DataContracts;
 
 namespace TLMG.Contracts
 {
-    /// <summary>Callback with which the server answers invitation operations and announces received invitations.</summary>
+    /// <summary>
+    /// Callback with which the server answers invitation operations and announces received invitations.
+    /// </summary>
     [ServiceContract]
     public interface IRoomInvitationManagerCallback
     {

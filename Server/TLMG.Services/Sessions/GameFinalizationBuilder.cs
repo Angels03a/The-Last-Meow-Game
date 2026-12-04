@@ -48,9 +48,10 @@ namespace TLMG.Services.Sessions
         {
             FinalStandings result = FinalStandings.CalculateFromMatch(matchState, guestUserIds);
             standings = result?.Standings;
-            bool calculated = result != null && result.Status == FinalStandingsStatus.Calculated && standings != null;
+            bool wasCalculated = result != null && result.Status == FinalStandingsStatus.Calculated
+                && standings != null;
 
-            return calculated;
+            return wasCalculated;
         }
 
         private static GameParticipantRecord CreateParticipantRecord(MatchPlayer player, PlayerStanding standing,

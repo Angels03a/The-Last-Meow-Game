@@ -12,6 +12,8 @@ namespace TLMG.Domain.Engine
         private const int FirstLeavingPlayerIndex = 0;
         private const int SingleEffectiveTimeCount = 1;
 
+        public bool EndedByCollectiveAbandonment => Phase == RoundPhase.MatchFinished && Winner == null;
+
         public PlayerExitStatus RemovePlayer(int playerId, PlayerExit exit, Func<int, int> chooseRandomCardIndex)
         {
             PlayerExitStatus exitStatus = ValidateExitArguments(exit, chooseRandomCardIndex);
@@ -24,9 +26,9 @@ namespace TLMG.Domain.Engine
             if (exitStatus == PlayerExitStatus.RoundRestarted)
             {
                 MatchPlayer leavingPlayer = FindParticipant(playerId);
-                bool requiresRandomCard = !LeavesSinglePlayerInPlay() && IsActiveChooserOnly(leavingPlayer);
+                bool isRandomCardRequired = !LeavesSinglePlayerInPlay() && IsActiveChooserOnly(leavingPlayer);
                 int? randomCardIndex;
-                bool canApplyExit = TryPrepareExitCardIndex(requiresRandomCard, chooseRandomCardIndex,
+                bool canApplyExit = TryPrepareExitCardIndex(isRandomCardRequired, chooseRandomCardIndex,
                     out randomCardIndex);
 
                 if (canApplyExit)
@@ -60,8 +62,6 @@ namespace TLMG.Domain.Engine
 
             return exitStatus;
         }
-
-        public bool EndedByCollectiveAbandonment => Phase == RoundPhase.MatchFinished && Winner == null;
 
         private static PlayerExitStatus ValidateSimultaneousExitArguments(IReadOnlyDictionary<int, PlayerExit> exits,
             Func<int, int> chooseRandomCardIndex)
@@ -106,16 +106,16 @@ namespace TLMG.Domain.Engine
             MatchPlayer[] leavingPlayers = _players.Where(player => exits.ContainsKey(player.PlayerId)).ToArray();
             int remainingPlayerCount = _players.Count(player => player.IsInPlay) - leavingPlayers.Length;
             MatchPlayer affectedPlayer = leavingPlayers[FirstLeavingPlayerIndex];
-            bool requiresRandomCard = false;
+            bool isRandomCardRequired = false;
 
             if (remainingPlayerCount > LastSurvivorCount && PendingPunishment != null)
             {
                 affectedPlayer = FindAffectedPlayer(leavingPlayers);
-                requiresRandomCard = IsActiveChooserOnly(affectedPlayer);
+                isRandomCardRequired = IsActiveChooserOnly(affectedPlayer);
             }
 
             int? randomCardIndex;
-            bool canApplyExits = TryPrepareExitCardIndex(requiresRandomCard, chooseRandomCardIndex,
+            bool canApplyExits = TryPrepareExitCardIndex(isRandomCardRequired, chooseRandomCardIndex,
                 out randomCardIndex);
             PlayerExitStatus exitStatus = PlayerExitStatus.RandomIndexNotValid;
 
@@ -142,13 +142,13 @@ namespace TLMG.Domain.Engine
             return exitStatus;
         }
 
-        private bool TryPrepareExitCardIndex(bool requiresRandomCard, Func<int, int> pickRandomIndex,
+        private bool TryPrepareExitCardIndex(bool isRandomCardRequired, Func<int, int> pickRandomIndex,
             out int? randomCardIndex)
         {
             randomCardIndex = null;
             bool canApplyExit = true;
 
-            if (requiresRandomCard)
+            if (isRandomCardRequired)
             {
                 int cardIndex;
                 canApplyExit = TryPickRandomCardIndex(pickRandomIndex, out cardIndex);
@@ -232,10 +232,10 @@ namespace TLMG.Domain.Engine
 
         private bool LeavesSinglePlayerInPlay()
         {
-            bool leavesSinglePlayer = _players.Count(player => player.IsInPlay) - LeavingPlayerCount
+            bool hasSingleRemainingPlayer = _players.Count(player => player.IsInPlay) - LeavingPlayerCount
                 == LastSurvivorCount;
 
-            return leavesSinglePlayer;
+            return hasSingleRemainingPlayer;
         }
 
         private static PlayerExitStatus ValidateExitArguments(PlayerExit exit, Func<int, int> chooseRandomCardIndex)

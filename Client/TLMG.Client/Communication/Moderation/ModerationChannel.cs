@@ -13,7 +13,6 @@ namespace TLMG.Client.Communication
     internal sealed class ModerationChannel
     {
         private const int ConfirmationTimeoutMilliseconds = 10000;
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private static readonly TimeSpan _sendTimeout = TimeSpan.FromSeconds(5);
         private static readonly ILog _log = LogManager.GetLogger(typeof(ModerationChannel));
         private readonly Dispatcher _dispatcher;
@@ -36,7 +35,10 @@ namespace TLMG.Client.Communication
         {
             bool wasSent = false;
 
-            if (_pendingOperation == ModerationOperation.None && operation != ModerationOperation.None
+            bool canStartOperation = _pendingOperation == ModerationOperation.None
+                && operation != ModerationOperation.None;
+
+            if (canStartOperation
                 && !string.IsNullOrWhiteSpace(sessionToken) && send != null)
             {
                 try
@@ -96,7 +98,8 @@ namespace TLMG.Client.Communication
 
         private static OperationResult NormalizeCompletion(ModerationOperation operation, OperationResult result)
         {
-            OperationResult normalizedResult = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
+            OperationResult normalizedResult = OperationResultNormalizer.Normalize(
+                result, ErrorMessageHelper.UnexpectedErrorKey);
 
             if (operation == ModerationOperation.GetBlockedPlayers)
             {
@@ -108,7 +111,7 @@ namespace TLMG.Client.Communication
                     if (normalizedResult.IsSuccess)
                     {
                         _log.Warn("El servidor devolvió una lista de jugadores bloqueados inválida.");
-                        errorKey = UnexpectedErrorKey;
+                        errorKey = ErrorMessageHelper.UnexpectedErrorKey;
                     }
 
                     normalizedResult = new BlockedPlayerList { IsSuccess = false, ErrorKey = errorKey };
@@ -127,7 +130,7 @@ namespace TLMG.Client.Communication
             {
                 _log.Warn("El servidor no confirmó la operación de moderación.");
                 Complete(_callback, _pendingOperation,
-                    new OperationResult { IsSuccess = false, ErrorKey = UnexpectedErrorKey });
+                    new OperationResult { IsSuccess = false, ErrorKey = ErrorMessageHelper.UnexpectedErrorKey });
             }
         }
 

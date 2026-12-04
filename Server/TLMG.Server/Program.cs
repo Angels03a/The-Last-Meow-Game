@@ -33,7 +33,7 @@ namespace TLMG.Server
 
                 foreach (System.ServiceModel.Description.ServiceEndpoint endpoint in host.Description.Endpoints)
                 {
-                    _log.InfoFormat("WCF endpoint UTC={0:O} contrato={1} receiveTimeout={2} sendTimeout={3}",
+                    _log.InfoFormat("Punto de conexión WCF UTC={0:O} contrato={1} receiveTimeout={2} sendTimeout={3}",
                         DateTime.UtcNow, endpoint.Contract.Name, endpoint.Binding.ReceiveTimeout,
                         endpoint.Binding.SendTimeout);
                 }

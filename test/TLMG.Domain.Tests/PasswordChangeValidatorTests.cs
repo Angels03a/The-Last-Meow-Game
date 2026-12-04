@@ -47,24 +47,24 @@ namespace TLMG.Domain.Tests
         [InlineData(MaximumPasswordLength, true, "")]
         [InlineData(MaximumPasswordLength + 1, false, ErrorKeys.Password.PolicyNotMet)]
         public void TryValidateNewPassword_AtLengthBoundary_AcceptsOnlyTheRange(
-            int length, bool expectedValidity, string expectedErrorKey)
+            int length, bool isValidityExpected, string expectedErrorKey)
         {
             string newPassword = PasswordPrefix + new string('x', length - PasswordPrefix.Length);
 
             bool isValid = PasswordChangeValidator.TryValidateNewPassword(
                 newPassword, out string errorKey);
 
-            Assert.Equal(expectedValidity, isValid);
+            Assert.Equal(isValidityExpected, isValid);
             Assert.Equal(expectedErrorKey, errorKey);
         }
 
         [Fact]
         public void TryValidateNewPassword_WithRejectedPassword_UsesTheChangePasswordKeyNotTheRegistrationKey()
         {
-            const string shortPassword = "Short1!";
+            const string ShortPassword = "Short1!";
 
             bool isValid = PasswordChangeValidator.TryValidateNewPassword(
-                shortPassword, out string errorKey);
+                ShortPassword, out string errorKey);
 
             Assert.NotEqual(ErrorKeys.CreateAccount.PasswordPolicy, errorKey);
             Assert.False(isValid);

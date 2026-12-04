@@ -33,9 +33,9 @@ namespace TLMG.Services.Tests
             PasswordHasher hasher = new PasswordHasher();
             string hash = hasher.HashPassword(password);
 
-            bool verified = hasher.VerifyPassword(password, hash);
+            bool wasVerified = hasher.VerifyPassword(password, hash);
 
-            Assert.True(verified);
+            Assert.True(wasVerified);
         }
 
         [Theory]
@@ -51,9 +51,9 @@ namespace TLMG.Services.Tests
         {
             PasswordHasher hasher = new PasswordHasher();
 
-            bool verified = hasher.VerifyPassword("synthetic", hash);
+            bool wasVerified = hasher.VerifyPassword("synthetic", hash);
 
-            Assert.False(verified);
+            Assert.False(wasVerified);
         }
 
         [Theory]
@@ -66,9 +66,9 @@ namespace TLMG.Services.Tests
             PasswordHasher hasher = new PasswordHasher();
             string hash = hasher.HashPassword(SyntheticPassword);
 
-            bool verified = hasher.VerifyPassword(password, hash);
+            bool wasVerified = hasher.VerifyPassword(password, hash);
 
-            Assert.False(verified);
+            Assert.False(wasVerified);
         }
 
         [Fact]

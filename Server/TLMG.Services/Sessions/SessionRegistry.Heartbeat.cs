@@ -147,9 +147,10 @@ namespace TLMG.Services.Sessions
             return isCurrentLink;
         }
 
-        private void EvaluateHeartbeatDeadlinesInLock(DateTime nowUtc, List<Action> notifications, bool force = false)
+        private void EvaluateHeartbeatDeadlinesInLock(
+            DateTime nowUtc, List<Action> notifications, bool isEvaluationForced = false)
         {
-            if (PlayerExit.IsUtc(nowUtc) && (force || nowUtc >= _nextHeartbeatSweepUtc))
+            if (PlayerExit.IsUtc(nowUtc) && (isEvaluationForced || nowUtc >= _nextHeartbeatSweepUtc))
             {
                 _nextHeartbeatSweepUtc = nowUtc + _minimumPulseInterval;
                 HashSet<MatchRecord> changedMatches = new HashSet<MatchRecord>();
@@ -206,7 +207,9 @@ namespace TLMG.Services.Sessions
                 bool hasLink = (from entry in session.Links
                                 where IsCurrentLinkInLock(session.UserId, entry.Key, entry.Value.ChannelId)
                                 select entry).Any();
-                if (!hasLink && nowUtc >= session.LastActivityUtc + _sessionSilence
+                bool hasExceededSilence = !hasLink && nowUtc >= session.LastActivityUtc + _sessionSilence;
+
+                if (hasExceededSilence
                     && !HasActiveParticipationInLock(session.UserId))
                 {
                     notifications.AddRange(SessionNotificationHelper.CreateSessionEndNotifications(
@@ -229,9 +232,9 @@ namespace TLMG.Services.Sessions
                 if (_matchesById.TryGetValue(matchLink.MatchId, out match))
                 {
                     DateTime detectedUtc = expiredLink.Link.EvidenceUtc + _linkSilence;
-                    bool expiredDeadlines = ExpireMatchDeadlinesInLock(match, detectedUtc);
-                    bool openedGrace = OpenMatchGraceInLock(match, userId, detectedUtc);
-                    if (expiredDeadlines || openedGrace)
+                    bool hasExpiredDeadlines = ExpireMatchDeadlinesInLock(match, detectedUtc);
+                    bool wasGraceOpened = OpenMatchGraceInLock(match, userId, detectedUtc);
+                    if (hasExpiredDeadlines || wasGraceOpened)
                     {
                         changedMatches.Add(match);
                     }

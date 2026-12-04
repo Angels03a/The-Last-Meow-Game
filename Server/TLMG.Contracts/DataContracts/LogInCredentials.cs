@@ -2,17 +2,15 @@
 
 namespace TLMG.Contracts.DataContracts
 {
-    /// <summary>
-    /// Credenciales que el jugador captura en la pantalla de inicio de sesión.
-    /// </summary>
+    /// <summary>Credentials the player enters on the sign-in screen.</summary>
     [DataContract]
     public class LogInCredentials
     {
-        /// <summary>Correo de la cuenta.</summary>
+        /// <summary>Account email address.</summary>
         [DataMember]
         public string Email { get; set; }
 
-        /// <summary>Contraseña capturada por el jugador.</summary>
+        /// <summary>Password entered by the player.</summary>
         [DataMember]
         public string Password { get; set; }
     }

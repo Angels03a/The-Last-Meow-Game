@@ -7,7 +7,6 @@ namespace TLMG.Client.Communication
 {
     internal sealed class FriendsNotifications
     {
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private readonly object _eventSender;
         private readonly FriendsState _state;
         private readonly FriendsSubscription _subscription;
@@ -45,7 +44,7 @@ namespace TLMG.Client.Communication
             FriendsSubscriptionSnapshot operationSubscribeToFriendsResult)
         {
             operationSubscribeToFriendsResult = OperationResultNormalizer.Normalize(operationSubscribeToFriendsResult,
-                UnexpectedErrorKey);
+                ErrorMessageHelper.UnexpectedErrorKey);
             if (operationSubscribeToFriendsResult.IsSuccess)
             {
                 _subscription.ResetRecovery();
@@ -95,7 +94,7 @@ namespace TLMG.Client.Communication
 
         internal void NotifySendFriendRequestResultReceived(FriendRequestConfirmation result)
         {
-            result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
+            result = OperationResultNormalizer.Normalize(result, ErrorMessageHelper.UnexpectedErrorKey);
             if (result.IsSuccess && result.SentFriendRequest != null)
             {
                 _state.AddPendingRequest(result.SentFriendRequest);
@@ -113,7 +112,7 @@ namespace TLMG.Client.Communication
 
         internal void NotifyAcceptFriendRequestResultReceived(FriendshipAcceptance result)
         {
-            result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
+            result = OperationResultNormalizer.Normalize(result, ErrorMessageHelper.UnexpectedErrorKey);
             if (result.IsSuccess)
             {
                 _state.RemovePendingRequest(result.FriendRequestId);
@@ -131,7 +130,7 @@ namespace TLMG.Client.Communication
 
         internal void NotifyDeclineFriendRequestResultReceived(FriendshipDecline result)
         {
-            result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
+            result = OperationResultNormalizer.Normalize(result, ErrorMessageHelper.UnexpectedErrorKey);
             if (result.IsSuccess)
             {
                 _state.RemovePendingRequest(result.FriendRequestId);
@@ -146,7 +145,7 @@ namespace TLMG.Client.Communication
             OperationResult operationInviteFriendToRoomResult)
         {
             operationInviteFriendToRoomResult = OperationResultNormalizer.Normalize(operationInviteFriendToRoomResult,
-                UnexpectedErrorKey);
+                ErrorMessageHelper.UnexpectedErrorKey);
             InviteFriendResultReceived?.Invoke(
                 _eventSender,
                 new ServerEventArgs<OperationResult>(operationInviteFriendToRoomResult));

@@ -2,15 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.ServiceModel;
+
+using Xunit;
 using log4net;
 using log4net.Appender;
 using log4net.Core;
 using log4net.Repository.Hierarchy;
-using TLMG.Domain.Constants;
-using TLMG.Services.Sessions;
+
 using TLMG.Contracts;
 using TLMG.Contracts.DataContracts;
-using Xunit;
+using TLMG.Domain.Constants;
+using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
@@ -124,25 +126,25 @@ namespace TLMG.Services.Tests
 
             foreach (Type contract in contracts)
             {
-                bool inspectedOperation = false;
+                bool hasInspectedOperation = false;
                 foreach (MethodInfo method in contract.GetMethods())
                 {
                     OperationContractAttribute operation = method.GetCustomAttribute<OperationContractAttribute>();
                     if (operation != null && !operation.IsOneWay)
                     {
-                        inspectedOperation = true;
-                        bool declaresSystemFault = false;
+                        hasInspectedOperation = true;
+                        bool hasSystemFaultContract = false;
                         foreach (FaultContractAttribute fault in method.GetCustomAttributes<FaultContractAttribute>())
                         {
-                            declaresSystemFault |= fault.DetailType == typeof(SystemFault);
+                            hasSystemFaultContract |= fault.DetailType == typeof(SystemFault);
                         }
-                        if (!declaresSystemFault)
+                        if (!hasSystemFaultContract)
                         {
                             violations.Add(contract.Name + "." + method.Name + " lacks SystemFault.");
                         }
                     }
                 }
-                if (!inspectedOperation)
+                if (!hasInspectedOperation)
                 {
                     violations.Add(contract.Name + " has no request-reply operations.");
                 }

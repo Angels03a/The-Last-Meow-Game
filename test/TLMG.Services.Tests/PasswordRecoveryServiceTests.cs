@@ -92,7 +92,7 @@ namespace TLMG.Services.Tests
         public void RequestResetCode_WhenTheCodeCannotBeSaved_RejectsWithDataModelError()
         {
             PasswordRecoveryService service = CreateService();
-            _codes.SaveCodeSucceeds = false;
+            _codes.IsCodeSaveSuccessful = false;
 
             OperationResult result = service.RequestResetCode(Email, CultureCode);
 

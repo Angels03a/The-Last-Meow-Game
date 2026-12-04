@@ -1,14 +1,16 @@
 using System;
 using System.Collections;
-using System.Reflection;
 using System.IO;
+using System.Reflection;
 using System.Runtime.Serialization;
+
+using Xunit;
+
+using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
 using TLMG.Domain.Engine;
-using TLMG.Contracts.DataContracts;
 using TLMG.Services.Match;
 using TLMG.Services.Sessions;
-using Xunit;
 
 namespace TLMG.Services.Tests
 {
@@ -84,7 +86,7 @@ namespace TLMG.Services.Tests
         [Fact]
         public void Pause_WaitsForInitialLinksAndFreezesElapsedTimeDuringOverlappingLosses()
         {
-            var scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
             scenario.Subscribe(scenario.CreatorUserId);
             scenario.Clock.Advance(TimeSpan.FromSeconds(3));
             Assert.True(scenario.Registry.FindFugitiveKitten(scenario.MatchId, scenario.CreatorUserId)
@@ -101,7 +103,8 @@ namespace TLMG.Services.Tests
                 .PausedAtUtc.HasValue);
             scenario.Subscribe(scenario.UserIds[2]);
 
-            var resumed = scenario.Registry.FindFugitiveKitten(scenario.MatchId, scenario.CreatorUserId);
+            FugitiveKittenSnapshot resumed = scenario.Registry.FindFugitiveKitten(
+                scenario.MatchId, scenario.CreatorUserId);
             Assert.Null(resumed.PausedAtUtc);
             Assert.Equal(TimeSpan.FromMilliseconds(900), scenario.Clock.NowUtc - resumed.StartedAtUtc);
         }
@@ -109,11 +112,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void RecoveryContext_IsStableWhileKittenIsRunningPausedAndResolved()
         {
-            var scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
             scenario.SubscribeAll();
             int userId = scenario.CreatorUserId;
             string token = scenario.TokenOf(userId);
-            var registry = scenario.Registry;
+            SessionRegistry registry = scenario.Registry;
             Assert.Equal(scenario.MatchId, registry.GetRecoveryContext(token).OperationResult.MatchId);
             scenario.Clock.Advance(TimeSpan.FromMilliseconds(900));
             scenario.CloseMatchChannelOf(userId);
@@ -121,7 +124,7 @@ namespace TLMG.Services.Tests
             Assert.Equal(scenario.MatchId, registry.GetRecoveryContext(token).OperationResult.MatchId);
             scenario.Subscribe(userId);
             registry.TryCatchFugitiveKitten(scenario.MatchCallerOf(userId));
-            var caught = registry.FindFugitiveKitten(scenario.MatchId, userId);
+            FugitiveKittenSnapshot caught = registry.FindFugitiveKitten(scenario.MatchId, userId);
             Assert.Equal(FugitiveKittenStatus.Caught, caught.KittenStatus);
             Assert.Equal(scenario.MatchId, registry.GetRecoveryContext(token).OperationResult.MatchId);
             Assert.Equal(caught.Version, registry.FindFugitiveKitten(scenario.MatchId, userId).Version);
@@ -137,7 +140,7 @@ namespace TLMG.Services.Tests
         [InlineData(15000, false, null, 3, 3)]
         public void TryCatchFugitiveKitten_AtServerTime_CatchesOnlyInsideACatchableSegment(
             int milliseconds,
-            bool expectedCaught,
+            bool isCatchExpected,
             int? expectedWinnerUserId,
             int expectedVersion,
             int expectedViewCount)
@@ -152,7 +155,7 @@ namespace TLMG.Services.Tests
             FugitiveKittenSnapshot kitten = scenario.Registry.FindFugitiveKitten(
                 scenario.MatchId, scenario.CreatorUserId);
             Assert.Null(delivery.ErrorKey);
-            Assert.Equal(expectedCaught, kitten.KittenStatus == FugitiveKittenStatus.Caught);
+            Assert.Equal(isCatchExpected, kitten.KittenStatus == FugitiveKittenStatus.Caught);
             Assert.Equal(expectedWinnerUserId, kitten.WinnerUserId);
             Assert.Equal(expectedVersion, kitten.Version);
             Assert.Equal(expectedViewCount, delivery.ViewDeliveries.Count);

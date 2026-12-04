@@ -26,6 +26,36 @@ namespace TLMG.Domain.Tests
         private const int MinimumEmailLocalPartLength = 6;
         private const int AtSignLength = 1;
 
+        public static TheoryData<string[], bool, string> WithOneInvalidFieldCases =>
+            new TheoryData<string[], bool, string>
+            {
+                { new string[] { null, ValidEmail, ValidPassword },
+                    true, ErrorKeys.CreateAccount.NicknameFormat },
+                { new string[] { "ab", ValidEmail, ValidPassword },
+                    true, ErrorKeys.CreateAccount.NicknameFormat },
+                { new string[] { ValidNickname, null, ValidPassword },
+                    true, ErrorKeys.CreateAccount.EmailFormat },
+                { new string[] { ValidNickname, "abcde@example.test", ValidPassword },
+                    true, ErrorKeys.CreateAccount.EmailFormat },
+                { new string[] { ValidNickname, ValidEmail, null },
+                    true, ErrorKeys.CreateAccount.PasswordPolicy },
+                { new string[] { ValidNickname, ValidEmail, "Short1!" },
+                    true, ErrorKeys.CreateAccount.PasswordPolicy },
+                { new string[] { ValidNickname, ValidEmail, ValidPassword },
+                    false, ErrorKeys.CreateAccount.Terms }
+            };
+
+        public static TheoryData<string[], bool, string> WithSeveralInvalidFieldsCases =>
+            new TheoryData<string[], bool, string>
+            {
+                { new string[] { "ab", "abcde@example.test", "Short1!" },
+                    false, ErrorKeys.CreateAccount.NicknameFormat },
+                { new string[] { ValidNickname, "abcde@example.test", "Short1!" },
+                    false, ErrorKeys.CreateAccount.EmailFormat },
+                { new string[] { ValidNickname, ValidEmail, "Short1!" },
+                    false, ErrorKeys.CreateAccount.PasswordPolicy }
+            };
+
         [Theory]
         [InlineData("abc")]
         [InlineData("abcdefghijkl")]
@@ -70,14 +100,14 @@ namespace TLMG.Domain.Tests
         [InlineData(MaximumNicknameLength, true, "")]
         [InlineData(MaximumNicknameLength + 1, false, ErrorKeys.CreateAccount.NicknameFormat)]
         public void TryValidateNickname_AtLengthBoundary_AcceptsOnlyTheRange(
-            int length, bool expectedValidity, string expectedErrorKey)
+            int length, bool isValidityExpected, string expectedErrorKey)
         {
             string nickname = new string('n', length);
 
             bool isValid = PlayerAccountRegistrationValidator.TryValidateNickname(
                 nickname, out string errorKey);
 
-            Assert.Equal(expectedValidity, isValid);
+            Assert.Equal(isValidityExpected, isValid);
             Assert.Equal(expectedErrorKey, errorKey);
         }
 
@@ -129,14 +159,14 @@ namespace TLMG.Domain.Tests
         [InlineData(MaximumEmailLocalPartLength, true, "")]
         [InlineData(MaximumEmailLocalPartLength + 1, false, ErrorKeys.CreateAccount.EmailFormat)]
         public void TryValidateEmail_AtLocalPartBoundary_AcceptsOnlyTheRange(
-            int localPartLength, bool expectedValidity, string expectedErrorKey)
+            int localPartLength, bool isValidityExpected, string expectedErrorKey)
         {
             string email = new string('a', localPartLength) + EmailDomain;
 
             bool isValid = PlayerAccountRegistrationValidator.TryValidateEmail(
                 email, out string errorKey);
 
-            Assert.Equal(expectedValidity, isValid);
+            Assert.Equal(isValidityExpected, isValid);
             Assert.Equal(expectedErrorKey, errorKey);
         }
 
@@ -144,7 +174,7 @@ namespace TLMG.Domain.Tests
         [InlineData(MaximumEmailLength, true, "")]
         [InlineData(MaximumEmailLength + 1, false, ErrorKeys.CreateAccount.EmailFormat)]
         public void TryValidateEmail_AtTotalLengthBoundary_AcceptsOnlyTheRange(
-            int totalLength, bool expectedValidity, string expectedErrorKey)
+            int totalLength, bool isValidityExpected, string expectedErrorKey)
         {
             string email = BuildEmailOfLength(totalLength);
 
@@ -153,7 +183,7 @@ namespace TLMG.Domain.Tests
 
             Assert.Equal(totalLength, email.Length);
 
-            Assert.Equal(expectedValidity, isValid);
+            Assert.Equal(isValidityExpected, isValid);
             Assert.Equal(expectedErrorKey, errorKey);
         }
 
@@ -197,7 +227,7 @@ namespace TLMG.Domain.Tests
         [InlineData(MaximumPasswordLength, true, "")]
         [InlineData(MaximumPasswordLength + 1, false, ErrorKeys.CreateAccount.PasswordPolicy)]
         public void TryValidatePassword_AtLengthBoundary_AcceptsOnlyTheRange(
-            int length, bool expectedValidity, string expectedErrorKey)
+            int length, bool isValidityExpected, string expectedErrorKey)
         {
             string password = PasswordPrefix + new string('x', length - PasswordPrefix.Length);
 
@@ -206,7 +236,7 @@ namespace TLMG.Domain.Tests
 
             Assert.Equal(length, password.Length);
 
-            Assert.Equal(expectedValidity, isValid);
+            Assert.Equal(isValidityExpected, isValid);
             Assert.Equal(expectedErrorKey, errorKey);
         }
 
@@ -235,25 +265,6 @@ namespace TLMG.Domain.Tests
             Assert.Equal(string.Empty, errorKey);
         }
 
-        public static TheoryData<string[], bool, string> WithOneInvalidFieldCases =>
-            new TheoryData<string[], bool, string>
-            {
-                { new string[] { null, ValidEmail, ValidPassword },
-                    true, ErrorKeys.CreateAccount.NicknameFormat },
-                { new string[] { "ab", ValidEmail, ValidPassword },
-                    true, ErrorKeys.CreateAccount.NicknameFormat },
-                { new string[] { ValidNickname, null, ValidPassword },
-                    true, ErrorKeys.CreateAccount.EmailFormat },
-                { new string[] { ValidNickname, "abcde@example.test", ValidPassword },
-                    true, ErrorKeys.CreateAccount.EmailFormat },
-                { new string[] { ValidNickname, ValidEmail, null },
-                    true, ErrorKeys.CreateAccount.PasswordPolicy },
-                { new string[] { ValidNickname, ValidEmail, "Short1!" },
-                    true, ErrorKeys.CreateAccount.PasswordPolicy },
-                { new string[] { ValidNickname, ValidEmail, ValidPassword },
-                    false, ErrorKeys.CreateAccount.Terms }
-            };
-
         [Theory]
         [MemberData(nameof(WithOneInvalidFieldCases))]
         public void TryValidateAccountPlayerRegistration_WithOneInvalidField_ReturnsThatFieldError(
@@ -269,17 +280,6 @@ namespace TLMG.Domain.Tests
             Assert.False(isValid);
             Assert.Equal(expectedErrorKey, errorKey);
         }
-
-        public static TheoryData<string[], bool, string> WithSeveralInvalidFieldsCases =>
-            new TheoryData<string[], bool, string>
-            {
-                { new string[] { "ab", "abcde@example.test", "Short1!" },
-                    false, ErrorKeys.CreateAccount.NicknameFormat },
-                { new string[] { ValidNickname, "abcde@example.test", "Short1!" },
-                    false, ErrorKeys.CreateAccount.EmailFormat },
-                { new string[] { ValidNickname, ValidEmail, "Short1!" },
-                    false, ErrorKeys.CreateAccount.PasswordPolicy }
-            };
 
         [Theory]
         [MemberData(nameof(WithSeveralInvalidFieldsCases))]

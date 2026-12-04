@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Security.Cryptography;
 using System.Text;
+
 using log4net;
 
 namespace TLMG.Services.Accounts
@@ -131,9 +132,9 @@ namespace TLMG.Services.Accounts
                 difference |= expected[byteIndex] ^ actual[byteIndex];
             }
 
-            bool areEqual = difference == NoDifference;
+            bool isEqual = difference == NoDifference;
 
-            return areEqual;
+            return isEqual;
         }
     }
 }

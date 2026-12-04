@@ -1,25 +1,17 @@
 using System;
 using System.Collections.Generic;
+
+using Xunit;
+
 using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Repositories;
 using TLMG.Services.Moderation;
 using TLMG.Services.Sessions;
-using Xunit;
 
 namespace TLMG.Services.Tests
 {
     public class KickVotingServiceTests
     {
-        private sealed class KickHistory : IKickVotingRepository
-        {
-            internal List<CompletedKickVoting> Records { get; } = new List<CompletedKickVoting>();
-
-            public KickVotingWriteStatus RecordCompletedVoting(CompletedKickVoting voting)
-            {
-                Records.Add(voting);
-                return KickVotingWriteStatus.Recorded;
-            }
-        }
 
         [Fact]
         public void VoteToKick_AfterMembershipChange_RequiresFreshVotesAndExcludesGuest()
@@ -38,10 +30,10 @@ namespace TLMG.Services.Tests
             SessionChannelCaller caller = new SessionChannelCaller(guest.SessionToken, "guest");
             LobbyCallbackStub callback = new LobbyCallbackStub();
             Assert.Equal(LobbyChangeStatus.Applied, lobby.Registry.EnterRoom(caller, lobby.RoomId, callback).Status);
-            string second = LobbyReadinessHelper.AddPlayer(lobby, 2, "second", null);
+            string second = lobby.AddPlayer(2, "second", null);
             KickVote vote = new KickVote { RoomId = lobby.RoomId, TargetUserId = guest.UserId };
             Assert.True(service.VoteToKick(lobby.CreatorToken, vote).OperationResult.IsSuccess);
-            string third = LobbyReadinessHelper.AddPlayer(lobby, 3, "third", null);
+            string third = lobby.AddPlayer(3, "third", null);
             Assert.True(service.VoteToKick(second, vote).OperationResult.IsSuccess);
             Assert.True(service.VoteToKick(third, vote).OperationResult.IsSuccess);
             Assert.Empty(history.Records);
@@ -85,6 +77,16 @@ namespace TLMG.Services.Tests
             Assert.Equal(match.MatchId, record.MatchId);
             Assert.Equal(3, record.Target.UserId);
             Assert.Equal(2, record.Voters.Count);
+        }
+        private sealed class KickHistory : IKickVotingRepository
+        {
+            internal List<CompletedKickVoting> Records { get; } = new List<CompletedKickVoting>();
+
+            public KickVotingWriteStatus RecordCompletedVoting(CompletedKickVoting voting)
+            {
+                Records.Add(voting);
+                return KickVotingWriteStatus.Recorded;
+            }
         }
     }
 }

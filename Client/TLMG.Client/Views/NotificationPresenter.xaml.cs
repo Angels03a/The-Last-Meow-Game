@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media.Animation;
+
 using TLMG.Client.Models;
 
 namespace TLMG.Client.Views

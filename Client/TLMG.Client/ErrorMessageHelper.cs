@@ -4,7 +4,7 @@ namespace TLMG.Client
 {
     internal static class ErrorMessageHelper
     {
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
+        internal const string UnexpectedErrorKey = "Common_UnexpectedError";
 
         public static string FindErrorMessage(FrameworkElement resourceOwner, string errorKey)
         {

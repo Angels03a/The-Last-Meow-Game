@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Windows.Input;
+
 using CommunityToolkit.Mvvm.Input;
+
 using TLMG.Client.Communication;
 using TLMG.Client.Navigation;
 using TLMG.Client.UsersManagerReference;
@@ -38,7 +40,7 @@ namespace TLMG.Client.ViewModels
         private int _failedAttempts;
         private int _remainingSecondsUntilExpiry;
         private int _remainingSecondsUntilResend;
-        private bool _areDigitsEnabled;
+        private bool _isDigitEntryEnabled;
         private bool _isCountdownRunning;
         private bool _isBusy;
         private string _expirationText;
@@ -58,7 +60,7 @@ namespace TLMG.Client.ViewModels
             _remainingSecondsUntilExpiry = VerificationCodeExpirySeconds;
             _remainingSecondsUntilResend = CodeResendCooldownSeconds;
             _failedAttempts = InitialFailedAttempts;
-            _areDigitsEnabled = true;
+            _isDigitEntryEnabled = true;
 
             _verifyCodeCommand = new RelayCommand(ExecuteVerifyCode, CanExecuteVerifyCode);
             _resendCodeCommand = new RelayCommand(ExecuteResendCode, CanExecuteResendCode);
@@ -145,10 +147,10 @@ namespace TLMG.Client.ViewModels
 
         public bool AreDigitsEnabled
         {
-            get { return _areDigitsEnabled; }
+            get { return _isDigitEntryEnabled; }
             private set
             {
-                if (SetProperty(ref _areDigitsEnabled, value))
+                if (SetProperty(ref _isDigitEntryEnabled, value))
                 {
                     _verifyCodeCommand.NotifyCanExecuteChanged();
                 }
@@ -381,17 +383,17 @@ namespace TLMG.Client.ViewModels
 
         private bool AreAllDigitsProvided()
         {
-            bool areAllProvided = true;
+            bool hasAllDigits = true;
 
             foreach (string digit in GetDigits())
             {
                 if (string.IsNullOrEmpty(digit))
                 {
-                    areAllProvided = false;
+                    hasAllDigits = false;
                 }
             }
 
-            return areAllProvided;
+            return hasAllDigits;
         }
 
         private void ClearDigits()

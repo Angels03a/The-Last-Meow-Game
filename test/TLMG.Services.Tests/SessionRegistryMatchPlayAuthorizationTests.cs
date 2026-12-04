@@ -39,7 +39,8 @@ namespace TLMG.Services.Tests
         public void SubscribeToMatch_WithoutChannelId_RejectsWithInvalidSession()
         {
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
-            SessionChannelCaller caller = new SessionChannelCaller(scenario.TokenOf(scenario.CreatorUserId), string.Empty);
+            SessionChannelCaller caller = new SessionChannelCaller(scenario.TokenOf(
+                scenario.CreatorUserId), string.Empty);
 
             MatchDelivery delivery = scenario.Registry.SubscribeToMatch(
                 caller, scenario.MatchId, scenario.CallbackOf(scenario.CreatorUserId));
@@ -78,7 +79,8 @@ namespace TLMG.Services.Tests
         {
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             SessionEnd replacedSession;
-            string outsiderToken = scenario.Registry.StartRegisteredSession(OutsiderUserId, "Outsider", out replacedSession);
+            string outsiderToken = scenario.Registry.StartRegisteredSession(
+                OutsiderUserId, "Outsider", out replacedSession);
             SessionChannelCaller caller = new SessionChannelCaller(outsiderToken, OutsiderChannelId);
 
             MatchDelivery delivery = scenario.Registry.SubscribeToMatch(
@@ -168,7 +170,8 @@ namespace TLMG.Services.Tests
         {
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
-            SessionChannelCaller caller = new SessionChannelCaller(scenario.TokenOf(scenario.CreatorUserId), OtherChannelId);
+            SessionChannelCaller caller = new SessionChannelCaller(scenario.TokenOf(
+                scenario.CreatorUserId), OtherChannelId);
 
             MatchDelivery delivery = scenario.Registry.PlaceCard(caller, MatchCardKind.Safe);
 

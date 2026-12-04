@@ -1,4 +1,5 @@
 ﻿using System.Windows;
+
 using TLMG.Client.ViewModels;
 
 namespace TLMG.Client.Views
@@ -17,7 +18,7 @@ namespace TLMG.Client.Views
             Loaded += OnScreenLoaded;
         }
 
-        private void OnScreenLoaded(object sender, RoutedEventArgs e)
+        private void OnScreenLoaded(object sender, RoutedEventArgs eventArguments)
         {
             _viewModel.Activate();
         }

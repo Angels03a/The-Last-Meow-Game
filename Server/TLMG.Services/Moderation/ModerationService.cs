@@ -77,7 +77,7 @@ namespace TLMG.Services.Moderation
             return blockedPlayers;
         }
 
-        private OperationResult ChangeBlock(string sessionToken, int targetUserId, bool shouldBlock)
+        private OperationResult ChangeBlock(string sessionToken, int targetUserId, bool isBlockRequested)
         {
             OperationResult operationChangeBlock = new OperationResult { ErrorKey = ErrorKeys.Common.Unexpected };
 
@@ -102,7 +102,7 @@ namespace TLMG.Services.Moderation
                 {
                     BlockWriteStatus blockStatus;
 
-                    if (shouldBlock)
+                    if (isBlockRequested)
                     {
                         blockStatus = _blockRepository.BlockPlayer(sessionAuthorization.UserId, targetUserId);
                     }
@@ -110,18 +110,18 @@ namespace TLMG.Services.Moderation
                     {
                         blockStatus = _blockRepository.UnblockPlayer(sessionAuthorization.UserId, targetUserId);
                     }
-                    operationChangeBlock = CreateBlockOperation(blockStatus, shouldBlock);
+                    operationChangeBlock = CreateBlockOperation(blockStatus, isBlockRequested);
                 }
             }
 
             return operationChangeBlock;
         }
 
-        private static OperationResult CreateBlockOperation(BlockWriteStatus blockStatus, bool shouldBlock)
+        private static OperationResult CreateBlockOperation(BlockWriteStatus blockStatus, bool isBlockRequested)
         {
             bool isSuccess;
 
-            if (shouldBlock)
+            if (isBlockRequested)
             {
                 isSuccess = blockStatus == BlockWriteStatus.Blocked || blockStatus == BlockWriteStatus.AlreadyBlocked;
             }

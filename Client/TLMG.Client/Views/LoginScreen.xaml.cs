@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+
 using TLMG.Client.ViewModels;
 
 namespace TLMG.Client.Views
@@ -22,7 +23,7 @@ namespace TLMG.Client.Views
             Unloaded += OnScreenUnloaded;
         }
 
-        private void OnScreenLoaded(object sender, RoutedEventArgs e)
+        private void OnScreenLoaded(object sender, RoutedEventArgs eventArguments)
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -30,15 +31,15 @@ namespace TLMG.Client.Views
             ShowActiveLanguageButton();
         }
 
-        private void OnScreenUnloaded(object sender, RoutedEventArgs e)
+        private void OnScreenUnloaded(object sender, RoutedEventArgs eventArguments)
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.Deactivate();
         }
 
-        private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
+        private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs eventArguments)
         {
-            if (e.PropertyName == nameof(LoginViewModel.IsEnglishActive))
+            if (eventArguments.PropertyName == nameof(LoginViewModel.IsEnglishActive))
             {
                 ShowActiveLanguageButton();
             }

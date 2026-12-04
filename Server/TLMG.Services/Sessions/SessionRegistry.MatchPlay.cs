@@ -16,8 +16,6 @@ namespace TLMG.Services.Sessions
         private readonly Dictionary<int, MatchChannel> _matchChannelsByUserId = new Dictionary<int, MatchChannel>();
         private readonly Dictionary<string, int> _matchUserIdsByChannelId = new Dictionary<string, int>();
 
-        private delegate OperationResult MatchAction(MatchRecord matchRecord, int userId, DateTime nowUtc);
-
         public MatchDelivery SubscribeToMatch(
             SessionChannelCaller caller, Guid matchId, IMatchManagerCallback callback)
         {
@@ -172,11 +170,11 @@ namespace TLMG.Services.Sessions
                     if (_matchesById.TryGetValue(channel.MatchId, out MatchRecord match))
                     {
                         DateTime nowUtc = _readUtcNow();
-                        bool changed = ExpireMatchDeadlinesInLock(match, nowUtc);
-                        bool hadGrace = match.Disconnections.ContainsKey(userId);
+                        bool hasStateChanged = ExpireMatchDeadlinesInLock(match, nowUtc);
+                        bool wasInGracePeriod = match.Disconnections.ContainsKey(userId);
                         wasRemoved = TryDetachMatchLinkInLock(match, userId, nowUtc);
-                        changed |= wasRemoved && !hadGrace && match.Disconnections.ContainsKey(userId);
-                        if (changed)
+                        hasStateChanged |= wasRemoved && !wasInGracePeriod && match.Disconnections.ContainsKey(userId);
+                        if (hasStateChanged)
                         {
                             match.Version++;
                             deliveries = CreateViewDeliveriesInLock(match);
@@ -348,7 +346,7 @@ namespace TLMG.Services.Sessions
                                  where player.PlayerId == userId && player.HasLeftMatch
                                  select player).Any();
 
-            bool hadGrace = matchRecord.Disconnections.ContainsKey(userId);
+            bool wasInGracePeriod = matchRecord.Disconnections.ContainsKey(userId);
             bool canSubscribe = !hasLeftMatch && ResumeMatchSubscriptionInLock(matchRecord, userId, nowUtc);
 
             if (!canSubscribe)
@@ -370,7 +368,7 @@ namespace TLMG.Services.Sessions
             }
             else
             {
-                hasExpired |= hadGrace;
+                hasExpired |= wasInGracePeriod;
 
                 if (hasExpired)
                 {
@@ -709,5 +707,7 @@ namespace TLMG.Services.Sessions
                 _matchChannelsByUserId.Remove(userId);
             }
         }
+
+        private delegate OperationResult MatchAction(MatchRecord matchRecord, int userId, DateTime nowUtc);
     }
 }

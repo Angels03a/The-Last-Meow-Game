@@ -56,10 +56,11 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Choose(scenario.UserIds[1], 0);
 
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(SecondRound, item.MatchView.RoundNumber));
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(
-                scenario.UserIds[0], item.MatchView.PlayerInTurnUserId));
-            Assert.All(delivery.ViewDeliveries, item => Assert.Null(item.MatchView.Punishment));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
+                SecondRound, viewDelivery.MatchView.RoundNumber));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
+                scenario.UserIds[0], viewDelivery.MatchView.PlayerInTurnUserId));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Null(viewDelivery.MatchView.Punishment));
         }
 
         [Fact]
@@ -198,8 +199,8 @@ namespace TLMG.Services.Tests
 
             scenario.Registry.LeaveRoom(scenario.TokenOf(scenario.UserIds[1]), out deliveries);
 
-            MatchView lastPlayerView = deliveries.Single(item => ReferenceEquals(
-                item.Callback, scenario.CallbackOf(scenario.UserIds[2]))).MatchView;
+            MatchView lastPlayerView = deliveries.Single(viewDelivery => ReferenceEquals(
+                viewDelivery.Callback, scenario.CallbackOf(scenario.UserIds[2]))).MatchView;
             Assert.Equal(MatchRoundPhase.MatchFinished, lastPlayerView.Phase);
             Assert.Equal(scenario.UserIds[2], lastPlayerView.WinnerUserId);
         }
@@ -212,8 +213,8 @@ namespace TLMG.Services.Tests
 
             scenario.Registry.LeaveRoom(scenario.TokenOf(scenario.UserIds[0]), out deliveries);
 
-            MatchView chooserView = deliveries.Single(item => ReferenceEquals(
-                item.Callback, scenario.CallbackOf(scenario.UserIds[1]))).MatchView;
+            MatchView chooserView = deliveries.Single(viewDelivery => ReferenceEquals(
+                viewDelivery.Callback, scenario.CallbackOf(scenario.UserIds[1]))).MatchView;
             Assert.Null(chooserView.Punishment);
             Assert.False(chooserView.CanChoosePunishmentCard);
             Assert.Equal(MatchPunishmentResolution.Cancelled, chooserView.Challenge.PunishmentResolution);
@@ -230,8 +231,8 @@ namespace TLMG.Services.Tests
 
             scenario.Registry.LeaveRoom(scenario.TokenOf(scenario.UserIds[1]), out deliveries);
 
-            MatchView punishedView = deliveries.Single(item => ReferenceEquals(
-                item.Callback, scenario.CallbackOf(scenario.UserIds[0]))).MatchView;
+            MatchView punishedView = deliveries.Single(viewDelivery => ReferenceEquals(
+                viewDelivery.Callback, scenario.CallbackOf(scenario.UserIds[0]))).MatchView;
             Assert.Equal(MatchPunishmentResolution.ChosenAtRandom, punishedView.Challenge.PunishmentResolution);
             Assert.DoesNotContain(MatchCardKind.FatalCat, punishedView.OwnHandCards);
             Assert.Equal(LivesAfterOnePunishment, punishedView.OwnHandCards.Count);
@@ -246,8 +247,8 @@ namespace TLMG.Services.Tests
 
             scenario.Registry.LeaveRoom(scenario.TokenOf(scenario.UserIds[2]), out deliveries);
 
-            MatchView chooserView = deliveries.Single(item => ReferenceEquals(
-                item.Callback, scenario.CallbackOf(scenario.UserIds[1]))).MatchView;
+            MatchView chooserView = deliveries.Single(viewDelivery => ReferenceEquals(
+                viewDelivery.Callback, scenario.CallbackOf(scenario.UserIds[1]))).MatchView;
             Assert.Equal(MatchRoundPhase.PunishmentPending, chooserView.Phase);
             Assert.True(chooserView.CanChoosePunishmentCard);
             Assert.Equal(MatchPunishmentResolution.Pending, chooserView.Challenge.PunishmentResolution);
@@ -266,18 +267,21 @@ namespace TLMG.Services.Tests
             bool wasRemoved = scenario.Registry.RemoveMatchChannel(
                 MatchPlayScenario.MatchChannelPrefix + bystanderUserId, scenario.CallbackOf(bystanderUserId), out loss);
             Assert.True(wasRemoved);
-            Assert.All(loss, item => Assert.Equal(MatchRoundPhase.PunishmentPending, item.MatchView.Phase));
-            Assert.All(loss, item => Assert.Equal(MatchPunishmentResolution.Pending,
-                item.MatchView.Challenge.PunishmentResolution));
+            Assert.All(loss, viewDelivery => Assert.Equal(
+                MatchRoundPhase.PunishmentPending, viewDelivery.MatchView.Phase));
+            Assert.All(loss, viewDelivery => Assert.Equal(MatchPunishmentResolution.Pending,
+                viewDelivery.MatchView.Challenge.PunishmentResolution));
 
             MatchDelivery delivery = scenario.Choose(chooserUserId, 0);
 
             Assert.True(delivery.IsSuccess);
             Assert.Equal(2, delivery.ViewDeliveries.Count);
             Assert.DoesNotContain(scenario.CallbackOf(bystanderUserId), MatchPlayScenario.RecipientsOf(delivery));
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(versionBefore + 2, item.MatchView.Version));
-            Assert.All(delivery.ViewDeliveries, item => Assert.Equal(SecondRound, item.MatchView.RoundNumber));
-            Assert.All(delivery.ViewDeliveries, item => Assert.Null(item.MatchView.Punishment));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
+                versionBefore + 2, viewDelivery.MatchView.Version));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
+                SecondRound, viewDelivery.MatchView.RoundNumber));
+            Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Null(viewDelivery.MatchView.Punishment));
             MatchView punishedView = ViewOf(delivery, scenario, punishedUserId);
             Assert.Equal(LivesAfterOnePunishment, punishedView.OwnHandCards.Count);
             Assert.Equal(MatchPunishmentResolution.ChosenByChooser, punishedView.Challenge.PunishmentResolution);
@@ -309,8 +313,8 @@ namespace TLMG.Services.Tests
 
             scenario.Registry.LeaveRoom(scenario.TokenOf(chooserUserId), out deliveries);
 
-            MatchView punishedView = deliveries.Single(item => ReferenceEquals(
-                item.Callback, scenario.CallbackOf(punishedUserId))).MatchView;
+            MatchView punishedView = deliveries.Single(viewDelivery => ReferenceEquals(
+                viewDelivery.Callback, scenario.CallbackOf(punishedUserId))).MatchView;
             Assert.True(punishedView.Players.Single(player => player.UserId == chooserUserId).HasLeftMatch);
             Assert.Equal(LivesAfterOnePunishment, punishedView.OwnHandCards.Count);
             Assert.Equal(MatchPunishmentResolution.ChosenAtRandom, punishedView.Challenge.PunishmentResolution);
@@ -449,8 +453,8 @@ namespace TLMG.Services.Tests
 
         private static MatchView ViewOf(MatchDelivery delivery, MatchPlayScenario scenario, int userId)
         {
-            return delivery.ViewDeliveries.Single(item => ReferenceEquals(
-                item.Callback, scenario.CallbackOf(userId))).MatchView;
+            return delivery.ViewDeliveries.Single(viewDelivery => ReferenceEquals(
+                viewDelivery.Callback, scenario.CallbackOf(userId))).MatchView;
         }
     }
 }

@@ -3,17 +3,17 @@
 namespace TLMG.Contracts.DataContracts
 {
     /// <summary>
-    /// Resultado de solicitar amistad por nickname. En un envío exitoso exactamente uno de SentFriendRequest y
-    /// NewFriend viene lleno.
+    /// Result of requesting friendship by nickname. On success, exactly one of SentFriendRequest and NewFriend is
+    /// populated.
     /// </summary>
     [DataContract]
     public class FriendRequestConfirmation : OperationResult
     {
-        /// <summary>Solicitud pendiente creada o reactivada; null si se aceptó sola o si la petición falló.</summary>
+        /// <summary>New or reactivated pending request, or null on automatic acceptance or failure.</summary>
         [DataMember]
         public FriendRequest SentFriendRequest { get; set; }
 
-        /// <summary>Amigo nuevo si la otra persona ya había solicitado (solicitud cruzada); null si no.</summary>
+        /// <summary>New friend when the other player already had a pending request, otherwise null.</summary>
         [DataMember]
         public Friend NewFriend { get; set; }
     }

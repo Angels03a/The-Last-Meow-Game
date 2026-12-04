@@ -56,7 +56,7 @@ namespace TLMG.DataAccess.Repositories
 
         public ReportWriteStatus RegisterPlayerReport(PlayerReport report)
         {
-            const string command = "EXEC dbo.RegisterPlayerReport @id_user_reporter, @id_user_reported, "
+            const string Command = "EXEC dbo.RegisterPlayerReport @id_user_reporter, @id_user_reported, "
                 + "@room_scope_id, @reason, @comment, @match_id";
             ReportWriteStatus status = ReportWriteStatus.InvalidReport;
             string reasonCode;
@@ -64,7 +64,7 @@ namespace TLMG.DataAccess.Repositories
             if (report != null && _reasonCodes.TryGetValue(report.Reason, out reasonCode))
             {
                 SqlParameter[] parameters = CreateReportParameters(report, reasonCode);
-                string procedureStatus = ReadProcedureStatus(command, parameters);
+                string procedureStatus = ReadProcedureStatus(Command, parameters);
 
                 if (!_reportStatuses.TryGetValue(procedureStatus, out status))
                 {
@@ -78,8 +78,8 @@ namespace TLMG.DataAccess.Repositories
 
         public SuspensionLiftStatus LiftExpiredSuspension(int userId, DateTime nowUtc)
         {
-            const string command = "EXEC dbo.LiftExpiredSuspension @id_user, @now_utc";
-            const byte timestampScale = 3;
+            const string Command = "EXEC dbo.LiftExpiredSuspension @id_user, @now_utc";
+            const byte TimestampScale = 3;
             SuspensionLiftStatus status = SuspensionLiftStatus.InvalidEvent;
 
             if (userId > ValidationRules.NoUserId && nowUtc.Kind == DateTimeKind.Utc)
@@ -89,11 +89,11 @@ namespace TLMG.DataAccess.Repositories
                     new SqlParameter("@id_user", SqlDbType.Int) { Value = userId },
                     new SqlParameter("@now_utc", SqlDbType.DateTime2)
                     {
-                        Scale = timestampScale,
+                        Scale = TimestampScale,
                         Value = nowUtc
                     }
                 };
-                string procedureStatus = ReadProcedureStatus(command, parameters);
+                string procedureStatus = ReadProcedureStatus(Command, parameters);
 
                 if (!_suspensionStatuses.TryGetValue(procedureStatus, out status))
                 {
@@ -107,8 +107,8 @@ namespace TLMG.DataAccess.Repositories
 
         private static SqlParameter[] CreateReportParameters(PlayerReport report, string reasonCode)
         {
-            const int reasonCodeLength = 40;
-            const int unlimitedTextLength = -1;
+            const int ReasonCodeLength = 40;
+            const int UnlimitedTextLength = -1;
             object commentValue = DBNull.Value;
             object matchValue = DBNull.Value;
 
@@ -127,8 +127,8 @@ namespace TLMG.DataAccess.Repositories
                 new SqlParameter("@id_user_reporter", SqlDbType.Int) { Value = report.ReporterUserId },
                 new SqlParameter("@id_user_reported", SqlDbType.Int) { Value = report.ReportedUserId },
                 new SqlParameter("@room_scope_id", SqlDbType.UniqueIdentifier) { Value = report.RoomScopeId },
-                new SqlParameter("@reason", SqlDbType.VarChar, reasonCodeLength) { Value = reasonCode },
-                new SqlParameter("@comment", SqlDbType.NVarChar, unlimitedTextLength) { Value = commentValue },
+                new SqlParameter("@reason", SqlDbType.VarChar, ReasonCodeLength) { Value = reasonCode },
+                new SqlParameter("@comment", SqlDbType.NVarChar, UnlimitedTextLength) { Value = commentValue },
                 new SqlParameter("@match_id", SqlDbType.UniqueIdentifier) { Value = matchValue }
             };
 

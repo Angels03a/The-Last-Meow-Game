@@ -32,14 +32,14 @@ namespace TLMG.Client.Behaviors
 
         public static bool GetBindPassword(DependencyObject element)
         {
-            bool bindPassword = false;
+            bool isPasswordBound = false;
 
             if (element != null)
             {
-                bindPassword = (bool)element.GetValue(BindPasswordProperty);
+                isPasswordBound = (bool)element.GetValue(BindPasswordProperty);
             }
 
-            return bindPassword;
+            return isPasswordBound;
         }
 
         public static void SetBindPassword(DependencyObject element, bool bindPassword)
@@ -105,7 +105,9 @@ namespace TLMG.Client.Behaviors
         {
             PasswordBox passwordBox = element as PasswordBox;
 
-            if (passwordBox != null && GetBindPassword(passwordBox) && !GetIsUpdating(passwordBox))
+            bool hasPasswordBinding = passwordBox != null && GetBindPassword(passwordBox);
+
+            if (hasPasswordBinding && !GetIsUpdating(passwordBox))
             {
                 CopyBoundPasswordToPasswordBox(passwordBox);
             }
@@ -123,7 +125,7 @@ namespace TLMG.Client.Behaviors
             }
         }
 
-        private static void OnPasswordBoxPasswordChanged(object sender, RoutedEventArgs eventArgs)
+        private static void OnPasswordBoxPasswordChanged(object sender, RoutedEventArgs eventArguments)
         {
             PasswordBox passwordBox = sender as PasswordBox;
 

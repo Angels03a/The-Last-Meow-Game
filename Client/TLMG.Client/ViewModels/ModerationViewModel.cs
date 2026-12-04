@@ -54,9 +54,9 @@ namespace TLMG.Client.ViewModels
             _moderationConnection.KickVoteResultReceived += OnModerationCompleted;
         }
 
-        public string TargetPlayerName { get { return _target.PlayerName; } }
-        public bool CanChangeTab { get { return _target.Mode == ModerationMode.Report || _target.Mode == ModerationMode.Block; } }
-        public bool CanEdit { get { return !IsBusy && !IsCompleted; } }
+        public string TargetPlayerName => _target.PlayerName;
+        public bool CanChangeTab => _target.Mode == ModerationMode.Report || _target.Mode == ModerationMode.Block;
+        public bool CanEdit => !IsBusy && !IsCompleted;
 
         public ModerationMode Mode
         {

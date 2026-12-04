@@ -157,7 +157,7 @@ namespace TLMG.Services.Tests
             FriendsScenario scenario = new FriendsScenario();
             int friendshipId = scenario.Repository.Seed(
                 FriendsScenario.AlphaUserId, FriendsScenario.BravoUserId, FriendshipState.Pending);
-            scenario.Repository.ForceStateChangedOnWrite = true;
+            scenario.Repository.IsStateChangeForcedOnWrite = true;
 
             ResultWithNotification<FriendshipAcceptance> actual =
                 scenario.Service.AcceptFriendRequest(scenario.BravoToken, friendshipId);
@@ -174,7 +174,7 @@ namespace TLMG.Services.Tests
             FriendsScenario scenario = new FriendsScenario();
             int friendshipId = scenario.Repository.Seed(
                 FriendsScenario.AlphaUserId, FriendsScenario.BravoUserId, FriendshipState.Pending);
-            scenario.Repository.FailRecordLookup = true;
+            scenario.Repository.IsRecordLookupFailureEnabled = true;
 
             ResultWithNotification<FriendshipAcceptance> actual =
                 scenario.Service.AcceptFriendRequest(scenario.BravoToken, friendshipId);
@@ -189,7 +189,7 @@ namespace TLMG.Services.Tests
             FriendsScenario scenario = new FriendsScenario();
             int friendshipId = scenario.Repository.Seed(
                 FriendsScenario.AlphaUserId, FriendsScenario.BravoUserId, FriendshipState.Pending);
-            scenario.Repository.ThrowOnAnyCall = true;
+            scenario.Repository.IsExceptionEnabled = true;
 
             Action accept = () => scenario.Service.AcceptFriendRequest(scenario.BravoToken, friendshipId);
 

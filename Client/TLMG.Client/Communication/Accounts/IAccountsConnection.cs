@@ -1,14 +1,13 @@
 using System;
+
 using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
 {
     /// <summary>
-    /// Área de cuentas de la conexión con el servidor: inicio de sesión y registro de jugadores. Los ViewModels de
-    /// login y de registro dependen solo de esta interfaz (D-70); la implementa ServerConnectionManager, que
-    /// conserva la sesión (D-60). Los resultados llevan la ErrorKey tal como la manda el servidor y nunca textos: la
-    /// traducción ocurre en pantalla. Los fallos de red o inesperados llegan como resultados fallidos con su propia
-    /// ErrorKey.
+    /// Exposes player sign-in and registration to view models (D-70). The connection manager owns the session (D-60).
+    /// Results carry server error keys for translation by the screen. Network and unexpected failures have their own
+    /// error keys.
     /// </summary>
     public interface IAccountsConnection
     {
@@ -18,9 +17,7 @@ namespace TLMG.Client.Communication
 
         bool IsMatchRecoveryExhausted { get; }
 
-        /// <summary>
-        /// Obtiene el nickname del jugador en sesión, o null si no hay sesión. Solo sirve para mostrar.
-        /// </summary>
+        /// <summary>Gets the signed-in player's display nickname, or null when there is no session.</summary>
         string PlayerNickname { get; }
 
         /// <summary>Gets the user id of the session; negative for a guest and zero when there is no session.</summary>
@@ -32,13 +29,13 @@ namespace TLMG.Client.Communication
         void RetryMatchRecovery();
 
         /// <summary>
-        /// Inicia sesión como jugador registrado y, si el servidor la acepta, deja la sesión abierta en el manager.
+        /// Signs in a registered player and retains the session when the server accepts the credentials.
         /// </summary>
-        /// <param name="email">Correo capturado por el jugador.</param>
-        /// <param name="password">Contraseña capturada por el jugador.</param>
+        /// <param name="email">Email address entered by the player.</param>
+        /// <param name="password">Password entered by the player.</param>
         /// <returns>
-        /// El resultado del servidor, o un resultado fallido con ErrorKey si no se pudo conectar o abrir la sesión.
-        /// Nunca es null y su SessionToken siempre es null: el token solo lo conserva el manager.
+        /// The server result or a failure with an error key if the connection or session could not be opened. The
+        /// result is always present. Its SessionToken is always null because the connection manager owns the token.
         /// </returns>
         SessionAuthentication LogIn(string email, string password);
 
@@ -51,7 +48,7 @@ namespace TLMG.Client.Communication
         SessionAuthentication StartGuestSession();
 
         /// <summary>
-        /// Cierra la sesión: libera los canales y limpia el estado del jugador. Es seguro llamarlo sin sesión.
+        /// Releases the channels and clears the player's session state. Safe to call without an active session.
         /// </summary>
         SessionTermination LogOut();
 

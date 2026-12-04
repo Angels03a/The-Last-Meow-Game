@@ -21,17 +21,17 @@ namespace TLMG.Client.Navigation
             }
         }
 
-        public VerificationFlow VerificationFlow { get; }
-
-        public PlayerAccountRegistration PendingRegistration { get; }
-
-        public string TargetEmail { get; }
-
         public VerificationNavigationParameter(VerificationFlow verificationFlow, string targetEmail)
         {
             VerificationFlow = verificationFlow;
             TargetEmail = targetEmail;
         }
+
+        public VerificationFlow VerificationFlow { get; }
+
+        public PlayerAccountRegistration PendingRegistration { get; }
+
+        public string TargetEmail { get; }
 
         public string VerifiedCode { get; set; }
     }

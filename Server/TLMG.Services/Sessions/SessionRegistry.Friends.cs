@@ -409,7 +409,7 @@ namespace TLMG.Services.Sessions
                 return isMatching;
             }
             DateTime nowUtc = _readUtcNow();
-            bool shouldNotifyInvitee = invitation == null
+            bool isInviteeNotificationRequired = invitation == null
                 || nowUtc - invitation.LastNotifiedUtc >= _invitationRenotifyInterval;
 
             if (invitation == null)
@@ -419,14 +419,14 @@ namespace TLMG.Services.Sessions
                     _lastInvitationId, inviterSession.UserId, inviteeChannel.UserId, roomId, nowUtc);
                 _roomInvitations.Add(invitation);
             }
-            else if (shouldNotifyInvitee)
+            else if (isInviteeNotificationRequired)
             {
                 invitation.LastNotifiedUtc = nowUtc;
             }
 
             RoomInvitationCreation roomInvitationCreation;
 
-            if (shouldNotifyInvitee)
+            if (isInviteeNotificationRequired)
             {
                 roomInvitationCreation = RoomInvitationCreation.CreateNotified(
                     invitation.InvitationId,

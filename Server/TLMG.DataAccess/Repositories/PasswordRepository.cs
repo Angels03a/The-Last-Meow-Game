@@ -62,7 +62,7 @@ namespace TLMG.DataAccess.Repositories
         public PasswordChangeStatus ChangePassword(int userId, string currentHash, string newHash)
         {
             PasswordChangeStatus changeStatus = PasswordChangeStatus.DataFailure;
-            const string command = "EXEC dbo.ChangePassword @id_user, @current_hash, @new_hash, @now_utc";
+            const string Command = "EXEC dbo.ChangePassword @id_user, @current_hash, @new_hash, @now_utc";
 
             try
             {
@@ -70,7 +70,7 @@ namespace TLMG.DataAccess.Repositories
                 {
                     PasswordWriteResult changePasswordResult = context.Database
                         .SqlQuery<PasswordWriteResult>(
-                            command,
+                            Command,
                             new SqlParameter("@id_user", SqlDbType.Int) { Value = userId },
                             CreateHashParameter("@current_hash", currentHash),
                             CreateHashParameter("@new_hash", newHash),
@@ -102,7 +102,7 @@ namespace TLMG.DataAccess.Repositories
             string newPasswordHash)
         {
             PasswordResetStatus resetStatus = PasswordResetStatus.DataFailure;
-            const string command =
+            const string Command =
                 "EXEC dbo.ResetPasswordWithVerifiedCode @email, @code_hash, @new_password_hash, @now_utc";
 
             try
@@ -111,7 +111,7 @@ namespace TLMG.DataAccess.Repositories
                 {
                     PasswordWriteResult resetPasswordResult = context.Database
                         .SqlQuery<PasswordWriteResult>(
-                            command,
+                            Command,
                             new SqlParameter("@email", SqlDbType.VarChar, EmailLength) { Value = email },
                             CreateHashParameter("@code_hash", codeHash),
                             CreateHashParameter("@new_password_hash", newPasswordHash),

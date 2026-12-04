@@ -16,7 +16,9 @@ namespace TLMG.Services.Sessions
             operationTimeUtc = _readUtcNow();
             OperationResult result = new OperationResult { ErrorKey = ErrorKeys.Common.Unexpected };
 
-            if (PlayerExit.IsUtc(operationTimeUtc) && !string.IsNullOrEmpty(sessionToken) && report != null)
+            bool hasSessionAndUtcTime = PlayerExit.IsUtc(operationTimeUtc) && !string.IsNullOrEmpty(sessionToken);
+
+            if (hasSessionAndUtcTime && report != null)
             {
                 lock (_sessionsLock)
                 {

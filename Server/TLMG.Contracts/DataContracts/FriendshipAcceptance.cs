@@ -2,15 +2,15 @@
 
 namespace TLMG.Contracts.DataContracts
 {
-    /// <summary>Resultado de aceptar una solicitud de amistad recibida.</summary>
+    /// <summary>Result of accepting an incoming friend request.</summary>
     [DataContract]
     public class FriendshipAcceptance : OperationResult
     {
-        /// <summary>Identificador de la solicitud aceptada, para quitarla de las pendientes; 0 si falló.</summary>
+        /// <summary>Identifier to remove from the pending requests, or zero on failure.</summary>
         [DataMember]
         public int FriendRequestId { get; set; }
 
-        /// <summary>Amigo nuevo con su presencia actual; null si la petición falló.</summary>
+        /// <summary>New friend with current presence, or null on failure.</summary>
         [DataMember]
         public Friend NewFriend { get; set; }
     }

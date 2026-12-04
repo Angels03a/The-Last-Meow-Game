@@ -33,9 +33,9 @@ namespace TLMG.Client.Communication
             bool isLobbyMissing = !_channel.IsAvailable;
             bool isRoomMismatched = _roomState.BoundRoomId != _state.Context.RoomId
                 || _roomState.CurrentRoom?.MatchId != _state.Context.MatchId;
-            bool needsRebind = isLobbyMissing || isRoomMismatched;
+            bool isRebindRequired = isLobbyMissing || isRoomMismatched;
 
-            return needsRebind;
+            return isRebindRequired;
         }
 
         internal void Rebind()
@@ -70,7 +70,7 @@ namespace TLMG.Client.Communication
                 if (IsMatchingRecoveryLobbyResult(result))
                 {
                     _roomState.BoundRoomId = result.Room.RoomId;
-                    _roomState.Apply(result.Room, publish: false);
+                    _roomState.Apply(result.Room, isPublicationRequested: false);
                 }
                 else
                 {

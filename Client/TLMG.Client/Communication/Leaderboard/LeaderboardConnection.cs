@@ -10,7 +10,6 @@ namespace TLMG.Client.Communication
 {
     internal sealed class LeaderboardConnection : ILeaderboardConnection
     {
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private static readonly ILog _log = LogManager.GetLogger(typeof(LeaderboardConnection));
 
         private readonly IRegisteredSessionContext _session;
@@ -67,7 +66,8 @@ namespace TLMG.Client.Communication
 
             if (isCurrentCallback)
             {
-                leaderboardResponse = OperationResultNormalizer.Normalize(leaderboardResponse, UnexpectedErrorKey);
+                leaderboardResponse = OperationResultNormalizer.Normalize(
+                    leaderboardResponse, ErrorMessageHelper.UnexpectedErrorKey);
                 CloseLeaderboardChannel();
                 LeaderboardResultReceived?.Invoke(
                     this, new ServerEventArgs<LeaderboardStandings>(leaderboardResponse));

@@ -100,7 +100,9 @@ namespace TLMG.Services.Sessions
             int channelUserId;
             bool isValid = false;
 
-            if (caller != null && caller.HasSessionAndChannel
+            bool hasChannelIdentity = caller != null && caller.HasSessionAndChannel;
+
+            if (hasChannelIdentity
                 && _sessionsByToken.TryGetValue(caller.SessionToken, out playerSession)
                 && playerSession.UserId > LobbyMembershipChange.NoUserId)
             {

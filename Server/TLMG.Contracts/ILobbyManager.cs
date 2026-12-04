@@ -29,7 +29,9 @@ namespace TLMG.Contracts
 
         /// <summary>Requests to change the own Ready state; the answer is ChangePlayerReadinessResult.</summary>
         /// <param name="sessionToken">Session token of the player.</param>
-        /// <param name="playerReadinessChange">Room and wanted state; null is rejected without revealing the room.</param>
+        /// <param name="playerReadinessChange">
+        /// Room and wanted state; null is rejected without revealing the room.
+        /// </param>
         [OperationContract(IsOneWay = true)]
         void ChangePlayerReadiness(string sessionToken, PlayerReadinessChange playerReadinessChange);
 
@@ -38,7 +40,9 @@ namespace TLMG.Contracts
         /// really changes; the answer is ChangeCardsPerPlayerResult.
         /// </summary>
         /// <param name="sessionToken">Session token of the player.</param>
-        /// <param name="cardsPerPlayerChange">Room and wanted amount; null is rejected without revealing the room.</param>
+        /// <param name="cardsPerPlayerChange">
+        /// Room and wanted amount; null is rejected without revealing the room.
+        /// </param>
         [OperationContract(IsOneWay = true)]
         void ChangeCardsPerPlayer(string sessionToken, CardsPerPlayerChange cardsPerPlayerChange);
 

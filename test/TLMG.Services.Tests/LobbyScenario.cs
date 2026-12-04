@@ -1,5 +1,8 @@
 using System;
+
 using Xunit;
+
+using TLMG.Contracts;
 using TLMG.Services.Lobby;
 using TLMG.Services.Moderation;
 using TLMG.Services.Sessions;
@@ -8,15 +11,6 @@ namespace TLMG.Services.Tests
 {
     internal sealed class LobbyScenario
     {
-        internal SessionRegistry Registry { get; }
-
-        internal MatchStartCoordinator MatchStart { get; }
-
-        internal LobbyService Service { get; }
-
-        internal string CreatorToken { get; }
-
-        internal int RoomId { get; }
 
         internal LobbyScenario() : this(new SessionRegistry())
         {
@@ -29,11 +23,21 @@ namespace TLMG.Services.Tests
             MatchStart = MatchHistoryStub.CreateCoordinator(registry);
             Service = new LobbyService(registry, registry, MatchStart);
             CreatorToken = Registry.StartRegisteredSession(1, "Creator", out SessionEnd replaced);
-            SessionChannelCaller creatorCaller = new SessionChannelCaller(CreatorToken, "creator");
+            SessionChannelCaller creatorCaller = new SessionChannelCaller(
+                CreatorToken, LobbyReadinessHelper.CreatorChannelId);
             LobbyMembershipChange created = Registry.CreateRoom(creatorCaller, null);
             Assert.Equal(LobbyChangeStatus.Applied, created.Status);
             RoomId = created.RoomId;
         }
+        internal SessionRegistry Registry { get; }
+
+        internal MatchStartCoordinator MatchStart { get; }
+
+        internal LobbyService Service { get; }
+
+        internal string CreatorToken { get; }
+
+        internal int RoomId { get; }
 
         internal string Authorize(int userId)
         {
@@ -49,14 +53,21 @@ namespace TLMG.Services.Tests
             return token;
         }
 
+        internal string AddPlayer(int userId, string channelId, ILobbyManagerCallback callback)
+        {
+            string token = Authorize(userId);
+            SessionChannelCaller caller = new SessionChannelCaller(token, channelId);
+            LobbyMembershipChange entry = Registry.EnterRoom(caller, RoomId, callback);
+            Assert.Equal(LobbyChangeStatus.Applied, entry.Status);
+
+            return token;
+        }
+
         internal void FillRoom()
         {
             for (int userId = 2; userId <= 6; userId++)
             {
-                string token = Authorize(userId);
-                SessionChannelCaller caller = new SessionChannelCaller(token, "lobby" + userId);
-                LobbyMembershipChange entry = Registry.EnterRoom(caller, RoomId, null);
-                Assert.Equal(LobbyChangeStatus.Applied, entry.Status);
+                AddPlayer(userId, "lobby" + userId, null);
             }
         }
     }

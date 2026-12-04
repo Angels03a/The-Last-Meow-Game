@@ -127,10 +127,10 @@ namespace TLMG.Services.Friends
         private OperationResult CheckInvitationPermission(int inviterUserId, int friendUserId)
         {
             OperationResult permission = new OperationResult { ErrorKey = ErrorKeys.Friends.CannotInvite };
-            bool involvesGuest = GuestIdentity.IsGuestUserId(inviterUserId)
+            bool hasGuestParticipant = GuestIdentity.IsGuestUserId(inviterUserId)
                 || GuestIdentity.IsGuestUserId(friendUserId);
 
-            if (involvesGuest)
+            if (hasGuestParticipant)
             {
                 permission.IsSuccess = _sessionAccess.AreGuestFriends(inviterUserId, friendUserId);
 
@@ -207,7 +207,8 @@ namespace TLMG.Services.Friends
         {
             List<Action> roomInvitationNotifications = new List<Action>();
 
-            if (roomInvitationCreation.Status == FriendsChangeStatus.Applied && roomInvitationCreation.ShouldNotifyInvitee)
+            if (roomInvitationCreation.Status == FriendsChangeStatus.Applied
+                && roomInvitationCreation.ShouldNotifyInvitee)
             {
                 RoomInvitation roomInvitation = new RoomInvitation
                 {

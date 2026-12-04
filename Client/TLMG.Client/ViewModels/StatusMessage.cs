@@ -80,7 +80,7 @@ namespace TLMG.Client.ViewModels
             _hideTimer.Start();
         }
 
-        private void OnHideTimerTick(object sender, EventArgs e)
+        private void OnHideTimerTick(object sender, EventArgs eventArguments)
         {
             Hide();
         }

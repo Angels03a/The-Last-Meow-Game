@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using Xunit;
+
 using TLMG.Contracts;
 using TLMG.Contracts.DataContracts;
-using Xunit;
-using TLMG.Services.Moderation;
 using TLMG.Services.Lobby;
+using TLMG.Services.Moderation;
 using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests

@@ -1,9 +1,11 @@
-using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Windows.Input;
 using System.Windows.Threading;
+
+using CommunityToolkit.Mvvm.Input;
+
 using TLMG.Client.Communication;
 using TLMG.Client.Models;
 using TLMG.Client.Navigation;
@@ -43,12 +45,12 @@ namespace TLMG.Client.ViewModels
         private bool _isCatchAvailable;
         private bool _isConnected;
         private bool _isWaiting;
-        private bool _alternatePose;
+        private bool _isAlternatePose;
         private string _glowPoint;
-        private bool _catchPending;
+        private bool _isCatchPending;
         private bool _deadlinePending;
-        private bool _activated;
-        private bool _navigated;
+        private bool _isActive;
+        private bool _hasNavigated;
         private long _nextDeadlineCheck;
         private long? _resultAt;
         private string _recoveryMessage = string.Empty;
@@ -98,7 +100,7 @@ namespace TLMG.Client.ViewModels
             }
         }
         public bool IsWaiting { get => _isWaiting; private set => SetProperty(ref _isWaiting, value); }
-        public bool AlternatePose { get => _alternatePose; private set => SetProperty(ref _alternatePose, value); }
+        public bool AlternatePose { get => _isAlternatePose; private set => SetProperty(ref _isAlternatePose, value); }
         public string GlowPoint { get => _glowPoint; private set => SetProperty(ref _glowPoint, value); }
         public KittenSceneState SceneState { get => _sceneState; private set => SetProperty(ref _sceneState, value); }
         public KittenColor KittenColor { get => _kittenColor; private set => SetProperty(ref _kittenColor, value); }
@@ -114,10 +116,10 @@ namespace TLMG.Client.ViewModels
 
         public void Activate()
         {
-            if (!_activated)
+            if (!_isActive)
             {
-                _activated = true;
-                _catchPending = false;
+                _isActive = true;
+                _isCatchPending = false;
                 _deadlinePending = false;
                 _match.MatchViewChanged += OnMatchViewChanged;
                 _match.MatchAvailabilityChanged += OnAvailabilityChanged;
@@ -130,16 +132,19 @@ namespace TLMG.Client.ViewModels
                     ApplyView(_match.CurrentMatchView);
                 }
                 UpdateRecoveryDisplay(this, EventArgs.Empty);
-                if (!_match.IsMatchSubscribed && !_match.SubscribeToCurrentMatch()) IsConnected = false;
+                if (!_match.IsMatchSubscribed && !_match.SubscribeToCurrentMatch())
+                {
+                    IsConnected = false;
+                }
                 _timer.Start();
             }
         }
 
         public void Deactivate()
         {
-            if (_activated)
+            if (_isActive)
             {
-                _activated = false;
+                _isActive = false;
                 _timer.Stop();
                 _match.MatchViewChanged -= OnMatchViewChanged;
                 _match.MatchAvailabilityChanged -= OnAvailabilityChanged;
@@ -156,24 +161,28 @@ namespace TLMG.Client.ViewModels
             base.OnDisposed();
         }
 
-        private void OnMatchViewChanged(object sender, ServerEventArgs<MatchView> args) { ApplyView(args.Payload); }
-        private void OnAvailabilityChanged(object sender, EventArgs args)
+        private void OnMatchViewChanged(object sender, ServerEventArgs<MatchView> eventArguments)
+        {
+            ApplyView(eventArguments.Payload);
+        }
+
+        private void OnAvailabilityChanged(object sender, EventArgs eventArguments)
         {
             IsConnected = _match.IsMatchSubscribed;
             if (!IsConnected)
             {
-                _catchPending = false;
+                _isCatchPending = false;
                 _deadlinePending = false;
                 IsCatchAvailable = false;
             }
             UpdateRecoveryDisplay(this, EventArgs.Empty);
         }
-        private void OnCatchResult(object sender, ServerEventArgs<OperationResult> args)
+        private void OnCatchResult(object sender, ServerEventArgs<OperationResult> eventArguments)
         {
-            _catchPending = false;
+            _isCatchPending = false;
             _catchCommand.NotifyCanExecuteChanged();
         }
-        private void OnDeadlineResult(object sender, ServerEventArgs<OperationResult> args)
+        private void OnDeadlineResult(object sender, ServerEventArgs<OperationResult> eventArguments)
         {
             _deadlinePending = false;
         }
@@ -194,7 +203,7 @@ namespace TLMG.Client.ViewModels
 
         private bool IsApplicableMatchView(MatchView view)
         {
-            bool isApplicable = view != null && view.MatchId == _matchId && !_navigated;
+            bool isApplicable = view != null && view.MatchId == _matchId && !_hasNavigated;
 
             return isApplicable;
         }
@@ -217,7 +226,7 @@ namespace TLMG.Client.ViewModels
 
         private void NavigateToMatchResult(MatchView view)
         {
-            _navigated = true;
+            _hasNavigated = true;
             _navigation.NavigateToWithoutHistory(ScreenId.GameOver, view);
         }
 
@@ -274,7 +283,7 @@ namespace TLMG.Client.ViewModels
             return resultSceneState;
         }
 
-        private void OnTimerTick(object sender, EventArgs args)
+        private void OnTimerTick(object sender, EventArgs eventArguments)
         {
             UpdateRecoveryDisplay(this, EventArgs.Empty);
             if (IsConnected && _kitten?.PausedAtUtc == null)
@@ -283,7 +292,7 @@ namespace TLMG.Client.ViewModels
             }
             UpdatePresentation();
         }
-        private void UpdateRecoveryDisplay(object sender, EventArgs args)
+        private void UpdateRecoveryDisplay(object sender, EventArgs eventArguments)
         {
             RecoveryMessage = MatchRecoveryMessageFormatter.Describe(_match);
             OnPropertyChanged(nameof(CanRetryRecovery));
@@ -306,9 +315,9 @@ namespace TLMG.Client.ViewModels
 
         private void LeaveAfterResultDisplay()
         {
-            if (!_navigated && _elapsed.ElapsedMilliseconds - _resultAt.Value >= ResultDisplayMilliseconds)
+            if (!_hasNavigated && _elapsed.ElapsedMilliseconds - _resultAt.Value >= ResultDisplayMilliseconds)
             {
-                _navigated = true;
+                _hasNavigated = true;
                 _navigation.NavigateToWithoutHistory(ScreenId.Gameplay);
             }
         }
@@ -352,8 +361,8 @@ namespace TLMG.Client.ViewModels
 
         private KittenSegmentView FindSegment(double milliseconds)
         {
-            KittenSegmentView segment = _kitten.Segments?.FirstOrDefault(item =>
-                milliseconds >= item.StartMilliseconds && milliseconds < item.EndMilliseconds);
+            KittenSegmentView segment = _kitten.Segments?.FirstOrDefault(routeSegment =>
+                milliseconds >= routeSegment.StartMilliseconds && milliseconds < routeSegment.EndMilliseconds);
 
             return segment;
         }
@@ -427,10 +436,10 @@ namespace TLMG.Client.ViewModels
                 _nextDeadlineCheck = _elapsed.ElapsedMilliseconds + DeadlineRetryMilliseconds;
             }
         }
-        private bool CanCatchKitten() => IsConnected && IsCatchAvailable && !_catchPending && !_resultAt.HasValue;
+        private bool CanCatchKitten() => IsConnected && IsCatchAvailable && !_isCatchPending && !_resultAt.HasValue;
         private void ExecuteCatchKitten()
         {
-            _catchPending = _match.TryCatchFugitiveKitten();
+            _isCatchPending = _match.TryCatchFugitiveKitten();
             _catchCommand.NotifyCanExecuteChanged();
         }
     }

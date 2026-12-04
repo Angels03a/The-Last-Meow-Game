@@ -71,13 +71,13 @@ namespace TLMG.Client.Navigation
             Show(new ScreenEntry(view, null), saveInHistory);
         }
 
-        private void Show(ScreenEntry newEntry, bool saveInHistory)
+        private void Show(ScreenEntry newEntry, bool isHistoryEntryRequested)
         {
             if (newEntry != null && newEntry.View != null)
             {
                 if (_currentEntry != null)
                 {
-                    if (saveInHistory)
+                    if (isHistoryEntryRequested)
                     {
                         _history.Push(_currentEntry);
                     }

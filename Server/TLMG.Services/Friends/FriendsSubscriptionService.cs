@@ -141,7 +141,9 @@ namespace TLMG.Services.Friends
             PendingFriendRequestsLookup pendingLookup = _friendshipRepository.FindPendingFriendRequests(userId);
             bool wasLoaded = false;
 
-            if (friendsLookup != null && pendingLookup != null && friendsLookup.WasFriendListLookupSuccessful
+            bool hasBothLookups = friendsLookup != null && pendingLookup != null;
+
+            if (hasBothLookups && friendsLookup.WasFriendListLookupSuccessful
                 && pendingLookup.WasLookupSuccessful)
             {
                 BlockListLookup blocks = _blockPolicy.FindBlocks(userId);

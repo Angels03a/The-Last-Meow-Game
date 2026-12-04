@@ -19,13 +19,13 @@ namespace TLMG.Client.Views
             Unloaded += OnScreenUnloaded;
         }
 
-        private void OnScreenLoaded(object sender, RoutedEventArgs e)
+        private void OnScreenLoaded(object sender, RoutedEventArgs eventArguments)
         {
             Focus();
             _mainMenuViewModel.Activate();
         }
 
-        private void OnScreenUnloaded(object sender, RoutedEventArgs e)
+        private void OnScreenUnloaded(object sender, RoutedEventArgs eventArguments)
         {
             _mainMenuViewModel.Deactivate();
         }

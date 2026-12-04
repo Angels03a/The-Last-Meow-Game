@@ -10,13 +10,13 @@ namespace TLMG.Services.Sessions
             FriendsChangeStatus status,
             int invitationId,
             string inviterNickname,
-            bool shouldNotifyInvitee,
+            bool isInviteeNotificationRequired,
             IFriendsManagerCallback inviteeCallback)
         {
             Status = status;
             InvitationId = invitationId;
             InviterNickname = inviterNickname;
-            ShouldNotifyInvitee = shouldNotifyInvitee;
+            ShouldNotifyInvitee = isInviteeNotificationRequired;
             InviteeCallback = inviteeCallback;
         }
 

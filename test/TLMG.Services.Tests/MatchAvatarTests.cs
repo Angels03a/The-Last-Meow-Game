@@ -72,16 +72,16 @@ namespace TLMG.Services.Tests
         [Fact]
         public void RequestMatchStart_WithUpdatedProfile_CapturesPersistedAvatar()
         {
-            const string creatorChannelId = "creator";
-            const string secondChannelId = "lobby2";
-            const string thirdChannelId = "lobby3";
-            const int countdownSeconds = 3;
+            const string CreatorChannelId = "creator";
+            const string SecondChannelId = "lobby2";
+            const string ThirdChannelId = "lobby3";
+            const int CountdownSeconds = 3;
             ManualUtcClock clock = new ManualUtcClock();
             SessionRegistry registry = new SessionRegistry(clock.ReadUtcNow);
             LobbyScenario lobby = new LobbyScenario(registry);
-            SessionChannelCaller creator = new SessionChannelCaller(lobby.CreatorToken, creatorChannelId);
-            SessionChannelCaller second = new SessionChannelCaller(lobby.Authorize(Second), secondChannelId);
-            SessionChannelCaller third = new SessionChannelCaller(lobby.Authorize(Third), thirdChannelId);
+            SessionChannelCaller creator = new SessionChannelCaller(lobby.CreatorToken, CreatorChannelId);
+            SessionChannelCaller second = new SessionChannelCaller(lobby.Authorize(Second), SecondChannelId);
+            SessionChannelCaller third = new SessionChannelCaller(lobby.Authorize(Third), ThirdChannelId);
             registry.EnterRoom(second, lobby.RoomId, null);
             registry.EnterRoom(third, lobby.RoomId, null);
             registry.TryUpdateProfile(lobby.CreatorToken, ReplacementNickname, FirstAvatarKey);
@@ -89,7 +89,7 @@ namespace TLMG.Services.Tests
             registry.ChangePlayerReadiness(creator, lobby.RoomId, true);
             registry.ChangePlayerReadiness(second, lobby.RoomId, true);
             LobbyMembershipChange ready = registry.ChangePlayerReadiness(third, lobby.RoomId, true);
-            clock.Advance(TimeSpan.FromSeconds(countdownSeconds));
+            clock.Advance(TimeSpan.FromSeconds(CountdownSeconds));
 
             LobbyMembershipChange started = lobby.MatchStart.RequestMatchStart(
                 creator, lobby.RoomId, ready.Room.Start.CountdownId);

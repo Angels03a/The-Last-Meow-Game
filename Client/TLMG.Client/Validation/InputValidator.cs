@@ -74,33 +74,33 @@ namespace TLMG.Client.Validation
 
         private static bool MatchesAllowedCharacters(string proposedText, ValidationInputType inputType)
         {
-            bool matchesAllowedCharacters = true;
+            bool hasOnlyAllowedCharacters = true;
 
             if (inputType == ValidationInputType.Nickname)
             {
-                matchesAllowedCharacters = ValidationConstants.NicknameFormatRegex.IsMatch(proposedText);
+                hasOnlyAllowedCharacters = ValidationConstants.NicknameFormatRegex.IsMatch(proposedText);
             }
             else if (inputType == ValidationInputType.Email)
             {
-                matchesAllowedCharacters = ValidationConstants.EmailInputCharactersRegex.IsMatch(proposedText);
+                hasOnlyAllowedCharacters = ValidationConstants.EmailInputCharactersRegex.IsMatch(proposedText);
             }
             else if (inputType == ValidationInputType.PasswordVisible
                 || inputType == ValidationInputType.ReportComment)
             {
-                matchesAllowedCharacters = !ContainsSurrogateOrControl(proposedText);
+                hasOnlyAllowedCharacters = !ContainsSurrogateOrControl(proposedText);
             }
             else if (inputType == ValidationInputType.DigitsOnly)
             {
-                matchesAllowedCharacters = ValidationConstants.DigitsOnlyRegex.IsMatch(proposedText);
+                hasOnlyAllowedCharacters = ValidationConstants.DigitsOnlyRegex.IsMatch(proposedText);
             }
             else if (inputType == ValidationInputType.ChatMessage)
             {
-                matchesAllowedCharacters = AreAllCharactersInWhitelist(
+                hasOnlyAllowedCharacters = AreAllCharactersInWhitelist(
                     proposedText,
                     ValidationConstants.AllowedChatCharacters);
             }
 
-            return matchesAllowedCharacters;
+            return hasOnlyAllowedCharacters;
         }
 
         internal static bool TryValidateNickname(string nickname, out string errorKey)
@@ -292,17 +292,17 @@ namespace TLMG.Client.Validation
 
         private static bool AreAllCharactersInWhitelist(string text, string whitelist)
         {
-            bool areAllAllowed = true;
+            bool hasOnlyAllowedCharacters = true;
 
             foreach (char character in text)
             {
                 if (whitelist.IndexOf(character) < MinimumCharacterIndex)
                 {
-                    areAllAllowed = false;
+                    hasOnlyAllowedCharacters = false;
                 }
             }
 
-            return areAllAllowed;
+            return hasOnlyAllowedCharacters;
         }
 
         private static bool ContainsSurrogateOrControl(string text)

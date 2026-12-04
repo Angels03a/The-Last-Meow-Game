@@ -3,8 +3,8 @@ using System;
 using Xunit;
 
 using TLMG.Contracts.DataContracts;
-using TLMG.Domain.Engine;
 using TLMG.Domain.Constants;
+using TLMG.Domain.Engine;
 using TLMG.Services.Helpers;
 using TLMG.Services.Match;
 

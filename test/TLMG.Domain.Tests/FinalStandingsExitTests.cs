@@ -1,6 +1,6 @@
 using System;
-using System.Linq;
 using System.Collections.Generic;
+using System.Linq;
 
 using Xunit;
 
@@ -48,7 +48,7 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId, PlayerDId);
             EliminateOnOwnCat(match, PlayerCId);
             EliminateOnOwnCat(match, PlayerDId);
-            var exits = new Dictionary<int, PlayerExit>
+            Dictionary<int, PlayerExit> exits = new Dictionary<int, PlayerExit>
             {
                 [PlayerBId] = CreateDisconnectionExit(_firstDisconnectionUtc, _firstGraceEndUtc),
                 [PlayerAId] = CreateDisconnectionExit(_firstDisconnectionUtc, _firstGraceEndUtc)
@@ -75,7 +75,7 @@ namespace TLMG.Domain.Tests
         public void CalculateFromMatch_WhenAllPlayersAbandon_ReturnsZeroPoints()
         {
             MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
-            var exits = new[] { PlayerCId, PlayerBId, PlayerAId }.ToDictionary(id => id,
+            Dictionary<int, PlayerExit> exits = new[] { PlayerCId, PlayerBId, PlayerAId }.ToDictionary(id => id,
                 id => CreateDisconnectionExit(_firstDisconnectionUtc, _firstGraceEndUtc));
 
             match.RemoveSimultaneousPlayers(exits, _pickFirstCard);
@@ -88,7 +88,7 @@ namespace TLMG.Domain.Tests
         public void RemoveSimultaneousPlayers_WithOneSurvivor_DeclaresWinner()
         {
             MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
-            var exits = new[] { PlayerCId, PlayerBId }.ToDictionary(id => id,
+            Dictionary<int, PlayerExit> exits = new[] { PlayerCId, PlayerBId }.ToDictionary(id => id,
                 id => CreateDisconnectionExit(_firstDisconnectionUtc, _firstGraceEndUtc));
 
             PlayerExitStatus status = match.RemoveSimultaneousPlayers(exits, _pickFirstCard);

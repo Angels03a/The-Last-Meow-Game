@@ -25,7 +25,7 @@ namespace TLMG.DataAccess.Repositories
         public int? SavePendingRegistration(PendingRegistrationRecord pendingRegistration)
         {
             int? pendingId = null;
-            const string storedProcedureCommand =
+            const string StoredProcedureCommand =
                 "EXEC dbo.SavePendingRegistration @email, @nickname, @password_hash, @created_at_utc, @expires_at_utc";
 
             try
@@ -50,7 +50,7 @@ namespace TLMG.DataAccess.Repositories
 
                     SavePendingRegistrationResult savePendingRegistrationResult = context.Database
                         .SqlQuery<SavePendingRegistrationResult>(
-                            storedProcedureCommand,
+                            StoredProcedureCommand,
                             emailParameter,
                             nicknameParameter,
                             passwordHashParameter,
@@ -94,7 +94,7 @@ namespace TLMG.DataAccess.Repositories
         {
             pendingRecord = null;
             PlayerExistenceLookupStatus pendingRegistrationLookupStatus = PlayerExistenceLookupStatus.DataFailure;
-            const string storedProcedureCommand = "EXEC dbo.FindPendingRegistration @email";
+            const string StoredProcedureCommand = "EXEC dbo.FindPendingRegistration @email";
 
             try
             {
@@ -104,7 +104,7 @@ namespace TLMG.DataAccess.Repositories
                         VerificationCodeParameters.CreateVarCharParameter("@email", email, EmailLength);
 
                     pendingRecord = context.Database
-                        .SqlQuery<PendingRegistrationRecord>(storedProcedureCommand, emailParameter)
+                        .SqlQuery<PendingRegistrationRecord>(StoredProcedureCommand, emailParameter)
                         .FirstOrDefault();
                     pendingRegistrationLookupStatus = PlayerExistenceLookupStatus.NotFound;
 
@@ -128,7 +128,7 @@ namespace TLMG.DataAccess.Repositories
 
         public void DeletePendingRegistration(int pendingId)
         {
-            const string storedProcedureCommand = "EXEC dbo.DeletePendingRegistration @id_pending";
+            const string StoredProcedureCommand = "EXEC dbo.DeletePendingRegistration @id_pending";
 
             try
             {
@@ -137,7 +137,7 @@ namespace TLMG.DataAccess.Repositories
                     SqlParameter pendingIdParameter =
                         new SqlParameter("@id_pending", SqlDbType.Int) { Value = pendingId };
 
-                    context.Database.ExecuteSqlCommand(storedProcedureCommand, pendingIdParameter);
+                    context.Database.ExecuteSqlCommand(StoredProcedureCommand, pendingIdParameter);
                 }
             }
             catch (SqlException sqlException)
@@ -153,7 +153,7 @@ namespace TLMG.DataAccess.Repositories
         public bool SaveCode(VerificationCodeRecord verificationCodeRecord)
         {
             bool wasCodeSaved = false;
-            const string storedProcedureCommand =
+            const string StoredProcedureCommand =
                 "EXEC dbo.CreateVerificationCode @id_user, @id_pending, @type, @code_hash, @expiration_utc";
 
             string codeTypeText = ConvertToCodeTypeText(verificationCodeRecord.Type);
@@ -181,7 +181,7 @@ namespace TLMG.DataAccess.Repositories
 
                         CreateVerificationCodeResult createVerificationCodeResult = context.Database
                             .SqlQuery<CreateVerificationCodeResult>(
-                                storedProcedureCommand,
+                                StoredProcedureCommand,
                                 userIdParameter,
                                 pendingIdParameter,
                                 typeParameter,
@@ -217,7 +217,7 @@ namespace TLMG.DataAccess.Repositories
                     AttemptsFailed = NoFailedAttempts
                 };
 
-            const string storedProcedureCommand =
+            const string StoredProcedureCommand =
                 "EXEC dbo.ValidateVerificationCode @id_user, @id_pending, @type, @code_hash, @now_utc";
 
             string codeTypeText = ConvertToCodeTypeText(verificationCode.Type);
@@ -243,7 +243,7 @@ namespace TLMG.DataAccess.Repositories
 
                         ValidateVerificationCodeResult validateVerificationCodeResult = context.Database
                             .SqlQuery<ValidateVerificationCodeResult>(
-                                storedProcedureCommand,
+                                StoredProcedureCommand,
                                 userIdParameter,
                                 pendingIdParameter,
                                 typeParameter,

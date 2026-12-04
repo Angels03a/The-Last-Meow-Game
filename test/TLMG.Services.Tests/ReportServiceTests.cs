@@ -1,12 +1,14 @@
 using System;
 using System.Linq;
-using TLMG.Domain.Engine;
-using TLMG.Domain.Repositories;
+
+using Xunit;
+
 using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
+using TLMG.Domain.Engine;
+using TLMG.Domain.Repositories;
 using TLMG.Services.Moderation;
 using TLMG.Services.Sessions;
-using Xunit;
 
 namespace TLMG.Services.Tests
 {

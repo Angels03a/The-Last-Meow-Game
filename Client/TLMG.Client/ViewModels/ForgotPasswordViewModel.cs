@@ -1,7 +1,9 @@
 using System;
 using System.Windows.Input;
 using System.Windows.Threading;
+
 using CommunityToolkit.Mvvm.Input;
+
 using TLMG.Client.Communication;
 using TLMG.Client.Navigation;
 using TLMG.Client.UsersManagerReference;
@@ -161,7 +163,7 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        private void OnRedirectTimerTick(object sender, EventArgs eventArgs)
+        private void OnRedirectTimerTick(object sender, EventArgs eventArguments)
         {
             StopRedirectTimer();
             IsBusy = false;

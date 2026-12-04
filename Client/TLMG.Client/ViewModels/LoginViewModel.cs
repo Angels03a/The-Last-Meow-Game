@@ -182,12 +182,12 @@ namespace TLMG.Client.ViewModels
             UpdateActiveLanguage();
         }
 
-        private void OnLanguageChanged(object sender, EventArgs eventArgs)
+        private void OnLanguageChanged(object sender, EventArgs eventArguments)
         {
             UpdateActiveLanguage();
             if (IsRecoveryActive)
             {
-                OnRecoveryStateChanged(sender, eventArgs);
+                OnRecoveryStateChanged(sender, eventArguments);
             }
         }
 
@@ -235,7 +235,7 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        private void OnLoginAttemptTimerTick(object sender, EventArgs eventArgs)
+        private void OnLoginAttemptTimerTick(object sender, EventArgs eventArguments)
         {
             StopLoginAttemptTimer();
 
@@ -271,7 +271,7 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        private void OnRecoveryStateChanged(object sender, EventArgs args)
+        private void OnRecoveryStateChanged(object sender, EventArgs eventArguments)
         {
             OnPropertyChanged(nameof(CanRetryRecovery));
             NotifyCommandsCanExecuteChanged();
@@ -317,7 +317,7 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        private void OnRedirectTimerTick(object sender, EventArgs eventArgs)
+        private void OnRedirectTimerTick(object sender, EventArgs eventArguments)
         {
             StopRedirectTimer();
             if (!IsRecoveryActive)
@@ -381,9 +381,9 @@ namespace TLMG.Client.ViewModels
 
         private bool ValidateForm()
         {
-            bool areRequiredFieldsFilled = ValidateRequiredFields();
+            bool hasRequiredFields = ValidateRequiredFields();
             bool isEmailValid = ValidateEmailField();
-            bool isFormValid = areRequiredFieldsFilled && isEmailValid;
+            bool isFormValid = hasRequiredFields && isEmailValid;
             return isFormValid;
         }
 
@@ -391,15 +391,15 @@ namespace TLMG.Client.ViewModels
         {
             bool hasEmail = !string.IsNullOrWhiteSpace(Email);
             bool hasPassword = !string.IsNullOrWhiteSpace(Password);
-            bool areFilled = hasEmail && hasPassword;
+            bool hasRequiredFields = hasEmail && hasPassword;
 
-            if (!areFilled)
+            if (!hasRequiredFields)
             {
                 string errorText = LanguageManager.FindText(IncompleteFieldsErrorKey);
                 FormMessage.ShowError(errorText);
             }
 
-            return areFilled;
+            return hasRequiredFields;
         }
 
         private bool ValidateEmailField()

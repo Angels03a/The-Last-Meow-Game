@@ -1,6 +1,7 @@
-﻿using TLMG.Domain.Authorization;
+﻿using Xunit;
+
+using TLMG.Domain.Authorization;
 using TLMG.Domain.Constants;
-using Xunit;
 
 public class RolePermissionMapTests
 {
@@ -67,12 +68,12 @@ public class GuestIdentityTests
     [InlineData(-1, true)]
     [InlineData(0, false)]
     [InlineData(1, false)]
-    public void IsGuestUserId_VariousIds_ClassifiesByIdSign(int userId, bool expectedIsGuest)
+    public void IsGuestUserId_VariousIds_ClassifiesByIdSign(int userId, bool isGuestExpected)
     {
         int candidateUserId = userId;
 
         bool isGuest = GuestIdentity.IsGuestUserId(candidateUserId);
 
-        Assert.Equal(expectedIsGuest, isGuest);
+        Assert.Equal(isGuestExpected, isGuest);
     }
 }

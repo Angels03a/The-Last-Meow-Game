@@ -1,4 +1,5 @@
 using System;
+
 using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
@@ -29,10 +30,10 @@ namespace TLMG.Client.Communication
         /// <summary>Raised when the server responds to a change in cards per player.</summary>
         event EventHandler<ServerEventArgs<LobbyRoomTransition>> ChangeCardsPerPlayerResultReceived;
 
-        /// <summary>Se dispara con cada mensaje de chat que el servidor confirma.</summary>
+        /// <summary>Raised for each chat message confirmed by the server.</summary>
         event EventHandler<ServerEventArgs<ChatMessage>> ChatMessageReceived;
 
-        /// <summary>Se dispara cuando el chat pasa a estar disponible o deja de estarlo.</summary>
+        /// <summary>Raised when chat availability changes.</summary>
         event EventHandler ChatAvailabilityChanged;
 
         /// <summary>Raised when the start countdown changes.</summary>
@@ -50,7 +51,7 @@ namespace TLMG.Client.Communication
         /// <summary>The current player's account ID, or 0 without a registered session.</summary>
         int PlayerUserId { get; }
 
-        /// <summary>Obtiene si el servidor aceptó la suscripción al chat de la sala.</summary>
+        /// <summary>Indicates whether the server accepted the room chat subscription.</summary>
         bool IsChatSubscribed { get; }
 
         void RetryChatConnection();
@@ -87,9 +88,11 @@ namespace TLMG.Client.Communication
         /// <returns>True if sent. False if there is no room or the send fails.</returns>
         bool ChangeCardsPerPlayer(int cardsPerPlayerCount);
 
-        /// <summary>Envía un mensaje de chat; su eco por ChatMessageReceived es la única confirmación.</summary>
-        /// <param name="messageText">Texto capturado por el jugador.</param>
-        /// <returns>true si se envió; false si no hay sala, chat o falló el envío.</returns>
+        /// <summary>
+        /// Sends a chat message. Its echo through ChatMessageReceived is the only confirmation of acceptance.
+        /// </summary>
+        /// <param name="messageText">Message text entered by the player.</param>
+        /// <returns>True when sent. False when the room or chat is unavailable or transmission fails.</returns>
         bool SendChatMessage(string messageText);
     }
 }

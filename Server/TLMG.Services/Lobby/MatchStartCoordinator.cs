@@ -58,10 +58,12 @@ namespace TLMG.Services.Lobby
                     if (RecoverInterruptedMatchesInLock())
                     {
                         ReconcileCancelledStartsInLock();
-                        registrationResult = _gameHistoryRepository.RegisterStartedMatch(matchStartPreparation.GameRegistration);
+                        registrationResult = _gameHistoryRepository.RegisterStartedMatch(
+                            matchStartPreparation.GameRegistration);
                     }
 
-                    lobbyMembershipChange = _matchStartRegistry.CompleteMatchStart(caller, matchStartPreparation, registrationResult);
+                    lobbyMembershipChange = _matchStartRegistry.CompleteMatchStart(
+                        caller, matchStartPreparation, registrationResult);
 
                     if (lobbyMembershipChange.RecipientCallbacks.Count == EmptyCount)
                     {

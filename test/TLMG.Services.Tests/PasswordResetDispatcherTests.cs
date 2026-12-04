@@ -47,9 +47,9 @@ namespace TLMG.Services.Tests
             PasswordResetDispatcher dispatcher = CreateDispatcher();
             _players.Credentials = null;
 
-            bool result = dispatcher.SendResetCode(Email, CultureCode);
+            bool wasCodeSent = dispatcher.SendResetCode(Email, CultureCode);
 
-            Assert.False(result);
+            Assert.False(wasCodeSent);
             Assert.Empty(_codes.SavedCodes);
         }
 
@@ -59,9 +59,9 @@ namespace TLMG.Services.Tests
             PasswordResetDispatcher dispatcher = CreateDispatcher();
             _players.Credentials = new PlayerCredentials { Status = (CredentialsLookupStatus)999 };
 
-            bool result = dispatcher.SendResetCode(Email, CultureCode);
+            bool wasCodeSent = dispatcher.SendResetCode(Email, CultureCode);
 
-            Assert.False(result);
+            Assert.False(wasCodeSent);
             Assert.Empty(_codes.SavedCodes);
         }
 
@@ -86,7 +86,7 @@ namespace TLMG.Services.Tests
                 Status = CredentialsLookupStatus.Found,
                 UserId = PlayerUserId
             };
-            _codes.SaveCodeSucceeds = false;
+            _codes.IsCodeSaveSuccessful = false;
 
             bool wasHandled = dispatcher.SendResetCode(Email, CultureCode);
 

@@ -7,7 +7,7 @@ namespace TLMG.Services.Tests
 {
     internal sealed class VerificationCodeRepositoryStub : IVerificationCodeRepository
     {
-        internal bool SaveCodeSucceeds { get; set; } = true;
+        internal bool IsCodeSaveSuccessful { get; set; } = true;
 
         internal int? PendingIdToReturn { get; set; }
 
@@ -35,7 +35,8 @@ namespace TLMG.Services.Tests
             return PendingIdToReturn;
         }
 
-        public PlayerExistenceLookupStatus FindPendingRegistrationByEmail(string email, out PendingRegistrationRecord record)
+        public PlayerExistenceLookupStatus FindPendingRegistrationByEmail(
+            string email, out PendingRegistrationRecord record)
         {
             record = PendingRegistrationToReturn;
             PlayerExistenceLookupStatus status;
@@ -65,7 +66,7 @@ namespace TLMG.Services.Tests
         {
             SavedCodes.Add(verificationCodeRecord);
 
-            return SaveCodeSucceeds;
+            return IsCodeSaveSuccessful;
         }
 
         public VerificationCodeValidationResult ValidateCode(VerificationCodeRecord verificationCode, DateTime nowUtc)

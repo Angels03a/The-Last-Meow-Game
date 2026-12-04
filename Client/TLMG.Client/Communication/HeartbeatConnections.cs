@@ -88,7 +88,9 @@ namespace TLMG.Client.Communication
         {
             bool isExpected = Monitor.TryAcceptEcho(callback, sequence, heartbeatResult);
 
-            if (isExpected && heartbeatResult != null && !heartbeatResult.IsSuccess
+            bool hasExpectedResult = isExpected && heartbeatResult != null;
+
+            if (hasExpectedResult && !heartbeatResult.IsSuccess
                 && heartbeatResult.ErrorKey == SessionState.InvalidSessionErrorKey)
             {
                 _disconnectAndNotify();

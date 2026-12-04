@@ -26,17 +26,6 @@ namespace TLMG.Services.Tests
         private const string UnknownToken = "unknown-token";
         private const string ChatText = "hello";
 
-        public enum CallerShape
-        {
-            OwnChannel,
-            UnknownToken,
-            NullToken,
-            EmptyToken,
-            NullChannel,
-            EmptyChannel,
-            ChannelOwnedByAnotherPlayer
-        }
-
         [Fact]
         public void SubscribeToChat_WithRoomMember_AcceptsAndRegistersTheChannel()
         {
@@ -292,15 +281,15 @@ namespace TLMG.Services.Tests
             Assert.True(scenario.Registry.SubscribeToMatch(
                 otherCaller, scenario.MatchId, scenario.CallbackOf(otherUserId)).IsSuccess);
             SessionChannelCaller caller = BuildCaller(scenario, ownUserId, shape);
-            bool expectedSuccess = shape == CallerShape.OwnChannel;
+            bool isSuccessExpected = shape == CallerShape.OwnChannel;
             OperationResult chatResult = scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub());
             MatchDelivery matchResult = scenario.Registry.SubscribeToMatch(
                 caller, scenario.MatchId, scenario.CallbackOf(ownUserId));
 
-            Assert.Equal(expectedSuccess, chatResult.IsSuccess);
-            Assert.Equal(expectedSuccess, matchResult.IsSuccess);
+            Assert.Equal(isSuccessExpected, chatResult.IsSuccess);
+            Assert.Equal(isSuccessExpected, matchResult.IsSuccess);
 
-            if (expectedSuccess)
+            if (isSuccessExpected)
             {
                 Assert.Equal(string.Empty, chatResult.ErrorKey);
                 Assert.Null(matchResult.ErrorKey);
@@ -423,6 +412,17 @@ namespace TLMG.Services.Tests
             public void ChatHeartbeatEcho(int sequence, OperationResult heartbeatResult)
             {
             }
+        }
+
+        public enum CallerShape
+        {
+            OwnChannel,
+            UnknownToken,
+            NullToken,
+            EmptyToken,
+            NullChannel,
+            EmptyChannel,
+            ChannelOwnedByAnotherPlayer
         }
     }
 }

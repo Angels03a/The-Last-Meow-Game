@@ -22,7 +22,9 @@ namespace TLMG.Contracts
         [OperationContract(IsOneWay = true)]
         void BlockedPlayersReceived(BlockedPlayerList blockedPlayers);
 
-        /// <summary>Confirms persistence of the report without disclosing the target account's sanction history.</summary>
+        /// <summary>
+        /// Confirms persistence of the report without disclosing the target account's sanction history.
+        /// </summary>
         [OperationContract(IsOneWay = true)]
         void ReportPlayerCompleted(OperationResult operation);
 

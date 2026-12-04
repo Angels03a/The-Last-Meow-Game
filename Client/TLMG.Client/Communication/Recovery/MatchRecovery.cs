@@ -51,7 +51,9 @@ namespace TLMG.Client.Communication
 
         internal void Request()
         {
-            if (_session.HasSession && !_state.IsPending && !_state.IsExhausted)
+            bool canStartRecovery = _session.HasSession && !_state.IsPending;
+
+            if (canStartRecovery && !_state.IsExhausted)
             {
                 _state.Begin(_clock.ElapsedMilliseconds + RecoveryWindowMilliseconds);
             }
@@ -74,7 +76,7 @@ namespace TLMG.Client.Communication
             }
         }
 
-        internal void Discover(bool notifyMatchContextEnded = true)
+        internal void Discover(bool isEndNotificationRequested = true)
         {
             SessionRecovery context = _contextConnection.GetRecoveryContext();
             if (!context.IsSuccess && context.ErrorKey == SessionState.InvalidSessionErrorKey)
@@ -85,7 +87,7 @@ namespace TLMG.Client.Communication
             {
                 if (!context.RoomId.HasValue || !context.MatchId.HasValue)
                 {
-                    EndContext(notifyMatchContextEnded);
+                    EndContext(isEndNotificationRequested);
                 }
                 else
                 {
@@ -94,14 +96,14 @@ namespace TLMG.Client.Communication
             }
         }
 
-        private void EndContext(bool notifyMatchContextEnded = true)
+        private void EndContext(bool isEndNotificationRequested = true)
         {
             if (_roomState.CurrentRoom?.MatchId.HasValue == true)
             {
                 _clearRoom();
             }
             _state.Cancel();
-            if (notifyMatchContextEnded)
+            if (isEndNotificationRequested)
             {
                 _state.NotifyContextEnded();
             }

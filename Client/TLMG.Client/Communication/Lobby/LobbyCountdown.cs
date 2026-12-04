@@ -147,9 +147,9 @@ namespace TLMG.Client.Communication
             if (SecondsRemaining == NoCountdownSeconds)
             {
                 _timer.Stop();
-                bool shouldRequestStart = !_hasRequestedMatchStart || _isRetryScheduled;
+                bool canRequestStart = !_hasRequestedMatchStart || _isRetryScheduled;
 
-                if (shouldRequestStart)
+                if (canRequestStart)
                 {
                     _hasRequestedMatchStart = true;
                     _isRetryScheduled = false;

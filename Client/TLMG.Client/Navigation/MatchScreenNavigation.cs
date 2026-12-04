@@ -85,37 +85,38 @@ namespace TLMG.Client.Navigation
 
             if (canRestoreMatch)
             {
-                bool sameMatch = _displayedMatchId == view.MatchId;
+                bool isSameMatch = _displayedMatchId == view.MatchId;
                 _enteredMatchIds.Add(view.MatchId);
                 _displayedMatchId = view.MatchId;
                 _navigation.ClearHistory();
 
                 if (view.Phase == MatchRoundPhase.MatchFinished)
                 {
-                    if (!sameMatch || !(_navigation.CurrentView is GameOverScreen))
+                    if (!isSameMatch || !(_navigation.CurrentView is GameOverScreen))
                     {
                         _navigation.NavigateToWithoutHistory(ScreenId.GameOver, view);
                     }
                 }
                 else
                 {
-                    NavigateToRecoveredMatch(view, sameMatch);
+                    NavigateToRecoveredMatch(view, isSameMatch);
                 }
             }
         }
 
-        private void NavigateToRecoveredMatch(MatchView view, bool sameMatch)
+        private void NavigateToRecoveredMatch(MatchView view, bool isSameMatch)
         {
-            bool showKitten = !IsSpectator(view) && view.FugitiveKitten?.KittenPhase == FugitiveKittenPhase.InProgress;
+            bool isKittenVisible = !IsSpectator(view)
+                && view.FugitiveKitten?.KittenPhase == FugitiveKittenPhase.InProgress;
 
-            if (showKitten)
+            if (isKittenVisible)
             {
-                if (!sameMatch || !(_navigation.CurrentView is FugitiveKittenScreen))
+                if (!isSameMatch || !(_navigation.CurrentView is FugitiveKittenScreen))
                 {
                     _navigation.NavigateToWithoutHistory(ScreenId.FugitiveKitten, view.MatchId);
                 }
             }
-            else if (!sameMatch || !(_navigation.CurrentView is GameplayScreen))
+            else if (!isSameMatch || !(_navigation.CurrentView is GameplayScreen))
             {
                 _navigation.NavigateToWithoutHistory(ScreenId.Gameplay);
             }
@@ -127,7 +128,9 @@ namespace TLMG.Client.Navigation
 
             foreach (MatchPlayerView player in view.Players ?? Array.Empty<MatchPlayerView>())
             {
-                if (player != null && player.UserId == _connection.PlayerUserId && player.IsEliminated)
+                bool isLocalPlayer = player != null && player.UserId == _connection.PlayerUserId;
+
+                if (isLocalPlayer && player.IsEliminated)
                 {
                     isSpectator = true;
                 }

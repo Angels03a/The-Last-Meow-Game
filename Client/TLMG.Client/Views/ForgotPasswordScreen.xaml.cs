@@ -1,4 +1,5 @@
 using System.Windows;
+
 using TLMG.Client.ViewModels;
 
 namespace TLMG.Client.Views
@@ -15,7 +16,7 @@ namespace TLMG.Client.Views
             DataContext = forgotPasswordViewModel;
         }
 
-        private void TxtEmail_LostFocus(object sender, RoutedEventArgs e)
+        private void TxtEmail_LostFocus(object sender, RoutedEventArgs eventArguments)
         {
             _viewModel.ValidateEmailOnly();
         }

@@ -1,10 +1,11 @@
-﻿using log4net;
-using System;
+﻿using System;
 using System.IO;
 using System.Net;
 using System.Net.Mail;
 using System.Xml;
 using System.Xml.Linq;
+
+using log4net;
 
 namespace TLMG.Services.Utilities
 {
@@ -19,13 +20,13 @@ namespace TLMG.Services.Utilities
 
         public EmailUtility()
         {
-            const string configurationFileName = "EmailConfig.xml";
-            const string smtpServerNodeName = "SmtpServer";
-            const string smtpPortNodeName = "SmtpPort";
-            const string senderEmailNodeName = "SenderEmail";
-            const string appPasswordNodeName = "AppPassword";
+            const string ConfigurationFileName = "EmailConfig.xml";
+            const string SmtpServerNodeName = "SmtpServer";
+            const string SmtpPortNodeName = "SmtpPort";
+            const string SenderEmailNodeName = "SenderEmail";
+            const string AppPasswordNodeName = "AppPassword";
 
-            string configurationPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, configurationFileName);
+            string configurationPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ConfigurationFileName);
 
             try
             {
@@ -34,13 +35,14 @@ namespace TLMG.Services.Utilities
 
                 if (rootElement != null)
                 {
-                    XElement smtpServerElement = rootElement.Element(smtpServerNodeName);
-                    XElement smtpPortElement = rootElement.Element(smtpPortNodeName);
-                    XElement senderEmailElement = rootElement.Element(senderEmailNodeName);
-                    XElement appPasswordElement = rootElement.Element(appPasswordNodeName);
+                    XElement smtpServerElement = rootElement.Element(SmtpServerNodeName);
+                    XElement smtpPortElement = rootElement.Element(SmtpPortNodeName);
+                    XElement senderEmailElement = rootElement.Element(SenderEmailNodeName);
+                    XElement appPasswordElement = rootElement.Element(AppPasswordNodeName);
 
-                    if (smtpServerElement != null && smtpPortElement != null && senderEmailElement 
-                        != null && appPasswordElement != null)
+                    bool hasSmtpEndpoint = smtpServerElement != null && smtpPortElement != null;
+
+                    if (hasSmtpEndpoint && senderEmailElement != null && appPasswordElement != null)
                     {
                         _smtpServer = smtpServerElement.Value;
                         _port = int.Parse(smtpPortElement.Value);
@@ -49,17 +51,19 @@ namespace TLMG.Services.Utilities
                     }
                     else
                     {
-                        _log.Error($"Faltan elementos XML obligatorios en {configurationFileName}.");
+                        _log.Error($"Faltan elementos XML obligatorios en {ConfigurationFileName}.");
                     }
                 }
             }
             catch (FileNotFoundException fileNotFoundException)
             {
-                _log.Error($"No se encontró el archivo de configuración en {configurationPath}.", fileNotFoundException);
+                _log.Error(
+                    $"No se encontró el archivo de configuración en {configurationPath}.", fileNotFoundException);
             }
             catch (DirectoryNotFoundException directoryNotFoundException)
             {
-                _log.Error($"No se encontró el directorio de configuración de {configurationPath}.", directoryNotFoundException);
+                _log.Error($"No se encontró el directorio de configuración de {configurationPath}.",
+                    directoryNotFoundException);
             }
             catch (XmlException xmlException)
             {
@@ -67,20 +71,20 @@ namespace TLMG.Services.Utilities
             }
             catch (FormatException formatException)
             {
-                _log.Error($"El valor de SmtpPort en {configurationFileName} debe ser un entero.", formatException);
+                _log.Error($"El valor de SmtpPort en {ConfigurationFileName} debe ser un entero.", formatException);
             }
         }
 
         public bool SendEmail(string recipientEmail, string subject, string body)
         {
-            const string senderDisplayName = "The Last Meow";
+            const string SenderDisplayName = "The Last Meow";
             bool isOperationSendEmailSuccessful = false;
 
             try
             {
                 using (MailMessage mailMessage = new MailMessage())
                 {
-                    mailMessage.From = new MailAddress(_senderEmail, senderDisplayName);
+                    mailMessage.From = new MailAddress(_senderEmail, SenderDisplayName);
                     mailMessage.To.Add(recipientEmail);
                     mailMessage.Subject = subject;
                     mailMessage.Body = body;

@@ -1,5 +1,7 @@
 ﻿using System;
+
 using log4net;
+
 using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
 using TLMG.Domain.Entities;
@@ -111,8 +113,10 @@ namespace TLMG.Services.Accounts
             }
             else if (credentials.Status == CredentialsLookupStatus.Found)
             {
-                if (credentials.UserId > ValidationRules.NoUserId
-                    && !string.IsNullOrWhiteSpace(credentials.Nickname)
+                bool hasPlayerIdentity = credentials.UserId > ValidationRules.NoUserId
+                    && !string.IsNullOrWhiteSpace(credentials.Nickname);
+
+                if (hasPlayerIdentity
                     && !string.IsNullOrWhiteSpace(credentials.PasswordHash))
                 {
                     isAuthenticated = TryVerifyKnownPlayer(credentials, password, out errorKey);
@@ -178,17 +182,17 @@ namespace TLMG.Services.Accounts
 
         private static string FindSanctionErrorKey(SuspensionLiftStatus status)
         {
-            const string accountSuspendedErrorKey = "Login_AccountSuspendedError";
-            const string accountBannedErrorKey = "Login_AccountBannedError";
+            const string AccountSuspendedErrorKey = "Login_AccountSuspendedError";
+            const string AccountBannedErrorKey = "Login_AccountBannedError";
             string errorKey = ErrorKeys.Login.DataModel;
 
             if (status == SuspensionLiftStatus.StillSuspended)
             {
-                errorKey = accountSuspendedErrorKey;
+                errorKey = AccountSuspendedErrorKey;
             }
             else if (status == SuspensionLiftStatus.Banned)
             {
-                errorKey = accountBannedErrorKey;
+                errorKey = AccountBannedErrorKey;
             }
 
             return errorKey;

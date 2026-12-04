@@ -14,7 +14,6 @@ namespace TLMG.Client.ViewModels
     public class ProfileViewModel : ViewModelBase
     {
         private const string LastPasswordChangeFormatKey = "Profile_LastPasswordChange";
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private const string ProfileDataModelErrorKey = "Profile_DataModelError";
         private const int InitialStatisticValue = 0;
         private const int MinimumRank = 1;
@@ -353,7 +352,7 @@ namespace TLMG.Client.ViewModels
         {
             if (string.IsNullOrWhiteSpace(errorKey))
             {
-                errorKey = UnexpectedErrorKey;
+                errorKey = ErrorMessageHelper.UnexpectedErrorKey;
             }
 
             NicknameError.ShowError(LanguageManager.FindText(errorKey));

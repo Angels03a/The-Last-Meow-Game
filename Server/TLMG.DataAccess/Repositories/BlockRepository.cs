@@ -15,16 +15,16 @@ namespace TLMG.DataAccess.Repositories
 
         public BlockWriteStatus BlockPlayer(int blockerUserId, int blockedUserId)
         {
-            const string command = "EXEC dbo.BlockPlayer @id_user_blocker, @id_user_blocked";
-            BlockWriteStatus status = ExecuteBlockProcedure(command, blockerUserId, blockedUserId);
+            const string Command = "EXEC dbo.BlockPlayer @id_user_blocker, @id_user_blocked";
+            BlockWriteStatus status = ExecuteBlockProcedure(Command, blockerUserId, blockedUserId);
 
             return status;
         }
 
         public BlockWriteStatus UnblockPlayer(int blockerUserId, int blockedUserId)
         {
-            const string command = "EXEC dbo.UnblockPlayer @id_user_blocker, @id_user_blocked";
-            BlockWriteStatus status = ExecuteBlockProcedure(command, blockerUserId, blockedUserId);
+            const string Command = "EXEC dbo.UnblockPlayer @id_user_blocker, @id_user_blocked";
+            BlockWriteStatus status = ExecuteBlockProcedure(Command, blockerUserId, blockedUserId);
 
             return status;
         }

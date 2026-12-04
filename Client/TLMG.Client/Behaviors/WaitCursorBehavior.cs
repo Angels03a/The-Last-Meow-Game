@@ -53,7 +53,7 @@ namespace TLMG.Client.Behaviors
             }
         }
 
-        private static void OnElementUnloaded(object sender, RoutedEventArgs eventArgs)
+        private static void OnElementUnloaded(object sender, RoutedEventArgs eventArguments)
         {
             DependencyObject element = sender as DependencyObject;
 

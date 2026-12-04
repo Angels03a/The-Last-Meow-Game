@@ -23,7 +23,7 @@ namespace TLMG.Services.Tests
         private const int RoundsToWin = 2;
         private const string NicknamePrefix = "Jugador";
 
-        internal static readonly DateTime StartUtc = new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
+        internal static readonly DateTime _startUtc = new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
 
         internal static MatchState CreateStarted()
         {
@@ -47,14 +47,14 @@ namespace TLMG.Services.Tests
                 { ThirdPlayerId, NicknamePrefix + ThirdPlayerId }
             };
 
-            const int initialMatchVersion = 1;
+            const int InitialMatchVersion = 1;
             Dictionary<int, string> avatarKeys = new Dictionary<int, string>
             {
                 { FirstPlayerId, FirstAvatarKey },
                 { SecondPlayerId, SecondAvatarKey },
                 { ThirdPlayerId, AvatarCatalog.DefaultAvatarKey }
             };
-            MatchViewContext context = new MatchViewContext(Guid.NewGuid(), initialMatchVersion,
+            MatchViewContext context = new MatchViewContext(Guid.NewGuid(), InitialMatchVersion,
                 matchState, nicknames, avatarKeys, lastChallenge, guestUserIds);
 
             return context;
@@ -83,8 +83,8 @@ namespace TLMG.Services.Tests
         internal static MatchState ReachBlindPunishment()
         {
             MatchState matchState = ReachChallengeReady(CardKind.FatalCat);
-            matchState.RevealCard(FirstPlayerId, FirstPlayerId, StartUtc);
-            matchState.RevealCard(FirstPlayerId, SecondPlayerId, StartUtc);
+            matchState.RevealCard(FirstPlayerId, FirstPlayerId, _startUtc);
+            matchState.RevealCard(FirstPlayerId, SecondPlayerId, _startUtc);
 
             return matchState;
         }
@@ -98,7 +98,7 @@ namespace TLMG.Services.Tests
             matchState.OpenBet(FirstPlayerId, OneCardBet);
             matchState.WithdrawFromBet(SecondPlayerId);
             matchState.WithdrawFromBet(ThirdPlayerId);
-            matchState.RevealCard(FirstPlayerId, FirstPlayerId, StartUtc);
+            matchState.RevealCard(FirstPlayerId, FirstPlayerId, _startUtc);
 
             return matchState;
         }
@@ -115,7 +115,7 @@ namespace TLMG.Services.Tests
                 matchState.OpenBet(FirstPlayerId, OneCardBet);
                 matchState.WithdrawFromBet(SecondPlayerId);
                 matchState.WithdrawFromBet(ThirdPlayerId);
-                matchState.RevealCard(FirstPlayerId, FirstPlayerId, StartUtc);
+                matchState.RevealCard(FirstPlayerId, FirstPlayerId, _startUtc);
             }
 
             return matchState;

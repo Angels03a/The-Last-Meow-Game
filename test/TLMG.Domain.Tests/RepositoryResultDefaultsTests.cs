@@ -1,5 +1,6 @@
-using TLMG.Domain.Repositories;
 using Xunit;
+
+using TLMG.Domain.Repositories;
 
 namespace TLMG.Domain.Tests
 {

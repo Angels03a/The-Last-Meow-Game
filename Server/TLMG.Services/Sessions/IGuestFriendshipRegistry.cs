@@ -2,6 +2,9 @@
 
 namespace TLMG.Services.Sessions
 {
+    /// <summary>
+    /// Manages session-scoped friendships and requests involving guest players.
+    /// </summary>
     public interface IGuestFriendshipRegistry
     {
         bool TryFindGuestByNickname(string nickname, out int guestUserId, out string guestNickname);

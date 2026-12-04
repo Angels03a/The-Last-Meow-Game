@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics;
 using System.Windows.Threading;
+
 using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
@@ -221,6 +222,42 @@ namespace TLMG.Client.Communication
             remove { _sessionLifecycle.ConnectionLost -= value; }
         }
 
+        public event EventHandler RecoveryStateChanged
+        {
+            add { _recoveryState.Changed += value; }
+            remove { _recoveryState.Changed -= value; }
+        }
+
+        internal event EventHandler<ServerEventArgs<MatchView>> MatchRecoveryReady
+        {
+            add { _recoveryState.Ready += value; }
+            remove { _recoveryState.Ready -= value; }
+        }
+
+        internal event EventHandler MatchContextEnded
+        {
+            add { _recoveryState.ContextEnded += value; }
+            remove { _recoveryState.ContextEnded -= value; }
+        }
+
+        public event EventHandler<ServerEventArgs<string>> ChatErrorReceived
+        {
+            add { _chatConnection.ChatErrorReceived += value; }
+            remove { _chatConnection.ChatErrorReceived -= value; }
+        }
+
+        public event EventHandler<ServerEventArgs<ChatMessage>> ChatMessageReceived
+        {
+            add { _chatConnection.ChatMessageReceived += value; }
+            remove { _chatConnection.ChatMessageReceived -= value; }
+        }
+
+        public event EventHandler ChatAvailabilityChanged
+        {
+            add { _chatConnection.ChatAvailabilityChanged += value; }
+            remove { _chatConnection.ChatAvailabilityChanged -= value; }
+        }
+
         internal IModerationConnection Moderation { get { return _moderationConnection; } }
 
         internal IFriendsConnection Friends { get { return _friendsConnection; } }
@@ -264,6 +301,11 @@ namespace TLMG.Client.Communication
 
         public string PlayerNickname { get { return _sessionState.PlayerNickname; } }
 
+        public bool IsMatchRecoveryPending { get { return _recoveryState.IsPending; } }
+        public bool IsMatchRecoveryExhausted { get { return _recoveryState.IsExhausted; } }
+
+        public bool IsChatSubscribed { get { return _chatConnection.IsSubscribed; } }
+
         public bool StartRegisteredSession(SessionAuthentication operationLogInResult)
         {
             bool wasStarted = _sessionLifecycle.StartRegisteredSession(operationLogInResult);
@@ -293,32 +335,11 @@ namespace TLMG.Client.Communication
         internal static ResultType NormalizeOperationResult<ResultType>(ResultType result)
             where ResultType : OperationResult, new()
         {
-            const string UnexpectedErrorKey = "Common_UnexpectedError";
-            ResultType normalizedResult = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
+            ResultType normalizedResult = OperationResultNormalizer.Normalize(
+                result, ErrorMessageHelper.UnexpectedErrorKey);
 
             return normalizedResult;
         }
-
-        public event EventHandler RecoveryStateChanged
-        {
-            add { _recoveryState.Changed += value; }
-            remove { _recoveryState.Changed -= value; }
-        }
-
-        internal event EventHandler<ServerEventArgs<MatchView>> MatchRecoveryReady
-        {
-            add { _recoveryState.Ready += value; }
-            remove { _recoveryState.Ready -= value; }
-        }
-
-        internal event EventHandler MatchContextEnded
-        {
-            add { _recoveryState.ContextEnded += value; }
-            remove { _recoveryState.ContextEnded -= value; }
-        }
-
-        public bool IsMatchRecoveryPending { get { return _recoveryState.IsPending; } }
-        public bool IsMatchRecoveryExhausted { get { return _recoveryState.IsExhausted; } }
 
         public void RetryMatchRecovery()
         {
@@ -331,26 +352,6 @@ namespace TLMG.Client.Communication
 
             return context;
         }
-
-        public event EventHandler<ServerEventArgs<string>> ChatErrorReceived
-        {
-            add { _chatConnection.ChatErrorReceived += value; }
-            remove { _chatConnection.ChatErrorReceived -= value; }
-        }
-
-        public event EventHandler<ServerEventArgs<ChatMessage>> ChatMessageReceived
-        {
-            add { _chatConnection.ChatMessageReceived += value; }
-            remove { _chatConnection.ChatMessageReceived -= value; }
-        }
-
-        public event EventHandler ChatAvailabilityChanged
-        {
-            add { _chatConnection.ChatAvailabilityChanged += value; }
-            remove { _chatConnection.ChatAvailabilityChanged -= value; }
-        }
-
-        public bool IsChatSubscribed { get { return _chatConnection.IsSubscribed; } }
 
         public bool SendChatMessage(string messageText)
         {

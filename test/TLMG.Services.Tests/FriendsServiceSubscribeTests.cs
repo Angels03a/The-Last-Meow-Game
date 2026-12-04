@@ -121,7 +121,7 @@ namespace TLMG.Services.Tests
         public void SubscribeToFriends_WhenThePendingLookupFails_RejectsWithUnexpectedErrorAndRegistersNothing()
         {
             FriendsScenario scenario = new FriendsScenario(false);
-            scenario.Repository.FailPendingLookup = true;
+            scenario.Repository.IsPendingLookupFailureEnabled = true;
 
             ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.BravoToken, FriendsChannelId, new FriendsCallbackStub());
@@ -136,7 +136,7 @@ namespace TLMG.Services.Tests
         public void SubscribeToFriends_WhenTheBlockLookupFails_RejectsWithUnexpectedErrorAndRegistersNothing()
         {
             FriendsScenario scenario = new FriendsScenario(false);
-            scenario.Blocks.FailLookup = true;
+            scenario.Blocks.IsLookupFailureEnabled = true;
 
             ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.BravoToken, FriendsChannelId, new FriendsCallbackStub());
@@ -151,7 +151,7 @@ namespace TLMG.Services.Tests
         public void SubscribeToFriends_WhenTheFriendListLookupFails_RejectsWithUnexpectedErrorAndRegistersNothing()
         {
             FriendsScenario scenario = new FriendsScenario(false);
-            scenario.Repository.FailFriendListLookup = true;
+            scenario.Repository.IsFriendListLookupFailureEnabled = true;
 
             ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.BravoToken, FriendsChannelId, new FriendsCallbackStub());

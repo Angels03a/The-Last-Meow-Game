@@ -115,8 +115,8 @@ namespace TLMG.Services.Tests
             LobbyScenario scenario = new LobbyScenario();
             LobbyCallbackStub secondCallback = new LobbyCallbackStub();
             LobbyCallbackStub thirdCallback = new LobbyCallbackStub();
-            LobbyReadinessHelper.AddPlayer(scenario, SecondUserId, SecondChannelId, secondCallback);
-            LobbyReadinessHelper.AddPlayer(scenario, ThirdUserId, ThirdChannelId, thirdCallback);
+            scenario.AddPlayer(SecondUserId, SecondChannelId, secondCallback);
+            scenario.AddPlayer(ThirdUserId, ThirdChannelId, thirdCallback);
             LobbyService service = scenario.Service;
             SessionChannelCaller creatorCaller = new SessionChannelCaller(
                 scenario.CreatorToken,
@@ -141,8 +141,8 @@ namespace TLMG.Services.Tests
             LobbyScenario scenario = new LobbyScenario();
             LobbyCallbackStub secondCallback = new LobbyCallbackStub();
             LobbyCallbackStub thirdCallback = new LobbyCallbackStub();
-            LobbyReadinessHelper.AddPlayer(scenario, SecondUserId, SecondChannelId, secondCallback);
-            LobbyReadinessHelper.AddPlayer(scenario, ThirdUserId, ThirdChannelId, thirdCallback);
+            scenario.AddPlayer(SecondUserId, SecondChannelId, secondCallback);
+            scenario.AddPlayer(ThirdUserId, ThirdChannelId, thirdCallback);
             LobbyService service = scenario.Service;
             SessionChannelCaller creatorCaller = new SessionChannelCaller(
                 scenario.CreatorToken,
@@ -164,8 +164,8 @@ namespace TLMG.Services.Tests
         public void ChangeCardsPerPlayer_WithDifferentValue_LeavesEveryPlayerNotReady()
         {
             LobbyScenario scenario = new LobbyScenario();
-            string secondToken = LobbyReadinessHelper.AddPlayer(scenario, SecondUserId, SecondChannelId, null);
-            string thirdToken = LobbyReadinessHelper.AddPlayer(scenario, ThirdUserId, ThirdChannelId, null);
+            string secondToken = scenario.AddPlayer(SecondUserId, SecondChannelId, null);
+            string thirdToken = scenario.AddPlayer(ThirdUserId, ThirdChannelId, null);
             LobbyReadinessHelper.MarkReady(scenario, scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
             LobbyReadinessHelper.MarkReady(scenario, secondToken, SecondChannelId);
             LobbyReadinessHelper.MarkReady(scenario, thirdToken, ThirdChannelId);
@@ -187,7 +187,7 @@ namespace TLMG.Services.Tests
         public void ChangeCardsPerPlayer_WithSameValue_SucceedsWithoutResettingReady()
         {
             LobbyScenario scenario = new LobbyScenario();
-            LobbyReadinessHelper.AddPlayer(scenario, SecondUserId, SecondChannelId, new LobbyCallbackStub());
+            scenario.AddPlayer(SecondUserId, SecondChannelId, new LobbyCallbackStub());
             LobbyReadinessHelper.MarkReady(scenario, scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
             LobbyService service = scenario.Service;
             SessionChannelCaller creatorCaller = new SessionChannelCaller(
@@ -314,7 +314,8 @@ namespace TLMG.Services.Tests
         {
             LobbyScenario scenario = new LobbyScenario();
             LobbyService service = scenario.Service;
-            SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
+            SessionChannelCaller creatorCaller = new SessionChannelCaller(
+                scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
 
             ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangePlayerReadiness(creatorCaller, null);
@@ -331,9 +332,8 @@ namespace TLMG.Services.Tests
             LobbyScenario scenario = new LobbyScenario();
             LobbyCallbackStub secondCallback = new LobbyCallbackStub();
             LobbyCallbackStub thirdCallback = new LobbyCallbackStub();
-            string secondToken = LobbyReadinessHelper.AddPlayer(
-                scenario, SecondUserId, SecondChannelId, secondCallback);
-            string thirdToken = LobbyReadinessHelper.AddPlayer(scenario, ThirdUserId, ThirdChannelId, thirdCallback);
+            string secondToken = scenario.AddPlayer(SecondUserId, SecondChannelId, secondCallback);
+            string thirdToken = scenario.AddPlayer(ThirdUserId, ThirdChannelId, thirdCallback);
             LobbyReadinessHelper.MarkReady(scenario, scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
             LobbyReadinessHelper.MarkReady(scenario, secondToken, SecondChannelId);
             LobbyService service = scenario.Service;
@@ -357,7 +357,8 @@ namespace TLMG.Services.Tests
         {
             LobbyScenario scenario = new LobbyScenario();
             LobbyService service = scenario.Service;
-            SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
+            SessionChannelCaller creatorCaller = new SessionChannelCaller(
+                scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
 
             ResultWithNotification<MatchStartAuthorization> actual =
                 service.RequestMatchStart(creatorCaller, null);
@@ -411,10 +412,11 @@ namespace TLMG.Services.Tests
         public void RequestMatchStart_WithPlayersNotReady_CreatesNoMatchAndDoesNotAskToRetry()
         {
             LobbyScenario scenario = new LobbyScenario();
-            LobbyReadinessHelper.AddPlayer(scenario, SecondUserId, SecondChannelId, new LobbyCallbackStub());
-            LobbyReadinessHelper.AddPlayer(scenario, ThirdUserId, ThirdChannelId, new LobbyCallbackStub());
+            scenario.AddPlayer(SecondUserId, SecondChannelId, new LobbyCallbackStub());
+            scenario.AddPlayer(ThirdUserId, ThirdChannelId, new LobbyCallbackStub());
             LobbyService service = scenario.Service;
-            SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
+            SessionChannelCaller creatorCaller = new SessionChannelCaller(
+                scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
 
             ResultWithNotification<MatchStartAuthorization> actual = service.RequestMatchStart(
                 creatorCaller, new MatchStartConfirmation { RoomId = scenario.RoomId, CountdownId = 0 });
@@ -451,10 +453,8 @@ namespace TLMG.Services.Tests
                 Scenario = new LobbyScenario(new SessionRegistry(clock.ReadUtcNow));
                 SecondCallback = new LobbyCallbackStub();
                 ThirdCallback = new LobbyCallbackStub();
-                string secondToken = LobbyReadinessHelper.AddPlayer(
-                    Scenario, SecondUserId, SecondChannelId, SecondCallback);
-                string thirdToken = LobbyReadinessHelper.AddPlayer(
-                    Scenario, ThirdUserId, ThirdChannelId, ThirdCallback);
+                string secondToken = Scenario.AddPlayer(SecondUserId, SecondChannelId, SecondCallback);
+                string thirdToken = Scenario.AddPlayer(ThirdUserId, ThirdChannelId, ThirdCallback);
                 LobbyReadinessHelper.MarkReady(Scenario, Scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
                 LobbyReadinessHelper.MarkReady(Scenario, secondToken, SecondChannelId);
                 CountdownId = LobbyReadinessHelper.MarkReady(Scenario, thirdToken, ThirdChannelId)

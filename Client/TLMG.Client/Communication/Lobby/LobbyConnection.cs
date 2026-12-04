@@ -108,8 +108,10 @@ namespace TLMG.Client.Communication
 
             bool wasCreateRoomSent = false;
 
-            if (_session.HasRegisteredSession && _roomState.CanRequestRoomEntry
-                && !_invitations.IsAcceptancePending && _lifecycle.Open())
+            bool canCreateRoom = _session.HasRegisteredSession && _roomState.CanRequestRoomEntry
+                && !_invitations.IsAcceptancePending;
+
+            if (canCreateRoom && _lifecycle.Open())
             {
                 wasCreateRoomSent = ConnectionSender.TrySend(SendRoomCreation,
                     "crear una sala", _lifecycle.Close);
@@ -128,7 +130,9 @@ namespace TLMG.Client.Communication
 
             bool wasRequestEnterLobbySent = false;
 
-            if (_session.HasSession && roomId > NoRoomId && _roomState.CanRequestRoomEntry
+            bool canRequestEntry = _session.HasSession && roomId > NoRoomId && _roomState.CanRequestRoomEntry;
+
+            if (canRequestEntry
                 && !_invitations.IsAcceptancePending && !_recoveryState.LobbyUntil.HasValue
                 && _lifecycle.Open())
             {
@@ -176,7 +180,9 @@ namespace TLMG.Client.Communication
             }
 
             bool wasSent = false;
-            if (_roomState.CurrentRoom != null && _roomState.CurrentRoom.MatchId == matchId
+            bool hasFinishedMatchRoom = _roomState.CurrentRoom != null && _roomState.CurrentRoom.MatchId == matchId;
+
+            if (hasFinishedMatchRoom
                 && _roomState.PendingLeaveRequests == LobbyRoomState.NoPendingLeaveRequests
                 && _lifecycle.Open())
             {

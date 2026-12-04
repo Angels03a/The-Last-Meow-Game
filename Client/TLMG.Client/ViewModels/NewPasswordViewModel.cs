@@ -1,7 +1,9 @@
-﻿using CommunityToolkit.Mvvm.Input;
-using System;
+﻿using System;
 using System.Windows.Input;
 using System.Windows.Threading;
+
+using CommunityToolkit.Mvvm.Input;
+
 using TLMG.Client.Communication;
 using TLMG.Client.Navigation;
 using TLMG.Client.UsersManagerReference;
@@ -186,12 +188,12 @@ namespace TLMG.Client.ViewModels
         {
             bool hasNewPassword = !string.IsNullOrWhiteSpace(NewPassword);
             bool hasConfirmation = !string.IsNullOrWhiteSpace(ConfirmPassword);
-            bool areFieldsFilled = hasNewPassword && hasConfirmation;
+            bool hasRequiredFields = hasNewPassword && hasConfirmation;
             bool isPasswordStrong = InputValidator.MeetsPasswordPolicy(NewPassword);
-            bool doPasswordsMatch = InputValidator.DoPasswordsMatch(NewPassword, ConfirmPassword);
+            bool hasMatchingPasswords = InputValidator.DoPasswordsMatch(NewPassword, ConfirmPassword);
             bool isFormValid = false;
 
-            if (!areFieldsFilled)
+            if (!hasRequiredFields)
             {
                 FormMessage.ShowError(LanguageManager.FindText(IncompleteFieldsErrorKey));
             }
@@ -199,7 +201,7 @@ namespace TLMG.Client.ViewModels
             {
                 PasswordError.ShowError(LanguageManager.FindText(PolicyErrorKey));
             }
-            else if (!doPasswordsMatch)
+            else if (!hasMatchingPasswords)
             {
                 ConfirmPasswordError.ShowError(LanguageManager.FindText(MismatchErrorKey));
             }
@@ -299,7 +301,7 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        private void OnRedirectTimerTick(object sender, EventArgs eventArgs)
+        private void OnRedirectTimerTick(object sender, EventArgs eventArguments)
         {
             StopRedirectTimer();
             IsBusy = false;

@@ -2,27 +2,24 @@
 
 namespace TLMG.Client.Navigation
 {
-    /// <summary>
-    /// Diálogos que los ViewModels piden sin conocer las vistas. Reciben claves de recurso, nunca textos: la
-    /// traducción al idioma activo la hace la implementación (D-64).
-    /// </summary>
+    /// <summary>Provides dialogs to view models and resolves resource keys in the active language (D-64).</summary>
     public interface IDialogManager
     {
-        /// <summary>Muestra un error al jugador.</summary>
-        /// <param name="errorKey">ErrorKey recibida del servidor o clave de recurso del cliente.</param>
+        /// <summary>Shows an error to the player.</summary>
+        /// <param name="errorKey">Server error key or client resource key.</param>
         void ShowError(string errorKey);
 
-        /// <summary>Informa al jugador de algo que salió bien; solo tiene el botón Aceptar.</summary>
-        /// <param name="messageKey">Clave de recurso del mensaje.</param>
+        /// <summary>Shows a success message with a single acknowledgment button.</summary>
+        /// <param name="messageKey">Message resource key.</param>
         void ShowMessage(string messageKey);
 
-        /// <summary>Pide al jugador que confirme o cancele una acción.</summary>
-        /// <param name="messageKey">Clave de recurso del mensaje.</param>
-        /// <param name="titleKey">Clave de recurso del título.</param>
-        /// <returns><c>true</c> si el jugador confirmó; <c>false</c> si canceló.</returns>
+        /// <summary>Asks the player to confirm or cancel an action.</summary>
+        /// <param name="messageKey">Message resource key.</param>
+        /// <param name="titleKey">Title resource key.</param>
+        /// <returns><c>true</c> when the player confirms and <c>false</c> when the player cancels.</returns>
         bool Confirm(string messageKey, string titleKey);
 
-        /// <summary>Muestra una confirmación personalizada y conserva la respuesta elegida.</summary>
+        /// <summary>Shows a custom confirmation dialog and records the selected response.</summary>
         DialogResult ConfirmWithResult(string messageKey, string titleKey);
     }
 }

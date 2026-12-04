@@ -3,19 +3,19 @@ using System.Runtime.Serialization;
 
 namespace TLMG.Contracts.DataContracts
 {
-    /// <summary>Petición de envío de un mensaje al chat de la sala.</summary>
+    /// <summary>A request to send a message to the room chat.</summary>
     [DataContract]
     public class ChatMessageSubmission
     {
-        /// <summary>Identificador del cliente para correlacionar el eco o el rechazo; no evita duplicados.</summary>
+        /// <summary>Client identifier for correlating an echo or rejection. It does not prevent duplicates.</summary>
         [DataMember]
         public Guid ClientMessageId { get; set; }
 
-        /// <summary>Sala a la que el emisor debe pertenecer.</summary>
+        /// <summary>Room to which the sender must belong.</summary>
         [DataMember]
         public int RoomId { get; set; }
 
-        /// <summary>Texto que el servidor recorta y normaliza antes de validar.</summary>
+        /// <summary>Text that the server trims and normalizes before validation.</summary>
         [DataMember]
         public string Text { get; set; }
     }

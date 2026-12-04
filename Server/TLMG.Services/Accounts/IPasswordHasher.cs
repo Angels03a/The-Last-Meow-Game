@@ -1,19 +1,17 @@
 ﻿namespace TLMG.Services.Accounts
 {
-    /// <summary>
-    /// Calcula y verifica el hash de las contraseñas; solo el servidor lo usa (D-44).
-    /// </summary>
+    /// <summary>Provides server-side password hashing and verification (D-44).</summary>
     public interface IPasswordHasher
     {
-        /// <summary>Calcula el hash de una contraseña con una sal aleatoria nueva.</summary>
-        /// <param name="password">Contraseña en texto plano.</param>
-        /// <returns>El valor a guardar, con el formato versionado v1$sal$hash.</returns>
+        /// <summary>Hashes a password with a newly generated random salt.</summary>
+        /// <param name="password">Plaintext password.</param>
+        /// <returns>The value to store in the versioned v1$salt$hash format.</returns>
         string HashPassword(string password);
 
-        /// <summary>Comprueba una contraseña contra el valor guardado.</summary>
-        /// <param name="password">Contraseña en texto plano.</param>
-        /// <param name="storedHash">Valor guardado en la base de datos.</param>
-        /// <returns>true si coincide; false si no coincide o el valor guardado no tiene el formato v1.</returns>
+        /// <summary>Verifies a password against the stored hash.</summary>
+        /// <param name="password">Plaintext password.</param>
+        /// <param name="storedHash">Value stored in the database.</param>
+        /// <returns>True on a match. False on a mismatch or when the stored value is outside the v1 format.</returns>
         bool VerifyPassword(string password, string storedHash);
     }
 }

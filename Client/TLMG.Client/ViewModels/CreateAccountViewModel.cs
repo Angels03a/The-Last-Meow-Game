@@ -1,8 +1,10 @@
-﻿using CommunityToolkit.Mvvm.Input;
-using System.Windows.Input;
+﻿using System.Windows.Input;
+
+using CommunityToolkit.Mvvm.Input;
+
 using TLMG.Client.Communication;
-using TLMG.Client.Navigation;
 using TLMG.Client.Models;
+using TLMG.Client.Navigation;
 using TLMG.Client.UsersManagerReference;
 using TLMG.Client.Validation;
 
@@ -196,10 +198,10 @@ namespace TLMG.Client.ViewModels
             bool hasEmail = !string.IsNullOrWhiteSpace(Email);
             bool hasPassword = !string.IsNullOrEmpty(Password);
             bool hasConfirmation = !string.IsNullOrEmpty(ConfirmPassword);
-            bool areRequiredFieldsFilled = hasNickname && hasEmail && hasPassword && hasConfirmation;
+            bool hasRequiredFields = hasNickname && hasEmail && hasPassword && hasConfirmation;
             bool isFormValid = false;
 
-            if (areRequiredFieldsFilled)
+            if (hasRequiredFields)
             {
                 isFormValid = ValidateCompletedFields();
             }
@@ -216,15 +218,15 @@ namespace TLMG.Client.ViewModels
             bool isNicknameValid = InputValidator.TryValidateNickname(Nickname, out string nicknameErrorKey);
             bool isEmailValid = InputValidator.TryValidateEmail(Email, ScreenResourcePrefix, out string emailErrorKey);
             bool isPasswordStrong = InputValidator.MeetsPasswordPolicy(Password);
-            bool doPasswordsMatch = InputValidator.DoPasswordsMatch(Password, ConfirmPassword);
+            bool hasMatchingPasswords = InputValidator.DoPasswordsMatch(Password, ConfirmPassword);
 
             UpdateFieldError(NicknameError, isNicknameValid, nicknameErrorKey);
             UpdateFieldError(EmailError, isEmailValid, emailErrorKey);
             UpdateFieldError(PasswordError, isPasswordStrong, PasswordPolicyErrorKey);
-            UpdateFieldError(ConfirmPasswordError, doPasswordsMatch, MismatchErrorKey);
+            UpdateFieldError(ConfirmPasswordError, hasMatchingPasswords, MismatchErrorKey);
             UpdateFieldError(FormMessage, HasAcceptedTerms, TermsErrorKey);
 
-            return isNicknameValid && isEmailValid && isPasswordStrong && doPasswordsMatch && HasAcceptedTerms;
+            return isNicknameValid && isEmailValid && isPasswordStrong && hasMatchingPasswords && HasAcceptedTerms;
         }
 
         private void ApplyServerError(string errorKey)
@@ -233,19 +235,22 @@ namespace TLMG.Client.ViewModels
             string resolvedErrorKey = errorKey ?? UnknownErrorKey;
             StatusMessage target = FormMessage;
 
-            if (resolvedErrorKey == NicknameFormatErrorKey || resolvedErrorKey == NicknameOffensiveErrorKey
-                || resolvedErrorKey == NicknameTakenErrorKey)
+            switch (resolvedErrorKey)
             {
-                target = NicknameError;
-            }
-            else if (resolvedErrorKey == EmailCharactersErrorKey || resolvedErrorKey == EmailFormatErrorKey
-                || resolvedErrorKey == EmailDomainErrorKey || resolvedErrorKey == EmailTakenErrorKey)
-            {
-                target = EmailError;
-            }
-            else if (resolvedErrorKey == PasswordPolicyErrorKey)
-            {
-                target = PasswordError;
+                case NicknameFormatErrorKey:
+                case NicknameOffensiveErrorKey:
+                case NicknameTakenErrorKey:
+                    target = NicknameError;
+                    break;
+                case EmailCharactersErrorKey:
+                case EmailFormatErrorKey:
+                case EmailDomainErrorKey:
+                case EmailTakenErrorKey:
+                    target = EmailError;
+                    break;
+                case PasswordPolicyErrorKey:
+                    target = PasswordError;
+                    break;
             }
 
             target.ShowError(LanguageManager.FindText(resolvedErrorKey));

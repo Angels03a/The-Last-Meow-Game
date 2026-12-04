@@ -1,9 +1,10 @@
+using Xunit;
+
 using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Authorization;
 using TLMG.Domain.Constants;
 using TLMG.Services.Accounts;
 using TLMG.Services.Sessions;
-using Xunit;
 
 namespace TLMG.Services.Tests
 {

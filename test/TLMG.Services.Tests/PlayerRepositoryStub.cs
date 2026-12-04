@@ -11,11 +11,11 @@ namespace TLMG.Services.Tests
 
         internal PlayerExistenceLookupStatus NicknameStatus { get; set; }
 
-        internal bool SaveSucceeds { get; set; } = true;
+        internal bool IsSaveSuccessful { get; set; } = true;
 
-        internal bool UpdateSucceeds { get; set; } = true;
+        internal bool IsUpdateSuccessful { get; set; } = true;
 
-        internal bool ThrowOnLookup { get; set; }
+        internal bool IsLookupExceptionEnabled { get; set; }
 
         internal PlayerCredentials Credentials { get; set; } = new PlayerCredentials();
 
@@ -37,7 +37,7 @@ namespace TLMG.Services.Tests
         {
             LookedUpEmails.Add(email);
 
-            if (ThrowOnLookup)
+            if (IsLookupExceptionEnabled)
             {
                 throw new InvalidOperationException("Fallo sintético del repositorio.");
             }
@@ -56,14 +56,14 @@ namespace TLMG.Services.Tests
         {
             CreatedPlayers.Add(new CreatedPlayerRecord(nickname, email, passwordHash));
 
-            return SaveSucceeds;
+            return IsSaveSuccessful;
         }
 
         public PlayerCredentials FindCredentialsByEmail(string email)
         {
             LookedUpEmails.Add(email);
 
-            if (ThrowOnLookup)
+            if (IsLookupExceptionEnabled)
             {
                 throw new InvalidOperationException("Fallo sintético del repositorio.");
             }
@@ -75,7 +75,7 @@ namespace TLMG.Services.Tests
         {
             UpdatedLogInUserIds.Add(userId);
 
-            return UpdateSucceeds;
+            return IsUpdateSuccessful;
         }
 
         public LeaderboardLookup FindTopRankedPlayers(

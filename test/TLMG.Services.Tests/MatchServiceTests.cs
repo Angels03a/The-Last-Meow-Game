@@ -98,7 +98,7 @@ namespace TLMG.Services.Tests
             scenario.SubscribeAll();
             int closingUserId = scenario.UserIds[GuestIndex];
             int viewsBefore = scenario.CallbackOf(closingUserId).Views.Count;
-            var pauseNotifications = service.RemoveMatchChannel(
+            System.Collections.Generic.IReadOnlyList<Action> pauseNotifications = service.RemoveMatchChannel(
                 MatchPlayScenario.MatchChannelPrefix + closingUserId, scenario.CallbackOf(closingUserId));
             foreach (Action notification in pauseNotifications)
             {
@@ -118,7 +118,10 @@ namespace TLMG.Services.Tests
         private static void RunNotifications(ResultWithNotification<OperationResult> result)
         {
             Action[] notifications = result.Notifications.ToArray();
-            Array.ForEach(notifications, notification => notification());
+            foreach (Action notification in notifications)
+            {
+                notification();
+            }
         }
     }
 }

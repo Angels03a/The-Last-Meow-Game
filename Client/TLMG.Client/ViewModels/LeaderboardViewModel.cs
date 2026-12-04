@@ -19,7 +19,6 @@ namespace TLMG.Client.ViewModels
         private const string DefaultPlayerName = "---";
         private const string PointsFormatKey = "Leaderboard_PointsFormat";
         private const string ConnectionErrorKey = "Leaderboard_ConnectionErrorMessage";
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private const string PlainPointsFormat = "{0}";
         private const string PersonalRankFormat = "#{0}";
         private const string ScoreNumberFormat = "N0";
@@ -186,7 +185,7 @@ namespace TLMG.Client.ViewModels
                 else
                 {
                     _log.Warn("El servidor devolvió una lista de posiciones inválida.");
-                    ShowLeaderboardError(UnexpectedErrorKey);
+                    ShowLeaderboardError(ErrorMessageHelper.UnexpectedErrorKey);
                 }
             }
             else

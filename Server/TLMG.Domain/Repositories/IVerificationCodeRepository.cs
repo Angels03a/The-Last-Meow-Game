@@ -2,6 +2,9 @@
 
 namespace TLMG.Domain.Repositories
 {
+    /// <summary>
+    /// Stores pending registrations and verification codes and reports verification outcomes at the supplied UTC time.
+    /// </summary>
     public interface IVerificationCodeRepository
     {
         int? SavePendingRegistration(PendingRegistrationRecord pendingRegistration);

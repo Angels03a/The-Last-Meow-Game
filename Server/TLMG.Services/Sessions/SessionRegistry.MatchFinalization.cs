@@ -44,7 +44,8 @@ namespace TLMG.Services.Sessions
                 }
                 else
                 {
-                    _matchFinalizationLog.ErrorFormat("La clasificación final de la partida {0} es inválida.", matchRecord.MatchId);
+                    _matchFinalizationLog.ErrorFormat(
+                        "La clasificación final de la partida {0} es inválida.", matchRecord.MatchId);
                 }
             }
         }

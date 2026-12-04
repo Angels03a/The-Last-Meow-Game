@@ -60,7 +60,7 @@ namespace TLMG.Client.Communication
             return isCurrentRoom;
         }
 
-        internal void Apply(LobbyRoom lobbyRoom, bool publish = true)
+        internal void Apply(LobbyRoom lobbyRoom, bool isPublicationRequested = true)
         {
             if (IsNewerSnapshot(lobbyRoom))
             {
@@ -71,7 +71,7 @@ namespace TLMG.Client.Communication
 
                 CurrentRoom = lobbyRoom;
                 Countdown.ApplyRoom(lobbyRoom);
-                if (publish)
+                if (isPublicationRequested)
                 {
                     Changed?.Invoke(_eventSender, new ServerEventArgs<LobbyRoom>(lobbyRoom));
                 }

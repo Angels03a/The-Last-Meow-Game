@@ -2,8 +2,10 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using System.Windows.Threading;
+
 using CommunityToolkit.Mvvm.Input;
 using log4net;
+
 using TLMG.Client.Communication;
 using TLMG.Client.Models;
 using TLMG.Client.Navigation;
@@ -15,7 +17,6 @@ namespace TLMG.Client.ViewModels
 {
     public class GameplayViewModel : ViewModelBase
     {
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private const string NotInMatchErrorKey = "Match_NotInMatchError";
         private const string ChallengeSuccessTitleKey = "Gameplay_NoticeSuccessTitle";
         private const string ChallengeSuccessBodyKey = "Gameplay_NoticeSuccessBody";
@@ -24,7 +25,6 @@ namespace TLMG.Client.ViewModels
         private const string ChallengeSuccessIcon = "✓";
         private const string ChallengeFailureIcon = "!";
         private const int NextRoundOffset = 1;
-        private const int NoRevealedCards = 0;
         private const int NoBetAmount = 0;
         private const int NoUserId = 0;
         private const int NoRoomId = 0;
@@ -342,9 +342,9 @@ namespace TLMG.Client.ViewModels
             RefreshBetCommands();
         }
 
-        private void OnMatchViewChanged(object sender, ServerEventArgs<MatchView> eventArgs)
+        private void OnMatchViewChanged(object sender, ServerEventArgs<MatchView> eventArguments)
         {
-            MatchView currentMatchView = eventArgs.Payload;
+            MatchView currentMatchView = eventArguments.Payload;
 
             if (_isActive && IsNewMatchView(currentMatchView))
             {
@@ -433,9 +433,9 @@ namespace TLMG.Client.ViewModels
                     currentMatchView.Challenge.ChallengeStatus == MatchChallengeStatus.Succeeded
                     || currentMatchView.Challenge.ChallengeStatus == MatchChallengeStatus.Failed;
                 int currentRevealedCardCount =
-                    currentMatchView.Challenge.RevealedCards?.Length ?? NoRevealedCards;
+                    MatchBoardMapper.CountRevealedCards(currentMatchView.Challenge);
                 int previousRevealedCardCount =
-                    previousMatchView.Challenge.RevealedCards?.Length ?? NoRevealedCards;
+                    MatchBoardMapper.CountRevealedCards(previousMatchView.Challenge);
 
                 hasChallengeFinished = wasChallengeInProgress && hasFinalChallengeStatus
                     && IsSameChallenge(currentMatchView, previousMatchView)
@@ -479,11 +479,11 @@ namespace TLMG.Client.ViewModels
             return isFinished;
         }
 
-        private void OnMatchErrorReceived(object sender, ServerEventArgs<string> eventArgs)
+        private void OnMatchErrorReceived(object sender, ServerEventArgs<string> eventArguments)
         {
             if (_isActive && !IsRecoveringMatch())
             {
-                _dialogManager.ShowError(eventArgs.Payload);
+                _dialogManager.ShowError(eventArguments.Payload);
             }
         }
 
@@ -531,7 +531,7 @@ namespace TLMG.Client.ViewModels
 
                 if (!IsRecoveringMatch())
                 {
-                    _dialogManager.ShowError(UnexpectedErrorKey);
+                    _dialogManager.ShowError(ErrorMessageHelper.UnexpectedErrorKey);
                 }
             }
         }
@@ -665,7 +665,7 @@ namespace TLMG.Client.ViewModels
                 }
                 else if (_isActive)
                 {
-                    _dialogManager.ShowError(UnexpectedErrorKey);
+                    _dialogManager.ShowError(ErrorMessageHelper.UnexpectedErrorKey);
                 }
             }
         }
@@ -686,15 +686,15 @@ namespace TLMG.Client.ViewModels
             return canSendMessage;
         }
 
-        private void OnChatAvailabilityChanged(object sender, EventArgs eventArgs)
+        private void OnChatAvailabilityChanged(object sender, EventArgs eventArguments)
         {
             OnPropertyChanged(nameof(IsChatUnavailable));
             _sendChatCommand.NotifyCanExecuteChanged();
         }
 
-        private void OnChatMessageReceived(object sender, ServerEventArgs<ChatMessage> eventArgs)
+        private void OnChatMessageReceived(object sender, ServerEventArgs<ChatMessage> eventArguments)
         {
-            ChatMessage chatMessage = eventArgs.Payload;
+            ChatMessage chatMessage = eventArguments.Payload;
 
             if (_isActive && chatMessage != null)
             {
@@ -711,7 +711,7 @@ namespace TLMG.Client.ViewModels
 
             if (!wasSent)
             {
-                _dialogManager.ShowError(UnexpectedErrorKey);
+                _dialogManager.ShowError(ErrorMessageHelper.UnexpectedErrorKey);
             }
         }
 

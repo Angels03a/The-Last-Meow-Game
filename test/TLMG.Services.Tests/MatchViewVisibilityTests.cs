@@ -1,6 +1,6 @@
 using System;
-using System.Linq;
 using System.IO;
+using System.Linq;
 using System.Runtime.Serialization;
 
 using Xunit;
@@ -135,7 +135,7 @@ namespace TLMG.Services.Tests
         public void CreateMatchView_AfterAReveal_ShowsRevealedCardsToEveryoneButNotHiddenOnes()
         {
             MatchState matchState = MatchStateScenarios.ReachChallengeReady(CardKind.FatalCat);
-            matchState.RevealCard(First, First, MatchStateScenarios.StartUtc);
+            matchState.RevealCard(First, First, MatchStateScenarios._startUtc);
 
             MatchView otherView = ViewOf(matchState, Third);
 
@@ -222,8 +222,8 @@ namespace TLMG.Services.Tests
             MatchState matchState = MatchStateScenarios.CreateStarted();
             matchState.RemovePlayer(
                 Second,
-                CreateVoluntaryExit(MatchStateScenarios.StartUtc),
-                count => 0);
+                CreateVoluntaryExit(MatchStateScenarios._startUtc),
+                SelectFirstCard);
 
             MatchView leaverView = ViewOf(matchState, Second);
             MatchView otherView = ViewOf(matchState, First);
@@ -302,9 +302,9 @@ namespace TLMG.Services.Tests
         public void CreateMatchView_LastActivePlayer_ProjectsWinnerAndDepartures()
         {
             MatchState match = MatchStateScenarios.CreateStarted();
-            match.RemovePlayer(Second, CreateVoluntaryExit(MatchStateScenarios.StartUtc), count => 0);
+            match.RemovePlayer(Second, CreateVoluntaryExit(MatchStateScenarios._startUtc), SelectFirstCard);
             match.RemovePlayer(Third,
-                CreateVoluntaryExit(MatchStateScenarios.StartUtc.AddSeconds(1)), count => 0);
+                CreateVoluntaryExit(MatchStateScenarios._startUtc.AddSeconds(1)), SelectFirstCard);
             MatchViewContext context = MatchStateScenarios.CreateContext(match, null, System.Array.Empty<int>());
             MatchView view = MatchViewHelper.CreateMatchView(context, First);
 
@@ -316,11 +316,11 @@ namespace TLMG.Services.Tests
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public void MatchViewSerialization_PreservesUnavailableAndEmptyStandings(bool available)
+        public void MatchViewSerialization_PreservesUnavailableAndEmptyStandings(bool isAvailable)
         {
             System.Collections.Generic.List<MatchStandingView> finalStandings = null;
 
-            if (available)
+            if (isAvailable)
             {
                 finalStandings = new System.Collections.Generic.List<MatchStandingView>();
             }
@@ -335,7 +335,7 @@ namespace TLMG.Services.Tests
                 serializer.WriteObject(stream, source);
                 stream.Position = 0;
                 MatchView result = (MatchView)serializer.ReadObject(stream);
-                if (available)
+                if (isAvailable)
                 {
                     Assert.Empty(result.FinalStandings);
                 }
@@ -349,7 +349,8 @@ namespace TLMG.Services.Tests
         [Fact]
         public void MatchStandingSerialization_ContainsOnlyPublicFields()
         {
-            MatchStandingView standing = new MatchStandingView { UserId = First, Nickname = "Player", Position = 1, Points = 3 };
+            MatchStandingView standing = new MatchStandingView { UserId = First, Nickname = "Player", Position = 1,
+                Points = 3 };
             DataContractSerializer serializer = new DataContractSerializer(typeof(MatchStandingView));
             using (MemoryStream stream = new MemoryStream())
             {
@@ -397,5 +398,7 @@ namespace TLMG.Services.Tests
             Assert.True(PlayerExit.TryCreateVoluntary(atUtc, out PlayerExit exit));
             return exit;
         }
+
+        private static int SelectFirstCard(int cardCount) => 0;
     }
 }

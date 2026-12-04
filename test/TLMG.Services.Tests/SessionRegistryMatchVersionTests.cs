@@ -265,13 +265,13 @@ namespace TLMG.Services.Tests
 
             Assert.Null(caught.ErrorKey);
             Assert.Equal(
-                scenario.UserIds.Select(userId => scenario.CallbackOf(userId)),
-                caught.ViewDeliveries.Select(item => item.Callback));
+                scenario.UserIds.Select(scenario.CallbackOf),
+                caught.ViewDeliveries.Select(viewDelivery => viewDelivery.Callback));
             AssertVersionOfAll(caught.ViewDeliveries, versionBefore + OneVersion);
-            Assert.All(caught.ViewDeliveries, item => Assert.Equal(
-                FugitiveKittenPhase.Caught, item.MatchView.FugitiveKitten.KittenPhase));
-            Assert.All(caught.ViewDeliveries, item => Assert.Equal(
-                catcherUserId, item.MatchView.FugitiveKitten.WinnerUserId));
+            Assert.All(caught.ViewDeliveries, viewDelivery => Assert.Equal(
+                FugitiveKittenPhase.Caught, viewDelivery.MatchView.FugitiveKitten.KittenPhase));
+            Assert.All(caught.ViewDeliveries, viewDelivery => Assert.Equal(
+                catcherUserId, viewDelivery.MatchView.FugitiveKitten.WinnerUserId));
             Assert.Equal(versionBefore + OneVersion, KittenVersion(scenario));
         }
 
@@ -410,13 +410,13 @@ namespace TLMG.Services.Tests
 
         private static void AssertVersionOfAll(IEnumerable<MatchViewDelivery> deliveries, int expectedVersion)
         {
-            Assert.All(deliveries, item => Assert.Equal(expectedVersion, item.MatchView.Version));
+            Assert.All(deliveries, viewDelivery => Assert.Equal(expectedVersion, viewDelivery.MatchView.Version));
         }
 
         private static void AssertPunishmentPending(IEnumerable<MatchViewDelivery> deliveries, bool isPending)
         {
-            Assert.All(deliveries, item => Assert.Equal(
-                isPending, item.MatchView.Phase == MatchRoundPhase.PunishmentPending));
+            Assert.All(deliveries, viewDelivery => Assert.Equal(
+                isPending, viewDelivery.MatchView.Phase == MatchRoundPhase.PunishmentPending));
         }
 
         private static MatchDelivery PlaceSafeCard(MatchPlayScenario scenario, int playerIndex)

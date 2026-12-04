@@ -2,11 +2,11 @@
 
 namespace TLMG.Contracts.DataContracts
 {
-    /// <summary>Resultado de rechazar una solicitud de amistad recibida.</summary>
+    /// <summary>Result of declining an incoming friend request.</summary>
     [DataContract]
     public class FriendshipDecline : OperationResult
     {
-        /// <summary>Identificador de la solicitud rechazada, para quitarla de las pendientes; 0 si falló.</summary>
+        /// <summary>Identifier of the declined request to remove from pending requests, or zero on failure.</summary>
         [DataMember]
         public int FriendRequestId { get; set; }
     }

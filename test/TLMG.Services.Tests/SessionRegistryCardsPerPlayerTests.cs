@@ -22,12 +22,13 @@ namespace TLMG.Services.Tests
         public void ChangeCardsPerPlayer_WithDifferentValue_SavesValueAndResetsEveryoneToNotReady()
         {
             LobbyScenario scenario = new LobbyScenario();
-            string secondToken = LobbyReadinessHelper.AddPlayer(scenario, SecondUserId, SecondChannelId, null);
-            string thirdToken = LobbyReadinessHelper.AddPlayer(scenario, ThirdUserId, ThirdChannelId, null);
+            string secondToken = scenario.AddPlayer(SecondUserId, SecondChannelId, null);
+            string thirdToken = scenario.AddPlayer(ThirdUserId, ThirdChannelId, null);
             LobbyReadinessHelper.MarkReady(scenario, scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
             LobbyReadinessHelper.MarkReady(scenario, secondToken, SecondChannelId);
             LobbyMembershipChange allReady = LobbyReadinessHelper.MarkReady(scenario, thirdToken, ThirdChannelId);
-            SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
+            SessionChannelCaller creatorCaller = new SessionChannelCaller(
+                scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
 
             LobbyMembershipChange change = scenario.Registry.ChangeCardsPerPlayer(
                 creatorCaller, scenario.RoomId, EightCardsPerPlayer);
@@ -47,9 +48,10 @@ namespace TLMG.Services.Tests
             LobbyScenario scenario = new LobbyScenario();
             LobbyCallbackStub secondCallback = new LobbyCallbackStub();
             LobbyCallbackStub thirdCallback = new LobbyCallbackStub();
-            LobbyReadinessHelper.AddPlayer(scenario, SecondUserId, SecondChannelId, secondCallback);
-            LobbyReadinessHelper.AddPlayer(scenario, ThirdUserId, ThirdChannelId, thirdCallback);
-            SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
+            scenario.AddPlayer(SecondUserId, SecondChannelId, secondCallback);
+            scenario.AddPlayer(ThirdUserId, ThirdChannelId, thirdCallback);
+            SessionChannelCaller creatorCaller = new SessionChannelCaller(
+                scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
 
             LobbyMembershipChange change = scenario.Registry.ChangeCardsPerPlayer(
                 creatorCaller, scenario.RoomId, EightCardsPerPlayer);
@@ -66,10 +68,11 @@ namespace TLMG.Services.Tests
         {
             LobbyScenario scenario = new LobbyScenario();
             LobbyCallbackStub secondCallback = new LobbyCallbackStub();
-            LobbyReadinessHelper.AddPlayer(scenario, SecondUserId, SecondChannelId, secondCallback);
+            scenario.AddPlayer(SecondUserId, SecondChannelId, secondCallback);
             LobbyMembershipChange ready = LobbyReadinessHelper.MarkReady(
                 scenario, scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
-            SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
+            SessionChannelCaller creatorCaller = new SessionChannelCaller(
+                scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
 
             LobbyMembershipChange change = scenario.Registry.ChangeCardsPerPlayer(
                 creatorCaller, scenario.RoomId, DefaultCardsPerPlayer);
@@ -90,7 +93,8 @@ namespace TLMG.Services.Tests
         {
             LobbyScenario scenario = new LobbyScenario();
             SessionChannelCaller invalidCaller = new SessionChannelCaller(token, LobbyReadinessHelper.CreatorChannelId);
-            SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
+            SessionChannelCaller creatorCaller = new SessionChannelCaller(
+                scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
             LobbyMembershipChange before = RepeatNotReady(scenario, creatorCaller);
 
             LobbyMembershipChange change = scenario.Registry.ChangeCardsPerPlayer(
@@ -107,7 +111,8 @@ namespace TLMG.Services.Tests
             LobbyScenario scenario = new LobbyScenario();
             string outsiderToken = scenario.Registry.StartRegisteredSession(OutsiderUserId, "Outsider", out _);
             SessionChannelCaller outsiderCaller = new SessionChannelCaller(outsiderToken, "outsider");
-            SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
+            SessionChannelCaller creatorCaller = new SessionChannelCaller(
+                scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
             LobbyMembershipChange before = RepeatNotReady(scenario, creatorCaller);
 
             LobbyMembershipChange change = scenario.Registry.ChangeCardsPerPlayer(
@@ -118,7 +123,8 @@ namespace TLMG.Services.Tests
             AssertRoomUnchanged(before, RepeatNotReady(scenario, creatorCaller));
         }
 
-        private static LobbyMembershipChange RepeatNotReady(LobbyScenario scenario, SessionChannelCaller notReadyMemberCaller)
+        private static LobbyMembershipChange RepeatNotReady(
+            LobbyScenario scenario, SessionChannelCaller notReadyMemberCaller)
         {
             return scenario.Registry.ChangePlayerReadiness(notReadyMemberCaller, scenario.RoomId, false);
         }

@@ -25,7 +25,6 @@ namespace TLMG.Client.ViewModels
         private const string GuestCannotCreateRoomErrorKey = "Lobby_GuestCannotCreateRoomError";
         private const string LeaveConfirmMessageKey = "Lobby_LeaveConfirmMessage";
         private const string LeaveConfirmTitleKey = "Lobby_LeaveConfirmTitle";
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
 
         private static readonly ILog _log = LogManager.GetLogger(typeof(LobbyViewModel));
 
@@ -268,7 +267,7 @@ namespace TLMG.Client.ViewModels
 
                 if (!wasSent)
                 {
-                    _dialogManager.ShowError(UnexpectedErrorKey);
+                    _dialogManager.ShowError(ErrorMessageHelper.UnexpectedErrorKey);
                 }
             }
         }
@@ -303,7 +302,7 @@ namespace TLMG.Client.ViewModels
             if (!_lobbyConnection.ChangePlayerReadiness(isReady))
             {
                 ShowCurrentRoom();
-                _dialogManager.ShowError(UnexpectedErrorKey);
+                _dialogManager.ShowError(ErrorMessageHelper.UnexpectedErrorKey);
             }
         }
 
@@ -319,7 +318,7 @@ namespace TLMG.Client.ViewModels
             }
             else
             {
-                _dialogManager.ShowError(UnexpectedErrorKey);
+                _dialogManager.ShowError(ErrorMessageHelper.UnexpectedErrorKey);
             }
         }
 
@@ -345,7 +344,7 @@ namespace TLMG.Client.ViewModels
                     if (!wasSent)
                     {
                         ShowCurrentRoom();
-                        _dialogManager.ShowError(UnexpectedErrorKey);
+                        _dialogManager.ShowError(ErrorMessageHelper.UnexpectedErrorKey);
                     }
                 }
             }
@@ -354,24 +353,26 @@ namespace TLMG.Client.ViewModels
         private void ShowOrCreateRoom()
         {
             ShowCurrentRoom();
-            bool needsRoom = _lobbyConnection.CurrentRoom == null && !_lobbyConnection.IsRoomCreationPending;
+            bool isRoomRequired = _lobbyConnection.CurrentRoom == null && !_lobbyConnection.IsRoomCreationPending;
 
-            if (needsRoom && !_lobbyConnection.HasRegisteredSession)
+            if (isRoomRequired && !_lobbyConnection.HasRegisteredSession)
             {
                 _dialogManager.ShowError(GuestCannotCreateRoomErrorKey);
                 _navigationManager.GoBack();
             }
-            else if (needsRoom && !_lobbyConnection.CreateRoom())
+            else if (isRoomRequired && !_lobbyConnection.CreateRoom())
             {
-                _dialogManager.ShowError(UnexpectedErrorKey);
+                _dialogManager.ShowError(ErrorMessageHelper.UnexpectedErrorKey);
             }
         }
 
-        private void OnCreateRoomResultReceived(object sender, ServerEventArgs<LobbyRoomTransition> eventArgs)
+        private void OnCreateRoomResultReceived(object sender, ServerEventArgs<LobbyRoomTransition> eventArguments)
         {
-            LobbyRoomTransition result = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
+            LobbyRoomTransition result = ServerConnectionManager.NormalizeOperationResult(eventArguments?.Payload);
 
-            if (result.IsSuccess && result.Room != null && _lobbyConnection.CurrentRoom != null)
+            bool hasCreatedRoom = result.IsSuccess && result.Room != null;
+
+            if (hasCreatedRoom && _lobbyConnection.CurrentRoom != null)
             {
                 ShowCurrentRoom();
             }
@@ -382,19 +383,19 @@ namespace TLMG.Client.ViewModels
             else
             {
                 _log.Warn("La creación de sala no devolvió una sala actual válida.");
-                _dialogManager.ShowError(UnexpectedErrorKey);
+                _dialogManager.ShowError(ErrorMessageHelper.UnexpectedErrorKey);
             }
         }
 
-        private void OnLobbyRoomChanged(object sender, ServerEventArgs<LobbyRoom> eventArgs)
+        private void OnLobbyRoomChanged(object sender, ServerEventArgs<LobbyRoom> eventArguments)
         {
             ShowCurrentRoom();
         }
 
-        private void OnLobbyOperationResult<ResultType>(object sender, ServerEventArgs<ResultType> eventArgs)
+        private void OnLobbyOperationResult<ResultType>(object sender, ServerEventArgs<ResultType> eventArguments)
             where ResultType : OperationResult, new()
         {
-            ResultType result = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
+            ResultType result = ServerConnectionManager.NormalizeOperationResult(eventArguments?.Payload);
 
             if (!result.IsSuccess)
             {
@@ -404,9 +405,9 @@ namespace TLMG.Client.ViewModels
 
         private void OnChangeCardsPerPlayerResultReceived(
             object sender,
-            ServerEventArgs<LobbyRoomTransition> eventArgs)
+            ServerEventArgs<LobbyRoomTransition> eventArguments)
         {
-            LobbyRoomTransition result = ServerConnectionManager.NormalizeOperationResult(eventArgs?.Payload);
+            LobbyRoomTransition result = ServerConnectionManager.NormalizeOperationResult(eventArguments?.Payload);
 
             if (!result.IsSuccess)
             {
@@ -415,9 +416,9 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        private void OnChatMessageReceived(object sender, ServerEventArgs<ChatMessage> eventArgs)
+        private void OnChatMessageReceived(object sender, ServerEventArgs<ChatMessage> eventArguments)
         {
-            ChatMessage chatMessage = eventArgs?.Payload;
+            ChatMessage chatMessage = eventArguments?.Payload;
 
             if (chatMessage != null)
             {
@@ -430,18 +431,18 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        private void OnChatAvailabilityChanged(object sender, EventArgs eventArgs)
+        private void OnChatAvailabilityChanged(object sender, EventArgs eventArguments)
         {
             OnPropertyChanged(nameof(IsChatUnavailable));
             ApplyChatAvailability();
         }
 
-        private void OnCountdownChanged(object sender, EventArgs eventArgs)
+        private void OnCountdownChanged(object sender, EventArgs eventArguments)
         {
             ApplyCountdown();
         }
 
-        private void OnLanguageChanged(object sender, EventArgs eventArgs)
+        private void OnLanguageChanged(object sender, EventArgs eventArguments)
         {
             ShowCurrentRoom();
         }

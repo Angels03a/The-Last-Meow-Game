@@ -58,7 +58,7 @@ namespace TLMG.Domain.Tests
             match.RevealCard(PlayerAId, PlayerBId, _nowUtc);
             match.RevealCard(PlayerAId, PlayerCId, _nowUtc);
 
-            PunishmentStatus status = match.ExpirePunishment(_deadlineUtc, cardCount => ThirdCardIndex);
+            PunishmentStatus status = match.ExpirePunishment(_deadlineUtc, SelectThirdCard);
 
             Assert.Equal(PunishmentStatus.CardRemoved, status);
             Assert.Equal(FiveLives, GetPlayer(match, PlayerAId).Lives);
@@ -75,7 +75,7 @@ namespace TLMG.Domain.Tests
             match.RevealCard(PlayerAId, PlayerAId, _nowUtc);
             match.RevealCard(PlayerAId, PlayerBId, _nowUtc);
             match.RevealCard(PlayerAId, PlayerCId, _nowUtc);
-            match.ExpirePunishment(_deadlineUtc, cardCount => ThirdCardIndex);
+            match.ExpirePunishment(_deadlineUtc, SelectThirdCard);
 
             PunishmentStatus status = match.ChoosePunishmentCard(PlayerCId, FirstCardIndex, _deadlineUtc);
 
@@ -335,7 +335,7 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateBlindPunishment();
 
-            PunishmentStatus status = match.ExpirePunishment(_beforeDeadlineUtc, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ExpirePunishment(_beforeDeadlineUtc, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.DeadlineNotReached, status);
             Assert.Equal(FourCardsPerPlayer, GetPlayer(match, PlayerAId).Lives);
@@ -347,7 +347,7 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
 
-            PunishmentStatus status = match.ExpirePunishment(_deadlineUtc, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ExpirePunishment(_deadlineUtc, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.NoPunishmentPending, status);
         }
@@ -419,7 +419,7 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateBlindPunishment();
             DateTime notUtcTime = DateTime.SpecifyKind(_deadlineUtc, timeKind);
 
-            PunishmentStatus status = match.ExpirePunishment(notUtcTime, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ExpirePunishment(notUtcTime, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.TimeNotUtc, status);
             Assert.NotNull(match.PendingPunishment);
@@ -485,7 +485,7 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateMatchFinishedByLastSurvivor();
 
-            PunishmentStatus status = match.ExpirePunishment(_deadlineUtc, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ExpirePunishment(_deadlineUtc, SelectFirstCard);
 
             Assert.Equal(PunishmentStatus.NoPunishmentPending, status);
         }
@@ -669,5 +669,9 @@ namespace TLMG.Domain.Tests
 
             return match;
         }
+
+        private static int SelectFirstCard(int cardCount) => FirstCardIndex;
+
+        private static int SelectThirdCard(int cardCount) => ThirdCardIndex;
     }
 }

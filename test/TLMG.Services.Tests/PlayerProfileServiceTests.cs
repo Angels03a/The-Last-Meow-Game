@@ -313,7 +313,7 @@ namespace TLMG.Services.Tests
         public void UpdateProfile_WhenTheSessionProfileCannotBeSynchronized_StillReportsSuccessBecauseItWasSaved()
         {
             PlayerProfileService service = CreateService();
-            _identity.SyncSucceeds = false;
+            _identity.IsSyncSuccessful = false;
 
             OperationResult result = service.UpdateProfile(CreateRequest(ValidToken, Nickname, AvatarKey));
 
@@ -426,7 +426,7 @@ namespace TLMG.Services.Tests
         {
             internal Dictionary<string, int> TokenToUserId { get; } = new Dictionary<string, int>();
 
-            internal bool SyncSucceeds { get; set; } = true;
+            internal bool IsSyncSuccessful { get; set; } = true;
 
             internal List<ProfileSync> ProfileSyncs { get; } = new List<ProfileSync>();
 
@@ -441,7 +441,7 @@ namespace TLMG.Services.Tests
             {
                 ProfileSyncs.Add(new ProfileSync(sessionToken, nickname, avatarKey));
 
-                return SyncSucceeds;
+                return IsSyncSuccessful;
             }
 
             internal sealed class ProfileSync

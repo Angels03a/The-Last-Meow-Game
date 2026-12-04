@@ -49,19 +49,34 @@ namespace TLMG.Client.Communication
         /// <summary>Gets the current sent and received pending requests, or null before they are received.</summary>
         IReadOnlyList<FriendRequest> PendingFriendRequests { get; }
 
-        /// <summary>Requests the friends list for the current registered or guest session; the result arrives through FriendListReceived.</summary>
+        /// <summary>
+        /// Requests the friends list for the current registered or guest session; the result arrives through
+        /// FriendListReceived.
+        /// </summary>
         bool RequestFriendList();
 
-        /// <summary>Invites an online friend to the room using the current registered or guest session; the result arrives through InviteFriendResultReceived.</summary>
+        /// <summary>
+        /// Invites an online friend to the room using the current registered or guest session; the result arrives
+        /// through InviteFriendResultReceived.
+        /// </summary>
         bool InviteFriendToRoom(int friendUserId);
 
-        /// <summary>Sends a friend request by nickname using a registered session; the result arrives through SendFriendRequestResultReceived.</summary>
+        /// <summary>
+        /// Sends a friend request by nickname using a registered session; the result arrives through
+        /// SendFriendRequestResultReceived.
+        /// </summary>
         bool SendFriendRequest(string friendNickname);
 
-        /// <summary>Accepts a received request using a registered or guest session; the result arrives through AcceptFriendRequestResultReceived.</summary>
+        /// <summary>
+        /// Accepts a received request using a registered or guest session; the result arrives through
+        /// AcceptFriendRequestResultReceived.
+        /// </summary>
         bool AcceptFriendRequest(int friendRequestId);
 
-        /// <summary>Declines a received request using a registered or guest session; the result arrives through DeclineFriendRequestResultReceived.</summary>
+        /// <summary>
+        /// Declines a received request using a registered or guest session; the result arrives through
+        /// DeclineFriendRequestResultReceived.
+        /// </summary>
         bool DeclineFriendRequest(int friendRequestId);
     }
 }

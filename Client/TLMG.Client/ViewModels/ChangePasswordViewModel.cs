@@ -1,5 +1,7 @@
-﻿using CommunityToolkit.Mvvm.Input;
-using System.Windows.Input;
+﻿using System.Windows.Input;
+
+using CommunityToolkit.Mvvm.Input;
+
 using TLMG.Client.Communication;
 using TLMG.Client.Models;
 using TLMG.Client.Navigation;
@@ -168,14 +170,14 @@ namespace TLMG.Client.ViewModels
 
         private bool ValidateForm()
         {
-            bool areFieldsFilled = !string.IsNullOrWhiteSpace(CurrentPassword)
+            bool hasRequiredFields = !string.IsNullOrWhiteSpace(CurrentPassword)
                 && !string.IsNullOrWhiteSpace(NewPassword)
                 && !string.IsNullOrWhiteSpace(ConfirmNewPassword);
             bool isPasswordStrong = InputValidator.MeetsPasswordPolicy(NewPassword);
-            bool doPasswordsMatch = InputValidator.DoPasswordsMatch(NewPassword, ConfirmNewPassword);
+            bool hasMatchingPasswords = InputValidator.DoPasswordsMatch(NewPassword, ConfirmNewPassword);
             bool isFormValid = false;
 
-            if (!areFieldsFilled)
+            if (!hasRequiredFields)
             {
                 FormMessage.ShowError(LanguageManager.FindText(IncompleteFieldsErrorKey));
             }
@@ -183,7 +185,7 @@ namespace TLMG.Client.ViewModels
             {
                 NewPasswordError.ShowError(LanguageManager.FindText(PolicyErrorKey));
             }
-            else if (!doPasswordsMatch)
+            else if (!hasMatchingPasswords)
             {
                 ConfirmNewPasswordError.ShowError(LanguageManager.FindText(MismatchErrorKey));
             }

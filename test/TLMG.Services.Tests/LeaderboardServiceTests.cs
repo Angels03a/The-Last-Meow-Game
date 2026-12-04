@@ -6,7 +6,6 @@ using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
 using TLMG.Domain.Repositories;
 using TLMG.Services.Leaderboard;
-
 using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
@@ -24,18 +23,18 @@ namespace TLMG.Services.Tests
         {
             LeaderboardService service = CreateService();
             _players.Leaderboard = CreateSuccessfulLookup(
-                CreateRankedPlayer("Whiskers", "AVATAR_LION", 120, 8, 20),
-                CreateRankedPlayer("Mittens", null, 0, 0, 0),
-                CreateRankedPlayer("Felix", string.Empty, 45, 3, 11));
+                CreateWhiskers(),
+                CreateMittens(),
+                CreateFelix());
 
             LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
             Assert.Equal(3, result.Players.Count);
-            AssertPlayer(result.Players[0], "Whiskers", "AVATAR_LION", 120, 8, 20);
-            AssertPlayer(result.Players[1], "Mittens", null, 0, 0, 0);
-            AssertPlayer(result.Players[2], "Felix", string.Empty, 45, 3, 11);
+            AssertPlayer(result.Players[0], CreateWhiskers());
+            AssertPlayer(result.Players[1], CreateMittens());
+            AssertPlayer(result.Players[2], CreateFelix());
         }
 
         [Fact]
@@ -43,9 +42,30 @@ namespace TLMG.Services.Tests
         {
             LeaderboardService service = CreateService();
             _players.Leaderboard = CreateSuccessfulLookup(
-                CreateRankedPlayer("Low", "AVATAR_CAT", 10, 1, 2),
-                CreateRankedPlayer("High", "AVATAR_CAT", 90, 5, 6),
-                CreateRankedPlayer("Middle", "AVATAR_CAT", 40, 2, 4));
+                new RankedPlayer
+                {
+                    Nickname = "Low",
+                    ProfileImage = "AVATAR_CAT",
+                    TotalPoints = 10,
+                    TotalWins = 1,
+                    TotalGamesPlayed = 2
+                },
+                new RankedPlayer
+                {
+                    Nickname = "High",
+                    ProfileImage = "AVATAR_CAT",
+                    TotalPoints = 90,
+                    TotalWins = 5,
+                    TotalGamesPlayed = 6
+                },
+                new RankedPlayer
+                {
+                    Nickname = "Middle",
+                    ProfileImage = "AVATAR_CAT",
+                    TotalPoints = 40,
+                    TotalWins = 2,
+                    TotalGamesPlayed = 4
+                });
 
             LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
@@ -57,8 +77,22 @@ namespace TLMG.Services.Tests
         {
             LeaderboardService service = CreateService();
             _players.Leaderboard = CreateSuccessfulLookup(
-                CreateRankedPlayer("Zed", "AVATAR_CAT", 40, 2, 4),
-                CreateRankedPlayer("Amy", "AVATAR_CAT", 40, 2, 4));
+                new RankedPlayer
+                {
+                    Nickname = "Zed",
+                    ProfileImage = "AVATAR_CAT",
+                    TotalPoints = 40,
+                    TotalWins = 2,
+                    TotalGamesPlayed = 4
+                },
+                new RankedPlayer
+                {
+                    Nickname = "Amy",
+                    ProfileImage = "AVATAR_CAT",
+                    TotalPoints = 40,
+                    TotalWins = 2,
+                    TotalGamesPlayed = 4
+                });
 
             LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
@@ -86,7 +120,7 @@ namespace TLMG.Services.Tests
             _players.Leaderboard = new LeaderboardLookup
             {
                 WasLeaderboardLookupSuccessful = false,
-                Players = new List<RankedPlayer> { CreateRankedPlayer("Whiskers", "AVATAR_LION", 120, 8, 20) }
+                Players = new List<RankedPlayer> { CreateWhiskers() }
             };
 
             LeaderboardStandings result = service.GetLeaderboard(string.Empty);
@@ -139,8 +173,8 @@ namespace TLMG.Services.Tests
             LeaderboardService service = CreateService();
             List<RankedPlayer> receivedPlayers = new List<RankedPlayer>
             {
-                CreateRankedPlayer("Whiskers", "AVATAR_LION", 120, 8, 20),
-                CreateRankedPlayer("Mittens", null, 0, 0, 0)
+                CreateWhiskers(),
+                CreateMittens()
             };
             _players.Leaderboard = new LeaderboardLookup
             {
@@ -151,8 +185,8 @@ namespace TLMG.Services.Tests
             service.GetLeaderboard(string.Empty);
 
             Assert.Equal(2, receivedPlayers.Count);
-            AssertRankedPlayer(receivedPlayers[0], "Whiskers", "AVATAR_LION", 120, 8, 20);
-            AssertRankedPlayer(receivedPlayers[1], "Mittens", null, 0, 0, 0);
+            AssertRankedPlayer(receivedPlayers[0], CreateWhiskers());
+            AssertRankedPlayer(receivedPlayers[1], CreateMittens());
         }
 
         [Theory]
@@ -234,20 +268,39 @@ namespace TLMG.Services.Tests
             };
         }
 
-        private static RankedPlayer CreateRankedPlayer(
-            string nickname,
-            string profileImage,
-            int totalPoints,
-            int totalWins,
-            int totalGamesPlayed)
+        private static RankedPlayer CreateWhiskers()
         {
             return new RankedPlayer
             {
-                Nickname = nickname,
-                ProfileImage = profileImage,
-                TotalPoints = totalPoints,
-                TotalWins = totalWins,
-                TotalGamesPlayed = totalGamesPlayed
+                Nickname = "Whiskers",
+                ProfileImage = "AVATAR_LION",
+                TotalPoints = 120,
+                TotalWins = 8,
+                TotalGamesPlayed = 20
+            };
+        }
+
+        private static RankedPlayer CreateMittens()
+        {
+            return new RankedPlayer
+            {
+                Nickname = "Mittens",
+                ProfileImage = null,
+                TotalPoints = 0,
+                TotalWins = 0,
+                TotalGamesPlayed = 0
+            };
+        }
+
+        private static RankedPlayer CreateFelix()
+        {
+            return new RankedPlayer
+            {
+                Nickname = "Felix",
+                ProfileImage = string.Empty,
+                TotalPoints = 45,
+                TotalWins = 3,
+                TotalGamesPlayed = 11
             };
         }
 
@@ -264,33 +317,23 @@ namespace TLMG.Services.Tests
         }
 
         private static void AssertPlayer(
-            LeaderboardPlayer player,
-            string nickname,
-            string profileImage,
-            int totalPoints,
-            int totalWins,
-            int totalGamesPlayed)
+            LeaderboardPlayer player, RankedPlayer expected)
         {
-            Assert.Equal(nickname, player.Nickname);
-            Assert.Equal(profileImage, player.ProfileImage);
-            Assert.Equal(totalPoints, player.TotalPoints);
-            Assert.Equal(totalWins, player.TotalWins);
-            Assert.Equal(totalGamesPlayed, player.TotalGamesPlayed);
+            Assert.Equal(expected.Nickname, player.Nickname);
+            Assert.Equal(expected.ProfileImage, player.ProfileImage);
+            Assert.Equal(expected.TotalPoints, player.TotalPoints);
+            Assert.Equal(expected.TotalWins, player.TotalWins);
+            Assert.Equal(expected.TotalGamesPlayed, player.TotalGamesPlayed);
         }
 
         private static void AssertRankedPlayer(
-            RankedPlayer player,
-            string nickname,
-            string profileImage,
-            int totalPoints,
-            int totalWins,
-            int totalGamesPlayed)
+            RankedPlayer player, RankedPlayer expected)
         {
-            Assert.Equal(nickname, player.Nickname);
-            Assert.Equal(profileImage, player.ProfileImage);
-            Assert.Equal(totalPoints, player.TotalPoints);
-            Assert.Equal(totalWins, player.TotalWins);
-            Assert.Equal(totalGamesPlayed, player.TotalGamesPlayed);
+            Assert.Equal(expected.Nickname, player.Nickname);
+            Assert.Equal(expected.ProfileImage, player.ProfileImage);
+            Assert.Equal(expected.TotalPoints, player.TotalPoints);
+            Assert.Equal(expected.TotalWins, player.TotalWins);
+            Assert.Equal(expected.TotalGamesPlayed, player.TotalGamesPlayed);
         }
     }
 }

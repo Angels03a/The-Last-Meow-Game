@@ -14,12 +14,12 @@ namespace TLMG.Services.Moderation
 
         private readonly IBlockRepository _blockRepository;
 
-        internal object SynchronizationRoot { get; } = new object();
-
         public BlockPolicy(IBlockRepository blockRepository)
         {
             _blockRepository = blockRepository;
         }
+
+        internal object SynchronizationRoot { get; } = new object();
 
         internal BlockListLookup FindBlocks(int userId)
         {
@@ -115,21 +115,21 @@ namespace TLMG.Services.Moderation
 
         private static bool AreValidRelationships(BlockListLookup blocks, int userId)
         {
-            bool areValid = true;
+            bool hasValidRelationships = true;
 
             for (int relationshipIndex = 0;
-                areValid && relationshipIndex < blocks.Relationships.Count;
+                hasValidRelationships && relationshipIndex < blocks.Relationships.Count;
                 relationshipIndex++)
             {
                 BlockRelationship relationship = blocks.Relationships[relationshipIndex];
-                areValid = relationship != null
+                hasValidRelationships = relationship != null
                     && relationship.BlockerUserId > ValidationRules.NoUserId
                     && relationship.BlockedUserId > ValidationRules.NoUserId
                     && relationship.BlockerUserId != relationship.BlockedUserId
                     && (relationship.BlockerUserId == userId || relationship.BlockedUserId == userId);
             }
 
-            return areValid;
+            return hasValidRelationships;
         }
     }
 }

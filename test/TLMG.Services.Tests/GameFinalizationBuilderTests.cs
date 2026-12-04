@@ -41,7 +41,7 @@ namespace TLMG.Services.Tests
         {
             MatchState match = MatchStateScenarios.CreateStarted();
             ScriptedRandom random = new ScriptedRandom();
-            DateTime started = MatchStateScenarios.StartUtc;
+            DateTime started = MatchStateScenarios._startUtc;
             DateTime effective = started.AddTicks(1);
             Assert.True(PlayerExit.TryCreateDisconnection(started, effective, out PlayerExit kicked));
             Assert.True(PlayerExit.TryCreateVoluntary(effective, out PlayerExit voluntary));

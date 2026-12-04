@@ -93,12 +93,12 @@ namespace TLMG.Services.Helpers
 
         internal static void LogMatchLeftUntouched(LobbyMembershipChange roomDeparture)
         {
-            bool leftWithoutTouchingMatch = roomDeparture.LeftAuthorizedMatch
+            bool hasLeftMatchUntouched = roomDeparture.LeftAuthorizedMatch
                 && roomDeparture.ExitCause != RoomExitCause.Voluntary
                 && roomDeparture.ExitCause != RoomExitCause.Sanctioned
                 && roomDeparture.ExitCause != RoomExitCause.VotedOut;
 
-            if (leftWithoutTouchingMatch)
+            if (hasLeftMatchUntouched)
             {
                 _log.WarnFormat(
                     "El jugador {0} dejó una partida en curso por la causa {1}; el motor de partida no se modificó.",

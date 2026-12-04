@@ -6,7 +6,6 @@ namespace TLMG.Client.Communication
 {
     internal sealed class MatchActionNotifications
     {
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private readonly object _eventSender;
         private readonly MatchChannel _channel;
 
@@ -26,7 +25,7 @@ namespace TLMG.Client.Communication
         {
             if (_channel.IsCurrentCallback(callback))
             {
-                actionResult = OperationResultNormalizer.Normalize(actionResult, UnexpectedErrorKey);
+                actionResult = OperationResultNormalizer.Normalize(actionResult, ErrorMessageHelper.UnexpectedErrorKey);
                 if (!actionResult.IsSuccess)
                 {
                     PublishError(actionResult.ErrorKey);
@@ -38,7 +37,7 @@ namespace TLMG.Client.Communication
         {
             if (_channel.IsCurrentCallback(callback))
             {
-                result = OperationResultNormalizer.Normalize(result, UnexpectedErrorKey);
+                result = OperationResultNormalizer.Normalize(result, ErrorMessageHelper.UnexpectedErrorKey);
                 ServerEventArgs<OperationResult> eventArgs = new ServerEventArgs<OperationResult>(result);
                 if (isCatch)
                 {

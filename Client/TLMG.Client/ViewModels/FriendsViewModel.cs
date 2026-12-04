@@ -14,7 +14,6 @@ namespace TLMG.Client.ViewModels
 {
     public class FriendsViewModel : ViewModelBase
     {
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private const string InvitationSentMessageKey = "Friends_InvitationSentMessage";
         private const string RequestSentMessageKey = "Friends_RequestSentMessage";
         private const string RequestDeclinedMessageKey = "Friends_RequestDeclinedMessage";
@@ -145,7 +144,7 @@ namespace TLMG.Client.ViewModels
 
             if (_friendsConnection.HasSession && !_friendsConnection.RequestFriendList())
             {
-                ShowError(UnexpectedErrorKey);
+                ShowError(ErrorMessageHelper.UnexpectedErrorKey);
             }
         }
 
@@ -182,7 +181,7 @@ namespace TLMG.Client.ViewModels
             if (!CanExecuteInviteFriend(friendEntry)
                 || !_friendsConnection.InviteFriendToRoom(friendEntry.UserId))
             {
-                ShowError(UnexpectedErrorKey);
+                ShowError(ErrorMessageHelper.UnexpectedErrorKey);
             }
         }
 
@@ -234,7 +233,7 @@ namespace TLMG.Client.ViewModels
             if (!send(request))
             {
                 IsBusy = false;
-                ShowError(UnexpectedErrorKey);
+                ShowError(ErrorMessageHelper.UnexpectedErrorKey);
             }
         }
 
@@ -289,7 +288,7 @@ namespace TLMG.Client.ViewModels
             }
             else
             {
-                ShowError(UnexpectedErrorKey);
+                ShowError(ErrorMessageHelper.UnexpectedErrorKey);
             }
         }
 
@@ -304,7 +303,7 @@ namespace TLMG.Client.ViewModels
             }
             else
             {
-                ShowError(UnexpectedErrorKey);
+                ShowError(ErrorMessageHelper.UnexpectedErrorKey);
             }
         }
 
@@ -338,7 +337,7 @@ namespace TLMG.Client.ViewModels
             else
             {
                 _log.Warn("La respuesta de amistad exitosa no contiene un amigo ni una solicitud pendiente.");
-                ShowError(UnexpectedErrorKey);
+                ShowError(ErrorMessageHelper.UnexpectedErrorKey);
             }
         }
 
@@ -405,7 +404,7 @@ namespace TLMG.Client.ViewModels
             else
             {
                 _log.Warn("La aceptación de amistad exitosa no contiene el nuevo amigo.");
-                ShowError(UnexpectedErrorKey);
+                ShowError(ErrorMessageHelper.UnexpectedErrorKey);
             }
         }
 
@@ -425,7 +424,7 @@ namespace TLMG.Client.ViewModels
         {
             if (string.IsNullOrWhiteSpace(errorKey))
             {
-                errorKey = UnexpectedErrorKey;
+                errorKey = ErrorMessageHelper.UnexpectedErrorKey;
             }
 
             FriendsMessage.ShowError(LanguageManager.FindText(errorKey));

@@ -4,11 +4,11 @@ namespace TLMG.Services.Tests
 {
     internal class NoBlocksRepository : IBlockRepository
     {
-        internal bool FailLookup { get; set; }
+        internal bool IsLookupFailureEnabled { get; set; }
 
         public virtual BlockListLookup FindBlocksInvolvingUser(int userId)
         {
-            return new BlockListLookup { WasLookupSuccessful = !FailLookup && userId > 0 };
+            return new BlockListLookup { WasLookupSuccessful = !IsLookupFailureEnabled && userId > 0 };
         }
 
         public BlockWriteStatus BlockPlayer(int blockerUserId, int blockedUserId)

@@ -17,7 +17,6 @@ namespace TLMG.Client.ViewModels
     {
         private const int NoUserId = 0;
         private const int EmptyCount = 0;
-        private const string UnexpectedErrorKey = "Common_UnexpectedError";
         private const string ModerationNotSentErrorKey = "Moderation_NotSentError";
         private static readonly ILog _log = LogManager.GetLogger(typeof(BlockedPlayersViewModel));
 
@@ -155,7 +154,7 @@ namespace TLMG.Client.ViewModels
                 else if (!IsValidList(result.Players))
                 {
                     _log.Warn("El servidor devolvió registros inválidos de jugadores bloqueados.");
-                    ShowFailure(UnexpectedErrorKey);
+                    ShowFailure(ErrorMessageHelper.UnexpectedErrorKey);
                 }
                 else
                 {
@@ -178,7 +177,9 @@ namespace TLMG.Client.ViewModels
 
         private void OnUnblockResultReceived(object sender, ServerEventArgs<OperationResult> eventArguments)
         {
-            if (_isActive && _friendsConnection.HasRegisteredSession && IsBusy && !_isAwaitingList)
+            bool hasActiveSession = _isActive && _friendsConnection.HasRegisteredSession;
+
+            if (hasActiveSession && IsBusy && !_isAwaitingList)
             {
                 OperationResult result = ServerConnectionManager.NormalizeOperationResult(eventArguments?.Payload);
 
@@ -204,7 +205,7 @@ namespace TLMG.Client.ViewModels
 
             if (string.IsNullOrWhiteSpace(errorKey))
             {
-                errorKey = UnexpectedErrorKey;
+                errorKey = ErrorMessageHelper.UnexpectedErrorKey;
             }
 
             _dialogManager.ShowError(errorKey);
@@ -219,7 +220,9 @@ namespace TLMG.Client.ViewModels
             {
                 foreach (BlockedPlayer player in players)
                 {
-                    if (player == null || player.UserId <= NoUserId || string.IsNullOrWhiteSpace(player.Nickname)
+                    bool hasInvalidIdentity = player == null || player.UserId <= NoUserId;
+
+                    if (hasInvalidIdentity || string.IsNullOrWhiteSpace(player.Nickname)
                         || !userIds.Add(player.UserId))
                     {
                         isValid = false;

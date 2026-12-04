@@ -259,7 +259,7 @@ namespace TLMG.Services.Tests
         public void SendFriendRequest_WhenAnotherRequestWinsTheRace_RejectsAsDuplicateWithoutNotifying()
         {
             FriendsScenario scenario = new FriendsScenario();
-            scenario.Repository.ForceDuplicateOnCreate = true;
+            scenario.Repository.IsDuplicateForcedOnCreate = true;
 
             ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, FriendsScenario.BravoNickname);
@@ -273,7 +273,7 @@ namespace TLMG.Services.Tests
         public void SendFriendRequest_WhenTheNicknameLookupFails_RejectsWithUnexpectedErrorAndStoresNothing()
         {
             FriendsScenario scenario = new FriendsScenario();
-            scenario.Repository.FailCandidateLookup = true;
+            scenario.Repository.IsCandidateLookupFailureEnabled = true;
 
             ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, FriendsScenario.BravoNickname);
@@ -288,7 +288,7 @@ namespace TLMG.Services.Tests
         public void SendFriendRequest_WhenTheFriendshipLookupFails_RejectsWithUnexpectedErrorAndStoresNothing()
         {
             FriendsScenario scenario = new FriendsScenario();
-            scenario.Repository.FailRecordLookup = true;
+            scenario.Repository.IsRecordLookupFailureEnabled = true;
 
             ResultWithNotification<FriendRequestConfirmation> actual =
                 scenario.Service.SendFriendRequest(scenario.AlphaToken, FriendsScenario.BravoNickname);
@@ -303,7 +303,7 @@ namespace TLMG.Services.Tests
         public void SendFriendRequest_WhenTheRepositoryThrows_PropagatesTheExceptionWithoutStoringAnything()
         {
             FriendsScenario scenario = new FriendsScenario();
-            scenario.Repository.ThrowOnAnyCall = true;
+            scenario.Repository.IsExceptionEnabled = true;
 
             Action send = () => scenario.Service.SendFriendRequest(scenario.AlphaToken, FriendsScenario.BravoNickname);
 

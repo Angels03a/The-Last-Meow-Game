@@ -195,12 +195,12 @@ namespace TLMG.Services.Lobby
         }
 
         private static void ApplyRoomOutcome(LobbyRoomTransition result, LobbyMembershipChange change,
-            bool includeRejectedRoom)
+            bool isRejectedRoomIncluded)
         {
             ApplyOutcome(result, change);
             result.Room = null;
 
-            if ((result.IsSuccess || includeRejectedRoom) && change.Room != null)
+            if ((result.IsSuccess || isRejectedRoomIncluded) && change.Room != null)
             {
                 result.Room = LobbyRoomHelper.ConvertToLobbyRoom(change.Room);
             }

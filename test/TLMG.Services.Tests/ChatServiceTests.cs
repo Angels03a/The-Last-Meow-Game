@@ -20,7 +20,7 @@ namespace TLMG.Services.Tests
         private const int UnknownRoomOffset = 100;
         private const string CreatorNickname = "Creator";
         private const string ChatText = "Hello, cats";
-        private static readonly Guid ClientMessageId = new Guid("11111111-2222-3333-4444-555555555555");
+        private static readonly Guid _clientMessageId = new Guid("11111111-2222-3333-4444-555555555555");
 
         private readonly ManualUtcClock _clock = new ManualUtcClock();
         private readonly LobbyScenario _lobby;
@@ -35,9 +35,9 @@ namespace TLMG.Services.Tests
             _lobby = new LobbyScenario(new SessionRegistry(_clock.ReadUtcNow));
             _tokensByUserId[CreatorUserId] = _lobby.CreatorToken;
             _tokensByUserId[FirstGuestUserId] =
-                LobbyReadinessHelper.AddPlayer(_lobby, FirstGuestUserId, "lobby2", null);
+                _lobby.AddPlayer(FirstGuestUserId, "lobby2", null);
             _tokensByUserId[SecondGuestUserId] =
-                LobbyReadinessHelper.AddPlayer(_lobby, SecondGuestUserId, "lobby3", null);
+                _lobby.AddPlayer(SecondGuestUserId, "lobby3", null);
         }
 
         [Fact]
@@ -338,7 +338,7 @@ namespace TLMG.Services.Tests
             Assert.Null(first.OperationResult);
             Assert.False(second.OperationResult.IsSuccess);
             Assert.Equal(ErrorKeys.Lobby.ChatRateLimit, second.OperationResult.ErrorKey);
-            Assert.Equal(ClientMessageId, second.OperationResult.ClientMessageId);
+            Assert.Equal(_clientMessageId, second.OperationResult.ClientMessageId);
             Assert.Single(_firstGuestCallback.ReceivedMessages);
             Assert.Single(_repository.SavedRecords);
         }
@@ -383,7 +383,7 @@ namespace TLMG.Services.Tests
         {
             return new ChatMessageSubmission
             {
-                ClientMessageId = ClientMessageId,
+                ClientMessageId = _clientMessageId,
                 RoomId = roomId,
                 Text = text
             };
@@ -401,7 +401,7 @@ namespace TLMG.Services.Tests
         {
             ChatMessage message = Assert.Single(callback.ReceivedMessages);
             Assert.Equal(_lobby.RoomId, message.RoomId);
-            Assert.Equal(ClientMessageId, message.ClientMessageId);
+            Assert.Equal(_clientMessageId, message.ClientMessageId);
             Assert.Equal(CreatorUserId, message.SenderUserId);
             Assert.Equal(CreatorNickname, message.SenderNickname);
             Assert.Equal(ChatText, message.Text);
@@ -414,7 +414,7 @@ namespace TLMG.Services.Tests
         {
             Assert.False(result.OperationResult.IsSuccess);
             Assert.Equal(expectedErrorKey, result.OperationResult.ErrorKey);
-            Assert.Equal(ClientMessageId, result.OperationResult.ClientMessageId);
+            Assert.Equal(_clientMessageId, result.OperationResult.ClientMessageId);
             Assert.Empty(result.Notifications);
             Assert.Empty(_repository.SavedRecords);
             Assert.Empty(_creatorCallback.ReceivedMessages);

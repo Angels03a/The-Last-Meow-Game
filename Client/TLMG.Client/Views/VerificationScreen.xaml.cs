@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+
 using TLMG.Client.ViewModels;
 
 namespace TLMG.Client.Views
@@ -86,7 +87,7 @@ namespace TLMG.Client.Views
             _viewModel.CountdownUpdated -= OnCountdownUpdated;
         }
 
-        private void DigitBox_TextChanged(object sender, TextChangedEventArgs e)
+        private void DigitBox_TextChanged(object sender, TextChangedEventArgs eventArguments)
         {
             TextBox currentDigitTextBox = (TextBox)sender;
             int currentIndex = Array.IndexOf(_digitTextBoxes, currentDigitTextBox);
@@ -100,12 +101,13 @@ namespace TLMG.Client.Views
             }
         }
 
-        private void DigitBox_PreviewKeyDown(object sender, KeyEventArgs e)
+        private void DigitBox_PreviewKeyDown(object sender, KeyEventArgs eventArguments)
         {
             TextBox currentDigitTextBox = (TextBox)sender;
             int currentIndex = Array.IndexOf(_digitTextBoxes, currentDigitTextBox);
 
-            bool isBackspaceOnEmptyBox = e.Key == Key.Back && currentDigitTextBox.Text.Length == EmptyTextLength;
+            bool isBackspaceOnEmptyBox = eventArguments.Key == Key.Back
+                && currentDigitTextBox.Text.Length == EmptyTextLength;
             bool hasPreviousBox = currentIndex > FirstIndex;
 
             if (isBackspaceOnEmptyBox && hasPreviousBox)
@@ -114,12 +116,12 @@ namespace TLMG.Client.Views
             }
         }
 
-        private void OnCountdownTimerTick(object sender, EventArgs e)
+        private void OnCountdownTimerTick(object sender, EventArgs eventArguments)
         {
             _viewModel.Tick();
         }
 
-        private void OnCountdownStateChanged(object sender, EventArgs e)
+        private void OnCountdownStateChanged(object sender, EventArgs eventArguments)
         {
             if (_viewModel.IsCountdownRunning)
             {
@@ -131,32 +133,32 @@ namespace TLMG.Client.Views
             }
         }
 
-        private void OnCountdownUpdated(object sender, EventArgs e)
+        private void OnCountdownUpdated(object sender, EventArgs eventArguments)
         {
             UpdateResendButtonContent();
         }
 
-        private void OnAttemptsChanged(object sender, EventArgs e)
+        private void OnAttemptsChanged(object sender, EventArgs eventArguments)
         {
             UpdateAttemptDots();
         }
 
-        private void OnDigitsCleared(object sender, EventArgs e)
+        private void OnDigitsCleared(object sender, EventArgs eventArguments)
         {
             _digitTextBoxes[FirstIndex].Focus();
         }
 
-        private void OnVerificationSucceeded(object sender, EventArgs e)
+        private void OnVerificationSucceeded(object sender, EventArgs eventArguments)
         {
             _onVerifiedCallbackAction?.Invoke();
         }
 
-        private void OnBackRequested(object sender, EventArgs e)
+        private void OnBackRequested(object sender, EventArgs eventArguments)
         {
             _onBackCallbackAction?.Invoke();
         }
 
-        private void OnScreenUnloaded(object sender, RoutedEventArgs e)
+        private void OnScreenUnloaded(object sender, RoutedEventArgs eventArguments)
         {
             _countdownTimer.Stop();
             UnsubscribeViewModelEvents();
