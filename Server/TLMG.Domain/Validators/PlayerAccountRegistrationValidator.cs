@@ -11,10 +11,7 @@ namespace TLMG.Domain.Validators
             bool isValid = false;
             errorKey = ErrorKeys.CreateAccount.IncompleteFields;
 
-            if (playerRegistration != null
-                && TryValidateNickname(playerRegistration.Nickname, out errorKey)
-                && TryValidateEmail(playerRegistration.Email, out errorKey)
-                && TryValidatePassword(playerRegistration.Password, out errorKey))
+            if (playerRegistration != null && TryValidateFields(playerRegistration, out errorKey))
             {
                 if (playerRegistration.HasAcceptedTerms)
                 {
@@ -70,6 +67,15 @@ namespace TLMG.Domain.Validators
             }
 
             return isValid;
+        }
+
+        private static bool TryValidateFields(PlayerRegistration playerRegistration, out string errorKey)
+        {
+            bool hasValidFields = TryValidateNickname(playerRegistration.Nickname, out errorKey)
+                && TryValidateEmail(playerRegistration.Email, out errorKey)
+                && TryValidatePassword(playerRegistration.Password, out errorKey);
+
+            return hasValidFields;
         }
 
         private static bool HasRequiredCharacterTypes(string password)

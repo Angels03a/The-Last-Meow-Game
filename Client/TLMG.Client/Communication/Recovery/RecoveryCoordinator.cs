@@ -158,8 +158,7 @@ namespace TLMG.Client.Communication
             {
                 hasAdvanced = true;
             }
-            else if (_session.HasRegisteredSession && _roomState.CurrentRoom != null
-                && !_chatChannel.IsAvailable && _chatConnection.RecoveryAttempts < SecondaryRecoveryAttemptLimit)
+            else if (CanAdvanceChatRecovery())
             {
                 _chatConnection.RecoveryAttempts++;
                 _chatConnection.Open(ReplyMilliseconds);
@@ -167,6 +166,19 @@ namespace TLMG.Client.Communication
             }
 
             return hasAdvanced;
+        }
+
+        private bool CanAdvanceChatRecovery()
+        {
+            bool canAdvance = _session.HasRegisteredSession && _roomState.CurrentRoom != null;
+
+            if (canAdvance)
+            {
+                canAdvance = !_chatChannel.IsAvailable
+                    && _chatConnection.RecoveryAttempts < SecondaryRecoveryAttemptLimit;
+            }
+
+            return canAdvance;
         }
     }
 }

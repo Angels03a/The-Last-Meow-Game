@@ -479,7 +479,7 @@ namespace TLMG.Client.Views
             {
                 UpdateConnectionDisplay();
             }
-            else if (propertyName == nameof(FugitiveKittenViewModel.AlternatePose))
+            else if (propertyName == nameof(FugitiveKittenViewModel.IsAlternatePose))
             {
                 UpdatePosition();
             }
@@ -587,7 +587,7 @@ namespace TLMG.Client.Views
             }
 
             pnlKitten.RenderTransform = new ScaleTransform(horizontalScale, NormalScale);
-            bool isFirstPose = _viewModel.AlternatePose;
+            bool isFirstPose = _viewModel.IsAlternatePose;
             Visibility firstPoseVisibility = Visibility.Collapsed;
             Visibility secondPoseVisibility = Visibility.Visible;
 

@@ -286,77 +286,91 @@ namespace TLMG.Domain.Tests
         }
 
         [Theory]
-        [InlineData(1, 4, 1, 3)]
-        [InlineData(1, 6, 1, 4)]
-        [InlineData(1, 8, 1, 5)]
-        [InlineData(2, 4, 1, 3)]
-        [InlineData(2, 4, 2, 1)]
-        [InlineData(2, 6, 1, 4)]
-        [InlineData(2, 6, 2, 2)]
-        [InlineData(2, 8, 1, 5)]
-        [InlineData(2, 8, 2, 3)]
-        [InlineData(3, 4, 1, 3)]
-        [InlineData(3, 4, 2, 1)]
-        [InlineData(3, 4, 3, 0)]
-        [InlineData(3, 6, 1, 4)]
-        [InlineData(3, 6, 2, 2)]
-        [InlineData(3, 6, 3, 1)]
-        [InlineData(3, 8, 1, 5)]
-        [InlineData(3, 8, 2, 3)]
-        [InlineData(3, 8, 3, 2)]
-        [InlineData(4, 4, 1, 4)]
-        [InlineData(4, 4, 2, 2)]
-        [InlineData(4, 4, 3, 1)]
-        [InlineData(4, 4, 4, 0)]
-        [InlineData(4, 6, 1, 5)]
-        [InlineData(4, 6, 2, 3)]
-        [InlineData(4, 6, 3, 2)]
-        [InlineData(4, 6, 4, 1)]
-        [InlineData(4, 8, 1, 6)]
-        [InlineData(4, 8, 2, 4)]
-        [InlineData(4, 8, 3, 3)]
-        [InlineData(4, 8, 4, 2)]
-        [InlineData(5, 4, 1, 5)]
-        [InlineData(5, 4, 2, 3)]
-        [InlineData(5, 4, 3, 2)]
-        [InlineData(5, 4, 4, 1)]
-        [InlineData(5, 4, 5, 0)]
-        [InlineData(5, 6, 1, 6)]
-        [InlineData(5, 6, 2, 4)]
-        [InlineData(5, 6, 3, 3)]
-        [InlineData(5, 6, 4, 2)]
-        [InlineData(5, 6, 5, 1)]
-        [InlineData(5, 8, 1, 7)]
-        [InlineData(5, 8, 2, 5)]
-        [InlineData(5, 8, 3, 4)]
-        [InlineData(5, 8, 4, 3)]
-        [InlineData(5, 8, 5, 2)]
-        [InlineData(6, 4, 1, 6)]
-        [InlineData(6, 4, 2, 4)]
-        [InlineData(6, 4, 3, 3)]
-        [InlineData(6, 4, 4, 2)]
-        [InlineData(6, 4, 5, 1)]
-        [InlineData(6, 4, 6, 0)]
-        [InlineData(6, 6, 1, 7)]
-        [InlineData(6, 6, 2, 5)]
-        [InlineData(6, 6, 3, 4)]
-        [InlineData(6, 6, 4, 3)]
-        [InlineData(6, 6, 5, 2)]
-        [InlineData(6, 6, 6, 1)]
-        [InlineData(6, 8, 1, 8)]
-        [InlineData(6, 8, 2, 6)]
-        [InlineData(6, 8, 3, 5)]
-        [InlineData(6, 8, 4, 4)]
-        [InlineData(6, 8, 5, 3)]
-        [InlineData(6, 8, 6, 2)]
-        public void CalculatePoints_ForEveryCountedPlayerCountModeAndPosition_ReturnsRulesPoints(
-            int countedPlayerCount, int cardsPerPlayerCount, int position, int expectedPoints)
+        [InlineData(1, 1, 3)]
+        [InlineData(2, 1, 3)]
+        [InlineData(2, 2, 1)]
+        [InlineData(3, 1, 3)]
+        [InlineData(3, 2, 1)]
+        [InlineData(3, 3, 0)]
+        [InlineData(4, 1, 4)]
+        [InlineData(4, 2, 2)]
+        [InlineData(4, 3, 1)]
+        [InlineData(4, 4, 0)]
+        [InlineData(5, 1, 5)]
+        [InlineData(5, 2, 3)]
+        [InlineData(5, 3, 2)]
+        [InlineData(5, 4, 1)]
+        [InlineData(5, 5, 0)]
+        [InlineData(6, 1, 6)]
+        [InlineData(6, 2, 4)]
+        [InlineData(6, 3, 3)]
+        [InlineData(6, 4, 2)]
+        [InlineData(6, 5, 1)]
+        [InlineData(6, 6, 0)]
+        public void CalculatePoints_ForFourCardsModeCountedPlayerCountAndPosition_ReturnsRulesPoints(
+            int countedPlayerCount, int position, int expectedPoints)
         {
-            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
-                cardsPerPlayerCount,
-                out MatchModeRules modeRules));
+            int points = CalculateModePoints(FourCardsPerPlayer, countedPlayerCount, position);
 
-            int points = FinalStandings.CalculatePoints(position, countedPlayerCount, modeRules);
+            Assert.Equal(expectedPoints, points);
+        }
+
+        [Theory]
+        [InlineData(1, 1, 4)]
+        [InlineData(2, 1, 4)]
+        [InlineData(2, 2, 2)]
+        [InlineData(3, 1, 4)]
+        [InlineData(3, 2, 2)]
+        [InlineData(3, 3, 1)]
+        [InlineData(4, 1, 5)]
+        [InlineData(4, 2, 3)]
+        [InlineData(4, 3, 2)]
+        [InlineData(4, 4, 1)]
+        [InlineData(5, 1, 6)]
+        [InlineData(5, 2, 4)]
+        [InlineData(5, 3, 3)]
+        [InlineData(5, 4, 2)]
+        [InlineData(5, 5, 1)]
+        [InlineData(6, 1, 7)]
+        [InlineData(6, 2, 5)]
+        [InlineData(6, 3, 4)]
+        [InlineData(6, 4, 3)]
+        [InlineData(6, 5, 2)]
+        [InlineData(6, 6, 1)]
+        public void CalculatePoints_ForSixCardsModeCountedPlayerCountAndPosition_ReturnsRulesPoints(
+            int countedPlayerCount, int position, int expectedPoints)
+        {
+            int points = CalculateModePoints(SixCardsPerPlayer, countedPlayerCount, position);
+
+            Assert.Equal(expectedPoints, points);
+        }
+
+        [Theory]
+        [InlineData(1, 1, 5)]
+        [InlineData(2, 1, 5)]
+        [InlineData(2, 2, 3)]
+        [InlineData(3, 1, 5)]
+        [InlineData(3, 2, 3)]
+        [InlineData(3, 3, 2)]
+        [InlineData(4, 1, 6)]
+        [InlineData(4, 2, 4)]
+        [InlineData(4, 3, 3)]
+        [InlineData(4, 4, 2)]
+        [InlineData(5, 1, 7)]
+        [InlineData(5, 2, 5)]
+        [InlineData(5, 3, 4)]
+        [InlineData(5, 4, 3)]
+        [InlineData(5, 5, 2)]
+        [InlineData(6, 1, 8)]
+        [InlineData(6, 2, 6)]
+        [InlineData(6, 3, 5)]
+        [InlineData(6, 4, 4)]
+        [InlineData(6, 5, 3)]
+        [InlineData(6, 6, 2)]
+        public void CalculatePoints_ForEightCardsModeCountedPlayerCountAndPosition_ReturnsRulesPoints(
+            int countedPlayerCount, int position, int expectedPoints)
+        {
+            int points = CalculateModePoints(EightCardsPerPlayer, countedPlayerCount, position);
 
             Assert.Equal(expectedPoints, points);
         }
@@ -419,6 +433,17 @@ namespace TLMG.Domain.Tests
 
             ArgumentNullException exception = Assert.Throws<ArgumentNullException>(calculatePoints);
             Assert.Equal("modeRules", exception.ParamName);
+        }
+
+        private static int CalculateModePoints(int cardsPerPlayerCount, int countedPlayerCount, int position)
+        {
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
+                cardsPerPlayerCount,
+                out MatchModeRules modeRules));
+
+            int points = FinalStandings.CalculatePoints(position, countedPlayerCount, modeRules);
+
+            return points;
         }
 
         private static MatchState CreateSixPlayerMatch()

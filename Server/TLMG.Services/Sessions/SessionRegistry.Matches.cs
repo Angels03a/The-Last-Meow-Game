@@ -140,7 +140,7 @@ namespace TLMG.Services.Sessions
             foreach (KeyValuePair<int, PlayerExit> entry in expiredGroup)
             {
                 MatchPlayer player = match.MatchState.Players.FirstOrDefault(member => member.PlayerId == entry.Key);
-                if (match.MatchState.Phase == RoundPhase.MatchFinished || (player != null && !player.IsInPlay))
+                if (match.MatchState.Phase == RoundPhase.MatchFinished || IsPlayerOutOfPlay(player))
                 {
                     hasChanged |= match.Disconnections.Remove(entry.Key);
                 }
@@ -162,6 +162,11 @@ namespace TLMG.Services.Sessions
 
             hasChanged |= UpdateKittenClockInLock(match, expiredGroup.Key);
             return hasChanged;
+        }
+
+        private static bool IsPlayerOutOfPlay(MatchPlayer player)
+        {
+            return player != null && !player.IsInPlay;
         }
 
         private bool ApplyExpiredExitsInLock(MatchRecord match, Dictionary<int, PlayerExit> exits)

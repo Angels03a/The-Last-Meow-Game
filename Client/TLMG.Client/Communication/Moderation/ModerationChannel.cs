@@ -105,7 +105,7 @@ namespace TLMG.Client.Communication
             {
                 BlockedPlayerList blockedPlayers = normalizedResult as BlockedPlayerList;
 
-                if (blockedPlayers == null || (blockedPlayers.IsSuccess && blockedPlayers.Players == null))
+                if (blockedPlayers == null || IsSuccessWithoutPlayers(blockedPlayers))
                 {
                     string errorKey = normalizedResult.ErrorKey;
                     if (normalizedResult.IsSuccess)
@@ -121,17 +121,29 @@ namespace TLMG.Client.Communication
             return normalizedResult;
         }
 
+        private static bool IsSuccessWithoutPlayers(BlockedPlayerList blockedPlayers)
+        {
+            return blockedPlayers.IsSuccess && blockedPlayers.Players == null;
+        }
+
         internal void CheckTimeout()
         {
-            if (_client != null && _confirmationDeadline.HasValue
-                && (_clock.ElapsedMilliseconds >= _confirmationDeadline.Value
-                    || _client.State == CommunicationState.Faulted
-                    || _client.State == CommunicationState.Closed))
+            if (_client != null && _confirmationDeadline.HasValue && IsConfirmationUnavailable())
             {
                 _log.Warn("El servidor no confirmó la operación de moderación.");
                 Complete(_callback, _pendingOperation,
                     new OperationResult { IsSuccess = false, ErrorKey = ErrorMessageHelper.UnexpectedErrorKey });
             }
+        }
+
+        private bool IsConfirmationUnavailable()
+        {
+            return _clock.ElapsedMilliseconds >= _confirmationDeadline.Value || IsClientClosed();
+        }
+
+        private bool IsClientClosed()
+        {
+            return _client.State == CommunicationState.Faulted || _client.State == CommunicationState.Closed;
         }
 
         internal void Close()

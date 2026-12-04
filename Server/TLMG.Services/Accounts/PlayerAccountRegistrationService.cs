@@ -218,13 +218,11 @@ namespace TLMG.Services.Accounts
             }
             else
             {
-                result.ErrorKey = VerificationCodeErrors.Resolve(
-                    validationResult.Status, ErrorKeys.CreateAccount.DataModel);
+                bool isRecognized = VerificationCodeErrors.TryResolve(
+                    validationResult.Status, ErrorKeys.CreateAccount.DataModel, out string errorKey);
+                result.ErrorKey = errorKey;
 
-                if (validationResult.Status != VerificationCodeStatus.Invalid
-                    && validationResult.Status != VerificationCodeStatus.TooManyAttempts
-                    && validationResult.Status != VerificationCodeStatus.Expired
-                    && validationResult.Status != VerificationCodeStatus.NoActiveCode)
+                if (!isRecognized)
                 {
                     _log.ErrorFormat("Estado de validación no reconocido: {0}.", validationResult.Status);
                 }

@@ -48,7 +48,7 @@ namespace TLMG.Client.ViewModels
         private bool _isAlternatePose;
         private string _glowPoint;
         private bool _isCatchPending;
-        private bool _deadlinePending;
+        private bool _isDeadlinePending;
         private bool _isActive;
         private bool _hasNavigated;
         private long _nextDeadlineCheck;
@@ -100,7 +100,11 @@ namespace TLMG.Client.ViewModels
             }
         }
         public bool IsWaiting { get => _isWaiting; private set => SetProperty(ref _isWaiting, value); }
-        public bool AlternatePose { get => _isAlternatePose; private set => SetProperty(ref _isAlternatePose, value); }
+        public bool IsAlternatePose
+        {
+            get => _isAlternatePose;
+            private set => SetProperty(ref _isAlternatePose, value);
+        }
         public string GlowPoint { get => _glowPoint; private set => SetProperty(ref _glowPoint, value); }
         public KittenSceneState SceneState { get => _sceneState; private set => SetProperty(ref _sceneState, value); }
         public KittenColor KittenColor { get => _kittenColor; private set => SetProperty(ref _kittenColor, value); }
@@ -120,7 +124,7 @@ namespace TLMG.Client.ViewModels
             {
                 _isActive = true;
                 _isCatchPending = false;
-                _deadlinePending = false;
+                _isDeadlinePending = false;
                 _match.MatchViewChanged += OnMatchViewChanged;
                 _match.MatchAvailabilityChanged += OnAvailabilityChanged;
                 _match.RecoveryStateChanged += UpdateRecoveryDisplay;
@@ -172,7 +176,7 @@ namespace TLMG.Client.ViewModels
             if (!IsConnected)
             {
                 _isCatchPending = false;
-                _deadlinePending = false;
+                _isDeadlinePending = false;
                 IsCatchAvailable = false;
             }
             UpdateRecoveryDisplay(this, EventArgs.Empty);
@@ -184,7 +188,7 @@ namespace TLMG.Client.ViewModels
         }
         private void OnDeadlineResult(object sender, ServerEventArgs<OperationResult> eventArguments)
         {
-            _deadlinePending = false;
+            _isDeadlinePending = false;
         }
         private void ApplyView(MatchView view)
         {
@@ -288,7 +292,7 @@ namespace TLMG.Client.ViewModels
             UpdateRecoveryDisplay(this, EventArgs.Empty);
             if (IsConnected && _kitten?.PausedAtUtc == null)
             {
-                AlternatePose = !AlternatePose;
+                IsAlternatePose = !IsAlternatePose;
             }
             UpdatePresentation();
         }
@@ -413,8 +417,7 @@ namespace TLMG.Client.ViewModels
         {
             string glowPoint = null;
 
-            if (!segment.IsCatchable && (segment.Kind == HideSegmentKind || segment.Kind == TunnelSegmentKind)
-                && segment.EndMilliseconds - milliseconds <= GlowLeadMilliseconds)
+            if (!segment.IsCatchable && IsHiddenSegment(segment) && IsNearSegmentEnd(segment, milliseconds))
             {
                 glowPoint = segment.Destination;
             }
@@ -422,20 +425,40 @@ namespace TLMG.Client.ViewModels
             return glowPoint;
         }
 
+        private static bool IsHiddenSegment(KittenSegmentView segment)
+        {
+            return segment.Kind == HideSegmentKind || segment.Kind == TunnelSegmentKind;
+        }
+
+        private static bool IsNearSegmentEnd(KittenSegmentView segment, double milliseconds)
+        {
+            return segment.EndMilliseconds - milliseconds <= GlowLeadMilliseconds;
+        }
+
         private void RequestDeadlineCheckIfDue()
         {
-            if (_deadlinePending && _elapsed.ElapsedMilliseconds >= _nextDeadlineCheck)
+            if (_isDeadlinePending && _elapsed.ElapsedMilliseconds >= _nextDeadlineCheck)
             {
-                _deadlinePending = false;
+                _isDeadlinePending = false;
             }
 
-            if ((_kitten.PausedAtUtc.HasValue || IsWaiting)
-                && IsConnected && !_deadlinePending && _elapsed.ElapsedMilliseconds >= _nextDeadlineCheck)
+            if (IsAwaitingDeadline() && IsConnected && IsDeadlineCheckDue())
             {
-                _deadlinePending = _match.CheckFugitiveKittenDeadline();
+                _isDeadlinePending = _match.CheckFugitiveKittenDeadline();
                 _nextDeadlineCheck = _elapsed.ElapsedMilliseconds + DeadlineRetryMilliseconds;
             }
         }
+
+        private bool IsAwaitingDeadline()
+        {
+            return _kitten.PausedAtUtc.HasValue || IsWaiting;
+        }
+
+        private bool IsDeadlineCheckDue()
+        {
+            return !_isDeadlinePending && _elapsed.ElapsedMilliseconds >= _nextDeadlineCheck;
+        }
+
         private bool CanCatchKitten() => IsConnected && IsCatchAvailable && !_isCatchPending && !_resultAt.HasValue;
         private void ExecuteCatchKitten()
         {

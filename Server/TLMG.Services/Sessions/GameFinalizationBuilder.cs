@@ -91,8 +91,7 @@ namespace TLMG.Services.Sessions
                 {
                     participantFinalStatus = GameParticipantFinalStatus.Abandoned;
                 }
-                else if (cause == PlayerExitCause.Disconnection || cause == PlayerExitCause.VotedOut
-                    || cause == PlayerExitCause.Sanctioned)
+                else if (IsKickedExitCause(cause))
                 {
                     participantFinalStatus = GameParticipantFinalStatus.Kicked;
                 }
@@ -114,6 +113,18 @@ namespace TLMG.Services.Sessions
             }
 
             return participantFinalStatus;
+        }
+
+        private static bool IsKickedExitCause(PlayerExitCause cause)
+        {
+            bool isKicked = cause == PlayerExitCause.Disconnection || cause == PlayerExitCause.VotedOut;
+
+            if (!isKicked)
+            {
+                isKicked = cause == PlayerExitCause.Sanctioned;
+            }
+
+            return isKicked;
         }
     }
 }

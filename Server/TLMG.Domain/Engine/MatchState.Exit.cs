@@ -76,13 +76,26 @@ namespace TLMG.Domain.Engine
             {
                 status = PlayerExitStatus.MissingRandomSelector;
             }
-            else if (exits.Count < MinimumSimultaneousExitCount || exits.Values.Any(exit => exit == null)
-                || exits.Values.Select(exit => exit.EffectiveAtUtc).Distinct().Count() != SingleEffectiveTimeCount)
+            else if (HasInvalidSimultaneousExits(exits))
             {
                 status = PlayerExitStatus.InvalidSimultaneousExits;
             }
 
             return status;
+        }
+
+        private static bool HasInvalidSimultaneousExits(IReadOnlyDictionary<int, PlayerExit> exits)
+        {
+            bool hasInvalidExits = exits.Count < MinimumSimultaneousExitCount
+                || exits.Values.Any(exit => exit == null);
+
+            if (!hasInvalidExits)
+            {
+                hasInvalidExits = exits.Values.Select(exit => exit.EffectiveAtUtc).Distinct().Count()
+                    != SingleEffectiveTimeCount;
+            }
+
+            return hasInvalidExits;
         }
 
         private PlayerExitStatus ValidateSimultaneousExits(IReadOnlyDictionary<int, PlayerExit> exits)

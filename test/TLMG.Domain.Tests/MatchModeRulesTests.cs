@@ -14,22 +14,41 @@ namespace TLMG.Domain.Tests
         private const BindingFlags PublicInstanceMembers = BindingFlags.Instance | BindingFlags.Public;
 
         [Theory]
-        [InlineData(4, 1, 3, 2)]
-        [InlineData(6, 1, 5, 2)]
-        [InlineData(8, 2, 6, 4)]
-        public void TryCreateFromCardsPerPlayerCount_WithSupportedCount_ReturnsModeData(
+        [InlineData(4, 1)]
+        [InlineData(6, 1)]
+        [InlineData(8, 2)]
+        public void TryCreateFromCardsPerPlayerCount_WithSupportedCount_ReturnsFatalCatCount(
             int cardsPerPlayerCount,
-            int expectedFatalCatCount,
-            int expectedSafeCardCount,
+            int expectedFatalCatCount)
+        {
+            MatchModeRules modeRules = CreateSupportedModeRules(cardsPerPlayerCount);
+
+            Assert.Equal(expectedFatalCatCount, modeRules.FatalCatCount);
+        }
+
+        [Theory]
+        [InlineData(4, 3)]
+        [InlineData(6, 5)]
+        [InlineData(8, 6)]
+        public void TryCreateFromCardsPerPlayerCount_WithSupportedCount_ReturnsSafeCardCount(
+            int cardsPerPlayerCount,
+            int expectedSafeCardCount)
+        {
+            MatchModeRules modeRules = CreateSupportedModeRules(cardsPerPlayerCount);
+
+            Assert.Equal(expectedSafeCardCount, modeRules.SafeCardCount);
+        }
+
+        [Theory]
+        [InlineData(4, 2)]
+        [InlineData(6, 2)]
+        [InlineData(8, 4)]
+        public void TryCreateFromCardsPerPlayerCount_WithSupportedCount_ReturnsSuccessfulChallengesToWin(
+            int cardsPerPlayerCount,
             int expectedSuccessfulChallengesToWin)
         {
-            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
-                cardsPerPlayerCount,
-                out MatchModeRules modeRules));
+            MatchModeRules modeRules = CreateSupportedModeRules(cardsPerPlayerCount);
 
-            Assert.Equal(cardsPerPlayerCount, modeRules.CardsPerPlayerCount);
-            Assert.Equal(expectedFatalCatCount, modeRules.FatalCatCount);
-            Assert.Equal(expectedSafeCardCount, modeRules.SafeCardCount);
             Assert.Equal(expectedSuccessfulChallengesToWin, modeRules.SuccessfulChallengesToWin);
         }
 
@@ -91,6 +110,16 @@ namespace TLMG.Domain.Tests
             FieldInfo[] publicFields = typeof(MatchModeRules).GetFields(PublicInstanceMembers);
 
             Assert.Empty(publicFields);
+        }
+
+        private static MatchModeRules CreateSupportedModeRules(int cardsPerPlayerCount)
+        {
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
+                cardsPerPlayerCount,
+                out MatchModeRules modeRules));
+            Assert.Equal(cardsPerPlayerCount, modeRules.CardsPerPlayerCount);
+
+            return modeRules;
         }
     }
 }

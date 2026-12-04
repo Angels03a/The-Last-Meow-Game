@@ -41,26 +41,32 @@ namespace TLMG.Services.Tests
         }
 
         [Theory]
-        [InlineData(null, SyntheticEmail, SyntheticPassword, true, ErrorKeys.CreateAccount.NicknameFormat)]
-        [InlineData("ab", SyntheticEmail, SyntheticPassword, true, ErrorKeys.CreateAccount.NicknameFormat)]
-        [InlineData(PlayerNickname, "abcde@example.test", SyntheticPassword, true, ErrorKeys.CreateAccount.EmailFormat)]
-        [InlineData(PlayerNickname, SyntheticEmail, SyntheticPassword, false, ErrorKeys.CreateAccount.Terms)]
-        public void RequestVerificationCode_WithInvalidField_RejectsBeforeAnyLookupOrWrite(
+        [InlineData(null, ErrorKeys.CreateAccount.NicknameFormat)]
+        [InlineData("ab", ErrorKeys.CreateAccount.NicknameFormat)]
+        public void RequestVerificationCode_WithInvalidNickname_RejectsBeforeAnyLookupOrWrite(
             string nickname,
-            string email,
-            string password,
-            bool hasAcceptedTerms,
             string expectedErrorKey)
         {
-            PlayerAccountRegistrationService service = CreateService();
-            PlayerAccountRegistration request = CreateRequest(nickname, email, password);
-            request.HasAcceptedTerms = hasAcceptedTerms;
+            PlayerAccountRegistration request = CreateRequest(nickname, SyntheticEmail, SyntheticPassword);
 
-            OperationResult result = service.RequestVerificationCode(request, CultureCode);
+            AssertRejectedBeforeAnyLookup(request, expectedErrorKey);
+        }
 
-            AssertRejectedWithoutWrites(result, expectedErrorKey);
-            Assert.Empty(_repository.LookedUpEmails);
-            Assert.Empty(_repository.LookedUpNicknames);
+        [Fact]
+        public void RequestVerificationCode_WithInvalidEmail_RejectsBeforeAnyLookupOrWrite()
+        {
+            PlayerAccountRegistration request = CreateRequest(PlayerNickname, "abcde@example.test", SyntheticPassword);
+
+            AssertRejectedBeforeAnyLookup(request, ErrorKeys.CreateAccount.EmailFormat);
+        }
+
+        [Fact]
+        public void RequestVerificationCode_WithoutAcceptedTerms_RejectsBeforeAnyLookupOrWrite()
+        {
+            PlayerAccountRegistration request = CreateValidRequest();
+            request.HasAcceptedTerms = false;
+
+            AssertRejectedBeforeAnyLookup(request, ErrorKeys.CreateAccount.Terms);
         }
 
         [Fact]
@@ -408,6 +414,17 @@ namespace TLMG.Services.Tests
             Assert.False(result.IsSuccess);
             Assert.Equal(expectedErrorKey, result.ErrorKey);
             Assert.Empty(_repository.CreatedPlayers);
+        }
+
+        private void AssertRejectedBeforeAnyLookup(PlayerAccountRegistration request, string expectedErrorKey)
+        {
+            PlayerAccountRegistrationService service = CreateService();
+
+            OperationResult result = service.RequestVerificationCode(request, CultureCode);
+
+            AssertRejectedWithoutWrites(result, expectedErrorKey);
+            Assert.Empty(_repository.LookedUpEmails);
+            Assert.Empty(_repository.LookedUpNicknames);
         }
     }
 }

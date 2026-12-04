@@ -7,7 +7,16 @@ namespace TLMG.Services.Accounts
     {
         internal static string Resolve(VerificationCodeStatus status, string dataFailureKey)
         {
-            string errorKey = dataFailureKey;
+            TryResolve(status, dataFailureKey, out string errorKey);
+
+            return errorKey;
+        }
+
+        internal static bool TryResolve(VerificationCodeStatus status, string dataFailureKey, out string errorKey)
+        {
+            bool isRecognized = true;
+            errorKey = dataFailureKey;
+
             if (status == VerificationCodeStatus.Valid)
             {
                 errorKey = string.Empty;
@@ -24,8 +33,12 @@ namespace TLMG.Services.Accounts
             {
                 errorKey = ErrorKeys.Verification.ExpiredCode;
             }
+            else
+            {
+                isRecognized = false;
+            }
 
-            return errorKey;
+            return isRecognized;
         }
     }
 }

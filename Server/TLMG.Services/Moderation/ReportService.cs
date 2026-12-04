@@ -113,15 +113,14 @@ namespace TLMG.Services.Moderation
             IReadOnlyList<Action> notifications = Array.Empty<Action>();
             ReportWriteStatus status = _reportRepository.RegisterPlayerReport(report);
 
-            if (status == ReportWriteStatus.Reported || status == ReportWriteStatus.Suspended
-                || status == ReportWriteStatus.Banned)
+            if (IsAcceptedReportStatus(status))
             {
                 operationRegisterReport.IsSuccess = true;
                 operationRegisterReport.ErrorKey = string.Empty;
                 _log.InfoFormat("Reporte registrado del jugador {0} contra el jugador {1}.",
                     report.ReporterUserId, report.ReportedUserId);
 
-                if (status == ReportWriteStatus.Suspended || status == ReportWriteStatus.Banned)
+                if (IsSanctionReportStatus(status))
                 {
                     notifications = _sessionAccess.RevokeSanctionedSession(report.ReportedUserId, operationTimeUtc);
                     _matchStartCoordinator.ReconcileCancelledStarts();
@@ -147,8 +146,7 @@ namespace TLMG.Services.Moderation
             {
                 errorKey = InvalidReportErrorKey;
             }
-            else if (status == ReportWriteStatus.TargetNotActive || status == ReportWriteStatus.UserNotFound
-                || status == ReportWriteStatus.InvalidMatch)
+            else if (IsTargetUnavailableStatus(status))
             {
                 errorKey = ErrorKeys.Lobby.ReportTargetUnavailable;
             }
@@ -158,6 +156,29 @@ namespace TLMG.Services.Moderation
             }
 
             return errorKey;
+        }
+
+        private static bool IsAcceptedReportStatus(ReportWriteStatus status)
+        {
+            return status == ReportWriteStatus.Reported || IsSanctionReportStatus(status);
+        }
+
+        private static bool IsSanctionReportStatus(ReportWriteStatus status)
+        {
+            return status == ReportWriteStatus.Suspended || status == ReportWriteStatus.Banned;
+        }
+
+        private static bool IsTargetUnavailableStatus(ReportWriteStatus status)
+        {
+            bool isTargetUnavailable = status == ReportWriteStatus.TargetNotActive
+                || status == ReportWriteStatus.UserNotFound;
+
+            if (!isTargetUnavailable)
+            {
+                isTargetUnavailable = status == ReportWriteStatus.InvalidMatch;
+            }
+
+            return isTargetUnavailable;
         }
     }
 }

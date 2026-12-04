@@ -41,8 +41,9 @@ namespace TLMG.Services.Utilities
                     XElement appPasswordElement = rootElement.Element(AppPasswordNodeName);
 
                     bool hasSmtpEndpoint = smtpServerElement != null && smtpPortElement != null;
+                    bool hasSenderCredentials = senderEmailElement != null && appPasswordElement != null;
 
-                    if (hasSmtpEndpoint && senderEmailElement != null && appPasswordElement != null)
+                    if (hasSmtpEndpoint && hasSenderCredentials)
                     {
                         _smtpServer = smtpServerElement.Value;
                         _port = int.Parse(smtpPortElement.Value);

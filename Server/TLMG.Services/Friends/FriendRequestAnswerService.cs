@@ -161,8 +161,7 @@ namespace TLMG.Services.Friends
                 answerContext.Answer.ErrorKey = ErrorKeys.Common.Unexpected;
                 _log.Error("No se obtuvo el resultado de responder la solicitud de amistad temporal.");
             }
-            else if (guestFriendshipChange.Status == GuestFriendshipChangeStatus.Applied
-                && isAccepted && guestFriendshipChange.Friendship == null)
+            else if (IsAcceptedWithoutFriendship(guestFriendshipChange, isAccepted))
             {
                 answerContext.Answer.ErrorKey = ErrorKeys.Common.Unexpected;
                 _log.Error("La aceptación de amistad temporal no contiene la amistad.");
@@ -193,6 +192,19 @@ namespace TLMG.Services.Friends
                 _log.InfoFormat("El invitado {0} rechazó una solicitud de amistad.",
                     answerContext.ReceiverSession.UserId);
             }
+        }
+
+        private static bool IsAcceptedWithoutFriendship(GuestFriendshipChange guestFriendshipChange, bool isAccepted)
+        {
+            bool isAcceptedWithoutFriendship = guestFriendshipChange.Status == GuestFriendshipChangeStatus.Applied
+                && isAccepted;
+
+            if (isAcceptedWithoutFriendship)
+            {
+                isAcceptedWithoutFriendship = guestFriendshipChange.Friendship == null;
+            }
+
+            return isAcceptedWithoutFriendship;
         }
 
         private void ApplyAnswer(FriendRequestAnswerContext answerContext, FriendshipRecord friendshipRecord)

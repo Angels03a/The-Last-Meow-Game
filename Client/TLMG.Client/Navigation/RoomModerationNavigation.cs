@@ -56,12 +56,14 @@ namespace TLMG.Client.Navigation
             int localUserId = _lobbyConnection.PlayerUserId;
 
             bool hasLocalRoomContext = IsExpectedRoom(room, roomId) && localUserId != NoUserId;
+            bool isOtherPlayer = targetUserId != NoUserId && targetUserId != localUserId;
 
-            if (hasLocalRoomContext
-                && targetUserId != NoUserId && targetUserId != localUserId
-                && IsAllowedMode(targetUserId, mode) && FindPlayer(room, localUserId) != null)
+            if (hasLocalRoomContext && isOtherPlayer && IsAllowedMode(targetUserId, mode))
             {
-                target = FindPlayer(room, targetUserId);
+                if (FindPlayer(room, localUserId) != null)
+                {
+                    target = FindPlayer(room, targetUserId);
+                }
             }
 
             return target;

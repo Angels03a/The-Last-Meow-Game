@@ -180,7 +180,7 @@ namespace TLMG.Client
                 {
                     ShowServerError(result.ErrorKey);
                 }
-                else if (result.Room == null || currentRoom == null || result.Room.RoomId != currentRoom.RoomId)
+                else if (!IsConfirmationForCurrentRoom(result, currentRoom))
                 {
                     _log.Warn("La confirmación de ingreso no coincide con la sala actual.");
                     ShowServerError(ErrorMessageHelper.UnexpectedErrorKey);
@@ -191,6 +191,18 @@ namespace TLMG.Client
                     Navigation.NavigateToWithoutHistory(ScreenId.Lobby);
                 }
             }
+        }
+
+        private static bool IsConfirmationForCurrentRoom(LobbyRoomTransition result, LobbyRoom currentRoom)
+        {
+            bool isCurrentRoom = result.Room != null && currentRoom != null;
+
+            if (isCurrentRoom)
+            {
+                isCurrentRoom = result.Room.RoomId == currentRoom.RoomId;
+            }
+
+            return isCurrentRoom;
         }
 
         private void OnPlayerExpelled(object sender, ServerEventArgs<int> eventArguments)

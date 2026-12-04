@@ -131,34 +131,54 @@ namespace TLMG.Services.Tests
         }
 
         [Theory]
-        [InlineData(899, false, null, 2, 0)]
-        [InlineData(900, true, MatchPlayScenario.FirstUserId, 3, 3)]
-        [InlineData(1950, true, MatchPlayScenario.FirstUserId, 3, 3)]
-        [InlineData(1951, false, null, 2, 0)]
-        [InlineData(14250, true, MatchPlayScenario.FirstUserId, 3, 3)]
-        [InlineData(14251, false, null, 2, 0)]
-        [InlineData(15000, false, null, 3, 3)]
-        public void TryCatchFugitiveKitten_AtServerTime_CatchesOnlyInsideACatchableSegment(
-            int milliseconds,
-            bool isCatchExpected,
-            int? expectedWinnerUserId,
-            int expectedVersion,
-            int expectedViewCount)
+        [InlineData(900)]
+        [InlineData(1950)]
+        [InlineData(14250)]
+        public void TryCatchFugitiveKitten_AtServerTimeInsideACatchableSegment_CatchesTheKitten(int milliseconds)
         {
             MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
-            scenario.SubscribeAll();
-            scenario.Clock.Advance(TimeSpan.FromMilliseconds(milliseconds));
 
-            MatchDelivery delivery = scenario.Registry.TryCatchFugitiveKitten(
-                scenario.MatchCallerOf(scenario.CreatorUserId));
+            MatchDelivery delivery = TryCatchAtServerTime(scenario, milliseconds);
 
-            FugitiveKittenSnapshot kitten = scenario.Registry.FindFugitiveKitten(
-                scenario.MatchId, scenario.CreatorUserId);
+            FugitiveKittenSnapshot kitten = FindCreatorKitten(scenario);
             Assert.Null(delivery.ErrorKey);
-            Assert.Equal(isCatchExpected, kitten.KittenStatus == FugitiveKittenStatus.Caught);
-            Assert.Equal(expectedWinnerUserId, kitten.WinnerUserId);
-            Assert.Equal(expectedVersion, kitten.Version);
-            Assert.Equal(expectedViewCount, delivery.ViewDeliveries.Count);
+            Assert.Equal(FugitiveKittenStatus.Caught, kitten.KittenStatus);
+            Assert.Equal(MatchPlayScenario.FirstUserId, kitten.WinnerUserId);
+            Assert.Equal(3, kitten.Version);
+            Assert.Equal(3, delivery.ViewDeliveries.Count);
+        }
+
+        [Theory]
+        [InlineData(899)]
+        [InlineData(1951)]
+        [InlineData(14251)]
+        public void TryCatchFugitiveKitten_AtServerTimeOutsideACatchableSegment_ChangesNothing(int milliseconds)
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+
+            MatchDelivery delivery = TryCatchAtServerTime(scenario, milliseconds);
+
+            FugitiveKittenSnapshot kitten = FindCreatorKitten(scenario);
+            Assert.Null(delivery.ErrorKey);
+            Assert.NotEqual(FugitiveKittenStatus.Caught, kitten.KittenStatus);
+            Assert.Null(kitten.WinnerUserId);
+            Assert.Equal(2, kitten.Version);
+            Assert.Empty(delivery.ViewDeliveries);
+        }
+
+        [Fact]
+        public void TryCatchFugitiveKitten_AtTheEndOfTheWindow_ExpiresWithoutWinner()
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+
+            MatchDelivery delivery = TryCatchAtServerTime(scenario, 15000);
+
+            FugitiveKittenSnapshot kitten = FindCreatorKitten(scenario);
+            Assert.Null(delivery.ErrorKey);
+            Assert.NotEqual(FugitiveKittenStatus.Caught, kitten.KittenStatus);
+            Assert.Null(kitten.WinnerUserId);
+            Assert.Equal(3, kitten.Version);
+            Assert.Equal(3, delivery.ViewDeliveries.Count);
         }
 
         [Fact]
@@ -360,6 +380,25 @@ namespace TLMG.Services.Tests
             object record = matches[scenario.MatchId];
 
             return (MatchState)record.GetType().GetProperty("MatchState").GetValue(record);
+        }
+
+        private static MatchDelivery TryCatchAtServerTime(MatchPlayScenario scenario, int milliseconds)
+        {
+            scenario.SubscribeAll();
+            scenario.Clock.Advance(TimeSpan.FromMilliseconds(milliseconds));
+
+            MatchDelivery delivery = scenario.Registry.TryCatchFugitiveKitten(
+                scenario.MatchCallerOf(scenario.CreatorUserId));
+
+            return delivery;
+        }
+
+        private static FugitiveKittenSnapshot FindCreatorKitten(MatchPlayScenario scenario)
+        {
+            FugitiveKittenSnapshot kitten = scenario.Registry.FindFugitiveKitten(
+                scenario.MatchId, scenario.CreatorUserId);
+
+            return kitten;
         }
     }
 }
