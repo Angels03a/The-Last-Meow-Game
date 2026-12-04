@@ -10,6 +10,7 @@ using TLMG.Client.Communication;
 using TLMG.Client.Models;
 using TLMG.Client.Navigation;
 using TLMG.Client.UsersManagerReference;
+using TLMG.Client.Validation;
 
 namespace TLMG.Client.ViewModels
 {
@@ -24,9 +25,6 @@ namespace TLMG.Client.ViewModels
         private const string GuestCannotCreateRoomErrorKey = "Lobby_GuestCannotCreateRoomError";
         private const string LeaveConfirmMessageKey = "Lobby_LeaveConfirmMessage";
         private const string LeaveConfirmTitleKey = "Lobby_LeaveConfirmTitle";
-        private const string ChatEmptyErrorKey = "Lobby_ChatEmptyError";
-        private const string ChatTooLongErrorKey = "Lobby_ChatTooLongError";
-        private const string ChatCharactersErrorKey = "Lobby_ChatCharactersError";
         private const string UnexpectedErrorKey = "Common_UnexpectedError";
 
         private static readonly ILog _log = LogManager.GetLogger(typeof(LobbyViewModel));
@@ -311,19 +309,9 @@ namespace TLMG.Client.ViewModels
 
         private void ExecuteSendChat()
         {
-            string messageText = ChatInputHelper.TrimMessageText(ChatInput);
-
-            if (ChatInputHelper.IsEmptyMessage(messageText))
+            if (!InputValidator.TryValidateChatMessage(ChatInput, out string messageText, out string errorKey))
             {
-                _dialogManager.ShowError(ChatEmptyErrorKey);
-            }
-            else if (messageText.Length > ChatInputHelper.MaximumMessageCharacters)
-            {
-                _dialogManager.ShowError(ChatTooLongErrorKey);
-            }
-            else if (!ChatInputHelper.CanEnterText(messageText))
-            {
-                _dialogManager.ShowError(ChatCharactersErrorKey);
+                _dialogManager.ShowError(errorKey);
             }
             else if (_lobbyConnection.SendChatMessage(messageText))
             {

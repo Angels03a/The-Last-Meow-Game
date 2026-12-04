@@ -16,10 +16,6 @@ namespace TLMG.Client.Validation
         private const string EmailCharactersSuffix = "_EmailCharactersError";
         private const string EmailFormatSuffix = "_EmailFormatError";
         private const string EmailDomainSuffix = "_EmailDomainError";
-        private const string CreateAccountPrefix = "CreateAccount";
-        private const string CreateAccountPasswordPolicyErrorKey = "CreateAccount_PasswordPolicyError";
-        private const string PolicySuffix = "_PolicyError";
-        private const string MismatchSuffix = "_MismatchError";
         private const string ChatEmptyErrorKey = "Lobby_ChatEmptyError";
         private const string ChatTooLongErrorKey = "Lobby_ChatTooLongError";
         private const string ChatCharactersErrorKey = "Lobby_ChatCharactersError";
@@ -76,18 +72,6 @@ namespace TLMG.Client.Validation
             return isAccepted;
         }
 
-        public static string GetNicknameValidationErrorKey(string nickname)
-        {
-            string errorKey;
-
-            if (TryValidateNickname(nickname, out errorKey))
-            {
-                errorKey = null;
-            }
-
-            return errorKey;
-        }
-
         internal static bool TryValidateNickname(string nickname, out string errorKey)
         {
             string trimmedNickname = (nickname ?? string.Empty).Trim();
@@ -114,9 +98,9 @@ namespace TLMG.Client.Validation
             return isValid;
         }
 
-        public static string GetEmailValidationErrorKey(string email, string screenPrefix)
+        internal static bool TryValidateEmail(string email, string screenPrefix, out string errorKey)
         {
-            string errorKey = null;
+            bool isValid = false;
             string trimmedEmail = (email ?? string.Empty).Trim();
 
             if (string.IsNullOrEmpty(trimmedEmail))
@@ -135,8 +119,13 @@ namespace TLMG.Client.Validation
             {
                 errorKey = screenPrefix + EmailDomainSuffix;
             }
+            else
+            {
+                isValid = true;
+                errorKey = string.Empty;
+            }
 
-            return errorKey;
+            return isValid;
         }
 
         public static int CalculatePasswordStrength(string password)
@@ -176,35 +165,16 @@ namespace TLMG.Client.Validation
             return strengthScore;
         }
 
-        public static string GetPasswordPolicyErrorKey(string password, string screenPrefix)
+        internal static bool MeetsPasswordPolicy(string password)
         {
-            string errorKey = null;
-            int strengthScore = CalculatePasswordStrength(password);
+            bool isStrong = CalculatePasswordStrength(password) >= ValidationConstants.RequiredPasswordStrengthScore;
 
-            if (strengthScore < ValidationConstants.RequiredPasswordStrengthScore)
-            {
-                errorKey = screenPrefix + PolicySuffix;
-
-                if (screenPrefix == CreateAccountPrefix)
-                {
-                    errorKey = CreateAccountPasswordPolicyErrorKey;
-                }
-            }
-
-            return errorKey;
+            return isStrong;
         }
 
-        public static string GetPasswordConfirmationErrorKey(
-            string password, string confirmPassword, string screenPrefix)
+        internal static bool DoPasswordsMatch(string password, string confirmation)
         {
-            string errorKey = null;
-
-            if (password != confirmPassword)
-            {
-                errorKey = screenPrefix + MismatchSuffix;
-            }
-
-            return errorKey;
+            return password == confirmation;
         }
 
         public static bool IsValidVerificationCode(string code)
@@ -216,10 +186,10 @@ namespace TLMG.Client.Validation
             return isValid;
         }
 
-        public static string GetChatMessageValidationErrorKey(string messageText)
+        internal static bool TryValidateChatMessage(string messageText, out string trimmedMessage, out string errorKey)
         {
-            string errorKey = null;
-            string trimmedMessage = (messageText ?? string.Empty).Trim();
+            bool isValid = false;
+            trimmedMessage = (messageText ?? string.Empty).Trim();
 
             if (trimmedMessage.Length < ValidationConstants.ChatMessageMinimumLength)
             {
@@ -233,13 +203,18 @@ namespace TLMG.Client.Validation
             {
                 errorKey = ChatCharactersErrorKey;
             }
+            else
+            {
+                isValid = true;
+                errorKey = string.Empty;
+            }
 
-            return errorKey;
+            return isValid;
         }
 
-        public static string GetReportCommentValidationErrorKey(string commentText)
+        internal static bool TryValidateReportComment(string commentText, out string errorKey)
         {
-            string errorKey = null;
+            bool isValid = false;
             string trimmedComment = (commentText ?? string.Empty).Trim();
 
             if (trimmedComment.Length > ValidationConstants.ReportCommentMaximumLength)
@@ -250,8 +225,13 @@ namespace TLMG.Client.Validation
             {
                 errorKey = ReportCommentCharactersErrorKey;
             }
+            else
+            {
+                isValid = true;
+                errorKey = string.Empty;
+            }
 
-            return errorKey;
+            return isValid;
         }
 
         private static bool IsEmailStructureValid(string trimmedEmail)

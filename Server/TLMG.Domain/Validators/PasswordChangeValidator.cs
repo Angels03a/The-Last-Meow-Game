@@ -16,12 +16,5 @@ namespace TLMG.Domain.Validators
 
             return isValid;
         }
-
-        public static string ValidateNewPassword(string newPassword)
-        {
-            TryValidateNewPassword(newPassword, out string errorKey);
-
-            return errorKey;
-        }
     }
 }

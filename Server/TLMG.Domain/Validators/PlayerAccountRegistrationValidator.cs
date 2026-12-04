@@ -72,34 +72,6 @@ namespace TLMG.Domain.Validators
             return isValid;
         }
 
-        public static string ValidateAccountPlayerRegistration(PlayerRegistration playerRegistration)
-        {
-            TryValidateAccountPlayerRegistration(playerRegistration, out string errorKey);
-
-            return errorKey;
-        }
-
-        public static string ValidateNickname(string nickname)
-        {
-            TryValidateNickname(nickname, out string errorKey);
-
-            return errorKey;
-        }
-
-        public static string ValidateEmail(string email)
-        {
-            TryValidateEmail(email, out string errorKey);
-
-            return errorKey;
-        }
-
-        public static string ValidatePassword(string password)
-        {
-            TryValidatePassword(password, out string errorKey);
-
-            return errorKey;
-        }
-
         private static bool HasRequiredCharacterTypes(string password)
         {
             bool hasUppercase = false;

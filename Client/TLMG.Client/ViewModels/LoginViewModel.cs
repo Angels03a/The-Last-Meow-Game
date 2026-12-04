@@ -447,9 +447,8 @@ namespace TLMG.Client.ViewModels
 
         private bool ValidateEmailField()
         {
-            string emailErrorKey = ValidationHelper.GetEmailValidationErrorKey(
-                Email, ScreenResourcePrefix);
-            bool isValid = emailErrorKey == null;
+            bool isValid = ValidationHelper.TryValidateLoginEmail(
+                Email, ScreenResourcePrefix, out string emailErrorKey);
 
             if (!isValid)
             {

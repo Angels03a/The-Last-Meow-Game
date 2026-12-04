@@ -126,7 +126,6 @@
     <Compile Include="Communication\Chat\ChatChannel.cs" />
     <Compile Include="Communication\Chat\ChatConnection.cs" />
     <Compile Include="Communication\Chat\ChatEntryHelper.cs" />
-    <Compile Include="Communication\Chat\ChatInputHelper.cs" />
     <Compile Include="Communication\ServerConnectionManager.cs" />
     <Compile Include="Communication\ConnectionTimeouts.cs" />
     <Compile Include="Communication\Recovery\MatchRecoveryState.cs" />

@@ -68,14 +68,10 @@ namespace TLMG.Client.ViewModels
         {
             EmailError.Hide();
 
-            if (!string.IsNullOrWhiteSpace(Email))
+            if (!string.IsNullOrWhiteSpace(Email)
+                && !InputValidator.TryValidateEmail(Email, ScreenResourcePrefix, out string emailErrorKey))
             {
-                string emailErrorKey = InputValidator.GetEmailValidationErrorKey(Email, ScreenResourcePrefix);
-
-                if (emailErrorKey != null)
-                {
-                    EmailError.ShowError(LanguageManager.FindText(emailErrorKey));
-                }
+                EmailError.ShowError(LanguageManager.FindText(emailErrorKey));
             }
         }
 
@@ -97,18 +93,13 @@ namespace TLMG.Client.ViewModels
             {
                 FormMessage.ShowError(LanguageManager.FindText(EmailRequiredErrorKey));
             }
+            else if (InputValidator.TryValidateEmail(Email, ScreenResourcePrefix, out string emailErrorKey))
+            {
+                SendRecoveryCode();
+            }
             else
             {
-                string emailErrorKey = InputValidator.GetEmailValidationErrorKey(Email, ScreenResourcePrefix);
-
-                if (emailErrorKey == null)
-                {
-                    SendRecoveryCode();
-                }
-                else
-                {
-                    EmailError.ShowError(LanguageManager.FindText(emailErrorKey));
-                }
+                EmailError.ShowError(LanguageManager.FindText(emailErrorKey));
             }
         }
 

@@ -9,6 +9,7 @@ using TLMG.Client.Models;
 using TLMG.Client.Navigation;
 using TLMG.Client.Presentation;
 using TLMG.Client.UsersManagerReference;
+using TLMG.Client.Validation;
 
 namespace TLMG.Client.ViewModels
 {
@@ -662,9 +663,7 @@ namespace TLMG.Client.ViewModels
 
         private void ExecuteSendChat()
         {
-            string messageText = ChatInputHelper.TrimMessageText(ChatInput);
-
-            if (CanSendChatMessage(messageText))
+            if (TryGetSendableChatMessage(out string messageText))
             {
                 bool wasSent = _lobbyConnection.SendChatMessage(messageText);
 
@@ -681,18 +680,16 @@ namespace TLMG.Client.ViewModels
 
         private bool CanExecuteSendChat()
         {
-            string messageText = ChatInputHelper.TrimMessageText(ChatInput);
-            bool canSendMessage = CanSendChatMessage(messageText);
+            bool canSendMessage = TryGetSendableChatMessage(out _);
 
             return canSendMessage;
         }
 
-        private bool CanSendChatMessage(string messageText)
+        private bool TryGetSendableChatMessage(out string messageText)
         {
+            messageText = string.Empty;
             bool canSendMessage = _isActive && _lobbyConnection.IsChatSubscribed
-                && !ChatInputHelper.IsEmptyMessage(messageText)
-                && messageText.Length <= ChatInputHelper.MaximumMessageCharacters
-                && ChatInputHelper.CanEnterText(messageText);
+                && InputValidator.TryValidateChatMessage(ChatInput, out messageText, out _);
 
             return canSendMessage;
         }

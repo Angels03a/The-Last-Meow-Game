@@ -1,7 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.Input;
 using System.Windows.Input;
 using TLMG.Client.Communication;
-using TLMG.Client.Constants;
 using TLMG.Client.Models;
 using TLMG.Client.Navigation;
 using TLMG.Client.UsersManagerReference;
@@ -172,9 +171,8 @@ namespace TLMG.Client.ViewModels
             bool areFieldsFilled = !string.IsNullOrWhiteSpace(CurrentPassword)
                 && !string.IsNullOrWhiteSpace(NewPassword)
                 && !string.IsNullOrWhiteSpace(ConfirmNewPassword);
-            bool isPasswordStrong = InputValidator.CalculatePasswordStrength(NewPassword)
-                >= ValidationConstants.RequiredPasswordStrengthScore;
-            bool doPasswordsMatch = NewPassword == ConfirmNewPassword;
+            bool isPasswordStrong = InputValidator.MeetsPasswordPolicy(NewPassword);
+            bool doPasswordsMatch = InputValidator.DoPasswordsMatch(NewPassword, ConfirmNewPassword);
             bool isFormValid = false;
 
             if (!areFieldsFilled)

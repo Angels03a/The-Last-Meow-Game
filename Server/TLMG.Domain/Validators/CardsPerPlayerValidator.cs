@@ -18,18 +18,5 @@ namespace TLMG.Domain.Validators
 
             return isSupported;
         }
-
-        public static string ValidateCardsPerPlayerCount(int cardsPerPlayerCount)
-        {
-            string errorKey;
-            bool isSupported = TryValidateCardsPerPlayerCount(cardsPerPlayerCount, out errorKey);
-
-            if (isSupported)
-            {
-                errorKey = null;
-            }
-
-            return errorKey;
-        }
     }
 }

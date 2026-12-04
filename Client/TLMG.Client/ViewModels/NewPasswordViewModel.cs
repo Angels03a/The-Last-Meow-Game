@@ -3,7 +3,6 @@ using System;
 using System.Windows.Input;
 using System.Windows.Threading;
 using TLMG.Client.Communication;
-using TLMG.Client.Constants;
 using TLMG.Client.Navigation;
 using TLMG.Client.UsersManagerReference;
 using TLMG.Client.Validation;
@@ -188,8 +187,8 @@ namespace TLMG.Client.ViewModels
             bool hasNewPassword = !string.IsNullOrWhiteSpace(NewPassword);
             bool hasConfirmation = !string.IsNullOrWhiteSpace(ConfirmPassword);
             bool areFieldsFilled = hasNewPassword && hasConfirmation;
-            bool isPasswordStrong = PasswordStrengthScore >= ValidationConstants.RequiredPasswordStrengthScore;
-            bool doPasswordsMatch = NewPassword == ConfirmPassword;
+            bool isPasswordStrong = InputValidator.MeetsPasswordPolicy(NewPassword);
+            bool doPasswordsMatch = InputValidator.DoPasswordsMatch(NewPassword, ConfirmPassword);
             bool isFormValid = false;
 
             if (!areFieldsFilled)
@@ -223,28 +222,27 @@ namespace TLMG.Client.ViewModels
 
         private string GetStrengthLabelKey(int strengthScore)
         {
-            string labelKey;
+            string labelKey = null;
 
-            switch (strengthScore)
+            if (strengthScore == VeryWeakScore)
             {
-                case VeryWeakScore:
-                    labelKey = VeryWeakLabelKey;
-                    break;
-                case WeakScore:
-                    labelKey = WeakLabelKey;
-                    break;
-                case FairScore:
-                    labelKey = FairLabelKey;
-                    break;
-                case GoodScore:
-                    labelKey = GoodLabelKey;
-                    break;
-                case StrongScore:
-                    labelKey = StrongLabelKey;
-                    break;
-                default:
-                    labelKey = null;
-                    break;
+                labelKey = VeryWeakLabelKey;
+            }
+            else if (strengthScore == WeakScore)
+            {
+                labelKey = WeakLabelKey;
+            }
+            else if (strengthScore == FairScore)
+            {
+                labelKey = FairLabelKey;
+            }
+            else if (strengthScore == GoodScore)
+            {
+                labelKey = GoodLabelKey;
+            }
+            else if (strengthScore == StrongScore)
+            {
+                labelKey = StrongLabelKey;
             }
 
             return labelKey;

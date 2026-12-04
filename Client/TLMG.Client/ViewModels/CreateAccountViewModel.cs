@@ -1,7 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.Input;
 using System.Windows.Input;
 using TLMG.Client.Communication;
-using TLMG.Client.Constants;
 using TLMG.Client.Navigation;
 using TLMG.Client.Models;
 using TLMG.Client.UsersManagerReference;
@@ -202,96 +201,54 @@ namespace TLMG.Client.ViewModels
 
             if (areRequiredFieldsFilled)
             {
-                string nicknameErrorKey = InputValidator.GetNicknameValidationErrorKey(Nickname);
-                string emailErrorKey = InputValidator.GetEmailValidationErrorKey(Email, ScreenResourcePrefix);
-                string passwordErrorKey = GetPasswordErrorKey();
-                string confirmPasswordErrorKey = GetConfirmPasswordErrorKey();
-                string termsErrorKey = GetTermsErrorKey();
-
-                ShowFieldError(NicknameError, nicknameErrorKey);
-                ShowFieldError(EmailError, emailErrorKey);
-                ShowFieldError(PasswordError, passwordErrorKey);
-                ShowFieldError(ConfirmPasswordError, confirmPasswordErrorKey);
-                ShowFieldError(FormMessage, termsErrorKey);
-
-                isFormValid = nicknameErrorKey == null
-                    && emailErrorKey == null
-                    && passwordErrorKey == null
-                    && confirmPasswordErrorKey == null
-                    && termsErrorKey == null;
+                isFormValid = ValidateCompletedFields();
             }
             else
             {
-                ShowFieldError(FormMessage, IncompleteFieldsErrorKey);
+                FormMessage.ShowError(LanguageManager.FindText(IncompleteFieldsErrorKey));
             }
 
             return isFormValid;
         }
 
-        private string GetPasswordErrorKey()
+        private bool ValidateCompletedFields()
         {
-            int passwordStrengthScore = InputValidator.CalculatePasswordStrength(Password);
-            bool isPasswordStrong = passwordStrengthScore >= ValidationConstants.RequiredPasswordStrengthScore;
-            string errorKey = null;
+            bool isNicknameValid = InputValidator.TryValidateNickname(Nickname, out string nicknameErrorKey);
+            bool isEmailValid = InputValidator.TryValidateEmail(Email, ScreenResourcePrefix, out string emailErrorKey);
+            bool isPasswordStrong = InputValidator.MeetsPasswordPolicy(Password);
+            bool doPasswordsMatch = InputValidator.DoPasswordsMatch(Password, ConfirmPassword);
 
-            if (!isPasswordStrong)
-            {
-                errorKey = PasswordPolicyErrorKey;
-            }
+            UpdateFieldError(NicknameError, isNicknameValid, nicknameErrorKey);
+            UpdateFieldError(EmailError, isEmailValid, emailErrorKey);
+            UpdateFieldError(PasswordError, isPasswordStrong, PasswordPolicyErrorKey);
+            UpdateFieldError(ConfirmPasswordError, doPasswordsMatch, MismatchErrorKey);
+            UpdateFieldError(FormMessage, HasAcceptedTerms, TermsErrorKey);
 
-            return errorKey;
-        }
-
-        private string GetConfirmPasswordErrorKey()
-        {
-            bool doPasswordsMatch = Password == ConfirmPassword;
-            string errorKey = null;
-
-            if (!doPasswordsMatch)
-            {
-                errorKey = MismatchErrorKey;
-            }
-
-            return errorKey;
-        }
-
-        private string GetTermsErrorKey()
-        {
-            string errorKey = null;
-
-            if (!HasAcceptedTerms)
-            {
-                errorKey = TermsErrorKey;
-            }
-
-            return errorKey;
+            return isNicknameValid && isEmailValid && isPasswordStrong && doPasswordsMatch && HasAcceptedTerms;
         }
 
         private void ApplyServerError(string errorKey)
         {
             ClearErrors();
             string resolvedErrorKey = errorKey ?? UnknownErrorKey;
+            StatusMessage target = FormMessage;
 
-            switch (resolvedErrorKey)
+            if (resolvedErrorKey == NicknameFormatErrorKey || resolvedErrorKey == NicknameOffensiveErrorKey
+                || resolvedErrorKey == NicknameTakenErrorKey)
             {
-                case NicknameFormatErrorKey:
-                case NicknameOffensiveErrorKey:
-                case NicknameTakenErrorKey:
-                    ShowFieldError(NicknameError, resolvedErrorKey);
-                    break;
-                case EmailCharactersErrorKey:
-                case EmailFormatErrorKey:
-                case EmailDomainErrorKey:
-                case EmailTakenErrorKey:
-                    ShowFieldError(EmailError, resolvedErrorKey);
-                    break;
-                case PasswordPolicyErrorKey:
-                    ShowFieldError(PasswordError, resolvedErrorKey);
-                    break;
-                default:
-                    ShowFieldError(FormMessage, resolvedErrorKey);
-                    break;
+                target = NicknameError;
             }
+            else if (resolvedErrorKey == EmailCharactersErrorKey || resolvedErrorKey == EmailFormatErrorKey
+                || resolvedErrorKey == EmailDomainErrorKey || resolvedErrorKey == EmailTakenErrorKey)
+            {
+                target = EmailError;
+            }
+            else if (resolvedErrorKey == PasswordPolicyErrorKey)
+            {
+                target = PasswordError;
+            }
+
+            target.ShowError(LanguageManager.FindText(resolvedErrorKey));
         }
 
         private void ClearErrors()
@@ -303,9 +260,9 @@ namespace TLMG.Client.ViewModels
             FormMessage.Hide();
         }
 
-        private void ShowFieldError(StatusMessage targetMessage, string errorKey)
+        private static void UpdateFieldError(StatusMessage targetMessage, bool isValid, string errorKey)
         {
-            if (errorKey == null)
+            if (isValid)
             {
                 targetMessage.Hide();
             }
