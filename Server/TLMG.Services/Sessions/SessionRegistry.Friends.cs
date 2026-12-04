@@ -424,11 +424,22 @@ namespace TLMG.Services.Sessions
                 invitation.LastNotifiedUtc = nowUtc;
             }
 
-            RoomInvitationCreation roomInvitationCreation = RoomInvitationCreation.CreateApplied(
-                invitation.InvitationId,
-                inviterSession.Nickname,
-                shouldNotifyInvitee,
-                inviteeChannel.Callback);
+            RoomInvitationCreation roomInvitationCreation;
+
+            if (shouldNotifyInvitee)
+            {
+                roomInvitationCreation = RoomInvitationCreation.CreateNotified(
+                    invitation.InvitationId,
+                    inviterSession.Nickname,
+                    inviteeChannel.Callback);
+            }
+            else
+            {
+                roomInvitationCreation = RoomInvitationCreation.CreateWithoutNotification(
+                    invitation.InvitationId,
+                    inviterSession.Nickname,
+                    inviteeChannel.Callback);
+            }
 
             return roomInvitationCreation;
         }

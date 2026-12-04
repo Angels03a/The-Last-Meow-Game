@@ -234,7 +234,12 @@ namespace TLMG.DataAccess.Repositories
                 participantRecordsByUserId.Add(participantRecord.UserId, participantRecord);
             }
             DateTime endedAtUtc = TruncateToDatabasePrecision(gameFinalization.EndedAtUtc);
-            string finalGameState = gameFinalization.IsAbandoned ? AbandonedGameState : FinishedGameState;
+            string finalGameState = FinishedGameState;
+
+            if (gameFinalization.IsAbandoned)
+            {
+                finalGameState = AbandonedGameState;
+            }
 
             bool hasMatchingParticipants = HasMatchingFinalizationParticipants(
                 registeredParticipants, participantRecordsByUserId, endedAtUtc);
@@ -273,20 +278,16 @@ namespace TLMG.DataAccess.Repositories
             bool hasMatchingParticipants = registeredParticipants.Count == participantRecordsByUserId.Count;
             HashSet<int> matchedUserIds = new HashSet<int>();
 
-            if (hasMatchingParticipants)
+            for (int participantIndex = 0;
+                hasMatchingParticipants && participantIndex < registeredParticipants.Count;
+                participantIndex++)
             {
-                foreach (Game_Player participant in registeredParticipants)
-                {
-                    GameParticipantRecord participantRecord;
-                    if (participant.Player == null
-                        || !matchedUserIds.Add(participant.Player.id_user)
-                        || !participantRecordsByUserId.TryGetValue(participant.Player.id_user, out participantRecord)
-                        || !HasValidParticipantDates(participant, participantRecord, endedAtUtc))
-                    {
-                        hasMatchingParticipants = false;
-                        break;
-                    }
-                }
+                Game_Player participant = registeredParticipants[participantIndex];
+                GameParticipantRecord participantRecord;
+                hasMatchingParticipants = participant.Player != null
+                    && matchedUserIds.Add(participant.Player.id_user)
+                    && participantRecordsByUserId.TryGetValue(participant.Player.id_user, out participantRecord)
+                    && HasValidParticipantDates(participant, participantRecord, endedAtUtc);
             }
 
             return hasMatchingParticipants;
@@ -317,17 +318,16 @@ namespace TLMG.DataAccess.Repositories
         {
             bool hasSavedRecords = true;
 
-            foreach (Game_Player participant in registeredParticipants)
+            for (int participantIndex = 0;
+                hasSavedRecords && participantIndex < registeredParticipants.Count;
+                participantIndex++)
             {
+                Game_Player participant = registeredParticipants[participantIndex];
                 GameParticipantRecord participantRecord = participantRecordsByUserId[participant.Player.id_user];
-                if (participant.final_position != participantRecord.Position
-                    || participant.points_earned != participantRecord.Points
-                    || participant.outcome != ConvertFinalStatusToDatabaseValue(participantRecord.FinalStatus)
-                    || participant.left_at != NormalizeExitDate(participantRecord.LeftAtUtc))
-                {
-                    hasSavedRecords = false;
-                    break;
-                }
+                hasSavedRecords = participant.final_position == participantRecord.Position
+                    && participant.points_earned == participantRecord.Points
+                    && participant.outcome == ConvertFinalStatusToDatabaseValue(participantRecord.FinalStatus)
+                    && participant.left_at == NormalizeExitDate(participantRecord.LeftAtUtc);
             }
 
             return hasSavedRecords;
@@ -373,8 +373,12 @@ namespace TLMG.DataAccess.Repositories
 
         private static DateTime? NormalizeExitDate(DateTime? leftAtUtc)
         {
-            DateTime? normalizedDate = leftAtUtc.HasValue
-                ? (DateTime?)TruncateToDatabasePrecision(leftAtUtc.Value) : null;
+            DateTime? normalizedDate = null;
+
+            if (leftAtUtc.HasValue)
+            {
+                normalizedDate = TruncateToDatabasePrecision(leftAtUtc.Value);
+            }
 
             return normalizedDate;
         }
@@ -401,19 +405,17 @@ namespace TLMG.DataAccess.Repositories
             HashSet<int> registeredUserIds = new HashSet<int>();
             HashSet<int> finalPositions = new HashSet<int>();
 
-            foreach (GameParticipantRecord participantRecord in gameFinalization.Participants)
-            {
-                if (!IsValidParticipantRecord(participantRecord, gameFinalization)
-                    || !registeredUserIds.Add(participantRecord.UserId))
-                {
-                    hasValidRecords = false;
-                    break;
-                }
+            IReadOnlyList<GameParticipantRecord> participantRecords = gameFinalization.Participants;
 
-                if (participantRecord.Position.HasValue && !finalPositions.Add(participantRecord.Position.Value))
+            for (int recordIndex = 0; hasValidRecords && recordIndex < participantRecords.Count; recordIndex++)
+            {
+                GameParticipantRecord participantRecord = participantRecords[recordIndex];
+                hasValidRecords = IsValidParticipantRecord(participantRecord, gameFinalization)
+                    && registeredUserIds.Add(participantRecord.UserId);
+
+                if (hasValidRecords && participantRecord.Position.HasValue)
                 {
-                    hasValidRecords = false;
-                    break;
+                    hasValidRecords = finalPositions.Add(participantRecord.Position.Value);
                 }
             }
 
@@ -583,14 +585,13 @@ namespace TLMG.DataAccess.Repositories
             HashSet<int> persistedUserIds = new HashSet<int>();
             bool hasValidParticipants = true;
 
-            foreach (Game_Player participant in registeredParticipants)
+            for (int participantIndex = 0;
+                hasValidParticipants && participantIndex < registeredParticipants.Count;
+                participantIndex++)
             {
-                if (!HasInitialParticipantState(participant)
-                    || participant.Player == null || !persistedUserIds.Add(participant.Player.id_user))
-                {
-                    hasValidParticipants = false;
-                    break;
-                }
+                Game_Player participant = registeredParticipants[participantIndex];
+                hasValidParticipants = HasInitialParticipantState(participant)
+                    && participant.Player != null && persistedUserIds.Add(participant.Player.id_user);
             }
 
             bool hasMatchingParticipants = hasValidParticipants && persistedUserIds.SetEquals(registeredUserIds);
@@ -669,9 +670,14 @@ namespace TLMG.DataAccess.Repositories
             {
                 if (!participant.left_at.HasValue)
                 {
-                    participant.left_at = endingDateUtc >= participant.joined_at
-                        ? endingDateUtc
-                        : participant.joined_at;
+                    DateTime leftAtUtc = endingDateUtc;
+
+                    if (endingDateUtc < participant.joined_at)
+                    {
+                        leftAtUtc = participant.joined_at;
+                    }
+
+                    participant.left_at = leftAtUtc;
                 }
             }
         }
@@ -707,13 +713,10 @@ namespace TLMG.DataAccess.Repositories
             bool hasUniqueUsers = true;
             HashSet<int> uniqueUserIds = new HashSet<int>();
 
-            foreach (int userId in registeredUserIds)
+            for (int userIndex = 0; hasUniqueUsers && userIndex < registeredUserIds.Count; userIndex++)
             {
-                if (userId < MinimumRegisteredUserId || !uniqueUserIds.Add(userId))
-                {
-                    hasUniqueUsers = false;
-                    break;
-                }
+                int userId = registeredUserIds[userIndex];
+                hasUniqueUsers = userId >= MinimumRegisteredUserId && uniqueUserIds.Add(userId);
             }
 
             return hasUniqueUsers;

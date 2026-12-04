@@ -68,7 +68,13 @@ namespace TLMG.Services.Tests
 
                 if (isOfUser && row.State == FriendshipState.Accepted)
                 {
-                    int friendUserId = row.SenderUserId == userId ? row.ReceiverUserId : row.SenderUserId;
+                    int friendUserId = row.SenderUserId;
+
+                    if (row.SenderUserId == userId)
+                    {
+                        friendUserId = row.ReceiverUserId;
+                    }
+
                     friends.Add(new AcceptedFriend
                     {
                         UserId = friendUserId,
@@ -171,7 +177,13 @@ namespace TLMG.Services.Tests
 
                 if (isOfUser && row.State == FriendshipState.Pending && !FailPendingLookup)
                 {
-                    int otherUserId = isIncoming ? row.SenderUserId : row.ReceiverUserId;
+                    int otherUserId = row.ReceiverUserId;
+
+                    if (isIncoming)
+                    {
+                        otherUserId = row.SenderUserId;
+                    }
+
                     lookup.Requests.Add(new PendingFriendRequest
                     {
                         FriendshipId = row.FriendshipId,

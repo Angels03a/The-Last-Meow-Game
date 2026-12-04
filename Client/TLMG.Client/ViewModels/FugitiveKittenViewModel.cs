@@ -17,6 +17,12 @@ namespace TLMG.Client.ViewModels
         private const int TickMilliseconds = 100;
         private const int ResultDisplayMilliseconds = 2800;
         private const int DeadlineRetryMilliseconds = 1000;
+        private const int GlowLeadMilliseconds = 300;
+        private const string RunSegmentKind = "Run";
+        private const string StartSegmentKind = "Start";
+        private const string EscapeSegmentKind = "Escape";
+        private const string HideSegmentKind = "Hide";
+        private const string TunnelSegmentKind = "Tunnel";
         private readonly INavigationManager _navigation;
         private readonly IMatchConnection _match;
         private readonly ILobbyConnection _lobby;
@@ -173,44 +179,99 @@ namespace TLMG.Client.ViewModels
         }
         private void ApplyView(MatchView view)
         {
-            if (view == null || view.MatchId != _matchId || _navigated) return;
-            if (view.Phase == MatchRoundPhase.MatchFinished)
+            if (IsApplicableMatchView(view))
             {
-                _navigated = true;
-                _navigation.NavigateToWithoutHistory(ScreenId.GameOver, view);
-                return;
+                if (view.Phase == MatchRoundPhase.MatchFinished)
+                {
+                    NavigateToMatchResult(view);
+                }
+                else if (CanApplyKitten(view))
+                {
+                    ApplyKitten(view.FugitiveKitten);
+                }
             }
-            if (view.FugitiveKitten == null || _resultAt.HasValue) return;
-            if (!IsConnected && _match.IsMatchRecoveryPending
-                && view.FugitiveKitten.KittenPhase != FugitiveKittenPhase.InProgress)
-            {
-                return;
-            }
-            _kitten = view.FugitiveKitten;
+        }
+
+        private bool IsApplicableMatchView(MatchView view)
+        {
+            bool isApplicable = view != null && view.MatchId == _matchId && !_navigated;
+
+            return isApplicable;
+        }
+
+        private bool CanApplyKitten(MatchView view)
+        {
+            bool canApply = view.FugitiveKitten != null && !_resultAt.HasValue
+                && !IsStaleResultDuringRecovery(view.FugitiveKitten);
+
+            return canApply;
+        }
+
+        private bool IsStaleResultDuringRecovery(FugitiveKittenView kitten)
+        {
+            bool isStaleResult = !IsConnected && _match.IsMatchRecoveryPending
+                && kitten.KittenPhase != FugitiveKittenPhase.InProgress;
+
+            return isStaleResult;
+        }
+
+        private void NavigateToMatchResult(MatchView view)
+        {
+            _navigated = true;
+            _navigation.NavigateToWithoutHistory(ScreenId.GameOver, view);
+        }
+
+        private void ApplyKitten(FugitiveKittenView kitten)
+        {
+            _kitten = kitten;
             _serverAtReceipt = _kitten.ServerTimeUtc.Add(_match.CurrentMatchViewAge);
             _elapsedAtReceipt = _elapsed.Elapsed;
-            if (Enum.TryParse(_kitten.Color, out KittenColor color)) KittenColor = color;
+            ApplyKittenColor();
+
             if (_kitten.KittenPhase != FugitiveKittenPhase.InProgress)
             {
-                _resultAt = _elapsed.ElapsedMilliseconds;
-                WinnerNickname = _kitten.WinnerNickname ?? string.Empty;
-                if (_kitten.KittenPhase == FugitiveKittenPhase.Escaped)
-                {
-                    SceneState = KittenSceneState.Escaped;
-                }
-                else if (_kitten.WinnerUserId == _lobby.PlayerUserId)
-                {
-                    SceneState = KittenSceneState.Caught;
-                }
-                else
-                {
-                    SceneState = KittenSceneState.CaughtByOther;
-                }
-                IsCatchAvailable = false;
-                IsWaiting = false;
-                GlowPoint = null;
+                RegisterResult();
             }
+
             UpdatePresentation();
+        }
+
+        private void ApplyKittenColor()
+        {
+            if (Enum.TryParse(_kitten.Color, out KittenColor color))
+            {
+                KittenColor = color;
+            }
+        }
+
+        private void RegisterResult()
+        {
+            _resultAt = _elapsed.ElapsedMilliseconds;
+            WinnerNickname = _kitten.WinnerNickname ?? string.Empty;
+            SceneState = ResolveResultSceneState();
+            IsCatchAvailable = false;
+            IsWaiting = false;
+            GlowPoint = null;
+        }
+
+        private KittenSceneState ResolveResultSceneState()
+        {
+            KittenSceneState resultSceneState;
+
+            if (_kitten.KittenPhase == FugitiveKittenPhase.Escaped)
+            {
+                resultSceneState = KittenSceneState.Escaped;
+            }
+            else if (_kitten.WinnerUserId == _lobby.PlayerUserId)
+            {
+                resultSceneState = KittenSceneState.Caught;
+            }
+            else
+            {
+                resultSceneState = KittenSceneState.CaughtByOther;
+            }
+
+            return resultSceneState;
         }
 
         private void OnTimerTick(object sender, EventArgs args)
@@ -230,46 +291,135 @@ namespace TLMG.Client.ViewModels
 
         private void UpdatePresentation()
         {
-            if (_kitten == null || !IsConnected) return;
-            if (_resultAt.HasValue)
+            if (_kitten != null && IsConnected)
             {
-                if (!_navigated && _elapsed.ElapsedMilliseconds - _resultAt.Value >= ResultDisplayMilliseconds)
+                if (_resultAt.HasValue)
                 {
-                    _navigated = true;
-                    _navigation.NavigateToWithoutHistory(ScreenId.Gameplay);
+                    LeaveAfterResultDisplay();
                 }
-                return;
+                else
+                {
+                    UpdateRunningPresentation();
+                }
             }
-            DateTime estimatedServerUtc = _kitten.PausedAtUtc
-                ?? _serverAtReceipt.Add(_elapsed.Elapsed - _elapsedAtReceipt);
+        }
+
+        private void LeaveAfterResultDisplay()
+        {
+            if (!_navigated && _elapsed.ElapsedMilliseconds - _resultAt.Value >= ResultDisplayMilliseconds)
+            {
+                _navigated = true;
+                _navigation.NavigateToWithoutHistory(ScreenId.Gameplay);
+            }
+        }
+
+        private void UpdateRunningPresentation()
+        {
+            DateTime estimatedServerUtc = EstimateServerUtc();
             double milliseconds = (estimatedServerUtc - _kitten.StartedAtUtc).TotalMilliseconds;
-            RemainingSeconds = Math.Max(0, (int)Math.Ceiling((_kitten.ExpiresAtUtc - estimatedServerUtc).TotalSeconds));
-            KittenSegmentView segment = _kitten.Segments?.FirstOrDefault(item =>
-                milliseconds >= item.StartMilliseconds && milliseconds < item.EndMilliseconds);
+            RemainingSeconds = CalculateRemainingSeconds(estimatedServerUtc);
+            KittenSegmentView segment = FindSegment(milliseconds);
+
             if (segment != null)
             {
-                Origin = segment.Origin;
-                Destination = segment.Destination;
-                Progress = Math.Max(0, Math.Min(1, (milliseconds - segment.StartMilliseconds)
-                    / (segment.EndMilliseconds - segment.StartMilliseconds)));
-                if (segment.Kind == "Run") SceneState = KittenSceneState.Running;
-                else if (segment.Kind == "Start") SceneState = KittenSceneState.Intro;
-                else if (segment.Kind == "Escape") SceneState = KittenSceneState.Leaving;
-                else SceneState = KittenSceneState.Hidden;
-                IsCatchAvailable = segment.IsCatchable && !_kitten.PausedAtUtc.HasValue;
-                GlowPoint = !segment.IsCatchable && (segment.Kind == "Hide" || segment.Kind == "Tunnel")
-                    && segment.EndMilliseconds - milliseconds <= 300 ? segment.Destination : null;
+                ApplySegment(segment, milliseconds);
             }
             else
             {
                 IsCatchAvailable = false;
                 GlowPoint = null;
             }
+
             IsWaiting = milliseconds >= (_kitten.ExpiresAtUtc - _kitten.StartedAtUtc).TotalMilliseconds;
+            RequestDeadlineCheckIfDue();
+        }
+
+        private DateTime EstimateServerUtc()
+        {
+            DateTime estimatedServerUtc = _kitten.PausedAtUtc
+                ?? _serverAtReceipt.Add(_elapsed.Elapsed - _elapsedAtReceipt);
+
+            return estimatedServerUtc;
+        }
+
+        private int CalculateRemainingSeconds(DateTime estimatedServerUtc)
+        {
+            int remainingSeconds = Math.Max(0,
+                (int)Math.Ceiling((_kitten.ExpiresAtUtc - estimatedServerUtc).TotalSeconds));
+
+            return remainingSeconds;
+        }
+
+        private KittenSegmentView FindSegment(double milliseconds)
+        {
+            KittenSegmentView segment = _kitten.Segments?.FirstOrDefault(item =>
+                milliseconds >= item.StartMilliseconds && milliseconds < item.EndMilliseconds);
+
+            return segment;
+        }
+
+        private void ApplySegment(KittenSegmentView segment, double milliseconds)
+        {
+            Origin = segment.Origin;
+            Destination = segment.Destination;
+            Progress = CalculateProgress(segment, milliseconds);
+            SceneState = ResolveSegmentSceneState(segment.Kind);
+            IsCatchAvailable = segment.IsCatchable && !_kitten.PausedAtUtc.HasValue;
+            GlowPoint = ResolveGlowPoint(segment, milliseconds);
+        }
+
+        private static double CalculateProgress(KittenSegmentView segment, double milliseconds)
+        {
+            double progress = Math.Max(0, Math.Min(1, (milliseconds - segment.StartMilliseconds)
+                / (segment.EndMilliseconds - segment.StartMilliseconds)));
+
+            return progress;
+        }
+
+        private static KittenSceneState ResolveSegmentSceneState(string segmentKind)
+        {
+            KittenSceneState segmentSceneState;
+
+            if (segmentKind == RunSegmentKind)
+            {
+                segmentSceneState = KittenSceneState.Running;
+            }
+            else if (segmentKind == StartSegmentKind)
+            {
+                segmentSceneState = KittenSceneState.Intro;
+            }
+            else if (segmentKind == EscapeSegmentKind)
+            {
+                segmentSceneState = KittenSceneState.Leaving;
+            }
+            else
+            {
+                segmentSceneState = KittenSceneState.Hidden;
+            }
+
+            return segmentSceneState;
+        }
+
+        private static string ResolveGlowPoint(KittenSegmentView segment, double milliseconds)
+        {
+            string glowPoint = null;
+
+            if (!segment.IsCatchable && (segment.Kind == HideSegmentKind || segment.Kind == TunnelSegmentKind)
+                && segment.EndMilliseconds - milliseconds <= GlowLeadMilliseconds)
+            {
+                glowPoint = segment.Destination;
+            }
+
+            return glowPoint;
+        }
+
+        private void RequestDeadlineCheckIfDue()
+        {
             if (_deadlinePending && _elapsed.ElapsedMilliseconds >= _nextDeadlineCheck)
             {
                 _deadlinePending = false;
             }
+
             if ((_kitten.PausedAtUtc.HasValue || IsWaiting)
                 && IsConnected && !_deadlinePending && _elapsed.ElapsedMilliseconds >= _nextDeadlineCheck)
             {

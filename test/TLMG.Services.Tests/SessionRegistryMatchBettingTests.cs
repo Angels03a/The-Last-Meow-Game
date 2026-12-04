@@ -273,7 +273,12 @@ namespace TLMG.Services.Tests
         {
             for (int lapNumber = 0; lapNumber < FullLaps; lapNumber++)
             {
-                MatchCardKind card = lapNumber == FullLaps - 1 ? MatchCardKind.FatalCat : MatchCardKind.Safe;
+                MatchCardKind card = MatchCardKind.Safe;
+
+                if (lapNumber == FullLaps - 1)
+                {
+                    card = MatchCardKind.FatalCat;
+                }
 
                 foreach (int userId in scenario.UserIds)
                 {

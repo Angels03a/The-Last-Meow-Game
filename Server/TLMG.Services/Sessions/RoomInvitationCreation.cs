@@ -38,17 +38,31 @@ namespace TLMG.Services.Sessions
             return roomInvitationCreation;
         }
 
-        public static RoomInvitationCreation CreateApplied(
+        public static RoomInvitationCreation CreateNotified(
             int invitationId,
             string inviterNickname,
-            bool shouldNotifyInvitee,
             IFriendsManagerCallback inviteeCallback)
         {
             RoomInvitationCreation roomInvitationCreation = new RoomInvitationCreation(
                 FriendsChangeStatus.Applied,
                 invitationId,
                 inviterNickname,
-                shouldNotifyInvitee,
+                true,
+                inviteeCallback);
+
+            return roomInvitationCreation;
+        }
+
+        public static RoomInvitationCreation CreateWithoutNotification(
+            int invitationId,
+            string inviterNickname,
+            IFriendsManagerCallback inviteeCallback)
+        {
+            RoomInvitationCreation roomInvitationCreation = new RoomInvitationCreation(
+                FriendsChangeStatus.Applied,
+                invitationId,
+                inviterNickname,
+                false,
                 inviteeCallback);
 
             return roomInvitationCreation;

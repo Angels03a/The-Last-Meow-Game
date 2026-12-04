@@ -15,7 +15,10 @@ namespace TLMG.Client.Navigation
         {
             VerificationFlow = verificationFlow;
             PendingRegistration = pendingRegistration;
-            TargetEmail = pendingRegistration != null ? pendingRegistration.Email : null;
+            if (pendingRegistration != null)
+            {
+                TargetEmail = pendingRegistration.Email;
+            }
         }
 
         public VerificationFlow VerificationFlow { get; }

@@ -30,6 +30,7 @@
     <Compile Include="AvatarCatalogTests.cs" />
     <Compile Include="CardsPerPlayerValidatorTests.cs" />
     <Compile Include="ChatValidatorTests.cs" />
+    <Compile Include="CompletedKickVotingTests.cs" />
     <Compile Include="FinalStandingsExitTests.cs" />
     <Compile Include="FinalStandingsTests.cs" />
     <Compile Include="FugitiveKittenRouteTests.cs" />

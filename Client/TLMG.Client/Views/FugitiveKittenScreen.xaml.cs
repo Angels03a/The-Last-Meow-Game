@@ -30,6 +30,7 @@ namespace TLMG.Client.Views
         private const int CaughtByOtherPanelDelayMilliseconds = 350;
 
         private const double NormalScale = 1.0;
+        private const double MirroredScale = -1.0;
         private const double CounterBeatPeakScale = 1.18;
         private const double VanishedKittenScale = 0.4;
         private const double PuffStartScale = 0.2;
@@ -105,7 +106,13 @@ namespace TLMG.Client.Views
         {
             for (int starIndex = 0; starIndex < StarCount; starIndex++)
             {
-                double starDiameter = starIndex % LargeStarInterval == 0 ? LargeStarDiameter : SmallStarDiameter;
+                double starDiameter = SmallStarDiameter;
+
+                if (starIndex % LargeStarInterval == 0)
+                {
+                    starDiameter = LargeStarDiameter;
+                }
+
                 Ellipse star = new Ellipse
                 {
                     Width = starDiameter,
@@ -262,16 +269,20 @@ namespace TLMG.Client.Views
         private void ShowCountdown()
         {
             int remainingSeconds = _viewModel.RemainingSeconds;
-            string countdownBrushKey = remainingSeconds <= UrgentCountdownSeconds
-                ? UrgentCountdownBrushKey
-                : CountdownBrushKey;
+            bool isUrgentCountdown = remainingSeconds <= UrgentCountdownSeconds;
+            string countdownBrushKey = CountdownBrushKey;
+
+            if (isUrgentCountdown)
+            {
+                countdownBrushKey = UrgentCountdownBrushKey;
+            }
 
             lblCountdown.Text = remainingSeconds.ToString(CultureInfo.CurrentCulture);
             lblCountdown.Foreground = (Brush)FindResource(countdownBrushKey);
 
             bool isResultShown = brdResultPanel.Visibility == Visibility.Visible;
 
-            if (remainingSeconds <= UrgentCountdownSeconds && !isResultShown)
+            if (isUrgentCountdown && !isResultShown)
             {
                 AnimateCountdownBeat();
             }
@@ -409,38 +420,60 @@ namespace TLMG.Client.Views
 
         private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs eventArgs)
         {
-            if (eventArgs.PropertyName == nameof(FugitiveKittenViewModel.SceneState))
+            string propertyName = eventArgs.PropertyName;
+
+            if (!TryApplyPresentationChange(propertyName))
+            {
+                ApplyMovementAndConnectionChange(propertyName);
+            }
+        }
+
+        private bool TryApplyPresentationChange(string propertyName)
+        {
+            bool wasApplied = true;
+
+            if (propertyName == nameof(FugitiveKittenViewModel.SceneState))
             {
                 ShowSceneState(_viewModel.SceneState);
             }
-            else if (eventArgs.PropertyName == nameof(FugitiveKittenViewModel.KittenColor))
+            else if (propertyName == nameof(FugitiveKittenViewModel.KittenColor))
             {
                 ApplyKittenColor(_viewModel.KittenColor);
             }
-            else if (eventArgs.PropertyName == nameof(FugitiveKittenViewModel.WinnerNickname))
+            else if (propertyName == nameof(FugitiveKittenViewModel.WinnerNickname))
             {
                 UpdateDynamicLabels();
             }
-            else if (eventArgs.PropertyName == nameof(FugitiveKittenViewModel.RemainingSeconds))
+            else if (propertyName == nameof(FugitiveKittenViewModel.RemainingSeconds))
             {
                 ShowCountdown();
             }
-            else if (eventArgs.PropertyName == nameof(FugitiveKittenViewModel.Progress)
-                || eventArgs.PropertyName == nameof(FugitiveKittenViewModel.Origin)
-                || eventArgs.PropertyName == nameof(FugitiveKittenViewModel.Destination))
+            else
+            {
+                wasApplied = false;
+            }
+
+            return wasApplied;
+        }
+
+        private void ApplyMovementAndConnectionChange(string propertyName)
+        {
+            if (propertyName == nameof(FugitiveKittenViewModel.Progress)
+                || propertyName == nameof(FugitiveKittenViewModel.Origin)
+                || propertyName == nameof(FugitiveKittenViewModel.Destination))
             {
                 UpdatePosition();
             }
-            else if (eventArgs.PropertyName == nameof(FugitiveKittenViewModel.IsConnected)
-                || eventArgs.PropertyName == nameof(FugitiveKittenViewModel.IsWaiting))
+            else if (propertyName == nameof(FugitiveKittenViewModel.IsConnected)
+                || propertyName == nameof(FugitiveKittenViewModel.IsWaiting))
             {
                 UpdateConnectionDisplay();
             }
-            else if (eventArgs.PropertyName == nameof(FugitiveKittenViewModel.AlternatePose))
+            else if (propertyName == nameof(FugitiveKittenViewModel.AlternatePose))
             {
                 UpdatePosition();
             }
-            else if (eventArgs.PropertyName == nameof(FugitiveKittenViewModel.GlowPoint))
+            else if (propertyName == nameof(FugitiveKittenViewModel.GlowPoint))
             {
                 UpdateGlow();
             }
@@ -448,10 +481,27 @@ namespace TLMG.Client.Views
 
         private void UpdateConnectionDisplay()
         {
-            lblConnection.Visibility = _viewModel.IsConnected ? Visibility.Collapsed : Visibility.Visible;
-            lblWaiting.Visibility = _viewModel.IsConnected && _viewModel.IsWaiting
-                ? Visibility.Visible : Visibility.Collapsed;
-            if (_viewModel.IsWaiting) pnlKitten.Visibility = Visibility.Collapsed;
+            Visibility connectionVisibility = Visibility.Visible;
+
+            if (_viewModel.IsConnected)
+            {
+                connectionVisibility = Visibility.Collapsed;
+            }
+
+            lblConnection.Visibility = connectionVisibility;
+            Visibility waitingVisibility = Visibility.Collapsed;
+
+            if (_viewModel.IsConnected && _viewModel.IsWaiting)
+            {
+                waitingVisibility = Visibility.Visible;
+            }
+
+            lblWaiting.Visibility = waitingVisibility;
+
+            if (_viewModel.IsWaiting)
+            {
+                pnlKitten.Visibility = Visibility.Collapsed;
+            }
         }
 
         private void UpdateGlow()
@@ -460,26 +510,56 @@ namespace TLMG.Client.Views
             pnlDoorTopRightGlow.BeginAnimation(OpacityProperty, null);
             pnlDoorBottomLeftGlow.BeginAnimation(OpacityProperty, null);
             pnlDoorBottomRightGlow.BeginAnimation(OpacityProperty, null);
-            pnlDoorTopLeftGlow.Opacity = _viewModel.GlowPoint == "P1" ? 1 : 0;
-            pnlDoorTopRightGlow.Opacity = _viewModel.GlowPoint == "P2" ? 1 : 0;
-            pnlDoorBottomLeftGlow.Opacity = _viewModel.GlowPoint == "P3" ? 1 : 0;
-            pnlDoorBottomRightGlow.Opacity = _viewModel.GlowPoint == "P4" ? 1 : 0;
-            pnlBoxTopGlow.Opacity = _viewModel.GlowPoint == "E1" ? 1 : 0;
-            pnlBoxBottomGlow.Opacity = _viewModel.GlowPoint == "E2" ? 1 : 0;
+            pnlDoorTopLeftGlow.Opacity = ResolveGlowOpacity("P1");
+            pnlDoorTopRightGlow.Opacity = ResolveGlowOpacity("P2");
+            pnlDoorBottomLeftGlow.Opacity = ResolveGlowOpacity("P3");
+            pnlDoorBottomRightGlow.Opacity = ResolveGlowOpacity("P4");
+            pnlBoxTopGlow.Opacity = ResolveGlowOpacity("E1");
+            pnlBoxBottomGlow.Opacity = ResolveGlowOpacity("E2");
+        }
+
+        private double ResolveGlowOpacity(string point)
+        {
+            double glowOpacity = HiddenOpacity;
+
+            if (_viewModel.GlowPoint == point)
+            {
+                glowOpacity = VisibleOpacity;
+            }
+
+            return glowOpacity;
         }
 
         private static Point GetPosition(string point)
         {
+            Point position;
+
             switch (point)
             {
-                case "P1": return new Point(82, 326);
-                case "P2": return new Point(1102, 326);
-                case "P3": return new Point(82, 536);
-                case "P4": return new Point(1102, 536);
-                case "E1": return new Point(592, 326);
-                case "E2": return new Point(592, 536);
-                default: return new Point(82, 326);
+                case "P1":
+                    position = new Point(82, 326);
+                    break;
+                case "P2":
+                    position = new Point(1102, 326);
+                    break;
+                case "P3":
+                    position = new Point(82, 536);
+                    break;
+                case "P4":
+                    position = new Point(1102, 536);
+                    break;
+                case "E1":
+                    position = new Point(592, 326);
+                    break;
+                case "E2":
+                    position = new Point(592, 536);
+                    break;
+                default:
+                    position = new Point(82, 326);
+                    break;
             }
+
+            return position;
         }
 
         private void UpdatePosition()
@@ -489,10 +569,26 @@ namespace TLMG.Client.Views
             Canvas.SetLeft(pnlKitten, origin.X + (destination.X - origin.X) * _viewModel.Progress);
             Canvas.SetTop(pnlKitten, origin.Y + (destination.Y - origin.Y) * _viewModel.Progress);
             pnlKitten.RenderTransformOrigin = new Point(0.5, 0.5);
-            pnlKitten.RenderTransform = new ScaleTransform(destination.X < origin.X ? -1 : 1, 1);
+            double horizontalScale = NormalScale;
+
+            if (destination.X < origin.X)
+            {
+                horizontalScale = MirroredScale;
+            }
+
+            pnlKitten.RenderTransform = new ScaleTransform(horizontalScale, NormalScale);
             bool firstPose = _viewModel.AlternatePose;
-            ((UIElement)pnlKitten.Children[0]).Visibility = firstPose ? Visibility.Visible : Visibility.Collapsed;
-            ((UIElement)pnlKitten.Children[1]).Visibility = firstPose ? Visibility.Collapsed : Visibility.Visible;
+            Visibility firstPoseVisibility = Visibility.Collapsed;
+            Visibility secondPoseVisibility = Visibility.Visible;
+
+            if (firstPose)
+            {
+                firstPoseVisibility = Visibility.Visible;
+                secondPoseVisibility = Visibility.Collapsed;
+            }
+
+            ((UIElement)pnlKitten.Children[0]).Visibility = firstPoseVisibility;
+            ((UIElement)pnlKitten.Children[1]).Visibility = secondPoseVisibility;
         }
     }
 }

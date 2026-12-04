@@ -50,8 +50,17 @@ namespace TLMG.Client.Views
             Style activeStyle = (Style)FindResource(ActiveLanguageButtonStyleKey);
             Style inactiveStyle = (Style)FindResource(InactiveLanguageButtonStyleKey);
 
-            btnLanguageEnglish.Style = _viewModel.IsEnglishActive ? activeStyle : inactiveStyle;
-            btnLanguageSpanish.Style = _viewModel.IsEnglishActive ? inactiveStyle : activeStyle;
+            Style englishStyle = inactiveStyle;
+            Style spanishStyle = activeStyle;
+
+            if (_viewModel.IsEnglishActive)
+            {
+                englishStyle = activeStyle;
+                spanishStyle = inactiveStyle;
+            }
+
+            btnLanguageEnglish.Style = englishStyle;
+            btnLanguageSpanish.Style = spanishStyle;
         }
     }
 }

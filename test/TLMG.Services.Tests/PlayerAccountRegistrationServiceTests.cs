@@ -197,8 +197,16 @@ namespace TLMG.Services.Tests
             AccountVerificationDispatcher dispatcher = new AccountVerificationDispatcher(new VerificationCodeStore(codes), null);
             PlayerAccountRegistrationService service = new PlayerAccountRegistrationService(
                 _repository, new PasswordHasher(), dispatcher);
-            _repository.EmailStatus = unknownEmail ? (PlayerExistenceLookupStatus)999 : PlayerExistenceLookupStatus.NotFound;
-            _repository.NicknameStatus = unknownEmail ? PlayerExistenceLookupStatus.NotFound : (PlayerExistenceLookupStatus)999;
+            if (unknownEmail)
+            {
+                _repository.EmailStatus = (PlayerExistenceLookupStatus)999;
+                _repository.NicknameStatus = PlayerExistenceLookupStatus.NotFound;
+            }
+            else
+            {
+                _repository.EmailStatus = PlayerExistenceLookupStatus.NotFound;
+                _repository.NicknameStatus = (PlayerExistenceLookupStatus)999;
+            }
 
             OperationResult request = service.RequestVerificationCode(CreateValidRequest(), CultureCode);
 

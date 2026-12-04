@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using TLMG.Domain.Engine;
 using Xunit;
 
@@ -39,6 +40,77 @@ namespace TLMG.Domain.Tests
         {
             FugitiveKittenRoute route = new FugitiveKittenRoute();
             Assert.Equal(expected, route.CanCatchAt(TimeSpan.FromMilliseconds(milliseconds)));
+        }
+
+        [Fact]
+        public void Route_MatchesApprovedSegmentTable()
+        {
+            string[] expectedSegments =
+            {
+                "Start|P1|P1|0|900|False",
+                "Run|P1|E1|900|1800|True",
+                "Hide|E1|E1|1800|2800|False",
+                "Run|E1|P2|2800|3700|True",
+                "Tunnel|P2|P3|3700|4700|False",
+                "Run|P3|P4|4700|6500|True",
+                "Tunnel|P4|P2|6500|7500|False",
+                "Run|P2|E1|7500|8400|True",
+                "Hide|E1|E1|8400|9400|False",
+                "Run|E1|P1|9400|10300|True",
+                "Tunnel|P1|P4|10300|11300|False",
+                "Run|P4|E2|11300|12200|True",
+                "Hide|E2|E2|12200|13200|False",
+                "Run|E2|P3|13200|14100|True",
+                "Escape|P3|P3|14100|15000|False"
+            };
+            FugitiveKittenRoute route = new FugitiveKittenRoute();
+
+            string[] actualSegments = route.Segments
+                .Select(segment => string.Join("|", segment.Kind, segment.Origin, segment.Destination,
+                    segment.StartMilliseconds, segment.EndMilliseconds, segment.IsCatchable))
+                .ToArray();
+
+            Assert.Equal(expectedSegments, actualSegments);
+            Assert.Equal(7, route.Segments.Count(segment => segment.IsCatchable));
+            Assert.Equal(FugitiveKittenRoute.WindowMilliseconds, route.Segments.Last().EndMilliseconds);
+        }
+
+        [Fact]
+        public void Catch_FollowsEachSegmentToleranceBoundary()
+        {
+            FugitiveKittenRoute route = new FugitiveKittenRoute();
+            int tolerance = FugitiveKittenRoute.CatchToleranceMilliseconds;
+
+            foreach (KittenRouteSegment segment in route.Segments.Where(item => item.IsCatchable))
+            {
+                Assert.True(route.CanCatchAt(TimeSpan.FromMilliseconds(segment.StartMilliseconds)));
+                Assert.True(route.CanCatchAt(TimeSpan.FromMilliseconds(segment.EndMilliseconds + tolerance)));
+                Assert.False(route.CanCatchAt(TimeSpan.FromMilliseconds(segment.EndMilliseconds + tolerance + 1)));
+            }
+
+            foreach (KittenRouteSegment segment in route.Segments.Where(item => !item.IsCatchable))
+            {
+                Assert.False(route.CanCatchAt(TimeSpan.FromMilliseconds(segment.StartMilliseconds + tolerance + 1)));
+            }
+        }
+
+        [Theory]
+        [InlineData(-1L, false)]
+        [InlineData(0L, false)]
+        [InlineData(9000000L, true)]
+        [InlineData(8999999L, false)]
+        [InlineData(19500000L, true)]
+        [InlineData(19500001L, false)]
+        [InlineData(142500000L, true)]
+        [InlineData(142500001L, false)]
+        [InlineData(149999999L, false)]
+        [InlineData(150000000L, false)]
+        [InlineData(600000000L, false)]
+        public void Catch_UsesExactTickBoundariesAndExpiration(long ticks, bool expected)
+        {
+            FugitiveKittenRoute route = new FugitiveKittenRoute();
+
+            Assert.Equal(expected, route.CanCatchAt(TimeSpan.FromTicks(ticks)));
         }
     }
 }

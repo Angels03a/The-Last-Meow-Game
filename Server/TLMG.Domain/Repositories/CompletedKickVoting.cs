@@ -22,10 +22,7 @@ namespace TLMG.Domain.Repositories
             {
                 Voters = new List<KickParticipantIdentity>(voters).AsReadOnly();
             }
-            IsValid = votingId != Guid.Empty && roomScopeId != Guid.Empty
-                && (!matchId.HasValue || matchId.Value != Guid.Empty)
-                && completedAtUtc.Kind == DateTimeKind.Utc && target != null && target.IsValid
-                && Voters.Count >= MinimumVoters && Voters.Count <= MaximumVoters
+            IsValid = HasValidIdentifiers() && HasValidCompletionAndTarget() && HasValidVoterCount()
                 && HasValidVoters();
         }
 
@@ -36,6 +33,29 @@ namespace TLMG.Domain.Repositories
         public KickParticipantIdentity Target { get; }
         public IReadOnlyList<KickParticipantIdentity> Voters { get; } = Array.Empty<KickParticipantIdentity>();
         public bool IsValid { get; }
+
+        private bool HasValidIdentifiers()
+        {
+            bool hasValidIdentifiers = VotingId != Guid.Empty && RoomScopeId != Guid.Empty
+                && (!MatchId.HasValue || MatchId.Value != Guid.Empty);
+
+            return hasValidIdentifiers;
+        }
+
+        private bool HasValidCompletionAndTarget()
+        {
+            bool hasValidCompletionAndTarget = CompletedAtUtc.Kind == DateTimeKind.Utc && Target != null
+                && Target.IsValid;
+
+            return hasValidCompletionAndTarget;
+        }
+
+        private bool HasValidVoterCount()
+        {
+            bool hasValidVoterCount = Voters.Count >= MinimumVoters && Voters.Count <= MaximumVoters;
+
+            return hasValidVoterCount;
+        }
 
         private bool HasValidVoters()
         {

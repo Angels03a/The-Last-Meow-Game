@@ -34,40 +34,73 @@ namespace TLMG.Client.Validation
 
         private static bool IsInputWithinRules(string proposedText, ValidationInputType inputType)
         {
-            bool isAccepted = true;
+            bool isAccepted = IsWithinMaximumLength(proposedText, inputType)
+                && MatchesAllowedCharacters(proposedText, inputType);
+
+            return isAccepted;
+        }
+
+        private static bool IsWithinMaximumLength(string proposedText, ValidationInputType inputType)
+        {
+            bool isWithinMaximumLength = true;
 
             if (inputType == ValidationInputType.Nickname)
             {
-                isAccepted = proposedText.Length <= ValidationConstants.NicknameMaximumLength
-                    && ValidationConstants.NicknameFormatRegex.IsMatch(proposedText);
+                isWithinMaximumLength = proposedText.Length <= ValidationConstants.NicknameMaximumLength;
             }
             else if (inputType == ValidationInputType.Email)
             {
-                isAccepted = proposedText.Length <= ValidationConstants.EmailMaximumLength
-                    && ValidationConstants.EmailInputCharactersRegex.IsMatch(proposedText);
+                isWithinMaximumLength = proposedText.Length <= ValidationConstants.EmailMaximumLength;
             }
             else if (inputType == ValidationInputType.PasswordVisible)
             {
-                isAccepted = proposedText.Length <= ValidationConstants.PasswordMaximumLength
-                    && !ContainsSurrogateOrControl(proposedText);
+                isWithinMaximumLength = proposedText.Length <= ValidationConstants.PasswordMaximumLength;
             }
             else if (inputType == ValidationInputType.DigitsOnly)
             {
-                isAccepted = proposedText.Length <= ValidationConstants.VerificationDigitMaximumLength
-                    && ValidationConstants.DigitsOnlyRegex.IsMatch(proposedText);
+                isWithinMaximumLength = proposedText.Length <= ValidationConstants.VerificationDigitMaximumLength;
             }
             else if (inputType == ValidationInputType.ChatMessage)
             {
-                isAccepted = proposedText.Length <= ValidationConstants.ChatMessageMaximumLength
-                    && AreAllCharactersInWhitelist(proposedText, ValidationConstants.AllowedChatCharacters);
+                isWithinMaximumLength = proposedText.Length <= ValidationConstants.ChatMessageMaximumLength;
             }
             else if (inputType == ValidationInputType.ReportComment)
             {
-                isAccepted = proposedText.Length <= ValidationConstants.ReportCommentMaximumLength
-                    && !ContainsSurrogateOrControl(proposedText);
+                isWithinMaximumLength = proposedText.Length <= ValidationConstants.ReportCommentMaximumLength;
             }
 
-            return isAccepted;
+            return isWithinMaximumLength;
+        }
+
+        private static bool MatchesAllowedCharacters(string proposedText, ValidationInputType inputType)
+        {
+            bool matchesAllowedCharacters = true;
+
+            if (inputType == ValidationInputType.Nickname)
+            {
+                matchesAllowedCharacters = ValidationConstants.NicknameFormatRegex.IsMatch(proposedText);
+            }
+            else if (inputType == ValidationInputType.Email)
+            {
+                matchesAllowedCharacters = ValidationConstants.EmailInputCharactersRegex.IsMatch(proposedText);
+            }
+            else if (inputType == ValidationInputType.PasswordVisible
+                || inputType == ValidationInputType.ReportComment)
+            {
+                matchesAllowedCharacters = !ContainsSurrogateOrControl(proposedText);
+            }
+            else if (inputType == ValidationInputType.DigitsOnly)
+            {
+                matchesAllowedCharacters = ValidationConstants.DigitsOnlyRegex.IsMatch(proposedText);
+            }
+            else if (inputType == ValidationInputType.ChatMessage)
+            {
+                matchesAllowedCharacters = AreAllCharactersInWhitelist(
+                    proposedText,
+                    ValidationConstants.AllowedChatCharacters);
+            }
+
+            return matchesAllowedCharacters;
         }
 
         internal static bool TryValidateNickname(string nickname, out string errorKey)

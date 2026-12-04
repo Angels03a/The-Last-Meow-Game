@@ -731,7 +731,16 @@ namespace TLMG.Services.Tests
 
             internal SessionChannelCaller CallerOf(int userId)
             {
-                string channelId = userId == CreatorUserId ? LobbyReadinessHelper.CreatorChannelId : ChannelOf(userId);
+                string channelId;
+
+                if (userId == CreatorUserId)
+                {
+                    channelId = LobbyReadinessHelper.CreatorChannelId;
+                }
+                else
+                {
+                    channelId = ChannelOf(userId);
+                }
 
                 return new SessionChannelCaller(TokenOf(userId), channelId);
             }

@@ -31,7 +31,12 @@ namespace TLMG.Client
                 EnglishCulturePrefix,
                 StringComparison.OrdinalIgnoreCase);
 
-            string normalizedCulture = isEnglishSystemCulture ? EnglishCultureCode : DefaultCultureCode;
+            string normalizedCulture = DefaultCultureCode;
+
+            if (isEnglishSystemCulture)
+            {
+                normalizedCulture = EnglishCultureCode;
+            }
 
             ApplyCulture(normalizedCulture);
             UpdateResourceDictionary(normalizedCulture);
@@ -89,14 +94,15 @@ namespace TLMG.Client
                 };
 
                 int targetIndex = NotFoundIndex;
-                for (int dictionaryIndex = FirstIndex; dictionaryIndex < mergedDictionaries.Count; dictionaryIndex++)
+                for (int dictionaryIndex = FirstIndex;
+                    targetIndex == NotFoundIndex && dictionaryIndex < mergedDictionaries.Count;
+                    dictionaryIndex++)
                 {
                     ResourceDictionary currentDictionary = mergedDictionaries[dictionaryIndex];
                     if (currentDictionary.Source != null &&
                         _languageDictionaryRegex.IsMatch(currentDictionary.Source.OriginalString))
                     {
                         targetIndex = dictionaryIndex;
-                        break;
                     }
                 }
 

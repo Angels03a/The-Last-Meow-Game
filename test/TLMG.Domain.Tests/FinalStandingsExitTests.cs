@@ -55,7 +55,14 @@ namespace TLMG.Domain.Tests
             };
 
             PlayerExitStatus status = match.RemoveSimultaneousPlayers(exits, _pickFirstCard);
-            FinalStandings result = FinalStandings.CalculateFromMatch(match, isGuest ? new[] { PlayerDId } : _noGuests);
+            int[] guestPlayerIds = _noGuests;
+
+            if (isGuest)
+            {
+                guestPlayerIds = new[] { PlayerDId };
+            }
+
+            FinalStandings result = FinalStandings.CalculateFromMatch(match, guestPlayerIds);
 
             Assert.Equal(PlayerExitStatus.MatchFinished, status);
             Assert.True(match.EndedByCollectiveAbandonment);

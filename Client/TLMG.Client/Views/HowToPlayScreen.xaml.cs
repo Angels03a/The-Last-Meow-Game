@@ -92,9 +92,18 @@ namespace TLMG.Client.Views
                 StepData step = _steps[stepIndex];
                 bool isActive = (stepIndex + StepNumberOffset) == _viewModel.CurrentStep;
 
-                step.ContentGrid.Visibility = isActive ? Visibility.Visible : Visibility.Collapsed;
+                Visibility contentVisibility = Visibility.Collapsed;
+                string paginationDotTag = string.Empty;
+
+                if (isActive)
+                {
+                    contentVisibility = Visibility.Visible;
+                    paginationDotTag = "Active";
+                }
+
+                step.ContentGrid.Visibility = contentVisibility;
                 step.SidebarButton.IsDefault = isActive;
-                step.PaginationDot.Tag = isActive ? "Active" : string.Empty;
+                step.PaginationDot.Tag = paginationDotTag;
 
                 if (isActive)
                 {
@@ -105,8 +114,21 @@ namespace TLMG.Client.Views
 
             RefreshStepIndicatorText();
 
-            btnPrevious.Visibility = _viewModel.IsFirstStep ? Visibility.Hidden : Visibility.Visible;
-            string nextButtonResourceKey = _viewModel.IsLastStep ? "HowToPlay_FinishButton" : "HowToPlay_NextButton";
+            Visibility previousButtonVisibility = Visibility.Visible;
+
+            if (_viewModel.IsFirstStep)
+            {
+                previousButtonVisibility = Visibility.Hidden;
+            }
+
+            btnPrevious.Visibility = previousButtonVisibility;
+            string nextButtonResourceKey = "HowToPlay_NextButton";
+
+            if (_viewModel.IsLastStep)
+            {
+                nextButtonResourceKey = "HowToPlay_FinishButton";
+            }
+
             btnNext.SetResourceReference(ContentControl.ContentProperty, nextButtonResourceKey);
         }
 

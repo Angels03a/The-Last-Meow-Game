@@ -13,43 +13,43 @@ namespace TLMG.Services.Helpers
         internal static void ApplyAvailability(MatchView matchView, MatchState matchState, MatchPlayer viewer)
         {
             bool isViewerInPlay = viewer != null && viewer.IsInPlay;
-            bool hasTurn = isViewerInPlay && ReferenceEquals(viewer, matchState.PlayerInTurn);
 
             if (isViewerInPlay)
             {
-                ApplyTurnActions(matchView, matchState, viewer, hasTurn);
-                ApplyBetRange(matchView, matchState, viewer, hasTurn);
+                ApplyTurnActions(matchView, matchState, viewer);
+                ApplyBetRange(matchView, matchState, viewer);
                 matchView.CanRevealCard = matchState.Phase == RoundPhase.ChallengeReady
                     && ReferenceEquals(viewer, matchState.BetLeader);
                 matchView.CanChoosePunishmentCard = CanChoosePunishment(matchState, viewer);
             }
         }
 
-        private static void ApplyTurnActions(
-            MatchView matchView,
-            MatchState matchState,
-            MatchPlayer viewer,
-            bool hasTurn)
+        private static void ApplyTurnActions(MatchView matchView, MatchState matchState, MatchPlayer viewer)
         {
+            bool hasTurn = HasTurn(matchState, viewer);
             bool isPlacingPhase = matchState.Phase == RoundPhase.PlacingCards;
 
             matchView.CanPlaceCard = hasTurn && isPlacingPhase && viewer.HandCards.Count > 0;
             matchView.CanWithdrawFromBet = hasTurn && matchState.Phase == RoundPhase.Betting;
         }
 
-        private static void ApplyBetRange(
-            MatchView matchView,
-            MatchState matchState,
-            MatchPlayer viewer,
-            bool hasTurn)
+        private static void ApplyBetRange(MatchView matchView, MatchState matchState, MatchPlayer viewer)
         {
+            bool hasTurn = HasTurn(matchState, viewer);
             int maximumBet = Math.Min(matchState.CardsOnTable, matchState.ModeRules.CardsPerPlayerCount);
 
             if (hasTurn && CanOpenBet(matchState, viewer, maximumBet))
             {
                 matchView.CanPlaceBet = true;
                 matchView.MinimumBetValue = MinimumOpeningBetValue;
-                matchView.MaximumBetValue = viewer.HandCards.Count == 0 ? MinimumOpeningBetValue : maximumBet;
+                int maximumBetValue = maximumBet;
+
+                if (viewer.HandCards.Count == 0)
+                {
+                    maximumBetValue = MinimumOpeningBetValue;
+                }
+
+                matchView.MaximumBetValue = maximumBetValue;
             }
             else if (hasTurn && CanRaiseBet(matchState, maximumBet))
             {
@@ -57,6 +57,13 @@ namespace TLMG.Services.Helpers
                 matchView.MinimumBetValue = matchState.CurrentBet + MinimumOpeningBetValue;
                 matchView.MaximumBetValue = maximumBet;
             }
+        }
+
+        private static bool HasTurn(MatchState matchState, MatchPlayer viewer)
+        {
+            bool hasTurn = ReferenceEquals(viewer, matchState.PlayerInTurn);
+
+            return hasTurn;
         }
 
         private static bool CanOpenBet(MatchState matchState, MatchPlayer viewer, int maximumBet)

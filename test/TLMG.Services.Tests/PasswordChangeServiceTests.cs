@@ -150,11 +150,18 @@ namespace TLMG.Services.Tests
         [InlineData(false)]
         public void ChangePassword_WhenLookupIsNullOrUnknown_RejectsWithoutVerifyingOrWriting(bool isNull)
         {
-            _repository.Lookup = isNull ? null : new PasswordHashLookup
+            PasswordHashLookup lookup = null;
+
+            if (!isNull)
             {
-                Status = (CredentialsLookupStatus)999,
-                PasswordHash = _storedHash
-            };
+                lookup = new PasswordHashLookup
+                {
+                    Status = (CredentialsLookupStatus)999,
+                    PasswordHash = _storedHash
+                };
+            }
+
+            _repository.Lookup = lookup;
             PasswordChangeService service = new PasswordChangeService(_repository, new RejectingHasher(),
                 new IdentityAuthorizer(_identity));
 

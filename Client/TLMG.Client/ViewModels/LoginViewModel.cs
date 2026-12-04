@@ -278,8 +278,14 @@ namespace TLMG.Client.ViewModels
             if (IsRecoveryActive)
             {
                 StopRedirectTimer();
-                FormMessage.ShowSuccess(LanguageManager.FindText(CanRetryRecovery
-                    ? "Recovery_LocalExhausted" : "Recovery_Connecting"));
+                string recoveryMessageKey = "Recovery_Connecting";
+
+                if (CanRetryRecovery)
+                {
+                    recoveryMessageKey = "Recovery_LocalExhausted";
+                }
+
+                FormMessage.ShowSuccess(LanguageManager.FindText(recoveryMessageKey));
             }
         }
 

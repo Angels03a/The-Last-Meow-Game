@@ -27,12 +27,20 @@ namespace TLMG.Services.Utilities.Languages
 
             if (!string.IsNullOrWhiteSpace(cultureCode))
             {
-                foreach (KeyValuePair<string, IEmailLanguageStrategy> entry in _strategies)
+                bool isStrategyFound = false;
+
+                using (IEnumerator<KeyValuePair<string, IEmailLanguageStrategy>> strategyEnumerator =
+                    _strategies.GetEnumerator())
                 {
-                    if (cultureCode.StartsWith(entry.Key, StringComparison.OrdinalIgnoreCase))
+                    while (!isStrategyFound && strategyEnumerator.MoveNext())
                     {
-                        selectedStrategy = entry.Value;
-                        break;
+                        KeyValuePair<string, IEmailLanguageStrategy> entry = strategyEnumerator.Current;
+                        isStrategyFound = cultureCode.StartsWith(entry.Key, StringComparison.OrdinalIgnoreCase);
+
+                        if (isStrategyFound)
+                        {
+                            selectedStrategy = entry.Value;
+                        }
                     }
                 }
             }

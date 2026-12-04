@@ -42,14 +42,15 @@ namespace TLMG.Domain.Engine
 
         public static int CalculatePoints(int position, int countedPlayerCount, MatchModeRules modeRules)
         {
-            return CalculatePoints(position, countedPlayerCount, modeRules, position == FirstPosition);
+            ValidatePointsArguments(position, countedPlayerCount, modeRules);
+            int bonusPoints = SelectBonusPoints(modeRules, position == FirstPosition);
+            int points = AddBasePoints(position, countedPlayerCount, bonusPoints);
+
+            return points;
         }
 
-        private static int CalculatePoints(int position, int countedPlayerCount, MatchModeRules modeRules,
-            bool isWinner)
+        private static int SelectBonusPoints(MatchModeRules modeRules, bool isWinner)
         {
-            ValidatePointsArguments(position, countedPlayerCount, modeRules);
-            int basePoints = Math.Max(ValidationRules.MinimumBasePoints, countedPlayerCount - BasePointsOffset);
             int bonusPoints = modeRules.NonWinnerBonusPoints;
 
             if (isWinner)
@@ -57,6 +58,12 @@ namespace TLMG.Domain.Engine
                 bonusPoints = modeRules.WinnerBonusPoints;
             }
 
+            return bonusPoints;
+        }
+
+        private static int AddBasePoints(int position, int countedPlayerCount, int bonusPoints)
+        {
+            int basePoints = Math.Max(ValidationRules.MinimumBasePoints, countedPlayerCount - BasePointsOffset);
             int points = Math.Max(MinimumPoints, basePoints - (position - FirstPosition) + bonusPoints);
 
             return points;
@@ -97,8 +104,9 @@ namespace TLMG.Domain.Engine
 
                 if (!player.HasLeftMatch && !guestIds.Contains(player.PlayerId))
                 {
-                    points = CalculatePoints(position, countedPlayerCount, match.ModeRules,
-                        ReferenceEquals(player, match.Winner));
+                    ValidatePointsArguments(position, countedPlayerCount, match.ModeRules);
+                    int bonusPoints = SelectBonusPoints(match.ModeRules, ReferenceEquals(player, match.Winner));
+                    points = AddBasePoints(position, countedPlayerCount, bonusPoints);
                 }
 
                 standings.Add(new PlayerStanding(player.PlayerId, position, points));

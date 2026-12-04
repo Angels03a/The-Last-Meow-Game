@@ -103,16 +103,20 @@ namespace TLMG.Services.Lobby
             IReadOnlyList<Guid> cancelledMatchIds =
                 _matchStartRegistry.FindCancelledMatchIds();
 
-            foreach (Guid matchId in cancelledMatchIds)
+            bool canContinue = true;
+
+            for (int matchIndex = 0; canContinue && matchIndex < cancelledMatchIds.Count; matchIndex++)
             {
-                if (_gameHistoryRepository.AbandonUnpublishedMatch(matchId))
+                Guid matchId = cancelledMatchIds[matchIndex];
+                canContinue = _gameHistoryRepository.AbandonUnpublishedMatch(matchId);
+
+                if (canContinue)
                 {
                     _matchStartRegistry.ConfirmCancelledMatch(matchId);
                 }
                 else
                 {
                     _log.WarnFormat("No se pudo conciliar el estado de la partida cancelada {0}.", matchId);
-                    break;
                 }
             }
         }

@@ -318,9 +318,16 @@ namespace TLMG.Services.Tests
         [InlineData(true)]
         public void MatchViewSerialization_PreservesUnavailableAndEmptyStandings(bool available)
         {
+            System.Collections.Generic.List<MatchStandingView> finalStandings = null;
+
+            if (available)
+            {
+                finalStandings = new System.Collections.Generic.List<MatchStandingView>();
+            }
+
             MatchView source = new MatchView
             {
-                FinalStandings = available ? new System.Collections.Generic.List<MatchStandingView>() : null
+                FinalStandings = finalStandings
             };
             DataContractSerializer serializer = new DataContractSerializer(typeof(MatchView));
             using (MemoryStream stream = new MemoryStream())
@@ -372,7 +379,13 @@ namespace TLMG.Services.Tests
         {
             for (int lapNumber = 0; lapNumber < CardsInHand; lapNumber++)
             {
-                CardKind card = lapNumber == CardsInHand - 1 ? CardKind.FatalCat : CardKind.Safe;
+                CardKind card = CardKind.Safe;
+
+                if (lapNumber == CardsInHand - 1)
+                {
+                    card = CardKind.FatalCat;
+                }
+
                 matchState.PlaceCard(First, card);
                 matchState.PlaceCard(Second, card);
                 matchState.PlaceCard(Third, card);

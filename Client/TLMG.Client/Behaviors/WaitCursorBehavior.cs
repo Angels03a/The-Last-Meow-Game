@@ -38,7 +38,14 @@ namespace TLMG.Client.Behaviors
                 frameworkElement.Unloaded -= OnElementUnloaded;
             }
 
-            Mouse.OverrideCursor = isBusy ? Cursors.Wait : null;
+            Cursor overrideCursor = null;
+
+            if (isBusy)
+            {
+                overrideCursor = Cursors.Wait;
+            }
+
+            Mouse.OverrideCursor = overrideCursor;
 
             if (isBusy && frameworkElement != null)
             {

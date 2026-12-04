@@ -38,7 +38,22 @@ namespace TLMG.Services.Tests
         public PlayerExistenceLookupStatus FindPendingRegistrationByEmail(string email, out PendingRegistrationRecord record)
         {
             record = PendingRegistrationToReturn;
-            return PendingStatusToReturn ?? (record == null ? PlayerExistenceLookupStatus.NotFound : PlayerExistenceLookupStatus.Exists);
+            PlayerExistenceLookupStatus status;
+
+            if (PendingStatusToReturn.HasValue)
+            {
+                status = PendingStatusToReturn.Value;
+            }
+            else if (record == null)
+            {
+                status = PlayerExistenceLookupStatus.NotFound;
+            }
+            else
+            {
+                status = PlayerExistenceLookupStatus.Exists;
+            }
+
+            return status;
         }
 
         public void DeletePendingRegistration(int pendingId)
