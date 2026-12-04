@@ -497,20 +497,21 @@ namespace TLMG.DataAccess.Repositories
             const string KickedStatus = "OUTCOME_KICKED";
             string databaseFinalStatus = null;
 
-            switch (participantFinalStatus)
+            if (participantFinalStatus == GameParticipantFinalStatus.Winner)
             {
-                case GameParticipantFinalStatus.Winner:
-                    databaseFinalStatus = WinnerStatus;
-                    break;
-                case GameParticipantFinalStatus.Eliminated:
-                    databaseFinalStatus = EliminatedStatus;
-                    break;
-                case GameParticipantFinalStatus.Abandoned:
-                    databaseFinalStatus = AbandonedStatus;
-                    break;
-                case GameParticipantFinalStatus.Kicked:
-                    databaseFinalStatus = KickedStatus;
-                    break;
+                databaseFinalStatus = WinnerStatus;
+            }
+            else if (participantFinalStatus == GameParticipantFinalStatus.Eliminated)
+            {
+                databaseFinalStatus = EliminatedStatus;
+            }
+            else if (participantFinalStatus == GameParticipantFinalStatus.Abandoned)
+            {
+                databaseFinalStatus = AbandonedStatus;
+            }
+            else if (participantFinalStatus == GameParticipantFinalStatus.Kicked)
+            {
+                databaseFinalStatus = KickedStatus;
             }
 
             return databaseFinalStatus;
@@ -733,20 +734,21 @@ namespace TLMG.DataAccess.Repositories
             bool isValidMode = true;
             gameModeText = null;
 
-            switch (cardsPerPlayerCount)
+            if (cardsPerPlayerCount == ValidationRules.FourCardsPerPlayerCount)
             {
-                case ValidationRules.FourCardsPerPlayerCount:
-                    gameModeText = FourCardsMode;
-                    break;
-                case ValidationRules.SixCardsPerPlayerCount:
-                    gameModeText = SixCardsMode;
-                    break;
-                case ValidationRules.EightCardsPerPlayerCount:
-                    gameModeText = EightCardsMode;
-                    break;
-                default:
-                    isValidMode = false;
-                    break;
+                gameModeText = FourCardsMode;
+            }
+            else if (cardsPerPlayerCount == ValidationRules.SixCardsPerPlayerCount)
+            {
+                gameModeText = SixCardsMode;
+            }
+            else if (cardsPerPlayerCount == ValidationRules.EightCardsPerPlayerCount)
+            {
+                gameModeText = EightCardsMode;
+            }
+            else
+            {
+                isValidMode = false;
             }
 
             return isValidMode;

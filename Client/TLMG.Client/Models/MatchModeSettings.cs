@@ -36,17 +36,17 @@
         {
             MatchModeSettings matchModeSettings;
 
-            switch (cardsPerPlayer)
+            if (cardsPerPlayer == SixCardsPerPlayer)
             {
-                case SixCardsPerPlayer:
-                    matchModeSettings = Create(SixCardsPerPlayer, SingleFatalCatCount, ShortMatchChallengesToWin);
-                    break;
-                case EightCardsPerPlayer:
-                    matchModeSettings = Create(EightCardsPerPlayer, DoubleFatalCatCount, LongMatchChallengesToWin);
-                    break;
-                default:
-                    matchModeSettings = Create(FourCardsPerPlayer, SingleFatalCatCount, ShortMatchChallengesToWin);
-                    break;
+                matchModeSettings = Create(SixCardsPerPlayer, SingleFatalCatCount, ShortMatchChallengesToWin);
+            }
+            else if (cardsPerPlayer == EightCardsPerPlayer)
+            {
+                matchModeSettings = Create(EightCardsPerPlayer, DoubleFatalCatCount, LongMatchChallengesToWin);
+            }
+            else
+            {
+                matchModeSettings = Create(FourCardsPerPlayer, SingleFatalCatCount, ShortMatchChallengesToWin);
             }
 
             return matchModeSettings;

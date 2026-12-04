@@ -37,7 +37,6 @@ namespace TLMG.Domain.Tests
         private static readonly DateTime _firstGraceEndUtc = _firstDisconnectionUtc.AddSeconds(GraceSeconds);
         private static readonly DateTime _secondDisconnectionUtc = _startUtc.AddSeconds(SecondDisconnectionSeconds);
         private static readonly int[] _noGuests = new int[0];
-        private static readonly Func<int, int> _pickFirstCard = cardCount => FirstCardIndex;
 
         [Theory]
         [InlineData(false, 3)]
@@ -54,7 +53,7 @@ namespace TLMG.Domain.Tests
                 [PlayerAId] = CreateDisconnectionExit(_firstDisconnectionUtc, _firstGraceEndUtc)
             };
 
-            PlayerExitStatus status = match.RemoveSimultaneousPlayers(exits, _pickFirstCard);
+            PlayerExitStatus status = match.RemoveSimultaneousPlayers(exits, PickFirstCard);
             int[] guestPlayerIds = _noGuests;
 
             if (isGuest)
@@ -78,7 +77,7 @@ namespace TLMG.Domain.Tests
             Dictionary<int, PlayerExit> exits = new[] { PlayerCId, PlayerBId, PlayerAId }.ToDictionary(id => id,
                 id => CreateDisconnectionExit(_firstDisconnectionUtc, _firstGraceEndUtc));
 
-            match.RemoveSimultaneousPlayers(exits, _pickFirstCard);
+            match.RemoveSimultaneousPlayers(exits, PickFirstCard);
 
             AssertStandings(FinalStandings.CalculateFromMatch(match, _noGuests),
                 new[] { PlayerAId, PlayerBId, PlayerCId }, new[] { 0, 0, 0 });
@@ -91,7 +90,7 @@ namespace TLMG.Domain.Tests
             Dictionary<int, PlayerExit> exits = new[] { PlayerCId, PlayerBId }.ToDictionary(id => id,
                 id => CreateDisconnectionExit(_firstDisconnectionUtc, _firstGraceEndUtc));
 
-            PlayerExitStatus status = match.RemoveSimultaneousPlayers(exits, _pickFirstCard);
+            PlayerExitStatus status = match.RemoveSimultaneousPlayers(exits, PickFirstCard);
 
             Assert.Equal(PlayerExitStatus.MatchFinished, status);
             Assert.Equal(PlayerAId, match.Winner.PlayerId);
@@ -136,9 +135,9 @@ namespace TLMG.Domain.Tests
         public void CalculateFromMatch_ScenarioE64AfterTwoLeaves_Pays4And0And0()
         {
             MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
-            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_startUtc), _pickFirstCard);
+            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_startUtc), PickFirstCard);
             match.PlaceCard(PlayerAId, SafeCard);
-            match.RemovePlayer(PlayerCId, CreateVoluntaryExit(_firstDisconnectionUtc), _pickFirstCard);
+            match.RemovePlayer(PlayerCId, CreateVoluntaryExit(_firstDisconnectionUtc), PickFirstCard);
 
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
 
@@ -211,11 +210,11 @@ namespace TLMG.Domain.Tests
         public void CalculateFromMatch_ScenarioE56WithOneCountedPlayer_Pays5WithMinimumBase()
         {
             MatchState match = CreateMatch(EightCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId, PlayerDId);
-            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_startUtc), _pickFirstCard);
+            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_startUtc), PickFirstCard);
             match.RemovePlayer(
-                PlayerCId, CreateDisconnectionExit(_firstDisconnectionUtc, _firstGraceEndUtc), _pickFirstCard);
+                PlayerCId, CreateDisconnectionExit(_firstDisconnectionUtc, _firstGraceEndUtc), PickFirstCard);
             match.RemovePlayer(
-                PlayerDId, CreateVoluntaryExit(_startUtc.AddSeconds(LastExitSeconds)), _pickFirstCard);
+                PlayerDId, CreateVoluntaryExit(_startUtc.AddSeconds(LastExitSeconds)), PickFirstCard);
 
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
 
@@ -264,11 +263,16 @@ namespace TLMG.Domain.Tests
                 new[] { 4, 2, 0, 0, 0 });
         }
 
+        private static int PickFirstCard(int cardCount)
+        {
+            return FirstCardIndex;
+        }
+
         private static FinalStandings FinishAfterExitsOfDAndE(PlayerExit exitOfD, PlayerExit exitOfE)
         {
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId, PlayerDId, PlayerEId);
-            match.RemovePlayer(PlayerDId, exitOfD, _pickFirstCard);
-            match.RemovePlayer(PlayerEId, exitOfE, _pickFirstCard);
+            match.RemovePlayer(PlayerDId, exitOfD, PickFirstCard);
+            match.RemovePlayer(PlayerEId, exitOfE, PickFirstCard);
             WinChallenge(match, PlayerBId);
             WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
             Assert.Equal(OneChallenge, GetPlayer(match, PlayerBId).SuccessfulChallengeCount);
@@ -384,7 +388,7 @@ namespace TLMG.Domain.Tests
 
         private static PlayerExitStatus LeaveNow(MatchState match, int playerId)
         {
-            return match.RemovePlayer(playerId, CreateVoluntaryExit(_startUtc), _pickFirstCard);
+            return match.RemovePlayer(playerId, CreateVoluntaryExit(_startUtc), PickFirstCard);
         }
 
         private static PlayerExit CreateVoluntaryExit(DateTime atUtc)

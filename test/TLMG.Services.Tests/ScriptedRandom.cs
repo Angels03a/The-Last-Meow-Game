@@ -1,5 +1,6 @@
-using System;
 using System.Collections.Generic;
+
+using Xunit;
 
 namespace TLMG.Services.Tests
 {
@@ -34,10 +35,7 @@ namespace TLMG.Services.Tests
                     index = _indexes.Dequeue();
                 }
 
-                if (index < FirstIndex || index >= count)
-                {
-                    throw new ArgumentOutOfRangeException(nameof(count), "El índice indicado no cabe en el rango.");
-                }
+                Assert.True(index >= FirstIndex && index < count, "El índice indicado no cabe en el rango.");
             }
 
             return index;

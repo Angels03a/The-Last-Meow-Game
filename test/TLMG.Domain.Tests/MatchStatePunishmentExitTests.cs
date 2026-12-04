@@ -37,10 +37,6 @@ namespace TLMG.Domain.Tests
         private static readonly DateTime _returnUtc = _startUtc.AddSeconds(ReturnAfterSeconds);
         private static readonly TimeSpan _remainingAtSuspension =
             TimeSpan.FromSeconds(PunishmentChoiceSeconds - ChooserLeavesAfterSeconds);
-        private static readonly Func<int, int> _pickFirstCard = cardCount => FirstCardIndex;
-        private static readonly Func<int, int> _pickInvalidCard = cardCount => cardCount;
-        private static readonly Func<int, int> _failIfRandomIsUsed =
-            cardCount => throw new InvalidOperationException("No se debía usar el azar.");
 
         [Fact]
         public void RemovePlayer_ScenarioE41ChooserLeavesActivePunishment_ResolvesAtRandomOnce()
@@ -49,7 +45,7 @@ namespace TLMG.Domain.Tests
             int previousRoundNumber = match.RoundNumber;
 
             PlayerExitStatus status = match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc),
-                _pickFirstCard);
+                PickFirstCard);
 
             Assert.Equal(PlayerExitStatus.PunishmentResolvedAtRandom, status);
             Assert.Equal(ThreeLives, GetPlayer(match, PlayerAId).Lives);
@@ -65,7 +61,7 @@ namespace TLMG.Domain.Tests
         public void CalculateFromMatch_ScenarioE41AfterChooserLeft_PutsHimLastWithZero()
         {
             MatchState match = CreateMatchWithBlindPunishment(PlayerAId, PlayerBId, PlayerCId);
-            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc), _pickFirstCard);
+            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc), PickFirstCard);
             WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
 
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, new int[0]);
@@ -81,11 +77,11 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateMatchWithBlindPunishment(PlayerAId, PlayerBId, PlayerCId);
             int previousRoundNumber = match.RoundNumber;
             PunishmentStatus suspendStatus = match.SuspendPunishment(PlayerBId, _chooserLeavesUtc);
-            PunishmentStatus expireStatus = match.ExpirePunishment(_deadlineUtc, _pickFirstCard);
+            PunishmentStatus expireStatus = match.ExpirePunishment(_deadlineUtc, PickFirstCard);
             PlayerExit exitOfB = CreateDisconnectionExit(
                 _chooserLeavesUtc, _chooserLeavesUtc.AddSeconds(GraceSeconds));
 
-            PlayerExitStatus exitStatus = match.RemovePlayer(PlayerBId, exitOfB, _pickFirstCard);
+            PlayerExitStatus exitStatus = match.RemovePlayer(PlayerBId, exitOfB, PickFirstCard);
 
             Assert.Equal(PunishmentStatus.NotThePunished, suspendStatus);
             Assert.Equal(PunishmentStatus.CardRemoved, expireStatus);
@@ -100,10 +96,10 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateMatchWithBlindPunishment(PlayerAId, PlayerBId, PlayerCId);
             int previousRoundNumber = match.RoundNumber;
-            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc), _pickFirstCard);
+            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc), PickFirstCard);
             string matchAfterExit = DescribeMatch(match);
 
-            PunishmentStatus status = match.ExpirePunishment(_deadlineUtc, _failIfRandomIsUsed);
+            PunishmentStatus status = match.ExpirePunishment(_deadlineUtc, FailIfRandomIsUsed);
 
             Assert.Equal(PunishmentStatus.NoPunishmentPending, status);
             Assert.Equal(matchAfterExit, DescribeMatch(match));
@@ -118,7 +114,7 @@ namespace TLMG.Domain.Tests
             int previousRoundNumber = match.RoundNumber;
 
             PlayerExitStatus status = match.RemovePlayer(PlayerAId, CreateVoluntaryExit(_chooserLeavesUtc),
-                _failIfRandomIsUsed);
+                FailIfRandomIsUsed);
 
             Assert.Equal(PlayerExitStatus.PunishmentCancelled, status);
             Assert.Equal(FourLives, GetPlayer(match, PlayerAId).Lives);
@@ -139,7 +135,7 @@ namespace TLMG.Domain.Tests
             PlayerExit exitOfA = CreateDisconnectionExit(
                 _chooserLeavesUtc, _chooserLeavesUtc.AddSeconds(GraceSeconds));
 
-            PlayerExitStatus status = match.RemovePlayer(PlayerAId, exitOfA, _failIfRandomIsUsed);
+            PlayerExitStatus status = match.RemovePlayer(PlayerAId, exitOfA, FailIfRandomIsUsed);
 
             Assert.Equal(PlayerExitStatus.PunishmentCancelled, status);
             Assert.Equal(FourLives, GetPlayer(match, PlayerAId).Lives);
@@ -156,7 +152,7 @@ namespace TLMG.Domain.Tests
             match.SuspendPunishment(PlayerAId, _chooserLeavesUtc);
 
             PlayerExitStatus status = match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc),
-                _failIfRandomIsUsed);
+                FailIfRandomIsUsed);
 
             Assert.Equal(PlayerExitStatus.ExitRecorded, status);
             Assert.True(GetPlayer(match, PlayerBId).HasLeftMatch);
@@ -172,9 +168,9 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateMatchWithBlindPunishment(PlayerAId, PlayerBId, PlayerCId, PlayerDId);
             int previousRoundNumber = match.RoundNumber;
             match.SuspendPunishment(PlayerAId, _chooserLeavesUtc);
-            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc), _pickFirstCard);
+            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc), PickFirstCard);
 
-            PunishmentStatus status = match.ResumePunishment(PlayerAId, _returnUtc, _pickFirstCard);
+            PunishmentStatus status = match.ResumePunishment(PlayerAId, _returnUtc, PickFirstCard);
 
             Assert.Equal(PunishmentStatus.CardRemoved, status);
             Assert.Equal(ThreeLives, GetPlayer(match, PlayerAId).Lives);
@@ -189,11 +185,11 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateMatchWithBlindPunishment(PlayerAId, PlayerBId, PlayerCId, PlayerDId);
             int previousRoundNumber = match.RoundNumber;
             match.SuspendPunishment(PlayerAId, _chooserLeavesUtc);
-            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc), _pickFirstCard);
+            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc), PickFirstCard);
             PlayerExit exitOfA = CreateDisconnectionExit(
                 _chooserLeavesUtc, _chooserLeavesUtc.AddSeconds(GraceSeconds));
 
-            PlayerExitStatus status = match.RemovePlayer(PlayerAId, exitOfA, _failIfRandomIsUsed);
+            PlayerExitStatus status = match.RemovePlayer(PlayerAId, exitOfA, FailIfRandomIsUsed);
 
             Assert.Equal(PlayerExitStatus.PunishmentCancelled, status);
             Assert.Equal(FourLives, GetPlayer(match, PlayerAId).Lives);
@@ -207,7 +203,7 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateMatchWithBlindPunishment(PlayerAId, PlayerBId, PlayerCId);
             match.SuspendPunishment(PlayerAId, _chooserLeavesUtc);
 
-            PunishmentStatus status = match.ResumePunishment(PlayerAId, _returnUtc, _failIfRandomIsUsed);
+            PunishmentStatus status = match.ResumePunishment(PlayerAId, _returnUtc, FailIfRandomIsUsed);
 
             Assert.Equal(PunishmentStatus.Resumed, status);
             Assert.Equal(_returnUtc + _remainingAtSuspension, match.PendingPunishment.DeadlineUtc);
@@ -220,16 +216,16 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateMatchWithBlindPunishment(PlayerAId, PlayerBId, PlayerCId, PlayerDId);
             match.SuspendPunishment(PlayerAId, _chooserLeavesUtc);
-            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc), _pickFirstCard);
+            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc), PickFirstCard);
             string matchBeforeResume = DescribeMatch(match);
 
-            PunishmentStatus status = match.ResumePunishment(PlayerAId, _returnUtc, _pickInvalidCard);
+            PunishmentStatus status = match.ResumePunishment(PlayerAId, _returnUtc, PickInvalidCard);
 
             Assert.Equal(PunishmentStatus.RandomIndexNotValid, status);
             Assert.Equal(matchBeforeResume, DescribeMatch(match));
             Assert.Equal(_remainingAtSuspension, match.PendingPunishment.RemainingTime);
 
-            PunishmentStatus retryStatus = match.ResumePunishment(PlayerAId, _returnUtc, _pickFirstCard);
+            PunishmentStatus retryStatus = match.ResumePunishment(PlayerAId, _returnUtc, PickFirstCard);
 
             Assert.Equal(PunishmentStatus.CardRemoved, retryStatus);
             Assert.Equal(ThreeLives, GetPlayer(match, PlayerAId).Lives);
@@ -243,13 +239,13 @@ namespace TLMG.Domain.Tests
             string matchBeforeExit = DescribeMatch(match);
             PlayerExit exit = CreateVoluntaryExit(_chooserLeavesUtc);
 
-            PlayerExitStatus status = match.RemovePlayer(PlayerBId, exit, _pickInvalidCard);
+            PlayerExitStatus status = match.RemovePlayer(PlayerBId, exit, PickInvalidCard);
 
             Assert.Equal(PlayerExitStatus.RandomIndexNotValid, status);
             Assert.Equal(matchBeforeExit, DescribeMatch(match));
             Assert.False(GetPlayer(match, PlayerBId).HasLeftMatch);
 
-            PlayerExitStatus retryStatus = match.RemovePlayer(PlayerBId, exit, _pickFirstCard);
+            PlayerExitStatus retryStatus = match.RemovePlayer(PlayerBId, exit, PickFirstCard);
 
             Assert.Equal(PlayerExitStatus.PunishmentResolvedAtRandom, retryStatus);
             Assert.True(GetPlayer(match, PlayerBId).HasLeftMatch);
@@ -268,14 +264,14 @@ namespace TLMG.Domain.Tests
                 { PlayerCId, CreateVoluntaryExit(_chooserLeavesUtc) }
             };
 
-            PlayerExitStatus status = match.RemoveSimultaneousPlayers(exits, _pickInvalidCard);
+            PlayerExitStatus status = match.RemoveSimultaneousPlayers(exits, PickInvalidCard);
 
             Assert.Equal(PlayerExitStatus.RandomIndexNotValid, status);
             Assert.Equal(matchBeforeExit, DescribeMatch(match));
             Assert.False(GetPlayer(match, PlayerBId).HasLeftMatch);
             Assert.False(GetPlayer(match, PlayerCId).HasLeftMatch);
 
-            PlayerExitStatus retryStatus = match.RemoveSimultaneousPlayers(exits, _pickFirstCard);
+            PlayerExitStatus retryStatus = match.RemoveSimultaneousPlayers(exits, PickFirstCard);
 
             Assert.Equal(PlayerExitStatus.PunishmentResolvedAtRandom, retryStatus);
             Assert.True(GetPlayer(match, PlayerBId).HasLeftMatch);
@@ -316,7 +312,7 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateMatchWithOwnPunishment();
             PunishmentStatus suspendStatus = match.SuspendPunishment(PlayerAId, _chooserLeavesUtc);
 
-            PunishmentStatus resumeStatus = match.ResumePunishment(PlayerAId, _returnUtc, _failIfRandomIsUsed);
+            PunishmentStatus resumeStatus = match.ResumePunishment(PlayerAId, _returnUtc, FailIfRandomIsUsed);
 
             Assert.Equal(PunishmentStatus.Suspended, suspendStatus);
             Assert.Equal(PunishmentStatus.Resumed, resumeStatus);
@@ -330,7 +326,7 @@ namespace TLMG.Domain.Tests
             int previousRoundNumber = match.RoundNumber;
 
             PlayerExitStatus status = match.RemovePlayer(PlayerAId, CreateVoluntaryExit(_chooserLeavesUtc),
-                _failIfRandomIsUsed);
+                FailIfRandomIsUsed);
 
             Assert.Equal(PlayerExitStatus.PunishmentCancelled, status);
             Assert.Equal(FourLives, GetPlayer(match, PlayerAId).Lives);
@@ -345,7 +341,7 @@ namespace TLMG.Domain.Tests
             DateTime? deadlineUtc = match.PendingPunishment.DeadlineUtc;
 
             PlayerExitStatus status = match.RemovePlayer(PlayerCId, CreateVoluntaryExit(_chooserLeavesUtc),
-                _failIfRandomIsUsed);
+                FailIfRandomIsUsed);
 
             Assert.Equal(PlayerExitStatus.ExitRecorded, status);
             Assert.Equal(deadlineUtc, match.PendingPunishment.DeadlineUtc);
@@ -363,7 +359,7 @@ namespace TLMG.Domain.Tests
             match.SuspendPunishment(PlayerAId, _chooserLeavesUtc);
 
             PlayerExitStatus status = match.RemovePlayer(PlayerCId, CreateVoluntaryExit(_chooserLeavesUtc),
-                _failIfRandomIsUsed);
+                FailIfRandomIsUsed);
 
             Assert.Equal(PlayerExitStatus.ExitRecorded, status);
             Assert.Equal(_remainingAtSuspension, match.PendingPunishment.RemainingTime);
@@ -382,7 +378,7 @@ namespace TLMG.Domain.Tests
             int previousRoundNumber = match.RoundNumber;
 
             PlayerExitStatus status = match.RemovePlayer(leavingPlayerId, CreateVoluntaryExit(_chooserLeavesUtc),
-                _failIfRandomIsUsed);
+                FailIfRandomIsUsed);
 
             Assert.Equal(PlayerExitStatus.MatchFinished, status);
             Assert.Equal(RoundPhase.MatchFinished, match.Phase);
@@ -398,11 +394,11 @@ namespace TLMG.Domain.Tests
         public void RemovePlayer_SameChooserLeavesTwice_ReturnsPlayerAlreadyLeftWithoutChange()
         {
             MatchState match = CreateMatchWithBlindPunishment(PlayerAId, PlayerBId, PlayerCId);
-            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc), _pickFirstCard);
+            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc), PickFirstCard);
             string matchAfterExit = DescribeMatch(match);
 
             PlayerExitStatus status = match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_returnUtc),
-                _failIfRandomIsUsed);
+                FailIfRandomIsUsed);
 
             Assert.Equal(PlayerExitStatus.PlayerAlreadyLeft, status);
             Assert.Equal(matchAfterExit, DescribeMatch(match));
@@ -412,16 +408,16 @@ namespace TLMG.Domain.Tests
         public void PunishmentActions_AfterCancellation_ReturnExistingStatusesWithoutChange()
         {
             MatchState match = CreateMatchWithBlindPunishment(PlayerAId, PlayerBId, PlayerCId);
-            match.RemovePlayer(PlayerAId, CreateVoluntaryExit(_chooserLeavesUtc), _failIfRandomIsUsed);
+            match.RemovePlayer(PlayerAId, CreateVoluntaryExit(_chooserLeavesUtc), FailIfRandomIsUsed);
             string matchAfterExit = DescribeMatch(match);
 
             PunishmentStatus resumeByPunishedStatus =
-                match.ResumePunishment(PlayerAId, _returnUtc, _failIfRandomIsUsed);
-            PunishmentStatus resumeStatus = match.ResumePunishment(PlayerCId, _returnUtc, _failIfRandomIsUsed);
+                match.ResumePunishment(PlayerAId, _returnUtc, FailIfRandomIsUsed);
+            PunishmentStatus resumeStatus = match.ResumePunishment(PlayerCId, _returnUtc, FailIfRandomIsUsed);
             PunishmentStatus chooseStatus = match.ChoosePunishmentCard(PlayerBId, FirstCardIndex, _returnUtc);
-            PunishmentStatus expireStatus = match.ExpirePunishment(_returnUtc, _failIfRandomIsUsed);
+            PunishmentStatus expireStatus = match.ExpirePunishment(_returnUtc, FailIfRandomIsUsed);
             PlayerExitStatus repeatedExitStatus = match.RemovePlayer(PlayerAId, CreateVoluntaryExit(_returnUtc),
-                _failIfRandomIsUsed);
+                FailIfRandomIsUsed);
 
             Assert.Equal(PlayerExitStatus.PlayerAlreadyLeft, repeatedExitStatus);
             Assert.Equal(PunishmentStatus.PlayerNotInMatch, resumeByPunishedStatus);
@@ -435,20 +431,35 @@ namespace TLMG.Domain.Tests
         public void PunishmentActions_AfterRandomResolution_ReturnExistingStatusesWithoutChange()
         {
             MatchState match = CreateMatchWithBlindPunishment(PlayerAId, PlayerBId, PlayerCId);
-            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc), _pickFirstCard);
+            match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_chooserLeavesUtc), PickFirstCard);
             string matchAfterExit = DescribeMatch(match);
 
-            PunishmentStatus resumeStatus = match.ResumePunishment(PlayerAId, _returnUtc, _failIfRandomIsUsed);
+            PunishmentStatus resumeStatus = match.ResumePunishment(PlayerAId, _returnUtc, FailIfRandomIsUsed);
             PunishmentStatus chooseStatus = match.ChoosePunishmentCard(PlayerAId, FirstCardIndex, _returnUtc);
-            PunishmentStatus expireStatus = match.ExpirePunishment(_returnUtc, _failIfRandomIsUsed);
+            PunishmentStatus expireStatus = match.ExpirePunishment(_returnUtc, FailIfRandomIsUsed);
             PlayerExitStatus repeatedExitStatus = match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_returnUtc),
-                _failIfRandomIsUsed);
+                FailIfRandomIsUsed);
 
             Assert.Equal(PunishmentStatus.NoPunishmentPending, expireStatus);
             Assert.Equal(PlayerExitStatus.PlayerAlreadyLeft, repeatedExitStatus);
             Assert.Equal(PunishmentStatus.NoPunishmentPending, resumeStatus);
             Assert.Equal(PunishmentStatus.NoPunishmentPending, chooseStatus);
             Assert.Equal(matchAfterExit, DescribeMatch(match));
+        }
+
+        private static int FailIfRandomIsUsed(int cardCount)
+        {
+            throw new InvalidOperationException("No se debía usar el azar.");
+        }
+
+        private static int PickInvalidCard(int cardCount)
+        {
+            return cardCount;
+        }
+
+        private static int PickFirstCard(int cardCount)
+        {
+            return FirstCardIndex;
         }
 
         private static void FailOnCatOfB(MatchState match)
@@ -574,7 +585,7 @@ namespace TLMG.Domain.Tests
 
         private static PlayerExitStatus LeaveNow(MatchState match, int playerId)
         {
-            return match.RemovePlayer(playerId, CreateVoluntaryExit(_startUtc), _pickFirstCard);
+            return match.RemovePlayer(playerId, CreateVoluntaryExit(_startUtc), PickFirstCard);
         }
 
         private static PlayerExit CreateVoluntaryExit(DateTime atUtc)

@@ -33,7 +33,6 @@ namespace TLMG.Domain.Tests
         private const CardKind FatalCatCard = CardKind.FatalCat;
 
         private static readonly DateTime _startUtc = new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
-        private static readonly Func<int, int> _pickFirstCard = cardCount => FirstCardIndex;
 
         [Fact]
         public void RemovePlayer_ScenarioE61BetLeaderLeavesBeforeRevealing_RestartsRoundOpenedByA()
@@ -293,7 +292,7 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId, PlayerDId);
             string matchBeforeExit = DescribeMatch(match);
 
-            PlayerExitStatus status = match.RemovePlayer(PlayerBId, null, _pickFirstCard);
+            PlayerExitStatus status = match.RemovePlayer(PlayerBId, null, PickFirstCard);
 
             Assert.Equal(PlayerExitStatus.InvalidExit, status);
             Assert.Equal(matchBeforeExit, DescribeMatch(match));
@@ -360,7 +359,7 @@ namespace TLMG.Domain.Tests
 
             PunishmentStatus chooseStatus = match.ChoosePunishmentCard(PlayerDId, FirstCardIndex, _startUtc);
             PunishmentStatus suspendStatus = match.SuspendPunishment(PlayerDId, _startUtc);
-            PunishmentStatus resumeStatus = match.ResumePunishment(PlayerDId, _startUtc, _pickFirstCard);
+            PunishmentStatus resumeStatus = match.ResumePunishment(PlayerDId, _startUtc, PickFirstCard);
 
             Assert.Equal(PunishmentStatus.PlayerNotInMatch, chooseStatus);
             Assert.Equal(PunishmentStatus.PlayerNotInMatch, suspendStatus);
@@ -428,6 +427,11 @@ namespace TLMG.Domain.Tests
             Assert.Equal(FirstRoundNumber + OneRound, match.RoundNumber);
         }
 
+        private static int PickFirstCard(int cardCount)
+        {
+            return FirstCardIndex;
+        }
+
         private static void PlaceAllInTurnOrder(MatchState match)
         {
             int firstPlayerId = match.PlayerInTurn.PlayerId;
@@ -457,18 +461,18 @@ namespace TLMG.Domain.Tests
             Assert.Equal(PlayerExitStatus.MissingRandomSelector, match.RemoveSimultaneousPlayers(exits, null));
             Assert.Equal(
                 PlayerExitStatus.InvalidSimultaneousExits,
-                match.RemoveSimultaneousPlayers(exits, _pickFirstCard));
+                match.RemoveSimultaneousPlayers(exits, PickFirstCard));
             exits[PlayerBId] = null;
             Assert.Equal(
                 PlayerExitStatus.InvalidSimultaneousExits,
-                match.RemoveSimultaneousPlayers(exits, _pickFirstCard));
+                match.RemoveSimultaneousPlayers(exits, PickFirstCard));
             exits[PlayerBId] = CreateVoluntaryExit(_startUtc.AddTicks(TimeSpan.TicksPerSecond));
             Assert.Equal(
                 PlayerExitStatus.InvalidSimultaneousExits,
-                match.RemoveSimultaneousPlayers(exits, _pickFirstCard));
+                match.RemoveSimultaneousPlayers(exits, PickFirstCard));
             exits[PlayerBId] = exit;
             exits[UnknownPlayerId] = exit;
-            Assert.Equal(PlayerExitStatus.PlayerNotInMatch, match.RemoveSimultaneousPlayers(exits, _pickFirstCard));
+            Assert.Equal(PlayerExitStatus.PlayerNotInMatch, match.RemoveSimultaneousPlayers(exits, PickFirstCard));
 
             Assert.Equal(before, DescribeMatch(match));
             Assert.All(match.Players, player => Assert.Null(player.Exit));
@@ -616,7 +620,7 @@ namespace TLMG.Domain.Tests
 
         private static PlayerExitStatus LeaveNow(MatchState match, int playerId)
         {
-            return match.RemovePlayer(playerId, CreateVoluntaryExit(_startUtc), _pickFirstCard);
+            return match.RemovePlayer(playerId, CreateVoluntaryExit(_startUtc), PickFirstCard);
         }
 
         private static PlayerExit CreateVoluntaryExit(DateTime atUtc)

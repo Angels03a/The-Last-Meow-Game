@@ -99,7 +99,7 @@ namespace TLMG.Client.ViewModels
         {
             SessionTermination logOutResult = _accountsConnection.LogOut();
 
-            if (logOutResult.IsSuccess)
+            if (logOutResult.IsSuccess || _accountsConnection.PlayerUserId == SessionState.NoUserId)
             {
                 _navigationManager.NavigateToWithoutHistory(ScreenId.Login);
                 _navigationManager.ClearHistory();

@@ -46,17 +46,17 @@ namespace TLMG.Services.Sessions
         {
             string errorKey;
 
-            switch (status)
+            if (status == AuthorizationStatus.Granted)
             {
-                case AuthorizationStatus.Granted:
-                    errorKey = null;
-                    break;
-                case AuthorizationStatus.PermissionDenied:
-                    errorKey = ErrorKeys.Common.PermissionDenied;
-                    break;
-                default:
-                    errorKey = ErrorKeys.Common.InvalidSession;
-                    break;
+                errorKey = null;
+            }
+            else if (status == AuthorizationStatus.PermissionDenied)
+            {
+                errorKey = ErrorKeys.Common.PermissionDenied;
+            }
+            else
+            {
+                errorKey = ErrorKeys.Common.InvalidSession;
             }
 
             return errorKey;

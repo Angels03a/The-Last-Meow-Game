@@ -119,20 +119,21 @@ namespace TLMG.Client.Communication
             SessionTermination logOutResult = _logOutSender.Send<UsersManagerClient, SessionTermination>(
                 SendLogOut, "cerrar sesión");
 
+            bool shouldDisconnect = logOutResult.IsSuccess;
             if (!logOutResult.IsSuccess && logOutResult.ErrorKey == LogOutUnconfirmedErrorKey)
             {
                 OperationResult validity = _logOutSender.Send<UsersManagerClient, OperationResult>(
                     CheckSession, "comprobar el cierre de sesión");
-                if (!validity.IsSuccess && validity.ErrorKey == InvalidSessionErrorKey)
-                {
-                    logOutResult = new SessionTermination { IsSuccess = true, ErrorKey = string.Empty };
-                }
+                shouldDisconnect = !validity.IsSuccess && validity.ErrorKey == InvalidSessionErrorKey;
+            }
+            else if (!logOutResult.IsSuccess)
+            {
+                shouldDisconnect = logOutResult.ErrorKey == InvalidSessionErrorKey;
             }
 
-            if (logOutResult.IsSuccess || logOutResult.ErrorKey == InvalidSessionErrorKey)
+            if (shouldDisconnect)
             {
                 _session.Disconnect();
-                logOutResult = new SessionTermination { IsSuccess = true, ErrorKey = string.Empty };
             }
 
             return logOutResult;

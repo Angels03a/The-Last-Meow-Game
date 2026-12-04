@@ -149,20 +149,21 @@ namespace TLMG.Client.Communication
         {
             EventHandler<ServerEventArgs<OperationResult>> handler = null;
 
-            switch (operation)
+            if (operation == ModerationOperation.Block)
             {
-                case ModerationOperation.Block:
-                    handler = BlockPlayerResultReceived;
-                    break;
-                case ModerationOperation.Unblock:
-                    handler = UnblockPlayerResultReceived;
-                    break;
-                case ModerationOperation.Report:
-                    handler = ReportPlayerResultReceived;
-                    break;
-                case ModerationOperation.VoteToKick:
-                    handler = KickVoteResultReceived;
-                    break;
+                handler = BlockPlayerResultReceived;
+            }
+            else if (operation == ModerationOperation.Unblock)
+            {
+                handler = UnblockPlayerResultReceived;
+            }
+            else if (operation == ModerationOperation.Report)
+            {
+                handler = ReportPlayerResultReceived;
+            }
+            else if (operation == ModerationOperation.VoteToKick)
+            {
+                handler = KickVoteResultReceived;
             }
 
             handler?.Invoke(this, new ServerEventArgs<OperationResult>(result));

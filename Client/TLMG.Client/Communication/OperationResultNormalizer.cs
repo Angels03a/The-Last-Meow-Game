@@ -21,12 +21,16 @@ namespace TLMG.Client.Communication
                 _log.ErrorFormat("El servidor respondió sin resultado al {0}.", requestDescription);
                 normalizedResult = CreateFailure<TResult>(unexpectedErrorKey);
             }
-            else if (result.IsSuccess && result.ErrorKey != string.Empty)
+            else if (result.IsSuccess)
             {
-                _log.WarnFormat("El servidor devolvió un resultado inconsistente al {0}.", requestDescription);
-                normalizedResult = CreateFailure<TResult>(unexpectedErrorKey);
+                if (result.ErrorKey != string.Empty)
+                {
+                    _log.WarnFormat("El servidor devolvió una clave de error en una respuesta exitosa al {0}.",
+                        requestDescription);
+                    normalizedResult.ErrorKey = string.Empty;
+                }
             }
-            else if (!result.IsSuccess && !IsKnownErrorKey(result.ErrorKey))
+            else if (!IsKnownErrorKey(result.ErrorKey))
             {
                 _log.WarnFormat("El servidor devolvió una clave de error inválida al {0}.", requestDescription);
                 normalizedResult.ErrorKey = unexpectedErrorKey;

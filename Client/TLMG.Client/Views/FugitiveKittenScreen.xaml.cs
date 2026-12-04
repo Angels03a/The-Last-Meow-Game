@@ -166,29 +166,33 @@ namespace TLMG.Client.Views
         {
             ResetScene();
 
-            switch (sceneState)
+            if (sceneState == KittenSceneState.Running)
             {
-                case KittenSceneState.Running:
-                    ShowRunningFrame();
-                    break;
-                case KittenSceneState.Hidden:
-                    ShowHiddenFrame();
-                    break;
-                case KittenSceneState.Leaving:
-                    ShowCountdown();
-                    break;
-                case KittenSceneState.Caught:
-                    ShowCaughtFrame();
-                    break;
-                case KittenSceneState.CaughtByOther:
-                    ShowCaughtByOtherFrame();
-                    break;
-                case KittenSceneState.Escaped:
-                    ShowEscapedFrame();
-                    break;
-                default:
-                    ShowIntroFrame();
-                    break;
+                ShowRunningFrame();
+            }
+            else if (sceneState == KittenSceneState.Hidden)
+            {
+                ShowHiddenFrame();
+            }
+            else if (sceneState == KittenSceneState.Leaving)
+            {
+                ShowCountdown();
+            }
+            else if (sceneState == KittenSceneState.Caught)
+            {
+                ShowCaughtFrame();
+            }
+            else if (sceneState == KittenSceneState.CaughtByOther)
+            {
+                ShowCaughtByOtherFrame();
+            }
+            else if (sceneState == KittenSceneState.Escaped)
+            {
+                ShowEscapedFrame();
+            }
+            else
+            {
+                ShowIntroFrame();
             }
         }
 
@@ -555,32 +559,29 @@ namespace TLMG.Client.Views
 
         private static Point GetPosition(string point)
         {
-            Point position;
+            const int LeftDoorX = 82;
+            const int RightDoorX = 1102;
+            const int BoxX = 592;
+            const int TopRowY = 326;
+            const int BottomRowY = 536;
+            int horizontal = LeftDoorX;
+            int vertical = TopRowY;
 
-            switch (point)
+            if (point == TopRightDoorPoint || point == BottomRightDoorPoint)
             {
-                case TopLeftDoorPoint:
-                    position = new Point(82, 326);
-                    break;
-                case TopRightDoorPoint:
-                    position = new Point(1102, 326);
-                    break;
-                case BottomLeftDoorPoint:
-                    position = new Point(82, 536);
-                    break;
-                case BottomRightDoorPoint:
-                    position = new Point(1102, 536);
-                    break;
-                case TopBoxPoint:
-                    position = new Point(592, 326);
-                    break;
-                case BottomBoxPoint:
-                    position = new Point(592, 536);
-                    break;
-                default:
-                    position = new Point(82, 326);
-                    break;
+                horizontal = RightDoorX;
             }
+            else if (point == TopBoxPoint || point == BottomBoxPoint)
+            {
+                horizontal = BoxX;
+            }
+
+            if (point == BottomLeftDoorPoint || point == BottomRightDoorPoint || point == BottomBoxPoint)
+            {
+                vertical = BottomRowY;
+            }
+
+            Point position = new Point(horizontal, vertical);
 
             return position;
         }
