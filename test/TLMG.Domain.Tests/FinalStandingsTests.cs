@@ -316,9 +316,8 @@ namespace TLMG.Domain.Tests
             Assert.Equal(OneChallenge, GetPlayer(match, PlayerAId).SuccessfulChallengeCount);
         }
 
-        /// <summary>Checks CalculateFromMatch_WithNullGuests_ThrowsArgumentNullException.</summary>
         [Fact]
-        public void CalculateFromMatch_WithNullGuests_ThrowsArgumentNullException()
+        public void CalculateFromMatch_WithNullGuests_RejectsInput()
         {
             // Arrange
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
@@ -331,9 +330,8 @@ namespace TLMG.Domain.Tests
             Assert.Equal("guestPlayerIds", exception.ParamName);
         }
 
-        /// <summary>Checks CalculateFromMatch_WithNullMatch_ThrowsArgumentNullException.</summary>
         [Fact]
-        public void CalculateFromMatch_WithNullMatch_ThrowsArgumentNullException()
+        public void CalculateFromMatch_WithNullMatch_RejectsInput()
         {
             // Arrange
             MatchState match = null;
@@ -346,9 +344,8 @@ namespace TLMG.Domain.Tests
             Assert.Equal("match", exception.ParamName);
         }
 
-        /// <summary>Checks CalculateFromMatch_WithGuestOutsideMatch_ThrowsArgumentException.</summary>
         [Fact]
-        public void CalculateFromMatch_WithGuestOutsideMatch_ThrowsArgumentException()
+        public void CalculateFromMatch_WithGuestOutsideMatch_RejectsInput()
         {
             // Arrange
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
@@ -435,7 +432,7 @@ namespace TLMG.Domain.Tests
             int countedPlayerCount, int cardsPerPlayerCount, int position, int expectedPoints)
         {
             // Arrange
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(cardsPerPlayerCount);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules modeRules));
 
             // Act
             int points = FinalStandings.CalculatePoints(position, countedPlayerCount, modeRules);
@@ -454,7 +451,7 @@ namespace TLMG.Domain.Tests
         public void CalculatePoints_ForLastPositionInFourCardMode_ReturnsZeroAndNeverNegative(int countedPlayerCount)
         {
             // Arrange
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(FourCardsPerPlayer);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules modeRules));
 
             // Act
             int points = FinalStandings.CalculatePoints(countedPlayerCount, countedPlayerCount, modeRules);
@@ -463,15 +460,13 @@ namespace TLMG.Domain.Tests
             Assert.Equal(NoPoints, points);
         }
 
-        /// <summary>Checks CalculatePoints_WithPositionOutOfRange_ThrowsArgumentOutOfRangeException.</summary>
-        /// <param name="position">Rank outside the range from 1 to the counted player total.</param>
         [Theory]
         [InlineData(ZeroPosition)]
         [InlineData(FourCountedPlayers)]
-        public void CalculatePoints_WithPositionOutOfRange_ThrowsArgumentOutOfRangeException(int position)
+        public void CalculatePoints_WithPositionOutOfRange_RejectsInputException(int position)
         {
             // Arrange
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(FourCardsPerPlayer);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules modeRules));
 
             // Act
             Action calculatePoints = () => FinalStandings.CalculatePoints(position, ThreeCountedPlayers, modeRules);
@@ -482,17 +477,17 @@ namespace TLMG.Domain.Tests
         }
 
         /// <summary>
-        /// Checks CalculatePoints_WithCountedPlayerCountOutOfRange_ThrowsArgumentOutOfRangeException.
+        /// Checks CalculatePoints_WithCountedPlayerCountOutOfRange_RejectsInputException.
         /// </summary>
         /// <param name="countedPlayerCount">Count outside the range from 1 to 6.</param>
         [Theory]
         [InlineData(NoCountedPlayers)]
         [InlineData(SevenCountedPlayers)]
-        public void CalculatePoints_WithCountedPlayerCountOutOfRange_ThrowsArgumentOutOfRangeException(
+        public void CalculatePoints_WithCountedPlayerCountOutOfRange_RejectsInputException(
             int countedPlayerCount)
         {
             // Arrange
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(FourCardsPerPlayer);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules modeRules));
 
             // Act
             Action calculatePoints = () =>
@@ -503,9 +498,8 @@ namespace TLMG.Domain.Tests
             Assert.Equal("countedPlayerCount", exception.ParamName);
         }
 
-        /// <summary>Checks CalculatePoints_WithNullModeRules_ThrowsArgumentNullException.</summary>
         [Fact]
-        public void CalculatePoints_WithNullModeRules_ThrowsArgumentNullException()
+        public void CalculatePoints_WithNullModeRules_RejectsInput()
         {
             // Arrange
             MatchModeRules modeRules = null;
@@ -550,8 +544,8 @@ namespace TLMG.Domain.Tests
 
         private static MatchState CreateMatch(int cardsPerPlayerCount, params int[] playerIdsInOrder)
         {
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(cardsPerPlayerCount);
-            MatchState match = new MatchState(modeRules, playerIdsInOrder);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules modeRules));
+            Assert.True(MatchState.TryCreate(modeRules, playerIdsInOrder, out MatchState match));
 
             return match;
         }

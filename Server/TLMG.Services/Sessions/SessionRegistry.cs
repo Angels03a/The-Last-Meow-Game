@@ -253,11 +253,11 @@ namespace TLMG.Services.Sessions
             return replacedSession;
         }
 
-        private SessionEnd EndSessionInLock(PlayerSession endedSession, RoomExitCause exitCause)
+        private SessionEnd EndSessionInLock(PlayerSession endedSession, RoomExitCause exitCause, DateTime? operationTimeUtc = null)
         {
             _sessionsByToken.Remove(_tokensByUserId[endedSession.UserId]);
             _tokensByUserId.Remove(endedSession.UserId);
-            SessionEnd sessionEnd = RemoveSessionStateOfUser(endedSession, exitCause);
+            SessionEnd sessionEnd = RemoveSessionStateOfUser(endedSession, exitCause, operationTimeUtc ?? _readUtcNow());
 
             if (GuestIdentity.IsGuestUserId(endedSession.UserId))
             {

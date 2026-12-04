@@ -47,12 +47,12 @@ namespace TLMG.Client.ViewModels
         private long? _resultAt;
         private string _recoveryMessage = string.Empty;
 
-        public FugitiveKittenViewModel(INavigationManager navigation, IMatchConnection match, ILobbyConnection lobby,
+        internal FugitiveKittenViewModel(INavigationManager navigation, IMatchConnection match, ILobbyConnection lobby,
             Guid matchId)
         {
-            _navigation = navigation ?? throw new ArgumentNullException(nameof(navigation));
-            _match = match ?? throw new ArgumentNullException(nameof(match));
-            _lobby = lobby ?? throw new ArgumentNullException(nameof(lobby));
+            _navigation = navigation;
+            _match = match;
+            _lobby = lobby;
             _matchId = matchId;
             _catchCommand = new RelayCommand(ExecuteCatchKitten, CanCatchKitten);
             RetryRecoveryCommand = new RelayCommand(_match.RetryMatchRecovery);

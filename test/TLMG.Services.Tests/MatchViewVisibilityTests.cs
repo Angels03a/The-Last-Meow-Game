@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.IO;
 using System.Runtime.Serialization;
@@ -276,7 +277,7 @@ namespace TLMG.Services.Tests
             MatchState matchState = MatchStateScenarios.CreateStarted();
             matchState.RemovePlayer(
                 Second,
-                PlayerExit.CreateVoluntary(MatchStateScenarios.StartUtc),
+                CreateVoluntaryExit(MatchStateScenarios.StartUtc),
                 count => 0);
 
             // Act
@@ -369,9 +370,9 @@ namespace TLMG.Services.Tests
         public void CreateMatchView_LastActivePlayer_ProjectsWinnerAndDepartures()
         {
             MatchState match = MatchStateScenarios.CreateStarted();
-            match.RemovePlayer(Second, PlayerExit.CreateVoluntary(MatchStateScenarios.StartUtc), count => 0);
+            match.RemovePlayer(Second, CreateVoluntaryExit(MatchStateScenarios.StartUtc), count => 0);
             match.RemovePlayer(Third,
-                PlayerExit.CreateVoluntary(MatchStateScenarios.StartUtc.AddSeconds(1)), count => 0);
+                CreateVoluntaryExit(MatchStateScenarios.StartUtc.AddSeconds(1)), count => 0);
             MatchViewContext context = MatchStateScenarios.CreateContext(match, null, System.Array.Empty<int>());
             MatchView view = MatchViewHelper.CreateMatchView(context, First);
 
@@ -446,6 +447,12 @@ namespace TLMG.Services.Tests
                 matchState.PlaceCard(Second, card);
                 matchState.PlaceCard(Third, card);
             }
+        }
+
+        private static PlayerExit CreateVoluntaryExit(DateTime atUtc)
+        {
+            Assert.True(PlayerExit.TryCreateVoluntary(atUtc, out PlayerExit exit));
+            return exit;
         }
     }
 }

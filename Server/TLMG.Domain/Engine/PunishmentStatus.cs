@@ -14,6 +14,8 @@ namespace TLMG.Domain.Engine
         PunishmentSuspended,
         PunishmentNotSuspended,
         NotThePunished,
-        RandomIndexNotValid
+        RandomIndexNotValid,
+        TimeNotUtc,
+        MissingRandomSelector
     }
 }

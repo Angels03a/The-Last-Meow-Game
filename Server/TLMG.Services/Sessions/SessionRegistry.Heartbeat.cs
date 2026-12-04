@@ -4,6 +4,7 @@ using System.Linq;
 
 using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
+using TLMG.Domain.Engine;
 using TLMG.Services.Helpers;
 
 namespace TLMG.Services.Sessions
@@ -48,7 +49,7 @@ namespace TLMG.Services.Sessions
                 {
                     notifications.Add(NotifyInvalidSession);
                 }
-                else if (session.Links.TryGetValue(pulse.Channel, out link)
+                else if (PlayerExit.IsUtc(nowUtc) && session.Links.TryGetValue(pulse.Channel, out link)
                     && link.ChannelId == caller.ChannelId
                     && IsCurrentLinkInLock(session.UserId, pulse.Channel, caller.ChannelId)
                     && HasValidHeartbeatSequence(link, pulse.Sequence, pulse.ConfirmedSequence)
@@ -148,7 +149,7 @@ namespace TLMG.Services.Sessions
 
         private void EvaluateHeartbeatDeadlinesInLock(DateTime nowUtc, List<Action> notifications, bool force = false)
         {
-            if (force || nowUtc >= _nextHeartbeatSweepUtc)
+            if (PlayerExit.IsUtc(nowUtc) && (force || nowUtc >= _nextHeartbeatSweepUtc))
             {
                 _nextHeartbeatSweepUtc = nowUtc + _minimumPulseInterval;
                 HashSet<MatchRecord> changedMatches = new HashSet<MatchRecord>();

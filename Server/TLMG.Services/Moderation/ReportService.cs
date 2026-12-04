@@ -16,7 +16,7 @@ namespace TLMG.Services.Moderation
     {
         private const int MaximumCommentLength = 300;
         private const string InvalidReportErrorKey = "Moderation_InvalidReportError";
-        private const string ReportTargetUnavailableErrorKey = "Moderation_ReportTargetUnavailableError";
+        internal const string ReportTargetUnavailableErrorKey = "Moderation_ReportTargetUnavailableError";
         private const string AlreadyReportedErrorKey = "Moderation_AlreadyReportedError";
 
         private static readonly ILog _log = LogManager.GetLogger(typeof(ReportService));
@@ -52,13 +52,14 @@ namespace TLMG.Services.Moderation
                 {
                     operation.ErrorKey = InvalidReportErrorKey;
                 }
-                else if (!_sessionAccess.TryPrepareReport(sessionToken, report))
-                {
-                    operation.ErrorKey = ReportTargetUnavailableErrorKey;
-                }
                 else
                 {
-                    notifications = RegisterReport(report, operation);
+                    operation = _sessionAccess.PrepareReport(sessionToken, report, out DateTime operationTimeUtc);
+                    if (operation.IsSuccess)
+                    {
+                        operation = new OperationResult { ErrorKey = ErrorKeys.Common.Unexpected };
+                        notifications = RegisterReport(report, operation, operationTimeUtc);
+                    }
                 }
             }
 
@@ -104,7 +105,7 @@ namespace TLMG.Services.Moderation
             return isValid;
         }
 
-        private IReadOnlyList<Action> RegisterReport(PlayerReport report, OperationResult operationRegisterReport)
+        private IReadOnlyList<Action> RegisterReport(PlayerReport report, OperationResult operationRegisterReport, DateTime operationTimeUtc)
         {
             IReadOnlyList<Action> notifications = Array.Empty<Action>();
             ReportWriteStatus status = _reportRepository.RegisterPlayerReport(report);
@@ -119,7 +120,7 @@ namespace TLMG.Services.Moderation
 
                 if (status == ReportWriteStatus.Suspended || status == ReportWriteStatus.Banned)
                 {
-                    notifications = _sessionAccess.RevokeSanctionedSession(report.ReportedUserId);
+                    notifications = _sessionAccess.RevokeSanctionedSession(report.ReportedUserId, operationTimeUtc);
                     _matchStartCoordinator.ReconcileCancelledStarts();
                 }
             }

@@ -14,8 +14,7 @@ namespace TLMG.Domain.Engine
 
         public PunishmentStatus ChoosePunishmentCard(int playerId, int cardIndex, DateTime nowUtc)
         {
-            ValidateUtc(nowUtc);
-            PunishmentStatus punishmentStatus = ValidatePunishmentActor(playerId, PunishmentStatus.CardRemoved);
+            PunishmentStatus punishmentStatus = ValidatePunishmentActor(playerId, nowUtc, PunishmentStatus.CardRemoved);
 
             if (punishmentStatus == PunishmentStatus.CardRemoved)
             {
@@ -32,16 +31,17 @@ namespace TLMG.Domain.Engine
 
         public PunishmentStatus ExpirePunishment(DateTime nowUtc, Func<int, int> pickRandomIndex)
         {
-            ValidateUtc(nowUtc);
-
-            if (pickRandomIndex == null)
-            {
-                throw new ArgumentNullException(nameof(pickRandomIndex));
-            }
-
             PunishmentStatus punishmentStatus = PunishmentStatus.NoPunishmentPending;
 
-            if (Phase == RoundPhase.PunishmentPending)
+            if (!PlayerExit.IsUtc(nowUtc))
+            {
+                punishmentStatus = PunishmentStatus.TimeNotUtc;
+            }
+            else if (pickRandomIndex == null)
+            {
+                punishmentStatus = PunishmentStatus.MissingRandomSelector;
+            }
+            else if (Phase == RoundPhase.PunishmentPending)
             {
                 punishmentStatus = PendingPunishment.ValidateExpiration(nowUtc);
 
@@ -56,8 +56,7 @@ namespace TLMG.Domain.Engine
 
         public PunishmentStatus SuspendPunishment(int playerId, DateTime nowUtc)
         {
-            ValidateUtc(nowUtc);
-            PunishmentStatus punishmentStatus = ValidatePunishmentActor(playerId, PunishmentStatus.Suspended);
+            PunishmentStatus punishmentStatus = ValidatePunishmentActor(playerId, nowUtc, PunishmentStatus.Suspended);
 
             if (punishmentStatus == PunishmentStatus.Suspended)
             {
@@ -69,16 +68,13 @@ namespace TLMG.Domain.Engine
 
         public PunishmentStatus ResumePunishment(int playerId, DateTime nowUtc, Func<int, int> chooseRandomCardIndex)
         {
-            ValidateUtc(nowUtc);
+            PunishmentStatus punishmentStatus = ValidatePunishmentActor(playerId, nowUtc, PunishmentStatus.Resumed);
 
-            if (chooseRandomCardIndex == null)
+            if (punishmentStatus != PunishmentStatus.TimeNotUtc && chooseRandomCardIndex == null)
             {
-                throw new ArgumentNullException(nameof(chooseRandomCardIndex));
+                punishmentStatus = PunishmentStatus.MissingRandomSelector;
             }
-
-            PunishmentStatus punishmentStatus = ValidatePunishmentActor(playerId, PunishmentStatus.Resumed);
-
-            if (punishmentStatus == PunishmentStatus.Resumed)
+            else if (punishmentStatus == PunishmentStatus.Resumed)
             {
                 punishmentStatus = PendingPunishment.ValidateResume(playerId);
 
@@ -91,11 +87,15 @@ namespace TLMG.Domain.Engine
             return punishmentStatus;
         }
 
-        private PunishmentStatus ValidatePunishmentActor(int playerId, PunishmentStatus allowedStatus)
+        private PunishmentStatus ValidatePunishmentActor(int playerId, DateTime nowUtc, PunishmentStatus allowedStatus)
         {
             PunishmentStatus punishmentStatus = allowedStatus;
 
-            if (FindPlayer(playerId) == null)
+            if (!PlayerExit.IsUtc(nowUtc))
+            {
+                punishmentStatus = PunishmentStatus.TimeNotUtc;
+            }
+            else if (FindPlayer(playerId) == null)
             {
                 punishmentStatus = PunishmentStatus.PlayerNotInMatch;
             }

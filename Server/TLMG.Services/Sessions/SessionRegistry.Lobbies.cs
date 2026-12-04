@@ -310,13 +310,19 @@ namespace TLMG.Services.Sessions
             RoomExitCause exitCause,
             out IReadOnlyList<MatchViewDelivery> matchViewDeliveries)
         {
-            bool leftAuthorizedMatch = _roomIdsByUserId.TryGetValue(userId, out int roomId)
-                && _startsByRoomId[roomId].MatchId.HasValue;
-            LobbyDeparture departure = new LobbyDeparture(userId, exitCause, leftAuthorizedMatch);
+            LobbyDeparture departure = CreateDepartureInLock(userId, exitCause);
             LobbyDepartureDelivery delivery = RemoveUserFromRoom(departure, _readUtcNow());
             matchViewDeliveries = delivery.MatchViews;
 
             return delivery.Membership;
+        }
+
+        private LobbyDeparture CreateDepartureInLock(int userId, RoomExitCause exitCause)
+        {
+            bool leftAuthorizedMatch = _roomIdsByUserId.TryGetValue(userId, out int roomId)
+                && _startsByRoomId[roomId].MatchId.HasValue;
+            LobbyDeparture departure = new LobbyDeparture(userId, exitCause, leftAuthorizedMatch);
+            return departure;
         }
 
         private LobbyDepartureDelivery RemoveUserFromRoom(LobbyDeparture departure, DateTime nowUtc)
@@ -324,25 +330,37 @@ namespace TLMG.Services.Sessions
             LobbyMembershipChange membership;
             int userId = departure.UserId;
             IReadOnlyList<MatchViewDelivery> matchViewDeliveries = _noMatchViewDeliveries;
-            RemoveChatChannelOfUserInLock(userId);
-            RemoveMatchChannelOfUserInLock(userId);
-            int roomId;
-
-            if (_roomIdsByUserId.TryGetValue(userId, out roomId))
+            if (_roomIdsByUserId.TryGetValue(userId, out int roomId))
             {
-                InvalidatePendingMatchStartInLock(roomId);
                 Guid? matchId = _startsByRoomId[roomId].MatchId;
-
+                bool canLeave = true;
                 if (matchId.HasValue && IsImmediateMatchExit(departure.ExitCause))
                 {
-                    PlayerExit exit = CreateImmediatePlayerExit(departure.ExitCause, nowUtc);
-                    matchViewDeliveries = ApplyImmediateMatchExitInLock(userId, matchId.Value, exit);
+                    canLeave = TryCreateImmediatePlayerExit(departure.ExitCause, nowUtc, out PlayerExit exit);
+                    if (canLeave)
+                    {
+                        MatchDelivery deliveryResult = ApplyImmediateMatchExitInLock(userId, matchId.Value, exit);
+                        canLeave = deliveryResult.IsSuccess;
+                        matchViewDeliveries = deliveryResult.ViewDeliveries;
+                    }
                 }
 
-                membership = RemoveMemberFromRoomInLock(roomId, departure);
+                if (canLeave)
+                {
+                    RemoveChatChannelOfUserInLock(userId);
+                    RemoveMatchChannelOfUserInLock(userId);
+                    InvalidatePendingMatchStartInLock(roomId);
+                    membership = RemoveMemberFromRoomInLock(roomId, departure);
+                }
+                else
+                {
+                    membership = LobbyMembershipChange.CreateRejected(LobbyChangeStatus.DataFailure, userId);
+                }
             }
             else
             {
+                RemoveChatChannelOfUserInLock(userId);
+                RemoveMatchChannelOfUserInLock(userId);
                 membership = LobbyMembershipChange.CreateRejected(LobbyChangeStatus.NotInRoom, userId);
             }
 
@@ -359,24 +377,24 @@ namespace TLMG.Services.Sessions
             return isImmediate;
         }
 
-        private static PlayerExit CreateImmediatePlayerExit(RoomExitCause exitCause, DateTime nowUtc)
+        private static bool TryCreateImmediatePlayerExit(RoomExitCause exitCause, DateTime nowUtc, out PlayerExit exit)
         {
-            PlayerExit exit;
+            bool wasCreated;
 
             if (exitCause == RoomExitCause.Sanctioned)
             {
-                exit = PlayerExit.CreateSanctioned(nowUtc);
+                wasCreated = PlayerExit.TryCreateSanctioned(nowUtc, out exit);
             }
             else if (exitCause == RoomExitCause.VotedOut)
             {
-                exit = PlayerExit.CreateVotedOut(nowUtc);
+                wasCreated = PlayerExit.TryCreateVotedOut(nowUtc, out exit);
             }
             else
             {
-                exit = PlayerExit.CreateVoluntary(nowUtc);
+                wasCreated = PlayerExit.TryCreateVoluntary(nowUtc, out exit);
             }
 
-            return exit;
+            return wasCreated;
         }
 
         private LobbyMembershipChange RemoveMemberFromRoomInLock(int roomId, LobbyDeparture departure)
@@ -420,11 +438,10 @@ namespace TLMG.Services.Sessions
             return lobbyMembershipChange;
         }
 
-        private SessionEnd RemoveSessionStateOfUser(PlayerSession endedSession, RoomExitCause exitCause)
+        private SessionEnd RemoveSessionStateOfUser(PlayerSession endedSession, RoomExitCause exitCause, DateTime nowUtc)
         {
-            IReadOnlyList<MatchViewDelivery> matchViewDeliveries;
-            LobbyMembershipChange roomDeparture = RemoveUserFromRoom(
-                endedSession.UserId, exitCause, out matchViewDeliveries);
+            LobbyDeparture departure = CreateDepartureInLock(endedSession.UserId, exitCause);
+            LobbyDepartureDelivery delivery = RemoveUserFromRoom(departure, nowUtc);
             _authorizedRoomIdsByUserId.Remove(endedSession.UserId);
             IReadOnlyList<IFriendsManagerCallback> presenceRecipients =
                 FindPresenceRecipientsOfUser(endedSession.UserId);
@@ -433,7 +450,10 @@ namespace TLMG.Services.Sessions
             IFriendsManagerCallback friendsCallback = FindCallbackOfChannel(friendsChannel);
             RemoveFriendsChannelOfUser(endedSession.UserId);
             RemoveInvitationsOfUser(endedSession.UserId);
-            SessionEnd sessionEnd = new SessionEnd(endedSession, roomDeparture, friendsCallback, presenceRecipients);
+            SessionEnd sessionEnd = new SessionEnd(endedSession, delivery.Membership, friendsCallback, presenceRecipients)
+            {
+                MatchViews = delivery.MatchViews
+            };
 
             return sessionEnd;
         }

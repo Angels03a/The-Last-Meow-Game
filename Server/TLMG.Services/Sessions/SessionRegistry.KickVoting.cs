@@ -52,7 +52,11 @@ namespace TLMG.Services.Sessions
             IReadOnlyList<Action> notifications = Array.Empty<Action>();
             int roomId;
 
-            if (_kickVotingHistory == null)
+            if (!PlayerExit.IsUtc(nowUtc))
+            {
+                status = KickVoteStatus.DataFailure;
+            }
+            else if (_kickVotingHistory == null)
             {
                 status = KickVoteStatus.DataFailure;
                 _log.Error("El historial de votaciones de expulsión no está configurado.");
@@ -161,10 +165,11 @@ namespace TLMG.Services.Sessions
                     roomState.KickVoting.Exclude(targetSession);
                     AddExpulsionNotification(notifications, target.Callback, roomId);
                     notifications.AddRange(SessionNotificationHelper.CreateRoomNotifications(delivery.Membership));
-                    notifications.AddRange(SessionNotificationHelper.CreateMatchViewNotifications(delivery.MatchViews));
                     status = KickVoteStatus.ConsensusReached;
                     _log.InfoFormat("Jugador {0} expulsado por votación de la sala {1}.", targetUserId, roomId);
                 }
+
+                notifications.AddRange(SessionNotificationHelper.CreateMatchViewNotifications(delivery.MatchViews));
             }
 
             if (status != KickVoteStatus.ConsensusReached)

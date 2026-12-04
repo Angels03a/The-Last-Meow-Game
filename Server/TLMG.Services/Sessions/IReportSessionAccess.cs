@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
+using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Repositories;
 
 namespace TLMG.Services.Sessions
@@ -11,9 +12,9 @@ namespace TLMG.Services.Sessions
     public interface IReportSessionAccess : ISessionAuthorizer
     {
         /// <summary>Completes the report identity and scope only while both registered players share a room.</summary>
-        bool TryPrepareReport(string sessionToken, PlayerReport report);
+        OperationResult PrepareReport(string sessionToken, PlayerReport report, out DateTime operationTimeUtc);
 
         /// <summary>Revokes the account's current session and returns notifications to dispatch outside the lock.</summary>
-        IReadOnlyList<Action> RevokeSanctionedSession(int userId);
+        IReadOnlyList<Action> RevokeSanctionedSession(int userId, DateTime operationTimeUtc);
     }
 }

@@ -28,6 +28,7 @@ namespace TLMG.Domain.Engine
         OwnPileFirst,
 
         /// <summary>The chosen pile has no hidden cards left.</summary>
-        PileFullyRevealed
+        PileFullyRevealed,
+        TimeNotUtc
     }
 }

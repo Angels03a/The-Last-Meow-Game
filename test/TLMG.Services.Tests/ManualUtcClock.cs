@@ -14,6 +14,11 @@ namespace TLMG.Services.Tests
             NowUtc = NowUtc.Add(elapsed);
         }
 
+        internal void SetKind(DateTimeKind kind)
+        {
+            NowUtc = DateTime.SpecifyKind(NowUtc, kind);
+        }
+
         internal DateTime ReadUtcNow()
         {
             return NowUtc;

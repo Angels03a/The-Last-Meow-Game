@@ -1,6 +1,5 @@
-using System;
-
 using TLMG.Domain.Constants;
+using TLMG.Domain.Validators;
 
 namespace TLMG.Domain.Engine
 {
@@ -20,9 +19,12 @@ namespace TLMG.Domain.Engine
         private const int SixCardsNonWinnerBonusPoints = 1;
         private const int EightCardsNonWinnerBonusPoints = 2;
 
-        private MatchModeRules(int cardsPerPlayerCount, int fatalCatCount, int successfulChallengesToWin)
+        private MatchModeRules(int cardsPerPlayerCount, int fatalCatCount, int successfulChallengesToWin,
+            int winnerBonusPoints, int nonWinnerBonusPoints)
         {
             CardsPerPlayerCount = cardsPerPlayerCount;
+            WinnerBonusPoints = winnerBonusPoints;
+            NonWinnerBonusPoints = nonWinnerBonusPoints;
             FatalCatCount = fatalCatCount;
             SuccessfulChallengesToWin = successfulChallengesToWin;
         }
@@ -40,85 +42,51 @@ namespace TLMG.Domain.Engine
         public int SuccessfulChallengesToWin { get; }
 
         /// <summary>Winner's bonus in this mode (+1, +2 or +3, Rule 5.0.1).</summary>
-        public int WinnerBonusPoints => SelectWinnerBonusPoints(CardsPerPlayerCount);
+        public int WinnerBonusPoints { get; }
 
         /// <summary>Non-winner's bonus in this mode (0, +1 or +2, Rule 5.0.1).</summary>
-        public int NonWinnerBonusPoints => SelectNonWinnerBonusPoints(CardsPerPlayerCount);
+        public int NonWinnerBonusPoints { get; }
 
         /// <summary>Whether this mode allows an extra life. Only eight-card mode does.</summary>
         public bool AllowsExtraLife => CardsPerPlayerCount == ValidationRules.EightCardsPerPlayerCount;
 
-        /// <summary>Returns the mode rules for the given number of cards per player.</summary>
-        /// <param name="cardsPerPlayerCount">Cards per player (4, 6 or 8), already checked by Services.</param>
-        /// <returns>Rules for the selected mode.</returns>
-        /// <exception cref="ArgumentOutOfRangeException">The card count does not match an allowed mode.</exception>
-        public static MatchModeRules CreateFromCardsPerPlayerCount(int cardsPerPlayerCount)
+        public static bool TryCreateFromCardsPerPlayerCount(int cardsPerPlayerCount, out MatchModeRules modeRules)
         {
-            MatchModeRules modeRules;
+            modeRules = null;
+            bool isSupported = CardsPerPlayerValidator.TryValidateCardsPerPlayerCount(cardsPerPlayerCount, out _);
 
-            bool isShortMode = cardsPerPlayerCount == ValidationRules.FourCardsPerPlayerCount
-                || cardsPerPlayerCount == ValidationRules.SixCardsPerPlayerCount;
-
-            if (isShortMode)
+            if (isSupported)
             {
-                modeRules = new MatchModeRules(cardsPerPlayerCount, SingleFatalCatCount, ShortMatchChallengesToWin);
-            }
-            else if (cardsPerPlayerCount == ValidationRules.EightCardsPerPlayerCount)
-            {
-                modeRules = new MatchModeRules(cardsPerPlayerCount, DoubleFatalCatCount, LongMatchChallengesToWin);
-            }
-            else
-            {
-                throw new ArgumentOutOfRangeException(nameof(cardsPerPlayerCount));
-            }
-
-            return modeRules;
-        }
-
-        /// <summary>Winner's bonus by cards per player. The factory has already checked the mode.</summary>
-        private static int SelectWinnerBonusPoints(int cardsPerPlayerCount)
-        {
-            int winnerBonusPoints;
-
-            switch (cardsPerPlayerCount)
-            {
-                case ValidationRules.FourCardsPerPlayerCount:
-                    winnerBonusPoints = FourCardsWinnerBonusPoints;
-                    break;
-                case ValidationRules.SixCardsPerPlayerCount:
-                    winnerBonusPoints = SixCardsWinnerBonusPoints;
-                    break;
-                case ValidationRules.EightCardsPerPlayerCount:
-                    winnerBonusPoints = EightCardsWinnerBonusPoints;
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(cardsPerPlayerCount));
+                if (cardsPerPlayerCount == ValidationRules.FourCardsPerPlayerCount)
+                {
+                    modeRules = new MatchModeRules(
+                        cardsPerPlayerCount,
+                        SingleFatalCatCount,
+                        ShortMatchChallengesToWin,
+                        FourCardsWinnerBonusPoints,
+                        FourCardsNonWinnerBonusPoints);
+                }
+                else if (cardsPerPlayerCount == ValidationRules.SixCardsPerPlayerCount)
+                {
+                    modeRules = new MatchModeRules(
+                        cardsPerPlayerCount,
+                        SingleFatalCatCount,
+                        ShortMatchChallengesToWin,
+                        SixCardsWinnerBonusPoints,
+                        SixCardsNonWinnerBonusPoints);
+                }
+                else
+                {
+                    modeRules = new MatchModeRules(
+                        cardsPerPlayerCount,
+                        DoubleFatalCatCount,
+                        LongMatchChallengesToWin,
+                        EightCardsWinnerBonusPoints,
+                        EightCardsNonWinnerBonusPoints);
+                }
             }
 
-            return winnerBonusPoints;
-        }
-
-        /// <summary>Non-winner's bonus by cards per player. The factory has already checked the mode.</summary>
-        private static int SelectNonWinnerBonusPoints(int cardsPerPlayerCount)
-        {
-            int nonWinnerBonusPoints;
-
-            switch (cardsPerPlayerCount)
-            {
-                case ValidationRules.FourCardsPerPlayerCount:
-                    nonWinnerBonusPoints = FourCardsNonWinnerBonusPoints;
-                    break;
-                case ValidationRules.SixCardsPerPlayerCount:
-                    nonWinnerBonusPoints = SixCardsNonWinnerBonusPoints;
-                    break;
-                case ValidationRules.EightCardsPerPlayerCount:
-                    nonWinnerBonusPoints = EightCardsNonWinnerBonusPoints;
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(cardsPerPlayerCount));
-            }
-
-            return nonWinnerBonusPoints;
+            return isSupported;
         }
     }
 }

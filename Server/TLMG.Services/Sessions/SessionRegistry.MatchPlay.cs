@@ -169,23 +169,40 @@ namespace TLMG.Services.Sessions
                 if (wasRemoved)
                 {
                     MatchChannel channel = _matchChannelsByUserId[userId];
-                    RemoveMatchChannelOfUserInLock(userId);
                     if (_matchesById.TryGetValue(channel.MatchId, out MatchRecord match))
                     {
                         DateTime nowUtc = _readUtcNow();
                         bool changed = ExpireMatchDeadlinesInLock(match, nowUtc);
-                        changed |= OpenMatchGraceInLock(match, userId, nowUtc);
+                        bool hadGrace = match.Disconnections.ContainsKey(userId);
+                        wasRemoved = TryDetachMatchLinkInLock(match, userId, nowUtc);
+                        changed |= wasRemoved && !hadGrace && match.Disconnections.ContainsKey(userId);
                         if (changed)
                         {
                             match.Version++;
                             deliveries = CreateViewDeliveriesInLock(match);
                         }
                     }
+                    else
+                    {
+                        RemoveMatchChannelOfUserInLock(userId);
+                    }
                 }
             }
 
             PersistPendingMatchFinalizations();
             return wasRemoved;
+        }
+
+        private bool TryDetachMatchLinkInLock(MatchRecord match, int userId, DateTime nowUtc)
+        {
+            bool canDetach = match.Disconnections.ContainsKey(userId) || !HasActiveParticipationInLock(userId)
+                || OpenMatchGraceInLock(match, userId, nowUtc);
+            if (canDetach)
+            {
+                RemoveMatchChannelOfUserInLock(userId);
+            }
+
+            return canDetach;
         }
 
         private static bool IsMatchChannelOfCaller(MatchChannel matchChannel, SessionChannelCaller caller)
@@ -272,7 +289,11 @@ namespace TLMG.Services.Sessions
             DateTime nowUtc = _readUtcNow();
             bool hasExpired = ExpireMatchDeadlinesInLock(matchRecord, nowUtc);
             OperationResult result;
-            if (matchRecord.Disconnections.Count != 0
+            if (!PlayerExit.IsUtc(nowUtc))
+            {
+                result = new OperationResult { ErrorKey = ErrorKeys.Common.Unexpected };
+            }
+            else if (matchRecord.Disconnections.Count != 0
                 && matchRecord.MatchState.Phase != RoundPhase.MatchFinished
                 && matchRecord.MatchState.PendingPunishment?.ChooserPlayerId != userId)
             {
@@ -322,22 +343,29 @@ namespace TLMG.Services.Sessions
                                  where player.PlayerId == userId && player.HasLeftMatch
                                  select player).Any();
 
-            if (hasLeftMatch)
-            {
-                IReadOnlyList<MatchViewDelivery> rejectedViewDeliveries = _noMatchViewDeliveries;
+            bool hadGrace = matchRecord.Disconnections.ContainsKey(userId);
+            bool canSubscribe = !hasLeftMatch && ResumeMatchSubscriptionInLock(matchRecord, userId, nowUtc);
 
+            if (!canSubscribe)
+            {
+                string rejectionKey = ErrorKeys.Common.Unexpected;
+                if (hasLeftMatch)
+                {
+                    rejectionKey = MatchErrorKeys.NotInMatch;
+                }
+
+                IReadOnlyList<MatchViewDelivery> rejectedViews = _noMatchViewDeliveries;
                 if (hasExpired)
                 {
                     matchRecord.Version++;
-                    rejectedViewDeliveries = CreateViewDeliveriesInLock(matchRecord);
+                    rejectedViews = CreateViewDeliveriesInLock(matchRecord);
                 }
 
-                matchDelivery = MatchDelivery.CreateRejected(MatchErrorKeys.NotInMatch, rejectedViewDeliveries);
+                matchDelivery = MatchDelivery.CreateRejected(rejectionKey, rejectedViews);
             }
             else
             {
-                bool hasResumed = ResumeMatchSubscriptionInLock(matchRecord, userId, nowUtc);
-                hasExpired |= hasResumed;
+                hasExpired |= hadGrace;
 
                 if (hasExpired)
                 {
@@ -372,18 +400,33 @@ namespace TLMG.Services.Sessions
 
         private bool ResumeMatchSubscriptionInLock(MatchRecord matchRecord, int userId, DateTime nowUtc)
         {
-            matchRecord.AwaitingFirstLink.Remove(userId);
-            bool hasResumed = matchRecord.Disconnections.Remove(userId);
-
-            if (hasResumed && matchRecord.MatchState.Phase != RoundPhase.MatchFinished
-                && matchRecord.MatchState.ResumePunishment(userId, nowUtc, _pickRandomIndex)
-                    == PunishmentStatus.CardRemoved)
+            bool canSubscribe = PlayerExit.IsUtc(nowUtc);
+            if (canSubscribe && matchRecord.Disconnections.TryGetValue(userId, out PlayerExit exit)
+                && matchRecord.MatchState.Phase != RoundPhase.MatchFinished)
             {
-                matchRecord.LastChallenge?.ResolvePunishment(MatchPunishmentResolution.ChosenAtRandom);
-                DiscardEndedBlindSlots(matchRecord);
+                canSubscribe = nowUtc < exit.EffectiveAtUtc;
+                if (canSubscribe)
+                {
+                    PunishmentStatus status = matchRecord.MatchState.ResumePunishment(userId, nowUtc, _pickRandomIndex);
+                    canSubscribe = status == PunishmentStatus.Resumed || status == PunishmentStatus.CardRemoved
+                        || status == PunishmentStatus.NoPunishmentPending || status == PunishmentStatus.NotThePunished
+                        || status == PunishmentStatus.PunishmentNotSuspended;
+
+                    if (status == PunishmentStatus.CardRemoved)
+                    {
+                        matchRecord.LastChallenge?.ResolvePunishment(MatchPunishmentResolution.ChosenAtRandom);
+                        DiscardEndedBlindSlots(matchRecord);
+                    }
+                }
             }
 
-            return hasResumed;
+            if (canSubscribe)
+            {
+                matchRecord.AwaitingFirstLink.Remove(userId);
+                matchRecord.Disconnections.Remove(userId);
+            }
+
+            return canSubscribe;
         }
 
         private OperationResult ValidateMatchSubscriptionInLock(int userId, Guid matchId, out MatchRecord matchRecord)

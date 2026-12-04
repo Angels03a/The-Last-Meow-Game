@@ -11,6 +11,9 @@ namespace TLMG.Domain.Engine
         PunishmentCancelled,
         PunishmentResolvedAtRandom,
         ExitRecorded,
-        RandomIndexNotValid
+        RandomIndexNotValid,
+        InvalidExit,
+        MissingRandomSelector,
+        InvalidSimultaneousExits
     }
 }

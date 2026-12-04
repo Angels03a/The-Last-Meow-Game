@@ -1,3 +1,4 @@
+using Xunit;
 using System;
 using System.Collections.Generic;
 
@@ -25,10 +26,10 @@ namespace TLMG.Services.Tests
 
         internal static MatchState CreateStarted()
         {
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(CardsPerPlayerCount);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(CardsPerPlayerCount, out MatchModeRules modeRules));
 
-            MatchState matchState = new MatchState(modeRules,
-                new List<int> { FirstPlayerId, SecondPlayerId, ThirdPlayerId });
+            Assert.True(MatchState.TryCreate(modeRules,
+                new List<int> { FirstPlayerId, SecondPlayerId, ThirdPlayerId }, out MatchState matchState));
 
             return matchState;
         }

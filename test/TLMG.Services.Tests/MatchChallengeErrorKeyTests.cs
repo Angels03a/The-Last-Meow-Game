@@ -10,8 +10,8 @@ namespace TLMG.Services.Tests
 {
     public class MatchChallengeErrorKeyTests
     {
-        private const int RevealStatusCount = 9;
-        private const int PunishmentStatusCount = 13;
+        private const int RevealStatusCount = 10;
+        private const int PunishmentStatusCount = 15;
 
         [Theory]
         [InlineData(ChallengeRevealStatus.Revealed)]
@@ -77,9 +77,19 @@ namespace TLMG.Services.Tests
         }
 
         [Fact]
-        public void FindErrorKey_WithInvalidRandomIndexStatus_ReturnsUnexpectedError()
+        public void FindErrorKey_WithServerTimeOutsideUtc_RejectsRevealAsUnexpected()
         {
-            string errorKey = MatchErrorKeys.FindErrorKey(PunishmentStatus.RandomIndexNotValid);
+            Assert.False(MatchErrorKeys.IsAcceptedReveal(ChallengeRevealStatus.TimeNotUtc));
+            Assert.Equal(ErrorKeys.Common.Unexpected, MatchErrorKeys.FindErrorKey(ChallengeRevealStatus.TimeNotUtc));
+        }
+
+        [Theory]
+        [InlineData(PunishmentStatus.RandomIndexNotValid)]
+        [InlineData(PunishmentStatus.TimeNotUtc)]
+        [InlineData(PunishmentStatus.MissingRandomSelector)]
+        public void FindErrorKey_WithInfrastructureRejection_ReturnsUnexpectedError(PunishmentStatus status)
+        {
+            string errorKey = MatchErrorKeys.FindErrorKey(status);
 
             Assert.Equal(ErrorKeys.Common.Unexpected, errorKey);
         }

@@ -4,6 +4,7 @@ using System.Linq;
 
 using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Authorization;
+using TLMG.Domain.Constants;
 using TLMG.Domain.Engine;
 
 namespace TLMG.Services.Sessions
@@ -80,14 +81,29 @@ namespace TLMG.Services.Sessions
         private bool ExpireMatchDeadlinesInLock(MatchRecord match, DateTime nowUtc)
         {
             bool hasChanged = false;
+
+            if (PlayerExit.IsUtc(nowUtc))
+            {
+                hasChanged = ProcessMatchDeadlinesInLock(match, nowUtc);
+            }
+
+            return hasChanged;
+        }
+
+        private bool ProcessMatchDeadlinesInLock(MatchRecord match, DateTime nowUtc)
+        {
+            bool hasChanged = false;
             if (match.AwaitingFirstLink.Count != 0 && match.FirstLinkDeadlineUtc <= nowUtc)
             {
                 hasChanged |= ExpireGameDeadlinesInLock(match, match.FirstLinkDeadlineUtc);
-                foreach (int userId in match.AwaitingFirstLink)
+                foreach (int userId in match.AwaitingFirstLink.ToArray())
                 {
-                    hasChanged |= OpenMatchGraceInLock(match, userId, match.FirstLinkDeadlineUtc);
+                    if (OpenMatchGraceInLock(match, userId, match.FirstLinkDeadlineUtc)
+                        || match.Disconnections.ContainsKey(userId) || !HasActiveParticipationInLock(userId))
+                    {
+                        hasChanged |= match.AwaitingFirstLink.Remove(userId);
+                    }
                 }
-                match.AwaitingFirstLink.Clear();
             }
 
             IGrouping<DateTime, KeyValuePair<int, PlayerExit>>[] expiredGroups =
@@ -97,72 +113,104 @@ namespace TLMG.Services.Sessions
                  orderby expiredGroup.Key
                  select expiredGroup).ToArray();
 
+            bool canAdvance = true;
             foreach (IGrouping<DateTime, KeyValuePair<int, PlayerExit>> expiredGroup in expiredGroups)
             {
-                ExpireDisconnectedPlayersInLock(match, expiredGroup);
-                hasChanged = true;
+                if (canAdvance)
+                {
+                    hasChanged |= ExpireDisconnectedPlayersInLock(match, expiredGroup);
+                    canAdvance = !expiredGroup.Any(entry => match.Disconnections.ContainsKey(entry.Key));
+                }
             }
 
-            hasChanged = ExpireGameDeadlinesInLock(match, nowUtc) || hasChanged;
+            if (canAdvance)
+            {
+                hasChanged |= ExpireGameDeadlinesInLock(match, nowUtc);
+            }
 
             return hasChanged;
         }
 
-        private void ExpireDisconnectedPlayersInLock(MatchRecord match,
+        private bool ExpireDisconnectedPlayersInLock(MatchRecord match,
             IGrouping<DateTime, KeyValuePair<int, PlayerExit>> expiredGroup)
         {
-            const int SingleExitCount = 1;
-            ExpireGameDeadlinesInLock(match, expiredGroup.Key);
-            Dictionary<int, PlayerExit> activePlayerExits = new Dictionary<int, PlayerExit>();
+            bool hasChanged = ExpireGameDeadlinesInLock(match, expiredGroup.Key);
+            Dictionary<int, PlayerExit> activeExits = new Dictionary<int, PlayerExit>();
 
-            foreach (KeyValuePair<int, PlayerExit> disconnection in expiredGroup)
+            foreach (KeyValuePair<int, PlayerExit> entry in expiredGroup)
             {
-                bool hasActivePlayer = (from player in match.MatchState.Players
-                                        where player.PlayerId == disconnection.Key && player.IsInPlay
-                                        select player).Any();
-                if (hasActivePlayer)
+                MatchPlayer player = match.MatchState.Players.FirstOrDefault(member => member.PlayerId == entry.Key);
+                if (match.MatchState.Phase == RoundPhase.MatchFinished || (player != null && !player.IsInPlay))
                 {
-                    activePlayerExits.Add(disconnection.Key, disconnection.Value);
-                }
-
-                match.Disconnections.Remove(disconnection.Key);
-            }
-
-            if (activePlayerExits.Count != EmptyCount && match.MatchState.Phase != RoundPhase.MatchFinished)
-            {
-                PlayerExitStatus exitStatus;
-
-                if (activePlayerExits.Count == SingleExitCount)
-                {
-                    KeyValuePair<int, PlayerExit> activePlayerExit = activePlayerExits.Single();
-                    exitStatus = match.MatchState.RemovePlayer(activePlayerExit.Key,
-                        activePlayerExit.Value, _pickRandomIndex);
+                    hasChanged |= match.Disconnections.Remove(entry.Key);
                 }
                 else
                 {
-                    exitStatus = match.MatchState.RemoveSimultaneousPlayers(activePlayerExits, _pickRandomIndex);
+                    activeExits.Add(entry.Key, entry.Value);
                 }
-                UpdateChallengeAfterExit(match, exitStatus);
+            }
+
+            if (activeExits.Count > EmptyCount && ApplyExpiredExitsInLock(match, activeExits))
+            {
+                foreach (int userId in activeExits.Keys)
+                {
+                    match.Disconnections.Remove(userId);
+                }
+
+                hasChanged = true;
+            }
+
+            hasChanged |= UpdateKittenClockInLock(match, expiredGroup.Key);
+            return hasChanged;
+        }
+
+        private bool ApplyExpiredExitsInLock(MatchRecord match, Dictionary<int, PlayerExit> exits)
+        {
+            const int SingleExitCount = 1;
+            PlayerExitStatus status;
+            if (exits.Count == SingleExitCount)
+            {
+                KeyValuePair<int, PlayerExit> entry = exits.Single();
+                status = match.MatchState.RemovePlayer(entry.Key, entry.Value, _pickRandomIndex);
+            }
+            else
+            {
+                status = match.MatchState.RemoveSimultaneousPlayers(exits, _pickRandomIndex);
+            }
+
+            bool wasApplied = HasExitChangedMatch(status);
+            if (wasApplied)
+            {
+                UpdateChallengeAfterExit(match, status);
                 DiscardEndedBlindSlots(match);
             }
 
-            UpdateKittenClockInLock(match, expiredGroup.Key);
+            return wasApplied;
         }
 
         private static bool OpenMatchGraceInLock(MatchRecord match, int userId, DateTime nowUtc)
         {
-            bool wasGraceOpened = match.MatchState.Phase != RoundPhase.MatchFinished
+            bool wasGraceOpened = false;
+            bool canOpen = PlayerExit.IsUtc(nowUtc)
+                && nowUtc <= DateTime.MaxValue.AddSeconds(-ReconnectGraceSeconds)
+                && match.MatchState.Phase != RoundPhase.MatchFinished
                 && !match.Disconnections.ContainsKey(userId)
-                && (from player in match.MatchState.Players
-                    where player.PlayerId == userId && player.IsInPlay
-                    select player).Any();
+                && match.MatchState.Players.Any(player => player.PlayerId == userId && player.IsInPlay);
 
-            if (wasGraceOpened)
+            if (canOpen && PlayerExit.TryCreateDisconnection(
+                nowUtc,
+                nowUtc.AddSeconds(ReconnectGraceSeconds),
+                out PlayerExit exit))
             {
-                match.Disconnections.Add(userId, PlayerExit.CreateDisconnection(
-                    nowUtc, nowUtc.AddSeconds(ReconnectGraceSeconds)));
-                match.MatchState.SuspendPunishment(userId, nowUtc);
-                UpdateKittenClockInLock(match, nowUtc);
+                PunishmentStatus status = match.MatchState.SuspendPunishment(userId, nowUtc);
+                wasGraceOpened = status == PunishmentStatus.Suspended || status == PunishmentStatus.NotThePunished
+                    || status == PunishmentStatus.NoPunishmentPending || status == PunishmentStatus.PunishmentSuspended
+                    || status == PunishmentStatus.DeadlineExpired;
+                if (wasGraceOpened)
+                {
+                    match.Disconnections.Add(userId, exit);
+                    UpdateKittenClockInLock(match, nowUtc);
+                }
             }
 
             return wasGraceOpened;
@@ -313,10 +361,11 @@ namespace TLMG.Services.Sessions
             return wasExpired;
         }
 
-        private IReadOnlyList<MatchViewDelivery> ApplyImmediateMatchExitInLock(
+        private MatchDelivery ApplyImmediateMatchExitInLock(
             int userId, Guid matchId, PlayerExit playerExit)
         {
             IReadOnlyList<MatchViewDelivery> viewDeliveries = _noMatchViewDeliveries;
+            MatchDelivery delivery = MatchDelivery.CreateRejected(ErrorKeys.Common.Unexpected);
             MatchRecord matchRecord;
 
             if (_matchesById.TryGetValue(matchId, out matchRecord))
@@ -325,30 +374,42 @@ namespace TLMG.Services.Sessions
                 bool hasChanged = ExpireMatchDeadlinesInLock(matchRecord, nowUtc);
                 PlayerExitStatus exitStatus = matchRecord.MatchState.RemovePlayer(
                     userId, playerExit, _pickRandomIndex);
-                matchRecord.AwaitingFirstLink.Remove(userId);
-                hasChanged |= matchRecord.Disconnections.Remove(userId);
-                hasChanged |= UpdateKittenClockInLock(matchRecord, nowUtc);
-                hasChanged = hasChanged || HasExitChangedMatch(exitStatus);
-                UpdateChallengeAfterExit(matchRecord, exitStatus);
-                DiscardEndedBlindSlots(matchRecord);
+                bool canLeave = HasExitChangedMatch(exitStatus) || exitStatus == PlayerExitStatus.EliminatedPlayerLeft
+                    || exitStatus == PlayerExitStatus.PlayerAlreadyLeft || exitStatus == PlayerExitStatus.MatchAlreadyFinished;
+
+                if (canLeave)
+                {
+                    RemoveMatchChannelOfUserInLock(userId);
+                    hasChanged |= matchRecord.AwaitingFirstLink.Remove(userId);
+                    hasChanged |= matchRecord.Disconnections.Remove(userId);
+                    hasChanged |= UpdateKittenClockInLock(matchRecord, nowUtc);
+                    hasChanged |= HasExitChangedMatch(exitStatus);
+                    UpdateChallengeAfterExit(matchRecord, exitStatus);
+                    DiscardEndedBlindSlots(matchRecord);
+                }
 
                 if (hasChanged)
                 {
                     matchRecord.Version++;
                     viewDeliveries = CreateViewDeliveriesInLock(matchRecord);
                 }
+                if (canLeave)
+                {
+                    delivery = MatchDelivery.CreateAccepted(viewDeliveries);
+                }
+                else
+                {
+                    delivery = MatchDelivery.CreateRejected(ErrorKeys.Common.Unexpected, viewDeliveries);
+                }
             }
 
-            return viewDeliveries;
+            return delivery;
         }
 
-        private MatchRecord CreateMatchRecordInLock(Guid matchId, int roomId, DateTime nowUtc)
+        private MatchRecord CreateMatchRecordInLock(PendingMatchStart start, int roomId, DateTime nowUtc)
         {
-            int cardsPerPlayerCount = _startsByRoomId[roomId].CardsPerPlayerCount;
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(cardsPerPlayerCount);
-            IReadOnlyList<int> participantUserIds =
-                (from member in _membersByRoomId[roomId]
-                 select member.UserId).ToList().AsReadOnly();
+            MatchState matchState = start.MatchState;
+            IReadOnlyList<int> participantUserIds = matchState.Players.Select(player => player.PlayerId).ToList().AsReadOnly();
             IReadOnlyList<int> guestUserIds = participantUserIds
                 .Where(GuestIdentity.IsGuestUserId)
                 .ToList()
@@ -363,13 +424,12 @@ namespace TLMG.Services.Sessions
                 avatarKeysByUserId.Add(userId, playerSession.AvatarKey);
             }
 
-            MatchState matchState = new MatchState(modeRules, participantUserIds);
             MatchRecord matchRecord = new MatchRecord(
-                matchId,
+                start.GameRegistration.MatchId,
                 roomId,
                 matchState,
                 participantUserIds,
-                cardsPerPlayerCount,
+                matchState.ModeRules.CardsPerPlayerCount,
                 nicknamesByUserId,
                 avatarKeysByUserId,
                 guestUserIds,

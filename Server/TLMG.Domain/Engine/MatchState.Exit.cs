@@ -14,8 +14,12 @@ namespace TLMG.Domain.Engine
 
         public PlayerExitStatus RemovePlayer(int playerId, PlayerExit exit, Func<int, int> chooseRandomCardIndex)
         {
-            ValidateExitArguments(exit, chooseRandomCardIndex);
-            PlayerExitStatus exitStatus = ValidateExit(playerId);
+            PlayerExitStatus exitStatus = ValidateExitArguments(exit, chooseRandomCardIndex);
+
+            if (exitStatus == PlayerExitStatus.RoundRestarted)
+            {
+                exitStatus = ValidateExit(playerId);
+            }
 
             if (exitStatus == PlayerExitStatus.RoundRestarted)
             {
@@ -42,8 +46,12 @@ namespace TLMG.Domain.Engine
         public PlayerExitStatus RemoveSimultaneousPlayers(IReadOnlyDictionary<int, PlayerExit> exits,
             Func<int, int> chooseRandomCardIndex)
         {
-            ValidateSimultaneousExitArguments(exits, chooseRandomCardIndex);
-            PlayerExitStatus exitStatus = ValidateSimultaneousExits(exits);
+            PlayerExitStatus exitStatus = ValidateSimultaneousExitArguments(exits, chooseRandomCardIndex);
+
+            if (exitStatus == PlayerExitStatus.RoundRestarted)
+            {
+                exitStatus = ValidateSimultaneousExits(exits);
+            }
 
             if (exitStatus == PlayerExitStatus.RoundRestarted)
             {
@@ -55,24 +63,26 @@ namespace TLMG.Domain.Engine
 
         public bool EndedByCollectiveAbandonment => Phase == RoundPhase.MatchFinished && Winner == null;
 
-        private static void ValidateSimultaneousExitArguments(IReadOnlyDictionary<int, PlayerExit> exits,
+        private static PlayerExitStatus ValidateSimultaneousExitArguments(IReadOnlyDictionary<int, PlayerExit> exits,
             Func<int, int> chooseRandomCardIndex)
         {
+            PlayerExitStatus status = PlayerExitStatus.RoundRestarted;
+
             if (exits == null)
             {
-                throw new ArgumentNullException(nameof(exits));
+                status = PlayerExitStatus.InvalidSimultaneousExits;
             }
-
-            if (chooseRandomCardIndex == null)
+            else if (chooseRandomCardIndex == null)
             {
-                throw new ArgumentNullException(nameof(chooseRandomCardIndex));
+                status = PlayerExitStatus.MissingRandomSelector;
             }
-
-            if (exits.Count < MinimumSimultaneousExitCount || exits.Values.Any(exit => exit == null)
+            else if (exits.Count < MinimumSimultaneousExitCount || exits.Values.Any(exit => exit == null)
                 || exits.Values.Select(exit => exit.EffectiveAtUtc).Distinct().Count() != SingleEffectiveTimeCount)
             {
-                throw new ArgumentException("Las bajas deben tener la misma hora efectiva.", nameof(exits));
+                status = PlayerExitStatus.InvalidSimultaneousExits;
             }
+
+            return status;
         }
 
         private PlayerExitStatus ValidateSimultaneousExits(IReadOnlyDictionary<int, PlayerExit> exits)
@@ -228,17 +238,20 @@ namespace TLMG.Domain.Engine
             return leavesSinglePlayer;
         }
 
-        private static void ValidateExitArguments(PlayerExit exit, Func<int, int> chooseRandomCardIndex)
+        private static PlayerExitStatus ValidateExitArguments(PlayerExit exit, Func<int, int> chooseRandomCardIndex)
         {
+            PlayerExitStatus status = PlayerExitStatus.RoundRestarted;
+
             if (exit == null)
             {
-                throw new ArgumentNullException(nameof(exit));
+                status = PlayerExitStatus.InvalidExit;
+            }
+            else if (chooseRandomCardIndex == null)
+            {
+                status = PlayerExitStatus.MissingRandomSelector;
             }
 
-            if (chooseRandomCardIndex == null)
-            {
-                throw new ArgumentNullException(nameof(chooseRandomCardIndex));
-            }
+            return status;
         }
 
         private PlayerExitStatus ValidateExit(int playerId)

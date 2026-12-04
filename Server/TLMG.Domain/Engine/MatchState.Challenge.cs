@@ -11,11 +11,14 @@ namespace TLMG.Domain.Engine
 
         public ChallengeRevealStatus RevealCard(int playerId, int pileOwnerId, DateTime nowUtc)
         {
-            ValidateUtc(nowUtc);
             ChallengeRevealStatus revealStatus;
             MatchPlayer pileOwner = FindPlayer(pileOwnerId);
 
-            if (FindPlayer(playerId) == null)
+            if (!PlayerExit.IsUtc(nowUtc))
+            {
+                revealStatus = ChallengeRevealStatus.TimeNotUtc;
+            }
+            else if (FindPlayer(playerId) == null)
             {
                 revealStatus = ChallengeRevealStatus.PlayerNotInMatch;
             }

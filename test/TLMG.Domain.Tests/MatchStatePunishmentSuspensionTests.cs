@@ -580,31 +580,26 @@ namespace TLMG.Domain.Tests
             AssertExactlyOneTimeValue(punishment);
         }
 
-        /// <summary>Checks SuspendPunishment_WithTimeThatIsNotUtc_ThrowsArgumentException.</summary>
-        /// <param name="timeKind">Time kind other than UTC.</param>
         [Theory]
         [InlineData(DateTimeKind.Local)]
         [InlineData(DateTimeKind.Unspecified)]
-        public void SuspendPunishment_WithTimeThatIsNotUtc_ThrowsArgumentException(DateTimeKind timeKind)
+        public void SuspendPunishment_WithTimeThatIsNotUtc_RejectsInput(DateTimeKind timeKind)
         {
             // Arrange
             MatchState match = CreateBlindPunishment();
             DateTime notUtcTime = DateTime.SpecifyKind(_disconnectUtc, timeKind);
 
             // Act
-            Action suspendPunishment = () => match.SuspendPunishment(PlayerAId, notUtcTime);
+            PunishmentStatus status = match.SuspendPunishment(PlayerAId, notUtcTime);
 
-            // Assert
-            Assert.Throws<ArgumentException>(suspendPunishment);
+            Assert.Equal(PunishmentStatus.TimeNotUtc, status);
             Assert.Equal(_deadlineUtc, match.PendingPunishment.DeadlineUtc);
         }
 
-        /// <summary>Checks ResumePunishment_WithTimeThatIsNotUtc_ThrowsArgumentException.</summary>
-        /// <param name="timeKind">Time kind other than UTC.</param>
         [Theory]
         [InlineData(DateTimeKind.Local)]
         [InlineData(DateTimeKind.Unspecified)]
-        public void ResumePunishment_WithTimeThatIsNotUtc_ThrowsArgumentException(DateTimeKind timeKind)
+        public void ResumePunishment_WithTimeThatIsNotUtc_RejectsInput(DateTimeKind timeKind)
         {
             // Arrange
             MatchState match = CreateBlindPunishment();
@@ -612,17 +607,16 @@ namespace TLMG.Domain.Tests
             DateTime notUtcTime = DateTime.SpecifyKind(_returnUtc, timeKind);
 
             // Act
-            Action resumePunishment = () => match.ResumePunishment(PlayerAId, notUtcTime, cardCount => FirstCardIndex);
+            PunishmentStatus status = match.ResumePunishment(PlayerAId, notUtcTime, cardCount => FirstCardIndex);
 
-            // Assert
-            Assert.Throws<ArgumentException>(resumePunishment);
+            Assert.Equal(PunishmentStatus.TimeNotUtc, status);
             Assert.Equal(_remainingAtDisconnect, match.PendingPunishment.RemainingTime);
         }
 
         private static MatchState CreateMatch(int cardsPerPlayerCount, params int[] playerIdsInOrder)
         {
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(cardsPerPlayerCount);
-            MatchState match = new MatchState(modeRules, playerIdsInOrder);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules modeRules));
+            Assert.True(MatchState.TryCreate(modeRules, playerIdsInOrder, out MatchState match));
 
             return match;
         }

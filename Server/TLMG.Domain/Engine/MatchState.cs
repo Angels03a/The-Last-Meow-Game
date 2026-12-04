@@ -24,16 +24,8 @@ namespace TLMG.Domain.Engine
         private bool _hasAnyCardBeenPlaced;
         private int _successfulChallengeSequence;
 
-        /// <summary>Starts a match with a full hand for each player.</summary>
-        /// <param name="modeRules">Mode rules selected in the room.</param>
-        /// <param name="playerIdsInJoinOrder">Player IDs in room entry order.</param>
-        /// <exception cref="ArgumentNullException">An argument is null.</exception>
-        /// <exception cref="ArgumentOutOfRangeException">There are fewer than 3 or more than 6 players.</exception>
-        /// <exception cref="ArgumentException">A player ID appears more than once.</exception>
-        public MatchState(MatchModeRules modeRules, IReadOnlyList<int> playerIdsInJoinOrder)
+        private MatchState(MatchModeRules modeRules, IReadOnlyList<int> playerIdsInJoinOrder)
         {
-            ValidateMatchSetup(modeRules, playerIdsInJoinOrder);
-
             foreach (int playerId in playerIdsInJoinOrder)
             {
                 _players.Add(new MatchPlayer(playerId, modeRules));
@@ -175,39 +167,24 @@ namespace TLMG.Domain.Engine
             return extraLifeStatus;
         }
 
-        /// <summary>
-        /// Checks for non-null arguments, 3 to 6 players and unique IDs before changing state.
-        /// </summary>
-        private static void ValidateMatchSetup(MatchModeRules modeRules, IReadOnlyList<int> playerIdsInJoinOrder)
+        public static bool TryCreate(
+            MatchModeRules modeRules,
+            IReadOnlyList<int> playerIdsInJoinOrder,
+            out MatchState match)
         {
-            if (modeRules == null)
+            match = null;
+            int[] playerIds = playerIdsInJoinOrder?.ToArray();
+            bool isValid = modeRules != null && playerIds != null
+                && playerIds.Length >= ValidationRules.MinimumPlayersPerMatchCount
+                && playerIds.Length <= ValidationRules.MaximumPlayersPerMatchCount
+                && new HashSet<int>(playerIds).Count == playerIds.Length;
+
+            if (isValid)
             {
-                throw new ArgumentNullException(nameof(modeRules));
+                match = new MatchState(modeRules, playerIds);
             }
 
-            if (playerIdsInJoinOrder == null)
-            {
-                throw new ArgumentNullException(nameof(playerIdsInJoinOrder));
-            }
-
-            bool hasValidPlayerCount = playerIdsInJoinOrder.Count >= ValidationRules.MinimumPlayersPerMatchCount
-                && playerIdsInJoinOrder.Count <= ValidationRules.MaximumPlayersPerMatchCount;
-
-            if (!hasValidPlayerCount)
-            {
-                throw new ArgumentOutOfRangeException(nameof(playerIdsInJoinOrder));
-            }
-
-            if (new HashSet<int>(playerIdsInJoinOrder).Count != playerIdsInJoinOrder.Count)
-            {
-                throw new ArgumentException("Un jugador se repite.", nameof(playerIdsInJoinOrder));
-            }
-        }
-
-        /// <summary>The engine uses only UTC time supplied by the server and never reads the clock itself.</summary>
-        private static void ValidateUtc(DateTime nowUtc)
-        {
-            PlayerExit.ValidateUtc(nowUtc, nameof(nowUtc));
+            return isValid;
         }
 
         /// <summary>

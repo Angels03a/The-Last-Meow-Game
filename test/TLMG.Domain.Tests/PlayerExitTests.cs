@@ -22,7 +22,7 @@ namespace TLMG.Domain.Tests
             DateTime startedAtUtc = _startedAtUtc;
 
             // Act
-            PlayerExit exit = PlayerExit.CreateDisconnection(startedAtUtc, _effectiveAtUtc);
+            Assert.True(PlayerExit.TryCreateDisconnection(startedAtUtc, _effectiveAtUtc, out PlayerExit exit));
 
             // Assert
             Assert.Equal(PlayerExitCause.Disconnection, exit.Cause);
@@ -38,7 +38,7 @@ namespace TLMG.Domain.Tests
             DateTime atUtc = _effectiveAtUtc;
 
             // Act
-            PlayerExit exit = PlayerExit.CreateVoluntary(atUtc);
+            Assert.True(PlayerExit.TryCreateVoluntary(atUtc, out PlayerExit exit));
 
             // Assert
             Assert.Equal(PlayerExitCause.Voluntary, exit.Cause);
@@ -46,72 +46,54 @@ namespace TLMG.Domain.Tests
             Assert.Equal(atUtc, exit.EffectiveAtUtc);
         }
 
-        /// <summary>Checks PlayerExit_WithStartAfterEffective_ThrowsArgumentException.</summary>
         [Fact]
-        public void PlayerExit_WithStartAfterEffective_ThrowsArgumentException()
+        public void PlayerExit_WithStartAfterEffective_RejectsInput()
         {
             // Arrange
             DateTime startedAtUtc = _effectiveAtUtc;
 
             // Act
-            Action createExit = () => PlayerExit.CreateDisconnection(startedAtUtc, _startedAtUtc);
-
-            // Assert
-            ArgumentException exception = Assert.Throws<ArgumentException>(createExit);
-            Assert.Equal("startedAtUtc", exception.ParamName);
+            Assert.False(PlayerExit.TryCreateDisconnection(startedAtUtc, _startedAtUtc, out PlayerExit exit));
+            Assert.Null(exit);
         }
 
-        /// <summary>Checks PlayerExit_WithStartThatIsNotUtc_ThrowsArgumentException.</summary>
-        /// <param name="timeKind">Time kind other than UTC.</param>
         [Theory]
         [InlineData(DateTimeKind.Local)]
         [InlineData(DateTimeKind.Unspecified)]
-        public void PlayerExit_WithStartThatIsNotUtc_ThrowsArgumentException(DateTimeKind timeKind)
+        public void PlayerExit_WithStartThatIsNotUtc_RejectsInput(DateTimeKind timeKind)
         {
             // Arrange
             DateTime startedAt = DateTime.SpecifyKind(_startedAtUtc, timeKind);
 
             // Act
-            Action createExit = () => PlayerExit.CreateDisconnection(startedAt, _effectiveAtUtc);
-
-            // Assert
-            ArgumentException exception = Assert.Throws<ArgumentException>(createExit);
-            Assert.Equal("startedAtUtc", exception.ParamName);
+            Assert.False(PlayerExit.TryCreateDisconnection(startedAt, _effectiveAtUtc, out PlayerExit exit));
+            Assert.Null(exit);
         }
 
-        /// <summary>Checks PlayerExit_WithEffectiveTimeThatIsNotUtc_ThrowsArgumentException.</summary>
-        /// <param name="timeKind">Time kind other than UTC.</param>
         [Theory]
         [InlineData(DateTimeKind.Local)]
         [InlineData(DateTimeKind.Unspecified)]
-        public void PlayerExit_WithEffectiveTimeThatIsNotUtc_ThrowsArgumentException(DateTimeKind timeKind)
+        public void PlayerExit_WithEffectiveTimeThatIsNotUtc_RejectsInput(DateTimeKind timeKind)
         {
             // Arrange
             DateTime effectiveAt = DateTime.SpecifyKind(_effectiveAtUtc, timeKind);
 
             // Act
-            Action createExit = () => PlayerExit.CreateDisconnection(_startedAtUtc, effectiveAt);
-
-            // Assert
-            ArgumentException exception = Assert.Throws<ArgumentException>(createExit);
-            Assert.Equal("effectiveAtUtc", exception.ParamName);
+            Assert.False(PlayerExit.TryCreateDisconnection(_startedAtUtc, effectiveAt, out PlayerExit exit));
+            Assert.Null(exit);
         }
 
-        /// <summary>Checks CreateVoluntary_WithTimeThatIsNotUtc_ThrowsArgumentException.</summary>
-        /// <param name="timeKind">Time kind other than UTC.</param>
         [Theory]
         [InlineData(DateTimeKind.Local)]
         [InlineData(DateTimeKind.Unspecified)]
-        public void CreateVoluntary_WithTimeThatIsNotUtc_ThrowsArgumentException(DateTimeKind timeKind)
+        public void CreateVoluntary_WithTimeThatIsNotUtc_RejectsInput(DateTimeKind timeKind)
         {
             // Arrange
             DateTime at = DateTime.SpecifyKind(_startedAtUtc, timeKind);
 
             // Act
-            Action createExit = () => PlayerExit.CreateVoluntary(at);
-
-            // Assert
-            Assert.Throws<ArgumentException>(createExit);
+            Assert.False(PlayerExit.TryCreateVoluntary(at, out PlayerExit exit));
+            Assert.Null(exit);
         }
     }
 }

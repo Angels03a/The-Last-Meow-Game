@@ -353,13 +353,13 @@ namespace TLMG.Domain.Tests
         }
 
         [Fact]
-        public void ExpirePunishment_WithNullRandomFunction_ThrowsArgumentNullException()
+        public void ExpirePunishment_WithNullRandomFunction_RejectsInput()
         {
             MatchState match = CreateBlindPunishment();
 
-            Exception thrown = Record.Exception(() => match.ExpirePunishment(_deadlineUtc, null));
+            PunishmentStatus status = match.ExpirePunishment(_deadlineUtc, null);
 
-            Assert.IsType<ArgumentNullException>(thrown);
+            Assert.Equal(PunishmentStatus.MissingRandomSelector, status);
             Assert.NotNull(match.PendingPunishment);
         }
 
@@ -400,43 +400,42 @@ namespace TLMG.Domain.Tests
         [Theory]
         [InlineData(DateTimeKind.Local)]
         [InlineData(DateTimeKind.Unspecified)]
-        public void ChoosePunishmentCard_WithTimeThatIsNotUtc_ThrowsArgumentException(DateTimeKind timeKind)
+        public void ChoosePunishmentCard_WithTimeThatIsNotUtc_RejectsInput(DateTimeKind timeKind)
         {
             MatchState match = CreateBlindPunishment();
             DateTime notUtcTime = DateTime.SpecifyKind(_nowUtc, timeKind);
 
-            Exception thrown = Record.Exception(
-                () => match.ChoosePunishmentCard(PlayerBId, FirstCardIndex, notUtcTime));
+            PunishmentStatus status = match.ChoosePunishmentCard(PlayerBId, FirstCardIndex, notUtcTime);
 
-            Assert.IsType<ArgumentException>(thrown);
+            Assert.Equal(PunishmentStatus.TimeNotUtc, status);
             Assert.NotNull(match.PendingPunishment);
         }
 
         [Theory]
         [InlineData(DateTimeKind.Local)]
         [InlineData(DateTimeKind.Unspecified)]
-        public void ExpirePunishment_WithTimeThatIsNotUtc_ThrowsArgumentException(DateTimeKind timeKind)
+        public void ExpirePunishment_WithTimeThatIsNotUtc_RejectsInput(DateTimeKind timeKind)
         {
             MatchState match = CreateBlindPunishment();
             DateTime notUtcTime = DateTime.SpecifyKind(_deadlineUtc, timeKind);
 
-            Exception thrown = Record.Exception(() => match.ExpirePunishment(notUtcTime, cardCount => FirstCardIndex));
+            PunishmentStatus status = match.ExpirePunishment(notUtcTime, cardCount => FirstCardIndex);
 
-            Assert.IsType<ArgumentException>(thrown);
+            Assert.Equal(PunishmentStatus.TimeNotUtc, status);
             Assert.NotNull(match.PendingPunishment);
         }
 
         [Theory]
         [InlineData(DateTimeKind.Local)]
         [InlineData(DateTimeKind.Unspecified)]
-        public void RevealCard_WithTimeThatIsNotUtc_ThrowsArgumentException(DateTimeKind timeKind)
+        public void RevealCard_WithTimeThatIsNotUtc_RejectsInput(DateTimeKind timeKind)
         {
             MatchState match = CreateBlindPunishmentReadyToFail();
             DateTime notUtcTime = DateTime.SpecifyKind(_nowUtc, timeKind);
 
-            Exception thrown = Record.Exception(() => match.RevealCard(PlayerAId, PlayerBId, notUtcTime));
+            ChallengeRevealStatus status = match.RevealCard(PlayerAId, PlayerBId, notUtcTime);
 
-            Assert.IsType<ArgumentException>(thrown);
+            Assert.Equal(ChallengeRevealStatus.TimeNotUtc, status);
             Assert.Equal(RoundPhase.ChallengeReady, match.Phase);
         }
 
@@ -493,8 +492,8 @@ namespace TLMG.Domain.Tests
 
         private static MatchState CreateMatch(int cardsPerPlayerCount, params int[] playerIdsInOrder)
         {
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(cardsPerPlayerCount);
-            MatchState match = new MatchState(modeRules, playerIdsInOrder);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules modeRules));
+            Assert.True(MatchState.TryCreate(modeRules, playerIdsInOrder, out MatchState match));
 
             return match;
         }

@@ -185,7 +185,8 @@ namespace TLMG.Client.Navigation
             else if (screenId == ScreenId.FugitiveKitten)
             {
                 screenEntry = new ScreenEntry(null, null);
-                if (parameter is Guid matchId)
+                if (parameter is Guid matchId && _navigationManager != null
+                    && _matchConnection != null && _lobbyConnection != null)
                 {
                     FugitiveKittenViewModel fugitiveKittenViewModel = new FugitiveKittenViewModel(
                         _navigationManager, _matchConnection, _lobbyConnection, matchId);
@@ -194,7 +195,7 @@ namespace TLMG.Client.Navigation
                 }
                 else
                 {
-                    _log.Warn("Falta el identificador de la partida para el gatito fugitivo.");
+                    _log.Warn("No se pudo inicializar la pantalla del gatito fugitivo.");
                 }
             }
             else if (screenId == ScreenId.MatchClosed)

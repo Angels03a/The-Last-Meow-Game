@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 using Xunit;
@@ -354,37 +355,31 @@ namespace TLMG.Domain.Tests
             Assert.Equal(matchBeforeExit, DescribeMatch(match));
         }
 
-        /// <summary>Checks RemovePlayer_WithNullExit_ThrowsArgumentNullExceptionWithoutChange.</summary>
         [Fact]
-        public void RemovePlayer_WithNullExit_ThrowsArgumentNullExceptionWithoutChange()
+        public void RemovePlayer_WithNullExit_RejectsWithoutChange()
         {
             // Arrange
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId, PlayerDId);
             string matchBeforeExit = DescribeMatch(match);
 
             // Act
-            Action removePlayer = () => match.RemovePlayer(PlayerBId, null, _pickFirstCard);
+            PlayerExitStatus status = match.RemovePlayer(PlayerBId, null, _pickFirstCard);
 
-            // Assert
-            ArgumentNullException exception = Assert.Throws<ArgumentNullException>(removePlayer);
-            Assert.Equal("exit", exception.ParamName);
+            Assert.Equal(PlayerExitStatus.InvalidExit, status);
             Assert.Equal(matchBeforeExit, DescribeMatch(match));
         }
 
-        /// <summary>Checks RemovePlayer_WithNullRandomSelector_ThrowsArgumentNullExceptionWithoutChange.</summary>
         [Fact]
-        public void RemovePlayer_WithNullRandomSelector_ThrowsArgumentNullExceptionWithoutChange()
+        public void RemovePlayer_WithNullRandomSelector_RejectsWithoutChange()
         {
             // Arrange
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId, PlayerDId);
             string matchBeforeExit = DescribeMatch(match);
 
             // Act
-            Action removePlayer = () => match.RemovePlayer(PlayerBId, PlayerExit.CreateVoluntary(_startUtc), null);
+            PlayerExitStatus status = match.RemovePlayer(PlayerBId, CreateVoluntaryExit(_startUtc), null);
 
-            // Assert
-            ArgumentNullException exception = Assert.Throws<ArgumentNullException>(removePlayer);
-            Assert.Equal("chooseRandomCardIndex", exception.ParamName);
+            Assert.Equal(PlayerExitStatus.MissingRandomSelector, status);
             Assert.Equal(matchBeforeExit, DescribeMatch(match));
         }
 
@@ -478,10 +473,10 @@ namespace TLMG.Domain.Tests
         public void RoundNumber_WhenMatchStarts_IsOne()
         {
             // Arrange
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(FourCardsPerPlayer);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules modeRules));
 
             // Act
-            MatchState match = new MatchState(modeRules, new[] { PlayerAId, PlayerBId, PlayerCId });
+            Assert.True(MatchState.TryCreate(modeRules, new[] { PlayerAId, PlayerBId, PlayerCId }, out MatchState match));
 
             // Assert
             Assert.Equal(FirstRoundNumber, match.RoundNumber);
@@ -553,6 +548,38 @@ namespace TLMG.Domain.Tests
             match.RevealCard(PlayerAId, PlayerBId, _startUtc);
         }
 
+        [Fact]
+        public void RemoveSimultaneousPlayers_WithInvalidBatch_ValidatesEveryExitBeforeApplyingAny()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            string before = DescribeMatch(match);
+            PlayerExit exit = CreateVoluntaryExit(_startUtc);
+            Dictionary<int, PlayerExit> exits = new Dictionary<int, PlayerExit> { [PlayerAId] = exit };
+
+            Assert.Equal(PlayerExitStatus.InvalidSimultaneousExits, match.RemoveSimultaneousPlayers(null, null));
+            Assert.Equal(PlayerExitStatus.MissingRandomSelector, match.RemoveSimultaneousPlayers(exits, null));
+            Assert.Equal(PlayerExitStatus.InvalidSimultaneousExits, match.RemoveSimultaneousPlayers(exits, _pickFirstCard));
+            exits[PlayerBId] = null;
+            Assert.Equal(PlayerExitStatus.InvalidSimultaneousExits, match.RemoveSimultaneousPlayers(exits, _pickFirstCard));
+            exits[PlayerBId] = CreateVoluntaryExit(_startUtc.AddTicks(TimeSpan.TicksPerSecond));
+            Assert.Equal(PlayerExitStatus.InvalidSimultaneousExits, match.RemoveSimultaneousPlayers(exits, _pickFirstCard));
+            exits[PlayerBId] = exit;
+            exits[UnknownPlayerId] = exit;
+            Assert.Equal(PlayerExitStatus.PlayerNotInMatch, match.RemoveSimultaneousPlayers(exits, _pickFirstCard));
+
+            Assert.Equal(before, DescribeMatch(match));
+            Assert.All(match.Players, player => Assert.Null(player.Exit));
+        }
+
+        [Fact]
+        public void PlayerExitStatus_Members_KeepExistingOrdinals()
+        {
+            const int OriginalLastOrdinal = 9;
+            const int ExpectedMemberCount = 13;
+            Assert.Equal(OriginalLastOrdinal, (int)PlayerExitStatus.RandomIndexNotValid);
+            Assert.Equal(ExpectedMemberCount, Enum.GetNames(typeof(PlayerExitStatus)).Length);
+        }
+
         private static MatchState CreateMatchWithBlindPunishment()
         {
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId, PlayerDId);
@@ -593,8 +620,8 @@ namespace TLMG.Domain.Tests
 
         private static MatchState CreateMatch(int cardsPerPlayerCount, params int[] playerIdsInOrder)
         {
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(cardsPerPlayerCount);
-            MatchState match = new MatchState(modeRules, playerIdsInOrder);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules modeRules));
+            Assert.True(MatchState.TryCreate(modeRules, playerIdsInOrder, out MatchState match));
 
             return match;
         }
@@ -699,7 +726,13 @@ namespace TLMG.Domain.Tests
 
         private static PlayerExitStatus LeaveNow(MatchState match, int playerId)
         {
-            return match.RemovePlayer(playerId, PlayerExit.CreateVoluntary(_startUtc), _pickFirstCard);
+            return match.RemovePlayer(playerId, CreateVoluntaryExit(_startUtc), _pickFirstCard);
+        }
+
+        private static PlayerExit CreateVoluntaryExit(DateTime atUtc)
+        {
+            Assert.True(PlayerExit.TryCreateVoluntary(atUtc, out PlayerExit exit));
+            return exit;
         }
     }
 }

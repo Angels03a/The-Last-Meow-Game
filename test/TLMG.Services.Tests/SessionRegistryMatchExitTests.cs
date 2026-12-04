@@ -28,6 +28,57 @@ namespace TLMG.Services.Tests
         private const int OrphanUserId = 1;
         private const int UnrelatedUserId = 90;
 
+        [Theory]
+        [InlineData(DateTimeKind.Unspecified)]
+        [InlineData(DateTimeKind.Local)]
+        public void LeaveRoom_WithInvalidClock_PreservesMembershipAndSubscription(DateTimeKind clockKind)
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
+            scenario.SubscribeAll();
+            int userId = scenario.CreatorUserId;
+            int version = scenario.ReadVersionAs(userId);
+            scenario.Clock.SetKind(clockKind);
+
+            LobbyMembershipChange change = scenario.Registry.LeaveRoom(
+                scenario.TokenOf(userId),
+                out IReadOnlyList<MatchViewDelivery> deliveries);
+            Assert.Equal(LobbyChangeStatus.DataFailure, change.Status);
+            Assert.Empty(deliveries);
+            Assert.False(scenario.CloseMatchChannelOf(userId));
+
+            scenario.Clock.SetKind(DateTimeKind.Utc);
+            MatchDelivery placed = scenario.Place(userId, MatchCardKind.Safe);
+            Assert.True(placed.IsSuccess);
+            Assert.All(placed.ViewDeliveries, item => Assert.Equal(version + 1, item.MatchView.Version));
+        }
+
+        [Theory]
+        [InlineData(DateTimeKind.Unspecified)]
+        [InlineData(DateTimeKind.Local)]
+        public void Subscribe_WithInvalidClock_PreservesPendingGraceUntilExpiry(DateTimeKind clockKind)
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
+            scenario.SubscribeAll();
+            int userId = scenario.CreatorUserId;
+            Assert.True(scenario.CloseMatchChannelOf(userId));
+            int version = scenario.ReadVersionAs(scenario.UserIds[1]);
+            scenario.Clock.SetKind(clockKind);
+            scenario.Clock.Advance(TimeSpan.FromSeconds(GraceSeconds));
+
+            MatchDelivery rejected = scenario.Subscribe(userId);
+            Assert.False(rejected.IsSuccess);
+            Assert.Equal(ErrorKeys.Common.Unexpected, rejected.ErrorKey);
+            Assert.Empty(rejected.ViewDeliveries);
+
+            scenario.Clock.SetKind(DateTimeKind.Utc);
+            MatchDelivery expired = scenario.Subscribe(userId);
+            Assert.False(expired.IsSuccess);
+            Assert.Equal(MatchErrorKeys.NotInMatch, expired.ErrorKey);
+            Assert.NotEmpty(expired.ViewDeliveries);
+            Assert.All(expired.ViewDeliveries, item => Assert.Equal(version + 1, item.MatchView.Version));
+            Assert.Empty(scenario.Subscribe(userId).ViewDeliveries);
+        }
+
         [Fact]
         public void LeaveRoom_VoluntaryDuringMatch_RemovesPlayerFromEngineAndRestartsRound()
         {

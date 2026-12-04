@@ -21,8 +21,6 @@ namespace TLMG.Domain.Tests
         private const int ThreePlayers = 3;
         private const int SixPlayers = 6;
         private const CardKind UndefinedCardKind = (CardKind)99;
-        private const string ModeRulesParameterName = "modeRules";
-        private const string PlayersParameterName = "playerIdsInJoinOrder";
 
         /// <summary>Checks Constructor_WithSupportedMode_DealsFatalCatsAndSafeCardsToEveryPlayer.</summary>
         [Theory]
@@ -76,10 +74,10 @@ namespace TLMG.Domain.Tests
         {
             // Arrange
             List<int> joinOrder = new List<int> { ThirdPlayerId, FirstPlayerId, SecondPlayerId };
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(FourCardsPerPlayer);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules modeRules));
 
             // Act
-            MatchState match = new MatchState(modeRules, joinOrder);
+            Assert.True(MatchState.TryCreate(modeRules, joinOrder, out MatchState match));
 
             // Assert
             Assert.Equal(joinOrder, match.Players.Select(player => player.PlayerId));
@@ -109,69 +107,56 @@ namespace TLMG.Domain.Tests
             Assert.Equal(playerCount, match.Players.Count);
         }
 
-        /// <summary>Checks Constructor_WithTooFewPlayers_ThrowsArgumentOutOfRange.</summary>
         [Theory]
         [InlineData(0)]
         [InlineData(1)]
         [InlineData(2)]
-        public void Constructor_WithTooFewPlayers_ThrowsArgumentOutOfRange(int playerCount)
+        public void Constructor_WithTooFewPlayers_RejectsInput(int playerCount)
         {
             // Act
-            Exception thrown = Record.Exception(() => CreateMatch(FourCardsPerPlayer, playerCount));
-
-            // Assert
-            Assert.IsType<ArgumentOutOfRangeException>(thrown);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules rules));
+            Assert.False(MatchState.TryCreate(rules, Enumerable.Range(FirstPlayerId, playerCount).ToArray(), out MatchState match));
+            Assert.Null(match);
         }
 
-        /// <summary>Checks Constructor_WithTooManyPlayers_ThrowsArgumentOutOfRange.</summary>
         [Theory]
         [InlineData(7)]
         [InlineData(10)]
-        public void Constructor_WithTooManyPlayers_ThrowsArgumentOutOfRange(int playerCount)
+        public void Constructor_WithTooManyPlayers_RejectsInput(int playerCount)
         {
             // Act
-            Exception thrown = Record.Exception(() => CreateMatch(FourCardsPerPlayer, playerCount));
-
-            // Assert
-            Assert.IsType<ArgumentOutOfRangeException>(thrown);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules rules));
+            Assert.False(MatchState.TryCreate(rules, Enumerable.Range(FirstPlayerId, playerCount).ToArray(), out MatchState match));
+            Assert.Null(match);
         }
 
-        /// <summary>Checks Constructor_WithDuplicatePlayerIds_ThrowsArgumentException.</summary>
         [Fact]
-        public void Constructor_WithDuplicatePlayerIds_ThrowsArgumentException()
+        public void Constructor_WithDuplicatePlayerIds_RejectsInput()
         {
             // Arrange
             List<int> playerIds = new List<int> { FirstPlayerId, SecondPlayerId, FirstPlayerId };
 
             // Act
-            Exception thrown = Record.Exception(
-                () => new MatchState(MatchModeRules.CreateFromCardsPerPlayerCount(FourCardsPerPlayer), playerIds));
-
-            // Assert
-            Assert.IsType<ArgumentException>(thrown);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules rules));
+            Assert.False(MatchState.TryCreate(rules, playerIds, out MatchState match));
+            Assert.Null(match);
         }
 
-        /// <summary>Checks Constructor_WithNullModeRules_ThrowsArgumentNullException.</summary>
         [Fact]
-        public void Constructor_WithNullModeRules_ThrowsArgumentNullException()
+        public void Constructor_WithNullModeRules_RejectsInput()
         {
             // Act
-            Exception thrown = Record.Exception(() => new MatchState(null, new List<int> { 1, 2, 3 }));
-
-            // Assert
-            Assert.IsType<ArgumentNullException>(thrown);
+            Assert.False(MatchState.TryCreate(null, new List<int> { 1, 2, 3 }, out MatchState match));
+            Assert.Null(match);
         }
 
-        /// <summary>Checks Constructor_WithNullPlayers_ThrowsArgumentNullException.</summary>
         [Fact]
-        public void Constructor_WithNullPlayers_ThrowsArgumentNullException()
+        public void Constructor_WithNullPlayers_RejectsInput()
         {
             // Act
-            Exception thrown = Record.Exception(
-                () => new MatchState(MatchModeRules.CreateFromCardsPerPlayerCount(FourCardsPerPlayer), null));
-
-            // Assert
-            Assert.IsType<ArgumentNullException>(thrown);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules rules));
+            Assert.False(MatchState.TryCreate(rules, null, out MatchState match));
+            Assert.Null(match);
         }
 
         /// <summary>Checks PlaceCard_WithSafeCardOnTurn_ReturnsPlacedAndMovesCardToPile.</summary>
@@ -435,42 +420,32 @@ namespace TLMG.Domain.Tests
         public void Constructor_WithBothArgumentsNull_ReportsModeRulesFirst()
         {
             // Act
-            Exception thrown = Record.Exception(() => new MatchState(null, null));
-
-            // Assert
-            ArgumentNullException nullException = Assert.IsType<ArgumentNullException>(thrown);
-            Assert.Equal(ModeRulesParameterName, nullException.ParamName);
+            Assert.False(MatchState.TryCreate(null, null, out MatchState match));
+            Assert.Null(match);
         }
 
-        /// <summary>Checks Constructor_WithTooFewPlayersThatRepeat_ReportsCountBeforeDuplicates.</summary>
         [Fact]
-        public void Constructor_WithTooFewPlayersThatRepeat_ReportsCountBeforeDuplicates()
+        public void Constructor_WithTooFewPlayersThatRepeat_RejectsConfiguration()
         {
             // Arrange
             List<int> playerIds = new List<int> { FirstPlayerId, FirstPlayerId };
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(FourCardsPerPlayer);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules modeRules));
 
             // Act
-            Exception thrown = Record.Exception(() => new MatchState(modeRules, playerIds));
-
-            // Assert
-            Assert.IsType<ArgumentOutOfRangeException>(thrown);
+            Assert.False(MatchState.TryCreate(modeRules, playerIds, out MatchState match));
+            Assert.Null(match);
         }
 
-        /// <summary>Checks Constructor_WithDuplicatePlayerIds_ReportsPlayersParameter.</summary>
         [Fact]
-        public void Constructor_WithDuplicatePlayerIds_ReportsPlayersParameter()
+        public void Constructor_WithDuplicatePlayerIds_RejectsConfiguration()
         {
             // Arrange
             List<int> playerIds = new List<int> { FirstPlayerId, SecondPlayerId, FirstPlayerId };
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(FourCardsPerPlayer);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules modeRules));
 
             // Act
-            Exception thrown = Record.Exception(() => new MatchState(modeRules, playerIds));
-
-            // Assert
-            ArgumentException duplicateException = Assert.IsType<ArgumentException>(thrown);
-            Assert.Equal(PlayersParameterName, duplicateException.ParamName);
+            Assert.False(MatchState.TryCreate(modeRules, playerIds, out MatchState match));
+            Assert.Null(match);
         }
 
         /// <summary>Checks ModeRules_Always_HasNoPublicSetter.</summary>
@@ -505,8 +480,8 @@ namespace TLMG.Domain.Tests
         private static MatchState CreateMatch(int cardsPerPlayerCount, int playerCount)
         {
             List<int> playerIds = Enumerable.Range(FirstPlayerId, playerCount).ToList();
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(cardsPerPlayerCount);
-            MatchState match = new MatchState(modeRules, playerIds);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules modeRules));
+            Assert.True(MatchState.TryCreate(modeRules, playerIds, out MatchState match));
 
             return match;
         }

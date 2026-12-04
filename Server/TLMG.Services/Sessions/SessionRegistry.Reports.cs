@@ -1,29 +1,35 @@
 ﻿using System;
 using System.Collections.Generic;
 
+using TLMG.Contracts.DataContracts;
+using TLMG.Domain.Constants;
+using TLMG.Domain.Engine;
 using TLMG.Domain.Repositories;
 using TLMG.Services.Helpers;
+using TLMG.Services.Moderation;
 
 namespace TLMG.Services.Sessions
 {
     public partial class SessionRegistry : IReportSessionAccess
     {
-        public bool TryPrepareReport(string sessionToken, PlayerReport report)
+        public OperationResult PrepareReport(string sessionToken, PlayerReport report, out DateTime operationTimeUtc)
         {
-            bool wasPrepared = false;
+            operationTimeUtc = _readUtcNow();
+            OperationResult result = new OperationResult { ErrorKey = ErrorKeys.Common.Unexpected };
 
-            if (!string.IsNullOrEmpty(sessionToken) && report != null)
+            if (PlayerExit.IsUtc(operationTimeUtc) && !string.IsNullOrEmpty(sessionToken) && report != null)
             {
                 lock (_sessionsLock)
                 {
-                    wasPrepared = TryPrepareReportInLock(sessionToken, report);
+                    bool isEligible = TryPrepareReportInLock(sessionToken, report);
+                    result = CreateMatchActionResult(isEligible, ReportService.ReportTargetUnavailableErrorKey);
                 }
             }
 
-            return wasPrepared;
+            return result;
         }
 
-        public IReadOnlyList<Action> RevokeSanctionedSession(int userId)
+        public IReadOnlyList<Action> RevokeSanctionedSession(int userId, DateTime operationTimeUtc)
         {
             IReadOnlyList<Action> notifications = Array.Empty<Action>();
             SessionEnd sessionEnd = null;
@@ -33,10 +39,10 @@ namespace TLMG.Services.Sessions
             {
                 string sessionToken;
                 PlayerSession session;
-                if (_tokensByUserId.TryGetValue(userId, out sessionToken)
+                if (PlayerExit.IsUtc(operationTimeUtc) && _tokensByUserId.TryGetValue(userId, out sessionToken)
                     && _sessionsByToken.TryGetValue(sessionToken, out session))
                 {
-                    sessionEnd = EndSessionInLock(session, RoomExitCause.Sanctioned);
+                    sessionEnd = EndSessionInLock(session, RoomExitCause.Sanctioned, operationTimeUtc);
                     wasRevoked = true;
                 }
             }

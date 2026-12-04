@@ -6,15 +6,6 @@ namespace TLMG.Domain.Engine
     {
         private PlayerExit(DateTime startedAtUtc, DateTime effectiveAtUtc, PlayerExitCause cause)
         {
-            ValidateUtc(startedAtUtc, nameof(startedAtUtc));
-            ValidateUtc(effectiveAtUtc, nameof(effectiveAtUtc));
-
-            if (startedAtUtc > effectiveAtUtc)
-            {
-                throw new ArgumentException("El inicio no puede ser posterior a la salida efectiva.",
-                    nameof(startedAtUtc));
-            }
-
             StartedAtUtc = startedAtUtc;
             EffectiveAtUtc = effectiveAtUtc;
             Cause = cause;
@@ -26,40 +17,61 @@ namespace TLMG.Domain.Engine
 
         public PlayerExitCause Cause { get; }
 
-        public static PlayerExit CreateVoluntary(DateTime atUtc)
+        public static bool TryCreateVoluntary(DateTime atUtc, out PlayerExit exit)
         {
-            PlayerExit exit = new PlayerExit(atUtc, atUtc, PlayerExitCause.Voluntary);
+            bool isValid = IsUtc(atUtc);
+            exit = null;
 
-            return exit;
-        }
-
-        public static PlayerExit CreateDisconnection(DateTime startedAtUtc, DateTime effectiveAtUtc)
-        {
-            PlayerExit exit = new PlayerExit(startedAtUtc, effectiveAtUtc, PlayerExitCause.Disconnection);
-
-            return exit;
-        }
-
-        public static PlayerExit CreateVotedOut(DateTime atUtc)
-        {
-            PlayerExit exit = new PlayerExit(atUtc, atUtc, PlayerExitCause.VotedOut);
-
-            return exit;
-        }
-
-        public static PlayerExit CreateSanctioned(DateTime atUtc)
-        {
-            PlayerExit exit = new PlayerExit(atUtc, atUtc, PlayerExitCause.Sanctioned);
-
-            return exit;
-        }
-
-        internal static void ValidateUtc(DateTime utcTime, string parameterName)
-        {
-            if (utcTime.Kind != DateTimeKind.Utc)
+            if (isValid)
             {
-                throw new ArgumentException("La hora debe ser UTC.", parameterName);
+                exit = new PlayerExit(atUtc, atUtc, PlayerExitCause.Voluntary);
             }
+
+            return isValid;
+        }
+
+        public static bool TryCreateDisconnection(DateTime startedAtUtc, DateTime effectiveAtUtc, out PlayerExit exit)
+        {
+            bool isValid = IsUtc(startedAtUtc) && IsUtc(effectiveAtUtc) && startedAtUtc <= effectiveAtUtc;
+            exit = null;
+
+            if (isValid)
+            {
+                exit = new PlayerExit(startedAtUtc, effectiveAtUtc, PlayerExitCause.Disconnection);
+            }
+
+            return isValid;
+        }
+
+        public static bool TryCreateVotedOut(DateTime atUtc, out PlayerExit exit)
+        {
+            bool isValid = IsUtc(atUtc);
+            exit = null;
+
+            if (isValid)
+            {
+                exit = new PlayerExit(atUtc, atUtc, PlayerExitCause.VotedOut);
+            }
+
+            return isValid;
+        }
+
+        public static bool TryCreateSanctioned(DateTime atUtc, out PlayerExit exit)
+        {
+            bool isValid = IsUtc(atUtc);
+            exit = null;
+
+            if (isValid)
+            {
+                exit = new PlayerExit(atUtc, atUtc, PlayerExitCause.Sanctioned);
+            }
+
+            return isValid;
+        }
+
+        public static bool IsUtc(DateTime time)
+        {
+            return time.Kind == DateTimeKind.Utc;
         }
     }
 }

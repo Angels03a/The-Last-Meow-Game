@@ -26,7 +26,7 @@ namespace TLMG.Domain.Tests
             int expectedSuccessfulChallengesToWin)
         {
             // Act
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(cardsPerPlayerCount);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules modeRules));
 
             // Assert
             Assert.Equal(cardsPerPlayerCount, modeRules.CardsPerPlayerCount);
@@ -45,27 +45,23 @@ namespace TLMG.Domain.Tests
             bool expectedAllowsExtraLife)
         {
             // Act
-            MatchModeRules modeRules = MatchModeRules.CreateFromCardsPerPlayerCount(cardsPerPlayerCount);
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules modeRules));
 
             // Assert
             Assert.Equal(expectedAllowsExtraLife, modeRules.AllowsExtraLife);
         }
 
-        /// <summary>Checks CreateFromCardsPerPlayerCount_WithUnsupportedCount_ThrowsArgumentOutOfRange.</summary>
         [Theory]
         [InlineData(0)]
         [InlineData(5)]
         [InlineData(7)]
         [InlineData(9)]
         [InlineData(-4)]
-        public void CreateFromCardsPerPlayerCount_WithUnsupportedCount_ThrowsArgumentOutOfRange(int cardsPerPlayerCount)
+        public void CreateFromCardsPerPlayerCount_WithUnsupportedCount_RejectsInput(int cardsPerPlayerCount)
         {
             // Act
-            Exception thrown = Record.Exception(
-                () => MatchModeRules.CreateFromCardsPerPlayerCount(cardsPerPlayerCount));
-
-            // Assert
-            Assert.IsType<ArgumentOutOfRangeException>(thrown);
+            Assert.False(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules rules));
+            Assert.Null(rules);
         }
 
         /// <summary>Checks Properties_Always_HaveNoPublicSetter.</summary>
