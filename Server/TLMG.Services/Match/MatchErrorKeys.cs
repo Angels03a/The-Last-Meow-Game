@@ -137,9 +137,9 @@ namespace TLMG.Services.Match
                 { CardPlacementStatus.MatchFinished, MatchFinished }
             };
 
-        internal static bool IsAcceptedReveal(ChallengeRevealStatus status)
+        internal static bool IsAcceptedReveal(ChallengeRevealStatus revealStatus)
         {
-            return _acceptedRevealStatuses.Contains(status);
+            return _acceptedRevealStatuses.Contains(revealStatus);
         }
 
         /// <summary>Maps the engine result for opening a bid, raising or folding.</summary>

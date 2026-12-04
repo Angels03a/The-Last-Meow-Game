@@ -30,7 +30,9 @@ namespace TLMG.Services.Sessions
                 if (TryValidateMatchIdentityInLock(caller, out playerSession) && callback != null)
                 {
                     MatchRecord matchRecord;
-                    OperationResult result = ValidateMatchSubscriptionInLock(playerSession.UserId, matchId,
+                    OperationResult result = ValidateMatchSubscriptionInLock(
+                        playerSession.UserId,
+                        matchId,
                         out matchRecord);
                     if (result.IsSuccess)
                     {
@@ -216,23 +218,23 @@ namespace TLMG.Services.Sessions
             return isBlindChooser;
         }
 
-        private static bool TryTranslateBlindSlot(int[] order, int slot, out int engineIndex)
+        private static bool TryTranslateBlindSlot(int[] blindSlotOrder, int slot, out int engineIndex)
         {
-            bool isValid = slot >= 0 && slot < order.Length;
+            bool isValid = slot >= 0 && slot < blindSlotOrder.Length;
             engineIndex = slot;
 
             if (isValid)
             {
-                engineIndex = order[slot];
+                engineIndex = blindSlotOrder[slot];
             }
 
             return isValid;
         }
 
-        private static OperationResult CreateMatchActionResult(bool accepted, string rejectionKey)
+        private static OperationResult CreateMatchActionResult(bool isAccepted, string rejectionKey)
         {
             OperationResult result = new OperationResult { ErrorKey = rejectionKey };
-            if (accepted)
+            if (isAccepted)
             {
                 result.IsSuccess = true;
                 result.ErrorKey = string.Empty;
@@ -386,9 +388,9 @@ namespace TLMG.Services.Sessions
 
         private OperationResult ValidateMatchSubscriptionInLock(int userId, Guid matchId, out MatchRecord matchRecord)
         {
-            bool participates = _matchesById.TryGetValue(matchId, out matchRecord)
+            bool hasMatchParticipation = _matchesById.TryGetValue(matchId, out matchRecord)
                 && HasMatchParticipationInLock(userId, matchRecord);
-            return CreateMatchActionResult(participates, MatchErrorKeys.NotInMatch);
+            return CreateMatchActionResult(hasMatchParticipation, MatchErrorKeys.NotInMatch);
         }
 
         private OperationResult ValidateMatchActionInLock(

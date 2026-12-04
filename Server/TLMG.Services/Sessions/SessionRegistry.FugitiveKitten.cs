@@ -85,7 +85,9 @@ namespace TLMG.Services.Sessions
             MatchDelivery delivery;
             lock (_sessionsLock)
             {
-                OperationResult result = ValidateMatchActionInLock(caller, out PlayerSession session,
+                OperationResult result = ValidateMatchActionInLock(
+                    caller,
+                    out PlayerSession session,
                     out MatchRecord match);
                 if (result.IsSuccess)
                 {
