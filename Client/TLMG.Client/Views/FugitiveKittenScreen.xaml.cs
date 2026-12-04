@@ -576,7 +576,9 @@ namespace TLMG.Client.Views
                 horizontal = BoxX;
             }
 
-            if (point == BottomLeftDoorPoint || point == BottomRightDoorPoint || point == BottomBoxPoint)
+            bool isBottomRowPoint = point == BottomLeftDoorPoint || point == BottomRightDoorPoint
+                || point == BottomBoxPoint;
+            if (isBottomRowPoint)
             {
                 vertical = BottomRowY;
             }

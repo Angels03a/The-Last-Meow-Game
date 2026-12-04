@@ -356,7 +356,7 @@ var result = ResolveRound();
 
 2. ## Campos privados {#campos-privados}
 
-Los campos privados deberán nombrarse utilizando camelCase consistente con la regla general del lenguaje.
+Los campos privados e internos deberán nombrarse con el formato `_camelCase`.
 
 Ejemplo correcto
 
@@ -506,7 +506,7 @@ if (!cannotStartMatch)
 public bool CannotStartMatch { get; private set; }
 ```
 
-De forma opcional, un identificador booleano podrá prefijarse con Is, Can o Has, únicamente cuando dicho prefijo aporte claridad adicional sobre el estado que representa.
+Los identificadores booleanos usarán el prefijo is, has, can o was según su significado y con la capitalización correspondiente al identificador.
 
 Ejemplo correcto
 
@@ -680,7 +680,7 @@ public event EventHandler BeforeMatchStart;
 public event EventHandler AfterMatchStart;
 ```
 
-Los métodos manejadores de eventos y las firmas de los delegados deberán incluir siempre los parámetros estándar de .NET: sender (que representa el objeto origen que emite el evento) y e o un argumento derivado de EventArgs (que contiene los datos asociados al evento).
+Los manejadores de eventos y sus delegados usarán los parámetros `sender`, que identifica el origen del evento, y `eventArguments`, de tipo EventArgs o del tipo derivado correspondiente, que contiene los datos del evento.
 
 Ejemplo correcto
 
@@ -1594,7 +1594,7 @@ Excepción: la propiedad Password del PasswordBox no admite enlace de datos. La 
 Ejemplo correcto (el manejador copia la contraseña al ViewModel)
 
 ```c#
-private void PwdPassword_PasswordChanged(object sender, RoutedEventArgs e)
+private void PwdPassword_PasswordChanged(object sender, RoutedEventArgs eventArguments)
 {
     if (sender is PasswordBox passwordBox && DataContext is LoginViewModel viewModel)
     {
@@ -1605,19 +1605,19 @@ private void PwdPassword_PasswordChanged(object sender, RoutedEventArgs e)
 
 2. ## Nombrado de elementos de interfaz {#nombrado-de-elementos-de-interfaz}
 
-Los métodos manejadores de eventos (event handlers) en la capa de UI deberán nombrarse siguiendo el patrón NombreDelControl\_Evento, utilizando PascalCase tanto para el nombre del control (incluyendo su prefijo de tipo) como para el nombre del evento (por ejemplo, BtnLogIn\_Click). Para métodos que gestionan eventos del ciclo de vida de la ventana o vista, se utilizarán los nombres OnScreenLoaded y OnScreenUnloaded. Todos los manejadores de eventos se declararán con visibilidad privada en el code-behind y mantendrán la firma estándar de .NET (object sender, RoutedEventArgs e o el argumento de evento correspondiente). sender es el objeto que originó el evento (por ejemplo, el control) y e contiene los datos del evento. de .NET (object sender, RoutedEventArgs e). La regla de nombres descriptivos de S9.8 aplica a los parámetros de expresiones lambda, no a la firma de los manejadores.
+Los métodos manejadores de eventos (event handlers) en la capa de UI deberán nombrarse siguiendo el patrón NombreDelControl\_Evento, utilizando PascalCase tanto para el nombre del control (incluyendo su prefijo de tipo) como para el nombre del evento (por ejemplo, BtnLogIn\_Click). Para métodos que gestionan eventos del ciclo de vida de la ventana o vista, se utilizarán los nombres OnScreenLoaded y OnScreenUnloaded. Todos los manejadores de eventos se declararán con visibilidad privada en el code-behind y conservarán la firma de .NET con los parámetros `sender` y `eventArguments`. El primero identifica el origen del evento y el segundo contiene sus datos, con el tipo correspondiente al evento.
 
 Ejemplo correcto
 
 ```c#
 private const double HoverOpacity = 0.8;
 
-private void ImgCardBack_MouseEnter(object sender, MouseEventArgs e)
+private void ImgCardBack_MouseEnter(object sender, MouseEventArgs eventArguments)
 {
     imgCardBack.Opacity = HoverOpacity;
 }
 
-private void OnScreenLoaded(object sender, RoutedEventArgs e)
+private void OnScreenLoaded(object sender, RoutedEventArgs eventArguments)
 {
     LanguageManager.LanguageChanged += OnLanguageChanged;
 }
@@ -1626,7 +1626,7 @@ private void OnScreenLoaded(object sender, RoutedEventArgs e)
 Ejemplo incorrecto (acción de negocio en un manejador Click)
 
 ```c#
-private void BtnLogIn_Click(object sender, RoutedEventArgs e)
+private void BtnLogIn_Click(object sender, RoutedEventArgs eventArguments)
 {
     string email = txtEmail.Text;
     string password = pwdPassword.Password;
@@ -2159,7 +2159,7 @@ IEnumerable<string> highScorePlayers = from player in players
 
 8. ## Expresiones lambda y LINQ (reglas de nombres y sintaxis) {#expresiones-lambda-y-linq-(reglas-de-nombres-y-sintaxis)}
 
-Las variables de rango en consultas LINQ y los parámetros en expresiones lambda deberán utilizar nombres descriptivos que identifiquen claramente el elemento procesado; se prohíbe estrictamente el uso de identificadores de una sola letra (como x o e). Todos los parámetros de lambda deberán ser descriptivos (por ejemplo, eventSender, eventArguments, player, Card). En consultas LINQ con sintaxis de consulta, las cláusulas deberán alinearse verticalmente bajo la cláusula inicial from, y la cláusula where deberá anteceder a las operaciones de ordenamiento o proyección.
+Las variables de rango en consultas LINQ y los parámetros en expresiones lambda deberán utilizar nombres descriptivos que identifiquen claramente el elemento procesado; se prohíbe estrictamente el uso de identificadores de una sola letra (como x, a o e). Todos los parámetros de lambda deberán ser descriptivos (por ejemplo, sender, eventArguments, player, card). En consultas LINQ con sintaxis de consulta, las cláusulas deberán alinearse verticalmente bajo la cláusula inicial from, y la cláusula where deberá anteceder a las operaciones de ordenamiento o proyección.
 
 Ejemplo correcto
 
@@ -2636,7 +2636,7 @@ public void ResolveRound(int roundNumber)
 Ejemplo incorrecto (Trace dentro de un temporizador, en cada tick)
 
 ```c#
-private void OnTimerTick(object sender, EventArgs e)
+private void OnTimerTick(object sender, EventArgs eventArguments)
 {
     _log.DebugFormat("Tick ejecutado: {0}.", _tickCount);
     ProcessTick();
@@ -2862,7 +2862,9 @@ if (isRoomOpen && hasFreeSeat && !isMatchStarted && playerRole == PlayerRole.Reg
 
 **Complejidad.** Máximo 10 por método. Evaluar también el flujo de un accesor con lógica propia.
 
-**Tamaño.** Máximo tres parámetros por método y nueve métodos declarados por clase o interfaz. Excluir constructores de ambos límites. Sumar las declaraciones propias de todas las partes de una clase parcial como un solo tipo. En ServiceImplementation, solo se excluyen del límite de nueve métodos las implementaciones de operaciones exigidas por los contratos WCF de §3.10. Contar cada sobrecarga declarada. Las propiedades y sus accesores se revisan como propiedades, sin convertir get y set en métodos ordinarios para el recuento. Excluir miembros generados según §1.3. Mantener las excepciones previamente acordadas para out dentro de su alcance original. Un exceso de parámetros no autoriza una excepción nueva.
+**Tamaño.** Máximo tres parámetros por método, salvo constructores. Cada interfaz o contrato admite hasta diez operaciones públicas, incluyendo las heredadas sin duplicarlas. Cada sobrecarga distinta cuenta como una operación. Se excluyen propiedades, eventos y miembros privados de este límite.
+
+En clases, nueve métodos constituyen una señal de revisión estructural. Contar las sobrecargas y sumar todas las partes de una clase parcial. Excluir constructores y accesores y, en ServiceImplementation, las implementaciones de operaciones exigidas por los contratos WCF de §3.10. Si una responsabilidad coherente justifica superar la referencia, documentar el caso y acordar su interpretación con el equipo. Evitar clases artificiales o divisiones parciales para alterar el recuento. Excluir miembros generados según §1.3. Mantener las excepciones previamente acordadas para out dentro de su alcance original. Un exceso de parámetros no autoriza una excepción nueva.
 
 **C04 — Excepción propuesta, pendiente de ratificación por el equipo.** La regla general de diez operaciones públicas por contrato incluye las heredadas sin duplicarlas. Se propone admitir once exclusivamente en `IFriendsManagerCallback`. Las siete operaciones de amistad y las tres de invitaciones ya se declaran por separado en `IFriendshipManagerCallback` e `IRoomInvitationManagerCallback`. La undécima, `FriendsHeartbeatEcho`, supervisa el canal dúplex que comparten. Mantener la composición respeta el acuerdo de congelar los contratos públicos y el proxy después de su integración.
 
@@ -3246,7 +3248,7 @@ private void ShowStatusMessage()
     _statusMessageTimer.Start();
 }
 
-private void OnStatusMessageTimerTick(object sender, EventArgs e)
+private void OnStatusMessageTimerTick(object sender, EventArgs eventArguments)
 {
     _statusMessageTimer.Stop();
     lblStatusMessage.Visibility = Visibility.Collapsed;
@@ -3269,7 +3271,7 @@ Para temporizadores de un solo uso (single-shot), se deberá detener el Dispatch
 Ejemplo correcto
 
 ```c#
-private void OnSingleShotTimerTick(object sender, EventArgs e)
+private void OnSingleShotTimerTick(object sender, EventArgs eventArguments)
 {
     _singleShotTimer.Stop();
     ExecuteDelayAction();
@@ -3591,12 +3593,12 @@ La desuscripción con \-= solo es obligatoria cuando el publicador vive más que
 Ejemplo correcto
 
 ```c#
-private void OnScreenLoaded(object sender, RoutedEventArgs e)
+private void OnScreenLoaded(object sender, RoutedEventArgs eventArguments)
 {
     LanguageManager.LanguageChanged += OnLanguageChanged;
 }
 
-private void OnScreenUnloaded(object sender, RoutedEventArgs e)
+private void OnScreenUnloaded(object sender, RoutedEventArgs eventArguments)
 {
     LanguageManager.LanguageChanged -= OnLanguageChanged;
     _updateTimer?.Stop();
@@ -3606,7 +3608,7 @@ private void OnScreenUnloaded(object sender, RoutedEventArgs e)
 Ejemplo incorrecto (suscripción con lambda anónima, imposible de desuscribir)
 
 ```c#
-private void OnScreenLoaded(object sender, RoutedEventArgs e)
+private void OnScreenLoaded(object sender, RoutedEventArgs eventArguments)
 {
     LanguageManager.LanguageChanged += (eventSender, eventArguments) => ApplyTexts();
 }

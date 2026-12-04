@@ -235,16 +235,19 @@ namespace TLMG.Client.ViewModels
             string resolvedErrorKey = errorKey ?? UnknownErrorKey;
             StatusMessage target = FormMessage;
 
-            if (resolvedErrorKey == NicknameFormatErrorKey
+            bool isNicknameError = resolvedErrorKey == NicknameFormatErrorKey
                 || resolvedErrorKey == NicknameOffensiveErrorKey
-                || resolvedErrorKey == NicknameTakenErrorKey)
+                || resolvedErrorKey == NicknameTakenErrorKey;
+            bool isEmailError = !isNicknameError && (resolvedErrorKey == EmailCharactersErrorKey
+                || resolvedErrorKey == EmailFormatErrorKey
+                || resolvedErrorKey == EmailDomainErrorKey
+                || resolvedErrorKey == EmailTakenErrorKey);
+
+            if (isNicknameError)
             {
                 target = NicknameError;
             }
-            else if (resolvedErrorKey == EmailCharactersErrorKey
-                || resolvedErrorKey == EmailFormatErrorKey
-                || resolvedErrorKey == EmailDomainErrorKey
-                || resolvedErrorKey == EmailTakenErrorKey)
+            else if (isEmailError)
             {
                 target = EmailError;
             }
