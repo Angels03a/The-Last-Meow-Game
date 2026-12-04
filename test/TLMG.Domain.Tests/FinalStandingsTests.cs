@@ -8,11 +8,6 @@ using TLMG.Domain.Engine;
 
 namespace TLMG.Domain.Tests
 {
-    /// <summary>
-    /// Tests final standings under Rules 5.0.1 to 5.0.4, including unique ranks, points by rank and mode, guests and
-    /// rejections. Uses only public engine actions to reproduce E5-1 to E5-4. Challenge sequence serves as the round
-    /// number.
-    /// </summary>
     public class FinalStandingsTests
     {
         private const int FourCardsPerPlayer = 4;
@@ -50,46 +45,34 @@ namespace TLMG.Domain.Tests
         private static readonly DateTime _nowUtc = new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
         private static readonly int[] _noGuests = new int[0];
 
-        /// <summary>Checks CalculateFromMatch_RulesExampleOneWithThreePlayers_Pays3And1And0.</summary>
         [Fact]
         public void CalculateFromMatch_RulesExampleOneWithThreePlayers_Pays3And1And0()
         {
-            // Arrange: Rule 5.0.3 example 1 and Domain scenario 2. B and C have zero challenges and equal lives.
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
             WinChallenge(match, PlayerAId);
             WinChallenge(match, PlayerAId);
 
-            // Act
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
 
-            // Assert
             Assert.Equal(FinalStandingsStatus.Calculated, finalStandings.Status);
             AssertStandings(finalStandings, new[] { PlayerAId, PlayerBId, PlayerCId }, new[] { 3, 1, 0 });
         }
 
-        /// <summary>Checks CalculateFromMatch_RulesExampleTwoWithSixPlayersInEightCardMode_Pays8To2.</summary>
         [Fact]
         public void CalculateFromMatch_RulesExampleTwoWithSixPlayersInEightCardMode_Pays8To2()
         {
-            // Arrange: Rule 5.0.3 example 2. A wins with the four challenges needed in eight-card mode.
             MatchState match = CreateSixPlayerMatch();
             WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
 
-            // Act
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
 
-            // Assert
             AssertStandings(finalStandings, new[] { PlayerAId, PlayerBId, PlayerCId, PlayerDId, PlayerEId, PlayerFId },
                 new[] { 8, 6, 5, 4, 3, 2 });
         }
 
-        /// <summary>
-        /// Checks CalculateFromMatch_ScenarioE51WithSixPlayers_RanksByChallengesLivesSequenceAndTurn.
-        /// </summary>
         [Fact]
         public void CalculateFromMatch_ScenarioE51WithSixPlayers_RanksByChallengesLivesSequenceAndTurn()
         {
-            // Arrange: Six-card E5-1. B succeeds before D, and D before C.
             MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId, PlayerDId, PlayerEId,
                 PlayerFId);
             LoseCardsUntilLives(match, PlayerBId, FiveLives);
@@ -103,10 +86,8 @@ namespace TLMG.Domain.Tests
             WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
             int[] survivorIds = { PlayerBId, PlayerCId, PlayerDId, PlayerEId, PlayerFId };
 
-            // Act
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
 
-            // Assert
             Assert.Equal(new[] { 1, 1, 1, 0, 0 },
                 survivorIds.Select(playerId => GetPlayer(match, playerId).SuccessfulChallengeCount));
             Assert.Equal(new[] { 5, 5, 3, 4, 4 }, survivorIds.Select(playerId => GetPlayer(match, playerId).Lives));
@@ -114,98 +95,76 @@ namespace TLMG.Domain.Tests
                 new[] { 7, 5, 4, 3, 2, 1 });
         }
 
-        /// <summary>Checks CalculateFromMatch_SurvivorWithMoreChallenges_RanksAboveEarlierTurn.</summary>
         [Fact]
         public void CalculateFromMatch_SurvivorWithMoreChallenges_RanksAboveEarlierTurn()
         {
-            // Arrange: Challenge count takes priority over turn order. C has one success and B has none.
             MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
             WinChallenge(match, PlayerCId);
             WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
 
-            // Act
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
 
-            // Assert
             AssertStandings(finalStandings, new[] { PlayerAId, PlayerCId, PlayerBId }, new[] { 4, 2, 1 });
         }
 
-        /// <summary>Checks CalculateFromMatch_SurvivorsWithEqualChallenges_RankByMoreLives.</summary>
         [Fact]
         public void CalculateFromMatch_SurvivorsWithEqualChallenges_RankByMoreLives()
         {
-            // Arrange: With equal challenges, more lives take priority over turn order. B lost a card.
             MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
             LoseCardOnOwnCat(match, PlayerBId);
             WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
 
-            // Act
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
 
-            // Assert
             AssertStandings(finalStandings, new[] { PlayerAId, PlayerCId, PlayerBId }, new[] { 4, 2, 1 });
         }
 
-        /// <summary>Checks CalculateFromMatch_SurvivorsWithEqualChallengesAndLives_RankByEarlierSequence.</summary>
         [Fact]
         public void CalculateFromMatch_SurvivorsWithEqualChallengesAndLives_RankByEarlierSequence()
         {
-            // Arrange: An earlier success breaks a tie before turn order. C reaches one challenge before B.
             MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId, PlayerDId);
             WinChallenge(match, PlayerCId);
             WinChallenge(match, PlayerBId);
             WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
 
-            // Act
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
 
-            // Assert
             Assert.Equal(GetPlayer(match, PlayerBId).Lives, GetPlayer(match, PlayerCId).Lives);
             AssertStandings(finalStandings, new[] { PlayerAId, PlayerCId, PlayerBId, PlayerDId }, new[] { 5, 3, 2, 1 });
         }
 
-        /// <summary>Checks CalculateFromMatch_ScenarioE52WithTwoEliminated_RanksLaterEliminationHigher.</summary>
         [Fact]
         public void CalculateFromMatch_ScenarioE52WithTwoEliminated_RanksLaterEliminationHigher()
         {
-            // Arrange: Four-card E5-2. B is eliminated before C and A wins on the second challenge.
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId, PlayerDId);
             EliminateOnOwnCat(match, PlayerBId);
             EliminateOnOwnCat(match, PlayerCId);
             WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
 
-            // Act
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
 
-            // Assert
             Assert.Equal(new[] { PlayerBId, PlayerCId }, match.EliminatedPlayers.Select(player => player.PlayerId));
             Assert.Equal(NoChallenges, GetPlayer(match, PlayerDId).SuccessfulChallengeCount);
             AssertStandings(finalStandings, new[] { PlayerAId, PlayerDId, PlayerCId, PlayerBId }, new[] { 4, 2, 1, 0 });
         }
 
-        /// <summary>Checks CalculateFromMatch_LastSurvivorWinsWithOneChallenge_Pays3And1And0.</summary>
         [Fact]
         public void CalculateFromMatch_LastSurvivorWinsWithOneChallenge_Pays3And1And0()
         {
-            // Arrange: Last-player win with one challenge. B is eliminated, C wins a challenge and A is eliminated.
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
             EliminateOnOwnCat(match, PlayerBId);
             WinChallenge(match, PlayerCId);
             EliminateOnOwnCat(match, PlayerAId);
 
-            // Act
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
 
-            // Assert
             Assert.Equal(OneChallenge, match.Winner.SuccessfulChallengeCount);
             AssertStandings(finalStandings, new[] { PlayerCId, PlayerAId, PlayerBId }, new[] { 3, 1, 0 });
         }
 
-        /// <summary>Checks CalculateFromMatch_ScenarioE54WithSixPlayersInEightCardMode_Pays8To2.</summary>
         [Fact]
         public void CalculateFromMatch_ScenarioE54WithSixPlayersInEightCardMode_Pays8To2()
         {
-            // Arrange: In E5-4, P6 is eliminated before P5. P2 reaches three challenges, P3 one and P1 wins with four.
             MatchState match = CreateSixPlayerMatch();
             EliminateOnOwnCat(match, PlayerFId);
             EliminateOnOwnCat(match, PlayerEId);
@@ -214,10 +173,8 @@ namespace TLMG.Domain.Tests
             WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
             int[] survivorIds = { PlayerBId, PlayerCId, PlayerDId };
 
-            // Act
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
 
-            // Assert
             Assert.Equal(new[] { PlayerFId, PlayerEId }, match.EliminatedPlayers.Select(player => player.PlayerId));
             Assert.Equal(new[] { 3, 1, 0 },
                 survivorIds.Select(playerId => GetPlayer(match, playerId).SuccessfulChallengeCount));
@@ -225,13 +182,9 @@ namespace TLMG.Domain.Tests
                 new[] { 8, 6, 5, 4, 3, 2 });
         }
 
-        /// <summary>
-        /// Checks CalculateFromMatch_ScenarioE53WithGuestInSecondPlace_CountsGuestForBaseAndPaysZero.
-        /// </summary>
         [Fact]
         public void CalculateFromMatch_ScenarioE53WithGuestInSecondPlace_CountsGuestForBaseAndPaysZero()
         {
-            // Arrange: Six-card E5-3 (H-10). Turn order is R1, G, R2, R3 and G is a guest.
             MatchState match = CreateMatch(SixCardsPerPlayer, PlayerR1Id, GuestPlayerId, PlayerR2Id, PlayerR3Id);
             EliminateOnOwnCat(match, PlayerR3Id);
             LoseCardsUntilLives(match, GuestPlayerId, FiveLives);
@@ -239,10 +192,8 @@ namespace TLMG.Domain.Tests
             LoseCardsUntilLives(match, PlayerR2Id, FourLives);
             WinChallenges(match, PlayerR1Id, match.ModeRules.SuccessfulChallengesToWin);
 
-            // Act
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, new[] { GuestPlayerId });
 
-            // Assert
             Assert.Equal(OneChallenge, GetPlayer(match, GuestPlayerId).SuccessfulChallengeCount);
             Assert.Equal(FiveLives, GetPlayer(match, GuestPlayerId).Lives);
             Assert.Equal(NoChallenges, GetPlayer(match, PlayerR2Id).SuccessfulChallengeCount);
@@ -252,63 +203,47 @@ namespace TLMG.Domain.Tests
                 new[] { 5, 0, 2, 1 });
         }
 
-        /// <summary>Checks CalculateFromMatch_GuestWins_GetsFirstPositionWithZeroPoints.</summary>
         [Fact]
         public void CalculateFromMatch_GuestWins_GetsFirstPositionWithZeroPoints()
         {
-            // Arrange: Domain scenario 6. A is guest G and wins with two challenges in six-card mode.
             MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
             WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
 
-            // Act
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, new[] { PlayerAId });
 
-            // Assert
             AssertStandings(finalStandings, new[] { PlayerAId, PlayerBId, PlayerCId }, new[] { 0, 2, 1 });
         }
 
-        /// <summary>Checks CalculateFromMatch_WithRepeatedGuest_CountsGuestOnce.</summary>
         [Fact]
         public void CalculateFromMatch_WithRepeatedGuest_CountsGuestOnce()
         {
-            // Arrange
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId, PlayerDId);
             WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
 
-            // Act
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, new[] { PlayerBId, PlayerBId });
 
-            // Assert
             AssertStandings(finalStandings, new[] { PlayerAId, PlayerBId, PlayerCId, PlayerDId }, new[] { 4, 0, 1, 0 });
         }
 
-        /// <summary>Checks CalculateFromMatch_WithEmptyGuests_PaysEveryPosition.</summary>
         [Fact]
         public void CalculateFromMatch_WithEmptyGuests_PaysEveryPosition()
         {
-            // Arrange
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId, PlayerDId);
             WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
 
-            // Act
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, new List<int>());
 
-            // Assert
             AssertStandings(finalStandings, new[] { PlayerAId, PlayerBId, PlayerCId, PlayerDId }, new[] { 4, 2, 1, 0 });
         }
 
-        /// <summary>Checks CalculateFromMatch_WhenMatchNotFinished_ReturnsMatchNotFinishedWithoutStandings.</summary>
         [Fact]
         public void CalculateFromMatch_WhenMatchNotFinished_ReturnsMatchNotFinishedWithoutStandings()
         {
-            // Arrange: A has one of the two challenges needed.
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
             WinChallenge(match, PlayerAId);
 
-            // Act
             FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
 
-            // Assert
             Assert.Equal(FinalStandingsStatus.MatchNotFinished, finalStandings.Status);
             Assert.Empty(finalStandings.Standings);
             Assert.Equal(RoundPhase.PlacingCards, match.Phase);
@@ -319,13 +254,10 @@ namespace TLMG.Domain.Tests
         [Fact]
         public void CalculateFromMatch_WithNullGuests_ThrowsArgumentNullException()
         {
-            // Arrange
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
 
-            // Act
             Action calculateStandings = () => FinalStandings.CalculateFromMatch(match, null);
 
-            // Assert
             ArgumentNullException exception = Assert.Throws<ArgumentNullException>(calculateStandings);
             Assert.Equal("guestPlayerIds", exception.ParamName);
         }
@@ -333,13 +265,10 @@ namespace TLMG.Domain.Tests
         [Fact]
         public void CalculateFromMatch_WithNullMatch_ThrowsArgumentNullException()
         {
-            // Arrange
             MatchState match = null;
 
-            // Act
             Action calculateStandings = () => FinalStandings.CalculateFromMatch(match, _noGuests);
 
-            // Assert
             ArgumentNullException exception = Assert.Throws<ArgumentNullException>(calculateStandings);
             Assert.Equal("match", exception.ParamName);
         }
@@ -347,23 +276,15 @@ namespace TLMG.Domain.Tests
         [Fact]
         public void CalculateFromMatch_WithGuestOutsideMatch_ThrowsArgumentException()
         {
-            // Arrange
             MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
             WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
 
-            // Act
             Action calculateStandings = () => FinalStandings.CalculateFromMatch(match, new[] { UnknownPlayerId });
 
-            // Assert
             ArgumentException exception = Assert.Throws<ArgumentException>(calculateStandings);
             Assert.Equal("guestPlayerIds", exception.ParamName);
         }
 
-        /// <summary>Checks CalculatePoints_ForEveryCountedPlayerCountModeAndPosition_ReturnsRulesPoints.</summary>
-        /// <param name="countedPlayerCount">Players counted toward the base.</param>
-        /// <param name="cardsPerPlayerCount">Mode with 4, 6 or 8 cards.</param>
-        /// <param name="position">Final rank.</param>
-        /// <param name="expectedPoints">Points under Rule 5.0.1.</param>
         [Theory]
         [InlineData(1, 4, 1, 3)]
         [InlineData(1, 6, 1, 4)]
@@ -431,20 +352,15 @@ namespace TLMG.Domain.Tests
         public void CalculatePoints_ForEveryCountedPlayerCountModeAndPosition_ReturnsRulesPoints(
             int countedPlayerCount, int cardsPerPlayerCount, int position, int expectedPoints)
         {
-            // Arrange
             Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
                 cardsPerPlayerCount,
                 out MatchModeRules modeRules));
 
-            // Act
             int points = FinalStandings.CalculatePoints(position, countedPlayerCount, modeRules);
 
-            // Assert
             Assert.Equal(expectedPoints, points);
         }
 
-        /// <summary>Checks CalculatePoints_ForLastPositionInFourCardMode_ReturnsZeroAndNeverNegative.</summary>
-        /// <param name="countedPlayerCount">Counted players. The last rank equals this count.</param>
         [Theory]
         [InlineData(3)]
         [InlineData(4)]
@@ -452,15 +368,12 @@ namespace TLMG.Domain.Tests
         [InlineData(6)]
         public void CalculatePoints_ForLastPositionInFourCardMode_ReturnsZeroAndNeverNegative(int countedPlayerCount)
         {
-            // Arrange
             Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
                 FourCardsPerPlayer,
                 out MatchModeRules modeRules));
 
-            // Act
             int points = FinalStandings.CalculatePoints(countedPlayerCount, countedPlayerCount, modeRules);
 
-            // Assert
             Assert.Equal(NoPoints, points);
         }
 
@@ -469,39 +382,29 @@ namespace TLMG.Domain.Tests
         [InlineData(FourCountedPlayers)]
         public void CalculatePoints_WithPositionOutOfRange_ThrowsArgumentOutOfRangeException(int position)
         {
-            // Arrange
             Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
                 FourCardsPerPlayer,
                 out MatchModeRules modeRules));
 
-            // Act
             Action calculatePoints = () => FinalStandings.CalculatePoints(position, ThreeCountedPlayers, modeRules);
 
-            // Assert
             ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(calculatePoints);
             Assert.Equal("position", exception.ParamName);
         }
 
-        /// <summary>
-        /// Checks CalculatePoints_WithCountedPlayerCountOutOfRange_ThrowsArgumentOutOfRangeException.
-        /// </summary>
-        /// <param name="countedPlayerCount">Count outside the range from 1 to 6.</param>
         [Theory]
         [InlineData(NoCountedPlayers)]
         [InlineData(SevenCountedPlayers)]
         public void CalculatePoints_WithCountedPlayerCountOutOfRange_ThrowsArgumentOutOfRangeException(
             int countedPlayerCount)
         {
-            // Arrange
             Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
                 FourCardsPerPlayer,
                 out MatchModeRules modeRules));
 
-            // Act
             Action calculatePoints = () =>
                 FinalStandings.CalculatePoints(FirstPosition, countedPlayerCount, modeRules);
 
-            // Assert
             ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(calculatePoints);
             Assert.Equal("countedPlayerCount", exception.ParamName);
         }
@@ -509,14 +412,11 @@ namespace TLMG.Domain.Tests
         [Fact]
         public void CalculatePoints_WithNullModeRules_ThrowsArgumentNullException()
         {
-            // Arrange
             MatchModeRules modeRules = null;
 
-            // Act
             Action calculatePoints = () =>
                 FinalStandings.CalculatePoints(FirstPosition, ThreeCountedPlayers, modeRules);
 
-            // Assert
             ArgumentNullException exception = Assert.Throws<ArgumentNullException>(calculatePoints);
             Assert.Equal("modeRules", exception.ParamName);
         }
@@ -539,7 +439,6 @@ namespace TLMG.Domain.Tests
                 $"El jugador {playerId} no llegó a {challengesToWin} retos en la ronda {match.RoundNumber}.");
         }
 
-        /// <summary>Checks player order, consecutive ranks starting at 1 and points.</summary>
         private static void AssertStandings(FinalStandings finalStandings, int[] expectedPlayerIds,
             int[] expectedPoints)
         {
@@ -565,7 +464,6 @@ namespace TLMG.Domain.Tests
             return match.Players.First(player => player.PlayerId == playerId);
         }
 
-        /// <summary>The current player opens and all others fold, leaving the opener as the final bidder.</summary>
         private static void OpenAndConcede(MatchState match, int betValue)
         {
             int openingPlayerId = match.PlayerInTurn.PlayerId;
@@ -606,10 +504,6 @@ namespace TLMG.Domain.Tests
                 $"El turno quedó en {match.PlayerInTurn.PlayerId} en la ronda {match.RoundNumber}, no en {playerId}.");
         }
 
-        /// <summary>
-        /// Others place safe cards until the player's turn. That player places the given card, waits another cycle and
-        /// bids 1 on their own pile. A safe card wins and a Fatal Cat fails.
-        /// </summary>
         private static void BetOneOnOwnTopCard(MatchState match, int playerId, CardKind card)
         {
             PlaceSafeCardsUntilTurnOf(match, playerId);
@@ -624,9 +518,6 @@ namespace TLMG.Domain.Tests
             BetOneOnOwnTopCard(match, playerId, SafeCard);
         }
 
-        /// <summary>
-        /// Fails on the player's own Fatal Cat and loses a safe card, or the first card if no safe card remains.
-        /// </summary>
         private static void LoseCardOnOwnCat(MatchState match, int playerId)
         {
             BetOneOnOwnTopCard(match, playerId, FatalCatCard);

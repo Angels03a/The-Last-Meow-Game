@@ -2,7 +2,6 @@ using TLMG.Domain.Repositories;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>Read-only snapshot for friendship scenarios without blocked players.</summary>
     internal class NoBlocksRepository : IBlockRepository
     {
         internal bool FailLookup { get; set; }

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 namespace TLMG.Domain.Repositories
 {
-    /// <summary>Contains the final match data captured before historical persistence.</summary>
     public sealed class GameFinalization
     {
         public Guid MatchId { get; set; }

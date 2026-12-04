@@ -8,10 +8,6 @@ using TLMG.Client.Navigation;
 
 namespace TLMG.Client.ViewModels
 {
-    /// <summary>
-    /// ViewModel de la pantalla de opciones: volumen de música y de efectos, idioma de la interfaz y regreso a la
-    /// pantalla anterior. Los volúmenes todavía no se aplican a ningún sonido: el juego no tiene audio.
-    /// </summary>
     public class OptionsViewModel : ViewModelBase
     {
         private const double DefaultMusicVolumeLevel = 50.0;
@@ -28,10 +24,6 @@ namespace TLMG.Client.ViewModels
         private string _soundEffectsVolumeText = string.Empty;
         private bool _isEnglishActive;
 
-        /// <summary>
-        /// Inicializa una nueva instancia de la clase <see cref="OptionsViewModel"/>.
-        /// </summary>
-        /// <param name="navigationManager">Administrador de navegación.</param>
         public OptionsViewModel(INavigationManager navigationManager)
         {
             _navigationManager = navigationManager;
@@ -45,19 +37,14 @@ namespace TLMG.Client.ViewModels
             UpdateActiveLanguage();
         }
 
-        /// <summary>Comando para regresar a la pantalla anterior.</summary>
         public ICommand BackCommand { get; }
 
-        /// <summary>Comando para restablecer los volúmenes a su valor por defecto.</summary>
         public ICommand ResetCommand { get; }
 
-        /// <summary>Comando para cambiar la interfaz a inglés.</summary>
         public ICommand ChangeToEnglishCommand { get; }
 
-        /// <summary>Comando para cambiar la interfaz a español.</summary>
         public ICommand ChangeToSpanishCommand { get; }
 
-        /// <summary>Volumen de la música, de 0 a 100.</summary>
         public double MusicVolume
         {
             get { return _musicVolume; }
@@ -70,7 +57,6 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        /// <summary>Volumen de los efectos de sonido, de 0 a 100.</summary>
         public double SoundEffectsVolume
         {
             get { return _soundEffectsVolume; }
@@ -83,31 +69,24 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        /// <summary>Volumen de la música como porcentaje en la cultura activa.</summary>
         public string MusicVolumeText
         {
             get { return _musicVolumeText; }
             private set { SetProperty(ref _musicVolumeText, value); }
         }
 
-        /// <summary>Volumen de los efectos como porcentaje en la cultura activa.</summary>
         public string SoundEffectsVolumeText
         {
             get { return _soundEffectsVolumeText; }
             private set { SetProperty(ref _soundEffectsVolumeText, value); }
         }
 
-        /// <summary>Indica si el idioma activo es el inglés; si no, es el español.</summary>
         public bool IsEnglishActive
         {
             get { return _isEnglishActive; }
             private set { SetProperty(ref _isEnglishActive, value); }
         }
 
-        /// <summary>
-        /// Empieza a escuchar el cambio de idioma para refrescar el idioma activo y los porcentajes. La vista lo
-        /// llama al cargarse.
-        /// </summary>
         public void Activate()
         {
             Deactivate();
@@ -117,13 +96,11 @@ namespace TLMG.Client.ViewModels
             UpdateActiveLanguage();
         }
 
-        /// <summary>Deja de escuchar el cambio de idioma. La vista lo llama al descargarse.</summary>
         public void Deactivate()
         {
             LanguageManager.LanguageChanged -= OnLanguageChanged;
         }
 
-        /// <summary>Libera la suscripción al cambio de idioma.</summary>
         protected override void OnDisposed()
         {
             Deactivate();

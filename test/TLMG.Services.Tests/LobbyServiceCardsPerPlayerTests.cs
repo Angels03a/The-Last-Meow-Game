@@ -82,16 +82,13 @@ namespace TLMG.Services.Tests
         [Fact]
         public void LeaveLobby_WhenAlreadyOutsideRoom_ReturnsSuccessWithEmptyKey()
         {
-            // Arrange
             SessionRegistry registry = new SessionRegistry();
             string token = registry.StartRegisteredSession(1, "Creator", out SessionEnd replaced);
             LobbyService service = new LobbyService(
                 registry, registry, MatchHistoryStub.CreateCoordinator(registry));
 
-            // Act
             OperationResult result = service.LeaveLobby(token).OperationResult;
 
-            // Assert
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
         }
@@ -99,17 +96,14 @@ namespace TLMG.Services.Tests
         [Fact]
         public void CreateRoom_WithValidSession_ReturnsSuccessWithEmptyKey()
         {
-            // Arrange
             SessionRegistry registry = new SessionRegistry();
             string token = registry.StartRegisteredSession(1, "Creator", out SessionEnd replaced);
             LobbyService service = new LobbyService(
                 registry, registry, MatchHistoryStub.CreateCoordinator(registry));
 
-            // Act
             LobbyRoomTransition result = service.CreateRoom(new SessionChannelCaller(token, "creator"), null)
                 .OperationResult;
 
-            // Assert
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
             Assert.NotNull(result.Room);
@@ -118,7 +112,6 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ChangeCardsPerPlayer_WithDifferentValidValue_ReturnsNewValueAndNoticesForOthersWithoutSending()
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             LobbyCallbackStub secondCallback = new LobbyCallbackStub();
             LobbyCallbackStub thirdCallback = new LobbyCallbackStub();
@@ -129,13 +122,11 @@ namespace TLMG.Services.Tests
                 scenario.CreatorToken,
                 LobbyReadinessHelper.CreatorChannelId);
 
-            // Act
             ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(
                     creatorCaller,
                     CreateRequest(scenario.RoomId, SixCardsPerPlayer));
 
-            // Assert
             Assert.True(actual.OperationResult.IsSuccess);
             Assert.Equal(string.Empty, actual.OperationResult.ErrorKey);
             Assert.Equal(SixCardsPerPlayer, actual.OperationResult.Room.CardsPerPlayerCount);
@@ -147,7 +138,6 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ChangeCardsPerPlayer_WhenNoticesRun_SendsNewRoomToEachOtherPlayer()
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             LobbyCallbackStub secondCallback = new LobbyCallbackStub();
             LobbyCallbackStub thirdCallback = new LobbyCallbackStub();
@@ -158,14 +148,12 @@ namespace TLMG.Services.Tests
                 scenario.CreatorToken,
                 LobbyReadinessHelper.CreatorChannelId);
 
-            // Act
             ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(
                     creatorCaller,
                     CreateRequest(scenario.RoomId, SixCardsPerPlayer));
             RunNotifications(actual.Notifications);
 
-            // Assert
             Assert.Equal(OneCall, secondCallback.CallCount);
             Assert.Equal(OneCall, thirdCallback.CallCount);
             Assert.Equal(SixCardsPerPlayer, secondCallback.LastLobbyRoom.CardsPerPlayerCount);
@@ -175,7 +163,6 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ChangeCardsPerPlayer_WithDifferentValue_LeavesEveryPlayerNotReady()
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             string secondToken = LobbyReadinessHelper.AddPlayer(scenario, SecondUserId, SecondChannelId, null);
             string thirdToken = LobbyReadinessHelper.AddPlayer(scenario, ThirdUserId, ThirdChannelId, null);
@@ -185,13 +172,11 @@ namespace TLMG.Services.Tests
             LobbyService service = scenario.Service;
             SessionChannelCaller secondCaller = new SessionChannelCaller(secondToken, SecondChannelId);
 
-            // Act
             ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(
                     secondCaller,
                     CreateRequest(scenario.RoomId, SixCardsPerPlayer));
 
-            // Assert
             Assert.True(actual.OperationResult.IsSuccess);
             Assert.Equal(3, actual.OperationResult.Room.Players.Count);
             Assert.All(actual.OperationResult.Room.Players, player => Assert.False(player.IsReady));
@@ -201,7 +186,6 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ChangeCardsPerPlayer_WithSameValue_SucceedsWithoutResettingReady()
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             LobbyReadinessHelper.AddPlayer(scenario, SecondUserId, SecondChannelId, new LobbyCallbackStub());
             LobbyReadinessHelper.MarkReady(scenario, scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
@@ -210,13 +194,11 @@ namespace TLMG.Services.Tests
                 scenario.CreatorToken,
                 LobbyReadinessHelper.CreatorChannelId);
 
-            // Act
             ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(
                     creatorCaller,
                     CreateRequest(scenario.RoomId, DefaultCardsPerPlayer));
 
-            // Assert
             Assert.True(actual.OperationResult.IsSuccess);
             Assert.Equal(DefaultCardsPerPlayer, actual.OperationResult.Room.CardsPerPlayerCount);
             Assert.Single(actual.OperationResult.Room.Players, player => player.IsReady);
@@ -232,7 +214,6 @@ namespace TLMG.Services.Tests
         [InlineData(-4)]
         public void ChangeCardsPerPlayer_WithInvalidValue_ReturnsErrorAndKeepsRoomUnchanged(int cardsPerPlayerCount)
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             LobbyService service = scenario.Service;
             SessionChannelCaller creatorCaller = new SessionChannelCaller(
@@ -241,18 +222,15 @@ namespace TLMG.Services.Tests
             LobbyMembershipChange roomBefore = scenario.Registry.ChangePlayerReadiness(
                 creatorCaller, scenario.RoomId, false);
 
-            // Act
             ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(
                     creatorCaller,
                     CreateRequest(scenario.RoomId, cardsPerPlayerCount));
 
-            // Assert
             Assert.False(actual.OperationResult.IsSuccess);
             Assert.Equal(NotValidKey, actual.OperationResult.ErrorKey);
             Assert.Null(actual.OperationResult.Room);
             Assert.Empty(actual.Notifications);
-            // "Not ready" again for a player who is not ready changes nothing; it only shows the room kept its state.
             LobbyMembershipChange roomAfter = scenario.Registry.ChangePlayerReadiness(
                 creatorCaller, scenario.RoomId, false);
             Assert.Equal(roomBefore.Room.Start.Version, roomAfter.Room.Start.Version);
@@ -266,18 +244,15 @@ namespace TLMG.Services.Tests
         [InlineData("unknown")]
         public void ChangeCardsPerPlayer_WithInvalidSession_ReturnsInvalidSessionError(string token)
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             LobbyService service = scenario.Service;
             SessionChannelCaller invalidCaller = new SessionChannelCaller(token, LobbyReadinessHelper.CreatorChannelId);
 
-            // Act
             ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(
                     invalidCaller,
                     CreateRequest(scenario.RoomId, SixCardsPerPlayer));
 
-            // Assert
             Assert.False(actual.OperationResult.IsSuccess);
             Assert.Equal(InvalidSessionKey, actual.OperationResult.ErrorKey);
             Assert.Null(actual.OperationResult.Room);
@@ -287,19 +262,16 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ChangeCardsPerPlayer_WithPlayerOutsideLobby_ReturnsNotInRoomError()
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             string outsiderToken = scenario.Registry.StartRegisteredSession(9, "Outsider", out SessionEnd replaced);
             LobbyService service = scenario.Service;
             SessionChannelCaller outsiderCaller = new SessionChannelCaller(outsiderToken, "outsider");
 
-            // Act
             ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(
                     outsiderCaller,
                     CreateRequest(scenario.RoomId, SixCardsPerPlayer));
 
-            // Assert
             Assert.False(actual.OperationResult.IsSuccess);
             Assert.Equal(NotInRoomKey, actual.OperationResult.ErrorKey);
             Assert.Null(actual.OperationResult.Room);
@@ -309,18 +281,15 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ChangeCardsPerPlayer_WithNullRequest_ReturnsInvalidSessionError()
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             LobbyService service = scenario.Service;
             SessionChannelCaller creatorCaller = new SessionChannelCaller(
                 scenario.CreatorToken,
                 LobbyReadinessHelper.CreatorChannelId);
 
-            // Act
             ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangeCardsPerPlayer(creatorCaller, null);
 
-            // Assert
             Assert.False(actual.OperationResult.IsSuccess);
             Assert.Equal(InvalidSessionKey, actual.OperationResult.ErrorKey);
             Assert.Empty(actual.Notifications);
@@ -329,33 +298,27 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ChangeCardsPerPlayer_WhenRegistryFails_ThrowsInvalidOperationException()
         {
-            // Arrange
             SessionRegistry sessions = new SessionRegistry();
             string token = sessions.StartRegisteredSession(1, "Creator", out SessionEnd replaced);
             LobbyService service = new LobbyService(new FailingLobbyRegistryStub(), sessions,
                 MatchHistoryStub.CreateCoordinator(sessions));
             SessionChannelCaller caller = new SessionChannelCaller(token, LobbyReadinessHelper.CreatorChannelId);
 
-            // Act
             Action change = () => service.ChangeCardsPerPlayer(caller, CreateRequest(1, SixCardsPerPlayer));
 
-            // Assert
             Assert.Throws<InvalidOperationException>(change);
         }
 
         [Fact]
         public void ChangePlayerReadiness_WithNullRequest_RejectsWithInvalidSessionWithoutNotifications()
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             LobbyService service = scenario.Service;
             SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
 
-            // Act
             ResultWithNotification<LobbyRoomTransition> actual =
                 service.ChangePlayerReadiness(creatorCaller, null);
 
-            // Assert
             Assert.False(actual.OperationResult.IsSuccess);
             Assert.Equal(InvalidSessionKey, actual.OperationResult.ErrorKey);
             Assert.Null(actual.OperationResult.Room);
@@ -365,7 +328,6 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ChangePlayerReadiness_WhenTheLastPlayerBecomesReady_ReturnsTheCountdownAndNotifiesTheRoom()
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             LobbyCallbackStub secondCallback = new LobbyCallbackStub();
             LobbyCallbackStub thirdCallback = new LobbyCallbackStub();
@@ -376,13 +338,11 @@ namespace TLMG.Services.Tests
             LobbyReadinessHelper.MarkReady(scenario, secondToken, SecondChannelId);
             LobbyService service = scenario.Service;
 
-            // Act
             ResultWithNotification<LobbyRoomTransition> actual = service.ChangePlayerReadiness(
                 new SessionChannelCaller(thirdToken, ThirdChannelId),
                 new PlayerReadinessChange { RoomId = scenario.RoomId, IsReady = true });
             RunNotifications(actual.Notifications);
 
-            // Assert
             Assert.True(actual.OperationResult.IsSuccess);
             Assert.True(actual.OperationResult.Room.CountdownEndsAtUtc.HasValue);
             Assert.All(actual.OperationResult.Room.Players, player => Assert.True(player.IsReady));
@@ -395,16 +355,13 @@ namespace TLMG.Services.Tests
         [Fact]
         public void RequestMatchStart_WithNullRequest_RejectsWithInvalidSessionWithoutNotifications()
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             LobbyService service = scenario.Service;
             SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
 
-            // Act
             ResultWithNotification<MatchStartAuthorization> actual =
                 service.RequestMatchStart(creatorCaller, null);
 
-            // Assert
             Assert.False(actual.OperationResult.IsSuccess);
             Assert.Equal(InvalidSessionKey, actual.OperationResult.ErrorKey);
             Assert.Null(actual.OperationResult.Room);
@@ -414,18 +371,15 @@ namespace TLMG.Services.Tests
         [Fact]
         public void RequestMatchStart_BeforeTheCountdownEnds_CreatesNoMatchAndAsksToRetryInOneSecond()
         {
-            // Arrange
             ManualUtcClock clock = new ManualUtcClock();
             RoomWithThreeReadyPlayers room = new RoomWithThreeReadyPlayers(clock);
             LobbyService service = room.Scenario.Service;
             clock.Advance(TimeSpan.FromSeconds(CountdownSeconds - 1));
 
-            // Act
             ResultWithNotification<MatchStartAuthorization> actual = service.RequestMatchStart(
                 room.CreatorCaller,
                 new MatchStartConfirmation { RoomId = room.Scenario.RoomId, CountdownId = room.CountdownId });
 
-            // Assert
             Assert.True(actual.OperationResult.IsSuccess);
             Assert.False(actual.OperationResult.Room.MatchId.HasValue);
             Assert.Equal(1, actual.OperationResult.RetryAfterSeconds);
@@ -435,19 +389,16 @@ namespace TLMG.Services.Tests
         [Fact]
         public void RequestMatchStart_AfterTheCountdownEnds_AuthorizesTheMatchAndNotifiesTheOtherPlayers()
         {
-            // Arrange
             ManualUtcClock clock = new ManualUtcClock();
             RoomWithThreeReadyPlayers room = new RoomWithThreeReadyPlayers(clock);
             LobbyService service = room.Scenario.Service;
             clock.Advance(TimeSpan.FromSeconds(CountdownSeconds));
 
-            // Act
             ResultWithNotification<MatchStartAuthorization> actual = service.RequestMatchStart(
                 room.CreatorCaller,
                 new MatchStartConfirmation { RoomId = room.Scenario.RoomId, CountdownId = room.CountdownId });
             RunNotifications(actual.Notifications);
 
-            // Assert
             Assert.True(actual.OperationResult.IsSuccess);
             Guid matchId = actual.OperationResult.Room.MatchId.Value;
             Assert.True(actual.OperationResult.Room.InGame);
@@ -459,18 +410,15 @@ namespace TLMG.Services.Tests
         [Fact]
         public void RequestMatchStart_WithPlayersNotReady_CreatesNoMatchAndDoesNotAskToRetry()
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             LobbyReadinessHelper.AddPlayer(scenario, SecondUserId, SecondChannelId, new LobbyCallbackStub());
             LobbyReadinessHelper.AddPlayer(scenario, ThirdUserId, ThirdChannelId, new LobbyCallbackStub());
             LobbyService service = scenario.Service;
             SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
 
-            // Act
             ResultWithNotification<MatchStartAuthorization> actual = service.RequestMatchStart(
                 creatorCaller, new MatchStartConfirmation { RoomId = scenario.RoomId, CountdownId = 0 });
 
-            // Assert
             Assert.True(actual.OperationResult.IsSuccess);
             Assert.False(actual.OperationResult.Room.MatchId.HasValue);
             Assert.Equal(0, actual.OperationResult.RetryAfterSeconds);
@@ -496,7 +444,6 @@ namespace TLMG.Services.Tests
             return request;
         }
 
-        /// <summary>A room of three players who are all ready, with a manual clock and a known countdown.</summary>
         private sealed class RoomWithThreeReadyPlayers
         {
             internal RoomWithThreeReadyPlayers(ManualUtcClock clock)

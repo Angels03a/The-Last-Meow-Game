@@ -13,9 +13,6 @@ using System.Windows.Shapes;
 
 namespace TLMG.Client.Views
 {
-    /// <summary>
-    /// Shows Fugitive Kitten. The ViewModel receives the server's decisions.
-    /// </summary>
     public partial class FugitiveKittenScreen : LocalizableScreen
     {
         private const int UrgentCountdownSeconds = 3;
@@ -79,9 +76,6 @@ namespace TLMG.Client.Views
 
         private readonly FugitiveKittenViewModel _viewModel;
 
-        /// <summary>
-        /// Creates a <see cref="FugitiveKittenScreen"/> in its startup state.
-        /// </summary>
         public FugitiveKittenScreen(FugitiveKittenViewModel viewModel)
         {
             InitializeComponent();
@@ -94,7 +88,6 @@ namespace TLMG.Client.Views
             ShowSceneState(_viewModel.SceneState);
         }
 
-        /// <inheritdoc />
         protected override void UpdateDynamicLabels()
         {
             lblCaughtByOther.Text = FormatWithWinnerNickname(CaughtByOtherFormatKey);

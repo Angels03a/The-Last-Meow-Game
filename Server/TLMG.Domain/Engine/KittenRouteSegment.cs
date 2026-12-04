@@ -1,6 +1,5 @@
 namespace TLMG.Domain.Engine
 {
-    /// <summary>Fixed segment of the kitten's route.</summary>
     public sealed class KittenRouteSegment
     {
         internal KittenRouteSegment(string kind, string origin, string destination, int startMilliseconds,

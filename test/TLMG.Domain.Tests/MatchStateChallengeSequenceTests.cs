@@ -7,10 +7,6 @@ using TLMG.Domain.Engine;
 
 namespace TLMG.Domain.Tests
 {
-    /// <summary>
-    /// Tests the last successful challenge sequence. Each success takes the next number. Failure leaves it unchanged.
-    /// An earlier success at the same count breaks a tie (Rule 5.0.4).
-    /// </summary>
     public class MatchStateChallengeSequenceTests
     {
         private const int FourCardsPerPlayer = 4;
@@ -30,88 +26,68 @@ namespace TLMG.Domain.Tests
 
         private static readonly DateTime _nowUtc = new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
 
-        /// <summary>Checks MatchState_WhenCreated_HasNoSuccessSequenceForAnyPlayer.</summary>
         [Fact]
         public void MatchState_WhenCreated_HasNoSuccessSequenceForAnyPlayer()
         {
-            // Arrange
             Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
                 FourCardsPerPlayer,
                 out MatchModeRules modeRules));
 
-            // Act
             Assert.True(MatchState.TryCreate(
                 modeRules,
                 new[] { PlayerAId, PlayerBId, PlayerCId },
                 out MatchState match));
 
-            // Assert
             Assert.All(match.Players, player => Assert.Equal(NoSequence, player.LastSuccessfulChallengeSequence));
         }
 
-        /// <summary>Checks RevealCard_WhenChallengeSucceeds_AssignsNextSuccessSequence.</summary>
         [Fact]
         public void RevealCard_WhenChallengeSucceeds_AssignsNextSuccessSequence()
         {
-            // Arrange
             MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
             WinChallenge(match, PlayerCId);
 
-            // Act
             WinChallenge(match, PlayerBId);
 
-            // Assert
             Assert.Equal(FirstSequence, GetPlayer(match, PlayerCId).LastSuccessfulChallengeSequence);
             Assert.Equal(SecondSequence, GetPlayer(match, PlayerBId).LastSuccessfulChallengeSequence);
             Assert.Equal(NoSequence, GetPlayer(match, PlayerAId).LastSuccessfulChallengeSequence);
         }
 
-        /// <summary>Checks RevealCard_WhenSamePlayerSucceedsAgain_KeepsOnlyLastSequence.</summary>
         [Fact]
         public void RevealCard_WhenSamePlayerSucceedsAgain_KeepsOnlyLastSequence()
         {
-            // Arrange
             MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
             WinChallenge(match, PlayerCId);
             WinChallenge(match, PlayerBId);
 
-            // Act
             WinChallenge(match, PlayerCId);
 
-            // Assert
             Assert.Equal(ThirdSequence, GetPlayer(match, PlayerCId).LastSuccessfulChallengeSequence);
             Assert.Equal(SecondSequence, GetPlayer(match, PlayerBId).LastSuccessfulChallengeSequence);
         }
 
-        /// <summary>Checks RevealCard_WhenChallengeFails_KeepsBettorSequence.</summary>
         [Fact]
         public void RevealCard_WhenChallengeFails_KeepsBettorSequence()
         {
-            // Arrange
             MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
             WinChallenge(match, PlayerCId);
 
-            // Act
             LoseCardOnOwnCat(match, PlayerCId);
 
-            // Assert
             Assert.Equal(FirstSequence, GetPlayer(match, PlayerCId).LastSuccessfulChallengeSequence);
             Assert.Equal(OneChallenge, GetPlayer(match, PlayerCId).SuccessfulChallengeCount);
         }
 
-        /// <summary>Checks RevealCard_WhenChallengeFails_DoesNotConsumeSequence.</summary>
         [Fact]
         public void RevealCard_WhenChallengeFails_DoesNotConsumeSequence()
         {
-            // Arrange: A failed challenge between two successes uses no sequence number.
             MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
             WinChallenge(match, PlayerCId);
             LoseCardOnOwnCat(match, PlayerAId);
 
-            // Act
             WinChallenge(match, PlayerBId);
 
-            // Assert
             Assert.Equal(SecondSequence, GetPlayer(match, PlayerBId).LastSuccessfulChallengeSequence);
             Assert.Equal(NoSequence, GetPlayer(match, PlayerAId).LastSuccessfulChallengeSequence);
         }
@@ -131,7 +107,6 @@ namespace TLMG.Domain.Tests
             return match.Players.First(player => player.PlayerId == playerId);
         }
 
-        /// <summary>The current player opens and all others fold, leaving the opener as the final bidder.</summary>
         private static void OpenAndConcede(MatchState match, int betValue)
         {
             int openingPlayerId = match.PlayerInTurn.PlayerId;
@@ -172,10 +147,6 @@ namespace TLMG.Domain.Tests
                 $"El turno quedó en {match.PlayerInTurn.PlayerId} en la ronda {match.RoundNumber}, no en {playerId}.");
         }
 
-        /// <summary>
-        /// Others place safe cards until the player's turn. That player places the given card, waits another cycle and
-        /// bids 1 on their own pile. A safe card wins and a Fatal Cat fails.
-        /// </summary>
         private static void BetOneOnOwnTopCard(MatchState match, int playerId, CardKind card)
         {
             PlaceSafeCardsUntilTurnOf(match, playerId);
@@ -190,9 +161,6 @@ namespace TLMG.Domain.Tests
             BetOneOnOwnTopCard(match, playerId, SafeCard);
         }
 
-        /// <summary>
-        /// Fails on the player's own Fatal Cat and loses a safe card, or the first card if no safe card remains.
-        /// </summary>
         private static void LoseCardOnOwnCat(MatchState match, int playerId)
         {
             BetOneOnOwnTopCard(match, playerId, FatalCatCard);

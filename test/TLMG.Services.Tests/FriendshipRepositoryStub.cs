@@ -5,10 +5,6 @@ using TLMG.Domain.Repositories;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Repositorio de amistades en memoria que imita las reglas de la base de datos: una fila por pareja y
-    /// cambios condicionados por estado.
-    /// </summary>
     internal sealed class FriendshipRepositoryStub : IFriendshipRepository
     {
         private readonly Dictionary<int, string> _nicknamesByUserId = new Dictionary<int, string>();
@@ -21,18 +17,14 @@ namespace TLMG.Services.Tests
 
         internal bool FailPendingLookup { get; set; }
 
-        /// <summary>Makes the lookup of a user by nickname report a data failure.</summary>
         internal bool FailCandidateLookup { get; set; }
 
-        /// <summary>Makes the lookups of a friendship record (by pair or by id) report a data failure.</summary>
         internal bool FailRecordLookup { get; set; }
         internal FriendLookupStatus? CandidateStatusOverride { get; set; }
         internal FriendLookupStatus? RecordStatusOverride { get; set; }
 
-        /// <summary>Makes the lookup of the accepted friends of a user report a data failure.</summary>
         internal bool FailFriendListLookup { get; set; }
 
-        /// <summary>Number of times the service asked to answer (accept or reject) a request.</summary>
         internal int AnswerWriteCount { get; private set; }
 
         internal bool ForceDuplicateOnCreate { get; set; }

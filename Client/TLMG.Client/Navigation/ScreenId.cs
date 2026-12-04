@@ -1,8 +1,5 @@
 ﻿namespace TLMG.Client.Navigation
 {
-    /// <summary>
-    /// Destinos de navegación de la aplicación.
-    /// </summary>
     public enum ScreenId
     {
         Loading,

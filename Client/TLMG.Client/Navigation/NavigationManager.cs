@@ -3,9 +3,6 @@ using System.Collections.Generic;
 
 namespace TLMG.Client.Navigation
 {
-    /// <summary>
-    /// Administra el historial de pantallas y libera los ViewModels que se descartan.
-    /// </summary>
     public class NavigationManager : INavigationManager
     {
         private const int EmptyHistoryCount = 0;
@@ -14,19 +11,12 @@ namespace TLMG.Client.Navigation
         private readonly Stack<ScreenEntry> _history;
         private ScreenEntry _currentEntry;
 
-        /// <summary>
-        /// Inicializa una nueva instancia de la clase <see cref="NavigationManager"/>.
-        /// </summary>
-        /// <param name="host">Contenedor que muestra la pantalla actual.</param>
         public NavigationManager(INavigationHost host)
         {
             _host = host;
             _history = new Stack<ScreenEntry>();
         }
 
-        /// <summary>
-        /// Fábrica que crea las pantallas; se asigna al componer la aplicación.
-        /// </summary>
         public IScreenFactory ScreenFactory { get; set; }
 
         internal object CurrentView => _currentEntry?.View;
@@ -76,11 +66,6 @@ namespace TLMG.Client.Navigation
             _history.Clear();
         }
 
-        /// <summary>
-        /// Muestra una vista ya creada. Solo para pantallas aún no migradas; se elimina al terminar la migración.
-        /// </summary>
-        /// <param name="view">Vista a mostrar.</param>
-        /// <param name="saveInHistory">Indica si la pantalla actual se guarda en el historial.</param>
         public void ShowExistingScreen(object view, bool saveInHistory)
         {
             Show(new ScreenEntry(view, null), saveInHistory);

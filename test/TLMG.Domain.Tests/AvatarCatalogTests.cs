@@ -4,10 +4,6 @@ using TLMG.Domain.Constants;
 
 namespace TLMG.Domain.Tests
 {
-    /// <summary>
-    /// Tests of AvatarCatalog. The eight keys are written here on purpose: the catalog is defined by the code, so
-    /// adding or removing an avatar must be a conscious change that updates this list.
-    /// </summary>
     public class AvatarCatalogTests
     {
         [Theory]
@@ -21,13 +17,9 @@ namespace TLMG.Domain.Tests
         [InlineData("AVATAR_ALIEN")]
         public void IsValidKey_WithCatalogKey_ReturnsTrueAndNormalizeKeepsIt(string avatarKey)
         {
-            // Arrange
-
-            // Act
             bool isValid = AvatarCatalog.IsValidKey(avatarKey);
             string normalizedKey = AvatarCatalog.NormalizeKey(avatarKey);
 
-            // Assert
             Assert.True(isValid);
             Assert.Equal(avatarKey, normalizedKey);
         }
@@ -41,13 +33,9 @@ namespace TLMG.Domain.Tests
         [InlineData("AVATAR")]
         public void IsValidKey_WithKeyOutsideTheCatalog_ReturnsFalseAndNormalizeUsesTheDefault(string avatarKey)
         {
-            // Arrange
-
-            // Act
             bool isValid = AvatarCatalog.IsValidKey(avatarKey);
             string normalizedKey = AvatarCatalog.NormalizeKey(avatarKey);
 
-            // Assert
             Assert.False(isValid);
             Assert.Equal(AvatarCatalog.DefaultAvatarKey, normalizedKey);
         }
@@ -55,12 +43,8 @@ namespace TLMG.Domain.Tests
         [Fact]
         public void DefaultAvatarKey_Always_IsTheCatAvatarAndIsValid()
         {
-            // Arrange
-
-            // Act
             string defaultKey = AvatarCatalog.DefaultAvatarKey;
 
-            // Assert
             Assert.Equal("AVATAR_CAT", defaultKey);
             Assert.True(AvatarCatalog.IsValidKey(defaultKey));
         }

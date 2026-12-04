@@ -6,16 +6,10 @@ using System.Windows;
 
 namespace TLMG.Client
 {
-    /// <summary>
-    /// Gestiona la cultura, localización y actualización dinámica de diccionarios de recursos de idioma.
-    /// </summary>
     internal static class LanguageManager
     {
         private const string DefaultCultureCode = "es-MX";
 
-        /// <summary>
-        /// Código de la cultura en inglés (en-US).
-        /// </summary>
         public const string EnglishCultureCode = "en-US";
         private const string EnglishCulturePrefix = "en";
         private const int NotFoundIndex = -1;
@@ -26,20 +20,10 @@ namespace TLMG.Client
             @"Languages[/\\]Strings\.[a-zA-Z]{2}-[a-zA-Z]{2}\.xaml",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-        /// <summary>
-        /// Evento notificado cuando se produce un cambio en el idioma de la aplicación.
-        /// </summary>
         public static event EventHandler LanguageChanged;
 
-        /// <summary>
-        /// Obtiene el código de cultura actualmente activo en la aplicación.
-        /// </summary>
         public static string CurrentCulture { get; private set; } = DefaultCultureCode;
 
-        /// <summary>
-        /// Inicializa el idioma de la aplicación según la cultura de interfaz del sistema
-        /// (inglés o español por defecto).
-        /// </summary>
         public static void InitializeLanguage()
         {
             string systemCulture = CultureInfo.CurrentUICulture.Name;
@@ -53,11 +37,6 @@ namespace TLMG.Client
             UpdateResourceDictionary(normalizedCulture);
         }
 
-        /// <summary>
-        /// Cambia el idioma activo de la aplicación aplicando la nueva cultura
-        /// y actualizando los diccionarios de recursos.
-        /// </summary>
-        /// <param name="cultureCode">Código de cultura a aplicar (por ejemplo, "es-MX" o "en-US").</param>
         public static void ChangeLanguage(string cultureCode)
         {
             bool isCultureCodeProvided = !string.IsNullOrWhiteSpace(cultureCode);
@@ -73,12 +52,6 @@ namespace TLMG.Client
             }
         }
 
-        /// <summary>
-        /// Busca el texto de una clave en el idioma activo. Si la clave es null o no existe, devuelve el mensaje
-        /// genérico de error inesperado, para que el jugador nunca vea una clave ni un detalle técnico.
-        /// </summary>
-        /// <param name="resourceKey">Clave del diccionario de idioma o ErrorKey recibida del servidor.</param>
-        /// <returns>El texto en el idioma activo; cadena vacía si no hay aplicación o diccionario cargado.</returns>
         public static string FindText(string resourceKey)
         {
             string text = null;

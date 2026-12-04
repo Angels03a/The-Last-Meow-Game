@@ -5,19 +5,11 @@ using TLMG.Domain.Engine;
 
 namespace TLMG.Services.Helpers
 {
-    /// <summary>
-    /// Describes actions available to each view recipient so the UI can show the right controls. Only the engine can
-    /// accept or reject an action.
-    /// </summary>
     internal static class MatchActionAvailabilityHelper
     {
         private const int MinimumOpeningBetValue = 1;
         private const int NoBetValue = 0;
 
-        /// <summary>Fills in the recipient's available actions and bid range.</summary>
-        /// <param name="matchView">Recipient's view with phase, bid and cards already set.</param>
-        /// <param name="matchState">Engine state, used for reading only.</param>
-        /// <param name="viewer">Recipient, or null if outside the match.</param>
         internal static void ApplyAvailability(MatchView matchView, MatchState matchState, MatchPlayer viewer)
         {
             bool isViewerInPlay = viewer != null && viewer.IsInPlay;
@@ -67,9 +59,6 @@ namespace TLMG.Services.Helpers
             }
         }
 
-        /// <summary>
-        /// Opening a bid requires the placement phase, a card already placed by this player and cards on the table.
-        /// </summary>
         private static bool CanOpenBet(MatchState matchState, MatchPlayer viewer, int maximumBet)
         {
             bool isPlacingPhase = matchState.Phase == RoundPhase.PlacingCards;

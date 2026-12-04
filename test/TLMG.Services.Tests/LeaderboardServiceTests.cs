@@ -11,12 +11,6 @@ using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Tests of LeaderboardService. The service only asks the repository for the top players and translates them to
-    /// the contract type, so the order (points, and who reached them first, see Dominio_del_juego_v3 §5.3) belongs to
-    /// the repository. The tests give the service players that are deliberately not sorted, to prove that it keeps
-    /// the order it receives and does not apply a ranking rule of its own.
-    /// </summary>
     public class LeaderboardServiceTests
     {
         private const int RequestedPersonalRank = 2;
@@ -28,17 +22,14 @@ namespace TLMG.Services.Tests
         [Fact]
         public void GetLeaderboard_WithSeveralPlayers_TranslatesEveryPropertyOfEachPlayer()
         {
-            // Arrange
             LeaderboardService service = CreateService();
             _players.Leaderboard = CreateSuccessfulLookup(
                 CreateRankedPlayer("Whiskers", "AVATAR_LION", 120, 8, 20),
                 CreateRankedPlayer("Mittens", null, 0, 0, 0),
                 CreateRankedPlayer("Felix", string.Empty, 45, 3, 11));
 
-            // Act
             LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
-            // Assert
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
             Assert.Equal(3, result.Players.Count);
@@ -50,47 +41,38 @@ namespace TLMG.Services.Tests
         [Fact]
         public void GetLeaderboard_WithPlayersNotSortedByPoints_KeepsTheOrderOfTheRepository()
         {
-            // Arrange
             LeaderboardService service = CreateService();
             _players.Leaderboard = CreateSuccessfulLookup(
                 CreateRankedPlayer("Low", "AVATAR_CAT", 10, 1, 2),
                 CreateRankedPlayer("High", "AVATAR_CAT", 90, 5, 6),
                 CreateRankedPlayer("Middle", "AVATAR_CAT", 40, 2, 4));
 
-            // Act
             LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
-            // Assert
             Assert.Equal(new[] { "Low", "High", "Middle" }, NicknamesOf(result.Players));
         }
 
         [Fact]
         public void GetLeaderboard_WithPlayersTiedOnPoints_KeepsTheOrderOfTheRepository()
         {
-            // Arrange
             LeaderboardService service = CreateService();
             _players.Leaderboard = CreateSuccessfulLookup(
                 CreateRankedPlayer("Zed", "AVATAR_CAT", 40, 2, 4),
                 CreateRankedPlayer("Amy", "AVATAR_CAT", 40, 2, 4));
 
-            // Act
             LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
-            // Assert
             Assert.Equal(new[] { "Zed", "Amy" }, NicknamesOf(result.Players));
         }
 
         [Fact]
         public void GetLeaderboard_WithNoPlayers_ReturnsSuccessWithAnEmptyList()
         {
-            // Arrange
             LeaderboardService service = CreateService();
             _players.Leaderboard = CreateSuccessfulLookup();
 
-            // Act
             LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
-            // Assert
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
             Assert.NotNull(result.Players);
@@ -100,7 +82,6 @@ namespace TLMG.Services.Tests
         [Fact]
         public void GetLeaderboard_WhenTheQueryFails_ReturnsTheConnectionErrorWithoutPlayers()
         {
-            // Arrange
             LeaderboardService service = CreateService();
             _players.Leaderboard = new LeaderboardLookup
             {
@@ -108,10 +89,8 @@ namespace TLMG.Services.Tests
                 Players = new List<RankedPlayer> { CreateRankedPlayer("Whiskers", "AVATAR_LION", 120, 8, 20) }
             };
 
-            // Act
             LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Leaderboard.ConnectionError, result.ErrorKey);
             Assert.Empty(result.Players);
@@ -120,14 +99,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void GetLeaderboard_WhenLookupIsNull_ReturnsFailure()
         {
-            // Arrange
             LeaderboardService service = CreateService();
             _players.Leaderboard = null;
 
-            // Act
             LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Leaderboard.ConnectionError, result.ErrorKey);
             Assert.Empty(result.Players);
@@ -136,14 +112,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void GetLeaderboard_WhenPlayersAreNull_ReturnsFailure()
         {
-            // Arrange
             LeaderboardService service = CreateService();
             _players.Leaderboard = new LeaderboardLookup { WasLeaderboardLookupSuccessful = true, Players = null };
 
-            // Act
             LeaderboardStandings result = service.GetLeaderboard(string.Empty);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Leaderboard.ConnectionError, result.ErrorKey);
             Assert.Empty(result.Players);
@@ -152,21 +125,17 @@ namespace TLMG.Services.Tests
         [Fact]
         public void GetLeaderboard_WhenCalled_AsksTheRepositoryOnceForAtMostOneHundredPlayers()
         {
-            // Arrange
             LeaderboardService service = CreateService();
             _players.Leaderboard = CreateSuccessfulLookup();
 
-            // Act
             service.GetLeaderboard(string.Empty);
 
-            // Assert
             Assert.Equal(new[] { RequestedPlayerLimit }, _players.RequestedLeaderboardLimits);
         }
 
         [Fact]
         public void GetLeaderboard_WithSeveralPlayers_DoesNotChangeTheDataReceivedFromTheRepository()
         {
-            // Arrange
             LeaderboardService service = CreateService();
             List<RankedPlayer> receivedPlayers = new List<RankedPlayer>
             {
@@ -179,10 +148,8 @@ namespace TLMG.Services.Tests
                 Players = receivedPlayers
             };
 
-            // Act
             service.GetLeaderboard(string.Empty);
 
-            // Assert
             Assert.Equal(2, receivedPlayers.Count);
             AssertRankedPlayer(receivedPlayers[0], "Whiskers", "AVATAR_LION", 120, 8, 20);
             AssertRankedPlayer(receivedPlayers[1], "Mittens", null, 0, 0, 0);

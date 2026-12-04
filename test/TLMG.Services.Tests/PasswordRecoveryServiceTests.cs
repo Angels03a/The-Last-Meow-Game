@@ -10,13 +10,6 @@ using TLMG.Services.Utilities;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Tests of PasswordRecoveryService. The repositories are local doubles that record their calls. The dispatcher
-    /// is the real class built over those doubles, with null instead of EmailUtility (see
-    /// PasswordResetDispatcherTests), so only the paths that do not send an e-mail are covered. The hasher is the real
-    /// one: hashing is pure logic. Whether a code is expired, exhausted or already used is decided by the database
-    /// and is only mapped here from the status it returns.
-    /// </summary>
     public class PasswordRecoveryServiceTests
     {
         private const string Email = "player@example.com";
@@ -48,13 +41,10 @@ namespace TLMG.Services.Tests
         [InlineData("a@b")]
         public void RequestResetCode_WithInvalidEmail_RejectsWithEmailFormatWithoutLookingUpTheAccount(string email)
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
 
-            // Act
             OperationResult result = service.RequestResetCode(email, CultureCode);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Password.EmailFormat, result.ErrorKey);
             Assert.Empty(_players.LookedUpEmails);
@@ -64,14 +54,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void RequestResetCode_WithUnknownEmail_ReturnsSuccessSoItDoesNotRevealTheAccount()
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
             _players.Credentials = new PlayerCredentials { Status = CredentialsLookupStatus.NotFound };
 
-            // Act
             OperationResult result = service.RequestResetCode(Email, CultureCode);
 
-            // Assert
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
             Assert.Empty(_codes.SavedCodes);
@@ -80,28 +67,22 @@ namespace TLMG.Services.Tests
         [Fact]
         public void RequestResetCode_WithEmailInMixedCaseAndSpaces_LooksUpTheNormalizedEmail()
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
             _players.Credentials = new PlayerCredentials { Status = CredentialsLookupStatus.NotFound };
 
-            // Act
             service.RequestResetCode("  Player@Example.COM ", CultureCode);
 
-            // Assert
             Assert.Equal(new[] { Email }, _players.LookedUpEmails);
         }
 
         [Fact]
         public void RequestResetCode_WhenTheAccountLookupFails_RejectsWithDataModelError()
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
             _players.Credentials = new PlayerCredentials { Status = CredentialsLookupStatus.DataFailure };
 
-            // Act
             OperationResult result = service.RequestResetCode(Email, CultureCode);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Password.DataModel, result.ErrorKey);
             Assert.Empty(_codes.SavedCodes);
@@ -110,14 +91,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void RequestResetCode_WhenTheCodeCannotBeSaved_RejectsWithDataModelError()
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
             _codes.SaveCodeSucceeds = false;
 
-            // Act
             OperationResult result = service.RequestResetCode(Email, CultureCode);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Password.DataModel, result.ErrorKey);
             Assert.Single(_codes.SavedCodes);
@@ -134,13 +112,10 @@ namespace TLMG.Services.Tests
             string email,
             string verificationCode)
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
 
-            // Act
             OperationResult result = service.VerifyResetCode(email, verificationCode);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Verification.IncorrectCode, result.ErrorKey);
             Assert.Empty(_players.LookedUpEmails);
@@ -150,13 +125,10 @@ namespace TLMG.Services.Tests
         [Fact]
         public void VerifyResetCode_WithEmailAndCodeWithExtraSpaces_ValidatesTheNormalizedEmailAndTrimmedCode()
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
 
-            // Act
             OperationResult result = service.VerifyResetCode("  Player@Example.COM ", " 123456 ");
 
-            // Assert
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
             Assert.Equal(new[] { Email }, _players.LookedUpEmails);
@@ -176,14 +148,11 @@ namespace TLMG.Services.Tests
             VerificationCodeStatus status,
             string expectedErrorKey)
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
             _codes.ValidationResultToReturn = new VerificationCodeValidationResult { Status = status };
 
-            // Act
             OperationResult result = service.VerifyResetCode(Email, PlainCode);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(expectedErrorKey, result.ErrorKey);
         }
@@ -191,14 +160,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void VerifyResetCode_WithUnknownEmail_ReportsAnExpiredCodeWithoutValidating()
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
             _players.Credentials = new PlayerCredentials { Status = CredentialsLookupStatus.NotFound };
 
-            // Act
             OperationResult result = service.VerifyResetCode(Email, PlainCode);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Verification.ExpiredCode, result.ErrorKey);
             Assert.Empty(_codes.ValidatedCodes);
@@ -207,14 +173,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void VerifyResetCode_WhenTheAccountLookupFails_RejectsWithDataModelError()
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
             _players.Credentials = new PlayerCredentials { Status = CredentialsLookupStatus.DataFailure };
 
-            // Act
             OperationResult result = service.VerifyResetCode(Email, PlainCode);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Password.DataModel, result.ErrorKey);
             Assert.Empty(_codes.ValidatedCodes);
@@ -223,14 +186,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void VerifyResetCode_WhenValidationResultIsNull_RejectsWithDataModelError()
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
             _codes.ValidationResultToReturn = null;
 
-            // Act
             OperationResult result = service.VerifyResetCode(Email, PlainCode);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Password.DataModel, result.ErrorKey);
         }
@@ -238,13 +198,10 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ResetPassword_WithNullRequest_RejectsWithUnexpectedErrorWithoutWriting()
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
 
-            // Act
             OperationResult result = service.ResetPassword(null);
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Common.Unexpected, result.ErrorKey);
             Assert.Empty(_passwords.Resets);
@@ -259,13 +216,10 @@ namespace TLMG.Services.Tests
         public void ResetPassword_WithPasswordThatBreaksThePolicy_RejectsWithPolicyErrorWithoutWriting(
             string newPassword)
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
 
-            // Act
             OperationResult result = service.ResetPassword(CreateRequest(Email, PlainCode, newPassword));
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Password.PolicyNotMet, result.ErrorKey);
             Assert.Empty(_passwords.Resets);
@@ -274,13 +228,10 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ResetPassword_WithWeakPasswordAndMissingCode_ReportsThePolicyErrorFirst()
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
 
-            // Act
             OperationResult result = service.ResetPassword(CreateRequest(Email, null, "Short1!"));
 
-            // Assert
             Assert.Equal(ErrorKeys.Password.PolicyNotMet, result.ErrorKey);
         }
 
@@ -295,13 +246,10 @@ namespace TLMG.Services.Tests
             string email,
             string verificationCode)
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
 
-            // Act
             OperationResult result = service.ResetPassword(CreateRequest(email, verificationCode, NewPassword));
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Verification.ExpiredCode, result.ErrorKey);
             Assert.Empty(_passwords.Resets);
@@ -310,13 +258,10 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ResetPassword_WithValidRequest_WritesTheHashOfTheNewPasswordForTheVerifiedCode()
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
 
-            // Act
             OperationResult result = service.ResetPassword(CreateRequest(Email, PlainCode, NewPassword));
 
-            // Assert
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
             PasswordRepositoryDouble.ResetCall call = Assert.Single(_passwords.Resets);
@@ -329,13 +274,10 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ResetPassword_WithEmailInMixedCaseAndCodeWithSpaces_WritesTheNormalizedEmailAndTrimmedCodeHash()
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
 
-            // Act
             service.ResetPassword(CreateRequest("  Player@Example.COM ", " 123456 ", NewPassword));
 
-            // Assert
             PasswordRepositoryDouble.ResetCall call = Assert.Single(_passwords.Resets);
             Assert.Equal(Email, call.Email);
             Assert.Equal(PlainCodeHash, call.CodeHash);
@@ -350,14 +292,11 @@ namespace TLMG.Services.Tests
             PasswordResetStatus resetStatus,
             string expectedErrorKey)
         {
-            // Arrange
             PasswordRecoveryService service = CreateService();
             _passwords.ResetStatus = resetStatus;
 
-            // Act
             OperationResult result = service.ResetPassword(CreateRequest(Email, PlainCode, NewPassword));
 
-            // Assert
             Assert.False(result.IsSuccess);
             Assert.Equal(expectedErrorKey, result.ErrorKey);
             Assert.Single(_passwords.Resets);

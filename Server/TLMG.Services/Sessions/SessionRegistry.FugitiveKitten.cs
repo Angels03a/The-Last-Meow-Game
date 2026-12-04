@@ -67,13 +67,11 @@ namespace TLMG.Services.Sessions
             }
         }
 
-        /// <summary>Processes an authorized catch attempt using only the server clock.</summary>
         public MatchDelivery TryCatchFugitiveKitten(SessionChannelCaller caller)
         {
             return RunFugitiveKittenOperation(caller, CatchKittenInLock);
         }
 
-        /// <summary>Checks the deadline without resolving a finished match a second time.</summary>
         public MatchDelivery CheckFugitiveKittenDeadline(SessionChannelCaller caller)
         {
             return RunFugitiveKittenOperation(caller, CheckKittenDeadlineInLock);
@@ -214,7 +212,6 @@ namespace TLMG.Services.Sessions
             return view;
         }
 
-        /// <summary>Internal snapshot for tests and future contract mapping.</summary>
         internal FugitiveKittenSnapshot FindFugitiveKitten(Guid matchId, int userId)
         {
             FugitiveKittenSnapshot snapshot = null;

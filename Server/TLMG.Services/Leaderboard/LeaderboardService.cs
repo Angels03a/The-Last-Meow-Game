@@ -23,9 +23,6 @@ namespace TLMG.Services.Leaderboard
             _sessionRegistry = sessionRegistry;
         }
 
-        /// <summary>
-        /// Retrieves the global leaderboard and personal standing when available.
-        /// </summary>
         public LeaderboardStandings GetLeaderboard(string sessionToken)
         {
             LeaderboardStandings leaderboardResponse =

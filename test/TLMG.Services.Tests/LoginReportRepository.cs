@@ -4,7 +4,6 @@ using TLMG.Domain.Repositories;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>Reads the current account prepared by the login fixture.</summary>
     internal sealed class LoginReportRepository : IReportRepository
     {
         private readonly PlayerRepositoryStub _players;

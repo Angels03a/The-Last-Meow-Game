@@ -19,14 +19,11 @@ namespace TLMG.Services.Tests
         [InlineData(6)]
         public void Start_WithFewerThanEightCards_CreatesNoFugitiveKitten(int cardsPerPlayerCount)
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(3, cardsPerPlayerCount);
 
-            // Act
             FugitiveKittenSnapshot kitten = scenario.Registry.FindFugitiveKitten(
                 scenario.MatchId, scenario.CreatorUserId);
 
-            // Assert
             Assert.Null(kitten);
         }
 
@@ -54,16 +51,13 @@ namespace TLMG.Services.Tests
         [Fact]
         public void Start_WithEightCards_CreatesAFifteenSecondKittenThatLaterSubscriptionsDoNotRestart()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
             DateTime creationTimeUtc = scenario.Clock.NowUtc;
             scenario.Subscribe(scenario.CreatorUserId);
             scenario.Clock.Advance(TimeSpan.FromMilliseconds(100));
 
-            // Act
             scenario.Subscribe(scenario.CreatorUserId);
 
-            // Assert
             FugitiveKittenSnapshot kitten = scenario.Registry.FindFugitiveKitten(
                 scenario.MatchId, scenario.CreatorUserId);
             Assert.Equal(creationTimeUtc, kitten.StartedAtUtc);
@@ -148,16 +142,13 @@ namespace TLMG.Services.Tests
             int expectedVersion,
             int expectedViewCount)
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
             scenario.SubscribeAll();
             scenario.Clock.Advance(TimeSpan.FromMilliseconds(milliseconds));
 
-            // Act
             MatchDelivery delivery = scenario.Registry.TryCatchFugitiveKitten(
                 scenario.MatchCallerOf(scenario.CreatorUserId));
 
-            // Assert
             FugitiveKittenSnapshot kitten = scenario.Registry.FindFugitiveKitten(
                 scenario.MatchId, scenario.CreatorUserId);
             Assert.Null(delivery.ErrorKey);
@@ -170,17 +161,14 @@ namespace TLMG.Services.Tests
         [Fact]
         public void TryCatchFugitiveKitten_WhenAnotherPlayerAlreadyCaughtIt_KeepsTheFirstWinnerAndChangesNothing()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
             scenario.SubscribeAll();
             scenario.Clock.Advance(TimeSpan.FromMilliseconds(900));
             scenario.Registry.TryCatchFugitiveKitten(scenario.MatchCallerOf(scenario.UserIds[0]));
 
-            // Act
             MatchDelivery second = scenario.Registry.TryCatchFugitiveKitten(
                 scenario.MatchCallerOf(scenario.UserIds[1]));
 
-            // Assert
             FugitiveKittenSnapshot kitten = scenario.Registry.FindFugitiveKitten(
                 scenario.MatchId, scenario.CreatorUserId);
             Assert.Equal(scenario.UserIds[0], kitten.WinnerUserId);
@@ -192,16 +180,13 @@ namespace TLMG.Services.Tests
         [Fact]
         public void TryCatchFugitiveKitten_WhenCaught_GrantsTheExtraLifeOnlyToTheWinner()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
             scenario.SubscribeAll();
             scenario.Clock.Advance(TimeSpan.FromMilliseconds(900));
 
-            // Act
             scenario.Registry.TryCatchFugitiveKitten(scenario.MatchCallerOf(scenario.UserIds[0]));
             scenario.Registry.TryCatchFugitiveKitten(scenario.MatchCallerOf(scenario.UserIds[1]));
 
-            // Assert
             MatchState match = ReadMatchStateByReflection(scenario);
             Assert.True(match.Players[0].HasExtraLife);
             Assert.False(match.Players[1].HasExtraLife);
@@ -211,19 +196,16 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlayerActions_WhileTheKittenIsRunning_AreRejectedWithFugitiveKittenInProgress()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
             scenario.SubscribeAll();
             int userId = scenario.CreatorUserId;
 
-            // Act
             MatchDelivery placement = scenario.Place(userId, MatchCardKind.Safe);
             MatchDelivery bet = scenario.PlaceBet(userId, 1);
             MatchDelivery withdrawal = scenario.Withdraw(userId);
             MatchDelivery reveal = scenario.Reveal(userId, 1);
             MatchDelivery choice = scenario.Choose(userId, 0);
 
-            // Assert
             Assert.Equal(MatchErrorKeys.FugitiveKittenInProgress, placement.ErrorKey);
             Assert.Equal(MatchErrorKeys.FugitiveKittenInProgress, bet.ErrorKey);
             Assert.Equal(MatchErrorKeys.FugitiveKittenInProgress, withdrawal.ErrorKey);
@@ -231,14 +213,9 @@ namespace TLMG.Services.Tests
             Assert.Equal(MatchErrorKeys.FugitiveKittenInProgress, choice.ErrorKey);
         }
 
-        /// <summary>
-        /// A lost match link leaves a reconnection pending while the kitten, paused by that loss, is still
-        /// unresolved. Both blocking conditions coexist, and the reconnection one prevails for every game action.
-        /// </summary>
         [Fact]
         public void PlayerActions_WithPendingReconnectionAndUnresolvedKitten_AreRejectedWithReconnectionPending()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
             scenario.SubscribeAll();
             int userId = scenario.CreatorUserId;
@@ -247,14 +224,12 @@ namespace TLMG.Services.Tests
             Assert.Equal(FugitiveKittenStatus.InProgress, kittenBefore.KittenStatus);
             Assert.True(kittenBefore.PausedAtUtc.HasValue);
 
-            // Act
             MatchDelivery placement = scenario.Place(userId, MatchCardKind.Safe);
             MatchDelivery bet = scenario.PlaceBet(userId, 1);
             MatchDelivery withdrawal = scenario.Withdraw(userId);
             MatchDelivery reveal = scenario.Reveal(userId, 1);
             MatchDelivery choice = scenario.Choose(userId, 0);
 
-            // Assert
             MatchDelivery[] attempts = { placement, bet, withdrawal, reveal, choice };
             Assert.All(attempts, attempt => Assert.Equal("Match_ReconnectionPending", attempt.ErrorKey));
             Assert.All(attempts, attempt => Assert.Empty(attempt.ViewDeliveries));
@@ -266,15 +241,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlaceCard_AfterTheKittenWindowEnds_ResolvesTheKittenAndNotifiesEveryoneEvenIfTheActionIsRejected()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
             scenario.SubscribeAll();
             scenario.Clock.Advance(TimeSpan.FromSeconds(15));
 
-            // Act
             MatchDelivery rejected = scenario.Place(scenario.UserIds[1], MatchCardKind.Safe);
 
-            // Assert
             Assert.Equal(MatchErrorKeys.NotYourTurn, rejected.ErrorKey);
             Assert.Equal(3, rejected.ViewDeliveries.Count);
             Assert.Equal(FugitiveKittenStatus.Escaped,
@@ -284,17 +256,14 @@ namespace TLMG.Services.Tests
         [Fact]
         public void CheckFugitiveKittenDeadline_AfterTheKittenEscaped_ReturnsOnlyTheRequesterViewWithoutNewVersion()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
             scenario.SubscribeAll();
             scenario.Clock.Advance(TimeSpan.FromSeconds(15));
             scenario.Place(scenario.UserIds[1], MatchCardKind.Safe);
 
-            // Act
             MatchDelivery recovered = scenario.Registry.CheckFugitiveKittenDeadline(
                 scenario.MatchCallerOf(scenario.CreatorUserId));
 
-            // Assert
             MatchViewDelivery ownView = Assert.Single(recovered.ViewDeliveries);
             Assert.Same(scenario.CallbackOf(scenario.CreatorUserId), ownView.Callback);
             Assert.Equal(3, ownView.MatchView.Version);
@@ -305,16 +274,13 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlaceCard_AfterTheKittenEscaped_IsAcceptedAgain()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
             scenario.SubscribeAll();
             scenario.Clock.Advance(TimeSpan.FromSeconds(15));
             scenario.Registry.CheckFugitiveKittenDeadline(scenario.MatchCallerOf(scenario.CreatorUserId));
 
-            // Act
             MatchDelivery placement = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
-            // Assert
             Assert.Null(placement.ErrorKey);
         }
 
@@ -371,25 +337,18 @@ namespace TLMG.Services.Tests
         [Fact]
         public void TryCatchFugitiveKitten_WithInvalidSession_RejectsWithInvalidSessionAndDoesNotChangeState()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
             scenario.SubscribeAll();
             scenario.Clock.Advance(TimeSpan.FromMilliseconds(900));
 
-            // Act
             MatchDelivery result = scenario.Registry.TryCatchFugitiveKitten(
                 MatchPlayScenario.CallerWithToken("invalid"));
 
-            // Assert
             Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
             Assert.Empty(result.ViewDeliveries);
             Assert.Equal(2, scenario.Registry.FindFugitiveKitten(scenario.MatchId, scenario.CreatorUserId).Version);
         }
 
-        /// <summary>
-        /// The extra life is not exposed by any public view of the match, so this is the only place that reads the
-        /// private match store. It is used by one test; if the match gets a public way to read it, replace this.
-        /// </summary>
         internal static MatchState ReadMatchStateByReflection(MatchPlayScenario scenario)
         {
             FieldInfo matchesField = typeof(SessionRegistry).GetField(

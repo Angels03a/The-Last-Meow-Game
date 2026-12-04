@@ -11,7 +11,6 @@ namespace TLMG.Client.Views
 
         private readonly GameOverViewModel _viewModel;
 
-        /// <summary>Sets up the view with its ViewModel.</summary>
         public GameOverScreen(GameOverViewModel viewModel)
         {
             InitializeComponent();

@@ -7,7 +7,6 @@ using TLMG.Client.Models;
 
 namespace TLMG.Client.Views
 {
-    /// <summary>Muestra el último aviso sin bloquear la interfaz.</summary>
     public partial class NotificationPresenter : UserControl
     {
         public static readonly DependencyProperty NotificationProperty = DependencyProperty.Register(

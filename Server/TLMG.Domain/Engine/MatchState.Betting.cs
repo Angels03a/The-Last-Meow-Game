@@ -8,13 +8,6 @@ namespace TLMG.Domain.Engine
         private const int MinimumBetValue = 1;
         private const int EmptyHandBetValue = 1;
 
-        /// <summary>
-        /// Opens a bid on the player's turn instead of placing a card. Bid from 1 to the smaller of the table count and
-        /// the mode's card count. With an empty hand, bid exactly 1. Rejection leaves state unchanged.
-        /// </summary>
-        /// <param name="playerId">Player opening the bid.</param>
-        /// <param name="betValue">Number of cards the player claims they can reveal.</param>
-        /// <returns>Accepted if bidding opened, otherwise the rejection reason.</returns>
         public BetActionStatus OpenBet(int playerId, int betValue)
         {
             BetActionStatus betStatus = ValidateBetActor(
@@ -35,13 +28,6 @@ namespace TLMG.Domain.Engine
             return betStatus;
         }
 
-        /// <summary>
-        /// Raises on the player's turn. The bid must exceed the current bid and cannot exceed the smaller of the table
-        /// count and the mode's card count. Rejection leaves state unchanged.
-        /// </summary>
-        /// <param name="playerId">Player raising the bid.</param>
-        /// <param name="betValue">New bid in cards to reveal.</param>
-        /// <returns>Accepted if the bid was raised, otherwise the rejection reason.</returns>
         public BetActionStatus RaiseBet(int playerId, int betValue)
         {
             BetActionStatus betStatus = ValidateBetActor(playerId, RoundPhase.Betting, BetActionStatus.NoBetInProgress);
@@ -63,12 +49,6 @@ namespace TLMG.Domain.Engine
             return betStatus;
         }
 
-        /// <summary>
-        /// Folds for the rest of this bidding round. When only one bidder remains, the challenge is ready and
-        /// ChallengeResolution starts.
-        /// </summary>
-        /// <param name="playerId">Player folding.</param>
-        /// <returns>Accepted if the player folded, otherwise the rejection reason.</returns>
         public BetActionStatus WithdrawFromBet(int playerId)
         {
             BetActionStatus betStatus = ValidateBetActor(playerId, RoundPhase.Betting, BetActionStatus.NoBetInProgress);
@@ -124,10 +104,6 @@ namespace TLMG.Domain.Engine
             return betStatus;
         }
 
-        /// <summary>
-        /// Checks the opening bid against the table, the player's card already placed this round, the empty-hand rule
-        /// and the bid range.
-        /// </summary>
         private BetActionStatus ValidateOpeningBetValue(int betValue)
         {
             BetActionStatus betStatus = BetActionStatus.Accepted;
@@ -153,7 +129,6 @@ namespace TLMG.Domain.Engine
             return betStatus;
         }
 
-        /// <summary>Starts bidding with the current player in the lead and nobody folded.</summary>
         private void StartBetting(int betValue)
         {
             ClearWithdrawals();
@@ -167,10 +142,8 @@ namespace TLMG.Domain.Engine
 
         private int CountRemainingBettors() => _players.Count(player => IsBetting(player));
 
-        /// <summary>Whether the player is active and has not folded in this bidding round.</summary>
         private static bool IsBetting(MatchPlayer player) => !player.HasWithdrawnFromBet && player.IsInPlay;
 
-        /// <summary>Passes the turn to the next remaining bidder. At least one always remains.</summary>
         private void MoveToNextBettor()
         {
             do

@@ -9,26 +9,19 @@ using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Tests of FriendsService.AcceptFriendRequest. Only the receiver of a pending request can accept it; every
-    /// rejection must leave the request as it was and notify nobody.
-    /// </summary>
     public class FriendsServiceAcceptRequestTests
     {
         [Fact]
         public void AcceptFriendRequest_ByReceiver_AcceptsAndTellsEachPlayerAboutTheOther()
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario();
             int friendshipId = scenario.Repository.Seed(
                 FriendsScenario.AlphaUserId, FriendsScenario.BravoUserId, FriendshipState.Pending);
 
-            // Act
             ResultWithNotification<FriendshipAcceptance> actual =
                 scenario.Service.AcceptFriendRequest(scenario.BravoToken, friendshipId);
             FriendsScenario.Deliver(actual.Notifications);
 
-            // Assert
             Assert.True(actual.OperationResult.IsSuccess);
             Assert.Equal(string.Empty, actual.OperationResult.ErrorKey);
             Assert.Equal(friendshipId, actual.OperationResult.FriendRequestId);
@@ -47,17 +40,14 @@ namespace TLMG.Services.Tests
         [Fact]
         public void AcceptFriendRequest_WithOfflineSender_ReportsHimOfflineAndNotifiesOnlyTheReceiver()
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario();
             int friendshipId = scenario.Repository.Seed(
                 FriendsScenario.CharlieUserId, FriendsScenario.AlphaUserId, FriendshipState.Pending);
 
-            // Act
             ResultWithNotification<FriendshipAcceptance> actual =
                 scenario.Service.AcceptFriendRequest(scenario.AlphaToken, friendshipId);
             FriendsScenario.Deliver(actual.Notifications);
 
-            // Assert
             Assert.True(actual.OperationResult.IsSuccess);
             Assert.Equal(FriendsScenario.CharlieUserId, actual.OperationResult.NewFriend.UserId);
             Assert.False(actual.OperationResult.NewFriend.IsOnline);
@@ -72,18 +62,15 @@ namespace TLMG.Services.Tests
         [Fact]
         public void AcceptFriendRequest_ByPlayerWhoIsNotTheReceiver_RejectsAndLeavesTheRequestPending()
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario();
             int friendshipId = scenario.Repository.Seed(
                 FriendsScenario.AlphaUserId, FriendsScenario.BravoUserId, FriendshipState.Pending);
 
-            // Act
             ResultWithNotification<FriendshipAcceptance> bySender =
                 scenario.Service.AcceptFriendRequest(scenario.AlphaToken, friendshipId);
             ResultWithNotification<FriendshipAcceptance> byThirdPlayer =
                 scenario.Service.AcceptFriendRequest(scenario.CharlieToken, friendshipId);
 
-            // Assert
             AssertRejected(bySender, ErrorKeys.Friends.RequestNotValid);
             AssertRejected(byThirdPlayer, ErrorKeys.Friends.RequestNotValid);
             Assert.Equal(FriendshipState.Pending, scenario.Repository.Find(friendshipId).State);
@@ -93,12 +80,10 @@ namespace TLMG.Services.Tests
         [Fact]
         public void AcceptFriendRequest_Twice_RejectsTheSecondTimeWithoutDuplicatingTheFriendship()
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario();
             int friendshipId = scenario.Repository.Seed(
                 FriendsScenario.AlphaUserId, FriendsScenario.BravoUserId, FriendshipState.Pending);
 
-            // Act
             ResultWithNotification<FriendshipAcceptance> first =
                 scenario.Service.AcceptFriendRequest(scenario.BravoToken, friendshipId);
             ResultWithNotification<FriendshipAcceptance> second =
@@ -106,7 +91,6 @@ namespace TLMG.Services.Tests
             FriendsScenario.Deliver(first.Notifications);
             FriendsScenario.Deliver(second.Notifications);
 
-            // Assert
             Assert.True(first.OperationResult.IsSuccess);
             AssertRejected(second, ErrorKeys.Friends.RequestNotValid);
             Assert.Single(scenario.Repository.Rows);
@@ -119,16 +103,13 @@ namespace TLMG.Services.Tests
         [InlineData(FriendshipState.Rejected)]
         public void AcceptFriendRequest_WhenAlreadyResolved_RejectsAndKeepsItsState(FriendshipState state)
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario();
             int friendshipId = scenario.Repository.Seed(
                 FriendsScenario.AlphaUserId, FriendsScenario.BravoUserId, state);
 
-            // Act
             ResultWithNotification<FriendshipAcceptance> actual =
                 scenario.Service.AcceptFriendRequest(scenario.BravoToken, friendshipId);
 
-            // Assert
             AssertRejected(actual, ErrorKeys.Friends.RequestNotValid);
             Assert.Equal(state, scenario.Repository.Find(friendshipId).State);
             Assert.Equal(0, scenario.Repository.AnswerWriteCount);
@@ -140,16 +121,13 @@ namespace TLMG.Services.Tests
         [InlineData(-1)]
         public void AcceptFriendRequest_WithUnknownRequestId_RejectsAndLeavesOthersPending(int friendRequestId)
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario();
             int existingId = scenario.Repository.Seed(
                 FriendsScenario.AlphaUserId, FriendsScenario.BravoUserId, FriendshipState.Pending);
 
-            // Act
             ResultWithNotification<FriendshipAcceptance> actual =
                 scenario.Service.AcceptFriendRequest(scenario.BravoToken, friendRequestId);
 
-            // Assert
             AssertRejected(actual, ErrorKeys.Friends.RequestNotValid);
             Assert.Equal(FriendshipState.Pending, scenario.Repository.Find(existingId).State);
             Assert.Equal(0, scenario.Repository.AnswerWriteCount);
@@ -161,16 +139,13 @@ namespace TLMG.Services.Tests
         [InlineData("unknown")]
         public void AcceptFriendRequest_WithInvalidSession_RejectsAndLeavesTheRequestPending(string token)
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario();
             int friendshipId = scenario.Repository.Seed(
                 FriendsScenario.AlphaUserId, FriendsScenario.BravoUserId, FriendshipState.Pending);
 
-            // Act
             ResultWithNotification<FriendshipAcceptance> actual =
                 scenario.Service.AcceptFriendRequest(token, friendshipId);
 
-            // Assert
             AssertRejected(actual, ErrorKeys.Common.InvalidSession);
             Assert.Equal(FriendshipState.Pending, scenario.Repository.Find(friendshipId).State);
             Assert.Equal(0, scenario.Repository.AnswerWriteCount);
@@ -179,18 +154,15 @@ namespace TLMG.Services.Tests
         [Fact]
         public void AcceptFriendRequest_WhenAnotherChangeWinsTheRace_RejectsWithoutNotifying()
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario();
             int friendshipId = scenario.Repository.Seed(
                 FriendsScenario.AlphaUserId, FriendsScenario.BravoUserId, FriendshipState.Pending);
             scenario.Repository.ForceStateChangedOnWrite = true;
 
-            // Act
             ResultWithNotification<FriendshipAcceptance> actual =
                 scenario.Service.AcceptFriendRequest(scenario.BravoToken, friendshipId);
             FriendsScenario.Deliver(actual.Notifications);
 
-            // Assert
             AssertRejected(actual, ErrorKeys.Friends.RequestNotValid);
             Assert.Empty(scenario.AlphaCallback.AddedFriends);
             Assert.Empty(scenario.BravoCallback.AddedFriends);
@@ -199,17 +171,14 @@ namespace TLMG.Services.Tests
         [Fact]
         public void AcceptFriendRequest_WhenTheRequestLookupFails_RejectsWithUnexpectedErrorAndKeepsItPending()
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario();
             int friendshipId = scenario.Repository.Seed(
                 FriendsScenario.AlphaUserId, FriendsScenario.BravoUserId, FriendshipState.Pending);
             scenario.Repository.FailRecordLookup = true;
 
-            // Act
             ResultWithNotification<FriendshipAcceptance> actual =
                 scenario.Service.AcceptFriendRequest(scenario.BravoToken, friendshipId);
 
-            // Assert
             AssertRejected(actual, ErrorKeys.Common.Unexpected);
             Assert.Equal(FriendshipState.Pending, scenario.Repository.Find(friendshipId).State);
         }
@@ -217,16 +186,13 @@ namespace TLMG.Services.Tests
         [Fact]
         public void AcceptFriendRequest_WhenTheRepositoryThrows_PropagatesTheExceptionAndKeepsTheRequestPending()
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario();
             int friendshipId = scenario.Repository.Seed(
                 FriendsScenario.AlphaUserId, FriendsScenario.BravoUserId, FriendshipState.Pending);
             scenario.Repository.ThrowOnAnyCall = true;
 
-            // Act
             Action accept = () => scenario.Service.AcceptFriendRequest(scenario.BravoToken, friendshipId);
 
-            // Assert
             Assert.Throws<InvalidOperationException>(accept);
             Assert.Equal(FriendshipState.Pending, scenario.Repository.Find(friendshipId).State);
         }

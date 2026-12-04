@@ -10,9 +10,6 @@ using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.ViewModels
 {
-    /// <summary>
-    /// ViewModel de la pantalla de inicio de sesión.
-    /// </summary>
     public class LoginViewModel : ViewModelBase
     {
         private const string ScreenResourcePrefix = "Login";
@@ -41,12 +38,6 @@ namespace TLMG.Client.ViewModels
         private DispatcherTimer _loginAttemptTimer;
         private DispatcherTimer _redirectTimer;
 
-        /// <summary>
-        /// Inicializa una nueva instancia de la clase <see cref="LoginViewModel"/>.
-        /// </summary>
-        /// <param name="accountsConnection">Área de cuentas de la conexión con el servidor.</param>
-        /// <param name="navigationManager">Administrador de navegación.</param>
-        /// <param name="dialogManager">Administrador de diálogos.</param>
         public LoginViewModel(
             IAccountsConnection accountsConnection,
             INavigationManager navigationManager,
@@ -71,71 +62,46 @@ namespace TLMG.Client.ViewModels
             UpdateActiveLanguage();
         }
 
-        /// <summary>
-        /// Mensaje de error asociado al campo de correo electrónico.
-        /// </summary>
         public StatusMessage EmailError { get; }
 
-        /// <summary>
-        /// Mensaje general del formulario (éxito o error).
-        /// </summary>
         public StatusMessage FormMessage { get; }
 
         public ICommand RetryRecoveryCommand { get; }
 
         public bool CanRetryRecovery => _accountsConnection.IsMatchRecoveryExhausted;
 
-        /// <summary>Comando para intentar el inicio de sesión.</summary>
         public ICommand LogInCommand => _logInCommand;
 
-        /// <summary>Comando para alternar entre mostrar u ocultar la contraseña.</summary>
         public ICommand TogglePasswordVisibilityCommand { get; }
 
-        /// <summary>Comando para acceder como invitado.</summary>
         public ICommand PlayAsGuestCommand => _playAsGuestCommand;
 
-        /// <summary>Comando para navegar a la recuperación de contraseña.</summary>
         public ICommand ForgotPasswordCommand => _forgotPasswordCommand;
 
-        /// <summary>Comando para navegar a la creación de cuenta.</summary>
         public ICommand CreateAccountCommand => _createAccountCommand;
 
-        /// <summary>Comando para cambiar la interfaz a inglés.</summary>
         public ICommand ChangeToEnglishCommand { get; }
 
-        /// <summary>Comando para cambiar la interfaz a español.</summary>
         public ICommand ChangeToSpanishCommand { get; }
 
-        /// <summary>
-        /// Correo electrónico capturado.
-        /// </summary>
         public string Email
         {
             get { return _email; }
             set { SetProperty(ref _email, value); }
         }
 
-        /// <summary>
-        /// Contraseña capturada.
-        /// </summary>
         public string Password
         {
             get { return _password; }
             set { SetProperty(ref _password, value); }
         }
 
-        /// <summary>
-        /// Indica si el idioma activo es el inglés; si no, es el español.
-        /// </summary>
         public bool IsEnglishActive
         {
             get { return _isEnglishActive; }
             private set { SetProperty(ref _isEnglishActive, value); }
         }
 
-        /// <summary>
-        /// Indica si la contraseña se muestra en texto claro.
-        /// </summary>
         public bool IsPasswordVisible
         {
             get { return _isPasswordVisible; }
@@ -149,17 +115,11 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        /// <summary>
-        /// Indica si la contraseña se muestra enmascarada (inverso de <see cref="IsPasswordVisible"/>).
-        /// </summary>
         public bool IsPasswordHidden
         {
             get { return !_isPasswordVisible; }
         }
 
-        /// <summary>
-        /// Indica si hay una operación en curso.
-        /// </summary>
         public bool IsBusy
         {
             get { return _isBusy; }
@@ -175,9 +135,6 @@ namespace TLMG.Client.ViewModels
 
         private bool IsRecoveryActive => _accountsConnection.IsMatchRecoveryPending || CanRetryRecovery;
 
-        /// <summary>
-        /// Empieza a escuchar el cambio de idioma para refrescar el botón activo. La vista lo llama al cargarse.
-        /// </summary>
         public void Activate()
         {
             Deactivate();
@@ -187,18 +144,12 @@ namespace TLMG.Client.ViewModels
             UpdateActiveLanguage();
         }
 
-        /// <summary>
-        /// Deja de escuchar el cambio de idioma. La vista lo llama al descargarse.
-        /// </summary>
         public void Deactivate()
         {
             LanguageManager.LanguageChanged -= OnLanguageChanged;
             _accountsConnection.RecoveryStateChanged -= OnRecoveryStateChanged;
         }
 
-        /// <summary>
-        /// Libera los recursos utilizados por el ViewModel.
-        /// </summary>
         protected override void OnDisposed()
         {
             Deactivate();

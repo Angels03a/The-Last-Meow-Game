@@ -5,10 +5,6 @@ using TLMG.Services.Utilities;
 
 namespace TLMG.Services.Accounts
 {
-    /// <summary>
-    /// Sends and verifies recovery codes by email. It hides whether the account exists so the recovery screen
-    /// cannot be used to discover registered emails.
-    /// </summary>
     public class PasswordResetDispatcher
     {
         private static readonly ILog _log = LogManager.GetLogger(typeof(PasswordResetDispatcher));
@@ -29,11 +25,6 @@ namespace TLMG.Services.Accounts
             _codeGeneratorUtility = new VerificationCodeGenerator();
         }
 
-        /// <summary>Sends a code when the account exists; true also when it does not, to hide that fact.</summary>
-        /// <param name="normalizedEmail">Lowercase trimmed email.</param>
-        /// <param name="cultureCode">Active client culture code.</param>
-        /// <returns>False only when storing or sending failed.</returns>
-        // TODO: Agregar el cooldown por cuenta y el Token Bucket del 2FA. (ADR-05).
         public bool SendResetCode(string normalizedEmail, string cultureCode)
         {
             bool wasHandled = false;
@@ -59,10 +50,6 @@ namespace TLMG.Services.Accounts
             return wasHandled;
         }
 
-        /// <summary>Verifies the code of the account; an unknown email looks like a missing code.</summary>
-        /// <param name="normalizedEmail">Lowercase trimmed email.</param>
-        /// <param name="plainCode">Code typed by the player.</param>
-        /// <returns>The validation status and failed attempts.</returns>
         public VerificationCodeValidationResult ValidateResetCode(string normalizedEmail, string plainCode)
         {
             VerificationCodeValidationResult validationResult = new VerificationCodeValidationResult

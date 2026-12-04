@@ -4,11 +4,6 @@ using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Tests of SessionRegistry.ChangeCardsPerPlayer. The registry does not validate the value (the lobby service
-    /// does, and its tests live in LobbyServiceCardsPerPlayerTests); it applies a real change, resets readiness,
-    /// tells the other players and rejects callers who are not in the room.
-    /// </summary>
     public class SessionRegistryCardsPerPlayerTests
     {
         private const string SecondChannelId = "lobby2";
@@ -26,7 +21,6 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ChangeCardsPerPlayer_WithDifferentValue_SavesValueAndResetsEveryoneToNotReady()
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             string secondToken = LobbyReadinessHelper.AddPlayer(scenario, SecondUserId, SecondChannelId, null);
             string thirdToken = LobbyReadinessHelper.AddPlayer(scenario, ThirdUserId, ThirdChannelId, null);
@@ -35,11 +29,9 @@ namespace TLMG.Services.Tests
             LobbyMembershipChange allReady = LobbyReadinessHelper.MarkReady(scenario, thirdToken, ThirdChannelId);
             SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
 
-            // Act
             LobbyMembershipChange change = scenario.Registry.ChangeCardsPerPlayer(
                 creatorCaller, scenario.RoomId, EightCardsPerPlayer);
 
-            // Assert
             Assert.Equal(ThreePlayers, allReady.Room.Start.ReadyUserIds.Count);
             Assert.True(allReady.Room.Start.CountdownEndsAtUtc.HasValue);
             Assert.Equal(LobbyChangeStatus.Applied, change.Status);
@@ -52,7 +44,6 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ChangeCardsPerPlayer_WithDifferentValue_ReturnsOtherPlayersCallbacksWithoutInvokingThem()
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             LobbyCallbackStub secondCallback = new LobbyCallbackStub();
             LobbyCallbackStub thirdCallback = new LobbyCallbackStub();
@@ -60,11 +51,9 @@ namespace TLMG.Services.Tests
             LobbyReadinessHelper.AddPlayer(scenario, ThirdUserId, ThirdChannelId, thirdCallback);
             SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
 
-            // Act
             LobbyMembershipChange change = scenario.Registry.ChangeCardsPerPlayer(
                 creatorCaller, scenario.RoomId, EightCardsPerPlayer);
 
-            // Assert
             Assert.Equal(OtherPlayers, change.RecipientCallbacks.Count);
             Assert.Contains(secondCallback, change.RecipientCallbacks);
             Assert.Contains(thirdCallback, change.RecipientCallbacks);
@@ -75,7 +64,6 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ChangeCardsPerPlayer_WithSameValue_KeepsReadyAndSendsNoNotifications()
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             LobbyCallbackStub secondCallback = new LobbyCallbackStub();
             LobbyReadinessHelper.AddPlayer(scenario, SecondUserId, SecondChannelId, secondCallback);
@@ -83,11 +71,9 @@ namespace TLMG.Services.Tests
                 scenario, scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
             SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
 
-            // Act
             LobbyMembershipChange change = scenario.Registry.ChangeCardsPerPlayer(
                 creatorCaller, scenario.RoomId, DefaultCardsPerPlayer);
 
-            // Assert
             Assert.Equal(LobbyChangeStatus.Applied, change.Status);
             Assert.Equal(DefaultCardsPerPlayer, change.Room.Start.CardsPerPlayerCount);
             Assert.Contains(CreatorUserId, change.Room.Start.ReadyUserIds);
@@ -102,17 +88,14 @@ namespace TLMG.Services.Tests
         [InlineData("unknown")]
         public void ChangeCardsPerPlayer_WithInvalidSession_RejectsWithoutChangingTheRoom(string token)
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             SessionChannelCaller invalidCaller = new SessionChannelCaller(token, LobbyReadinessHelper.CreatorChannelId);
             SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
             LobbyMembershipChange before = RepeatNotReady(scenario, creatorCaller);
 
-            // Act
             LobbyMembershipChange change = scenario.Registry.ChangeCardsPerPlayer(
                 invalidCaller, scenario.RoomId, EightCardsPerPlayer);
 
-            // Assert
             Assert.Equal(LobbyChangeStatus.InvalidSession, change.Status);
             Assert.Null(change.Room);
             AssertRoomUnchanged(before, RepeatNotReady(scenario, creatorCaller));
@@ -121,27 +104,20 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ChangeCardsPerPlayer_WithPlayerOutsideLobby_RejectsWithoutChangingTheRoom()
         {
-            // Arrange
             LobbyScenario scenario = new LobbyScenario();
             string outsiderToken = scenario.Registry.StartRegisteredSession(OutsiderUserId, "Outsider", out _);
             SessionChannelCaller outsiderCaller = new SessionChannelCaller(outsiderToken, "outsider");
             SessionChannelCaller creatorCaller = new SessionChannelCaller(scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
             LobbyMembershipChange before = RepeatNotReady(scenario, creatorCaller);
 
-            // Act
             LobbyMembershipChange change = scenario.Registry.ChangeCardsPerPlayer(
                 outsiderCaller, scenario.RoomId, EightCardsPerPlayer);
 
-            // Assert
             Assert.Equal(LobbyChangeStatus.NotInRoom, change.Status);
             Assert.Null(change.Room);
             AssertRoomUnchanged(before, RepeatNotReady(scenario, creatorCaller));
         }
 
-        /// <summary>
-        /// A "not ready" request from a player who is already not ready. It is a repeat without changes, not a
-        /// read: AssertRoomUnchanged checks that it kept the version and notified nobody.
-        /// </summary>
         private static LobbyMembershipChange RepeatNotReady(LobbyScenario scenario, SessionChannelCaller notReadyMemberCaller)
         {
             return scenario.Registry.ChangePlayerReadiness(notReadyMemberCaller, scenario.RoomId, false);

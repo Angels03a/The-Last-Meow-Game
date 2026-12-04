@@ -6,7 +6,6 @@ using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>Keeps match registrations and their completion local to one scenario.</summary>
     internal sealed class MatchHistoryStub : IGameHistoryRepository
     {
         private readonly Dictionary<Guid, int> _gameIds = new Dictionary<Guid, int>();
@@ -77,7 +76,6 @@ namespace TLMG.Services.Tests
 
         public bool RecoverInterruptedMatches()
         {
-            // Each scenario starts with a fresh history.
             return _gameIds.Count == 0;
         }
     }

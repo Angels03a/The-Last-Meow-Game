@@ -12,10 +12,6 @@ using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Tests each recipient's private view (Rule No. 2). Everyone sees public information, only the owner sees hidden
-    /// cards and action flags come from the engine state.
-    /// </summary>
     public class MatchViewVisibilityTests
     {
         private const int First = MatchStateScenarios.FirstPlayerId;
@@ -29,17 +25,13 @@ namespace TLMG.Services.Tests
         private const int ThreeCardsOnTable = 3;
         private const int UnknownUserId = 99;
 
-        /// <summary>Checks CreateMatchView_AtMatchStart_ShowsEmptyTableAndFirstPlayerTurn.</summary>
         [Fact]
         public void CreateMatchView_AtMatchStart_ShowsEmptyTableAndFirstPlayerTurn()
         {
-            // Arrange
             MatchState matchState = MatchStateScenarios.CreateStarted();
 
-            // Act
             MatchView view = ViewOf(matchState, First);
 
-            // Assert
             Assert.Equal(NoUserId, view.BetLeaderUserId);
             Assert.Equal(NoUserId, view.WinnerUserId);
             Assert.Equal(ChallengesToWin, view.ChallengesToWin);
@@ -51,71 +43,55 @@ namespace TLMG.Services.Tests
             Assert.All(view.Players, player => Assert.Empty(player.RevealedPileCards));
         }
 
-        /// <summary>Checks CreateMatchView_AtMatchStart_OnlyTheFirstPlayerCanPlaceACard.</summary>
         [Fact]
         public void CreateMatchView_AtMatchStart_OnlyTheFirstPlayerCanPlaceACard()
         {
-            // Arrange
             MatchState matchState = MatchStateScenarios.CreateStarted();
 
-            // Act
             MatchView firstView = ViewOf(matchState, First);
             MatchView secondView = ViewOf(matchState, Second);
 
-            // Assert
             Assert.True(firstView.CanPlaceCard);
             Assert.False(firstView.CanPlaceBet);
             Assert.False(secondView.CanPlaceCard);
         }
 
-        /// <summary>Checks CreateMatchView_AfterEachPlayerPlacedACard_AllowsOpeningUpToTableCards.</summary>
         [Fact]
         public void CreateMatchView_AfterEachPlayerPlacedACard_AllowsOpeningUpToTableCards()
         {
-            // Arrange
             MatchState matchState = MatchStateScenarios.PlaceOneCardEach(CardKind.Safe);
 
-            // Act
             MatchView view = ViewOf(matchState, First);
 
-            // Assert
             Assert.True(view.CanPlaceBet);
             Assert.Equal(1, view.MinimumBetValue);
             Assert.Equal(ThreeCardsOnTable, view.MaximumBetValue);
             Assert.Equal(ThreeCardsOnTable, view.CardsOnTable);
         }
 
-        /// <summary>Checks CreateMatchView_WithEmptyHand_AllowsOnlyABetOfOne.</summary>
         [Fact]
         public void CreateMatchView_WithEmptyHand_AllowsOnlyABetOfOne()
         {
-            // Arrange: The first player places all four cards. The others play once per turn around the table.
             MatchState matchState = MatchStateScenarios.CreateStarted();
             PlaceFullLaps(matchState);
 
-            // Act
             MatchView view = ViewOf(matchState, First);
 
-            // Assert
             Assert.False(view.CanPlaceCard);
             Assert.True(view.CanPlaceBet);
             Assert.Equal(1, view.MinimumBetValue);
             Assert.Equal(1, view.MaximumBetValue);
         }
 
-        /// <summary>Checks CreateMatchView_WhileBetting_ShowsBetToEveryoneAndRaiseRangeToTheOneInTurn.</summary>
         [Fact]
         public void CreateMatchView_WhileBetting_ShowsBetToEveryoneAndRaiseRangeToTheOneInTurn()
         {
-            // Arrange
             MatchState matchState = MatchStateScenarios.PlaceOneCardEach(CardKind.Safe);
             matchState.OpenBet(First, 1);
 
-            // Act
             MatchView inTurnView = ViewOf(matchState, Second);
             MatchView leaderView = ViewOf(matchState, First);
 
-            // Assert
             Assert.Equal(MatchRoundPhase.Betting, inTurnView.Phase);
             Assert.Equal(1, inTurnView.CurrentBet);
             Assert.Equal(First, inTurnView.BetLeaderUserId);
@@ -126,35 +102,27 @@ namespace TLMG.Services.Tests
             Assert.False(leaderView.CanPlaceBet);
         }
 
-        /// <summary>Checks CreateMatchView_WhenSomeoneWithdraws_MarksOnlyThatPlayerAsWithdrawn.</summary>
         [Fact]
         public void CreateMatchView_WhenSomeoneWithdraws_MarksOnlyThatPlayerAsWithdrawn()
         {
-            // Arrange
             MatchState matchState = MatchStateScenarios.PlaceOneCardEach(CardKind.Safe);
             matchState.OpenBet(First, 1);
             matchState.WithdrawFromBet(Second);
 
-            // Act
             MatchView view = ViewOf(matchState, Third);
 
-            // Assert
             Assert.Equal(new[] { Second }, view.Players.Where(player => player.HasWithdrawnFromBet)
                 .Select(player => player.UserId).ToArray());
         }
 
-        /// <summary>Checks CreateMatchView_WithChallengeReady_OnlyTheBettorCanReveal.</summary>
         [Fact]
         public void CreateMatchView_WithChallengeReady_OnlyTheBettorCanReveal()
         {
-            // Arrange
             MatchState matchState = MatchStateScenarios.ReachChallengeReady(CardKind.Safe);
 
-            // Act
             MatchView bettorView = ViewOf(matchState, First);
             MatchView otherView = ViewOf(matchState, Second);
 
-            // Assert
             Assert.Equal(MatchRoundPhase.ChallengeReady, bettorView.Phase);
             Assert.True(bettorView.CanRevealCard);
             Assert.False(otherView.CanRevealCard);
@@ -163,18 +131,14 @@ namespace TLMG.Services.Tests
             Assert.False(bettorView.CanPlaceCard);
         }
 
-        /// <summary>Checks CreateMatchView_AfterAReveal_ShowsRevealedCardsToEveryoneButNotHiddenOnes.</summary>
         [Fact]
         public void CreateMatchView_AfterAReveal_ShowsRevealedCardsToEveryoneButNotHiddenOnes()
         {
-            // Arrange: The first player reveals a safe top card. The second player's Fatal Cat stays hidden.
             MatchState matchState = MatchStateScenarios.ReachChallengeReady(CardKind.FatalCat);
             matchState.RevealCard(First, First, MatchStateScenarios.StartUtc);
 
-            // Act
             MatchView otherView = ViewOf(matchState, Third);
 
-            // Assert
             MatchPlayerView firstPlayer = otherView.Players.Single(player => player.UserId == First);
             MatchPlayerView secondPlayer = otherView.Players.Single(player => player.UserId == Second);
             Assert.Equal(new[] { MatchCardKind.Safe }, firstPlayer.RevealedPileCards);
@@ -183,19 +147,14 @@ namespace TLMG.Services.Tests
             Assert.Equal(new[] { MatchCardKind.Safe }, otherView.OwnPileCards);
         }
 
-        /// <summary>Checks CreateMatchView_WithBlindPunishment_ExposesNoCardKindsToTheChooserNorOthers.</summary>
         [Fact]
         public void CreateMatchView_WithBlindPunishment_ExposesNoCardKindsToTheChooserNorOthers()
         {
-            // Arrange: The first player fails on the second player's Fatal Cat. The second chooses blindly from four
-            // cards.
             MatchState matchState = MatchStateScenarios.ReachBlindPunishment();
 
-            // Act
             MatchView chooserView = ViewOf(matchState, Second);
             MatchView otherView = ViewOf(matchState, Third);
 
-            // Assert
             Assert.Equal(MatchRoundPhase.PunishmentPending, chooserView.Phase);
             Assert.Equal(Second, chooserView.Punishment.ChooserUserId);
             Assert.Equal(First, chooserView.Punishment.PunishedUserId);
@@ -210,18 +169,14 @@ namespace TLMG.Services.Tests
                 property => property.PropertyType.IsGenericType || property.PropertyType == typeof(MatchCardKind));
         }
 
-        /// <summary>Checks CreateMatchView_WithBlindPunishment_PunishedPlayerSeesOnlyHisOwnHand.</summary>
         [Fact]
         public void CreateMatchView_WithBlindPunishment_PunishedPlayerSeesOnlyHisOwnHand()
         {
-            // Arrange
             MatchState matchState = MatchStateScenarios.ReachBlindPunishment();
 
-            // Act
             MatchView punishedView = ViewOf(matchState, First);
             MatchView chooserView = ViewOf(matchState, Second);
 
-            // Assert: All four cards returned to their owner's hand. The blind chooser receives none of them.
             Assert.Equal(CardsInHand, punishedView.OwnHandCards.Count);
             Assert.False(punishedView.CanChoosePunishmentCard);
             Assert.Empty(chooserView.OwnPileCards);
@@ -230,34 +185,26 @@ namespace TLMG.Services.Tests
                 chooserView.Players.Single(player => player.UserId == First).HandCardCount);
         }
 
-        /// <summary>Checks CreateMatchView_WithOwnPunishment_TheBettorChoosesSeeingHisHand.</summary>
         [Fact]
         public void CreateMatchView_WithOwnPunishment_TheBettorChoosesSeeingHisHand()
         {
-            // Arrange
             MatchState matchState = MatchStateScenarios.ReachOwnPunishment();
 
-            // Act
             MatchView bettorView = ViewOf(matchState, First);
 
-            // Assert
             Assert.False(bettorView.Punishment.IsBlindChoice);
             Assert.Equal(First, bettorView.Punishment.ChooserUserId);
             Assert.True(bettorView.CanChoosePunishmentCard);
             Assert.Contains(MatchCardKind.FatalCat, bettorView.OwnHandCards);
         }
 
-        /// <summary>Checks CreateMatchView_AfterTwoSuccessfulChallenges_ShowsWinnerAndNoActions.</summary>
         [Fact]
         public void CreateMatchView_AfterTwoSuccessfulChallenges_ShowsWinnerAndNoActions()
         {
-            // Arrange
             MatchState matchState = MatchStateScenarios.ReachMatchFinished();
 
-            // Act
             MatchView winnerView = ViewOf(matchState, First);
 
-            // Assert
             Assert.Equal(MatchRoundPhase.MatchFinished, winnerView.Phase);
             Assert.Equal(First, winnerView.WinnerUserId);
             Assert.Equal(NoUserId, winnerView.PlayerInTurnUserId);
@@ -269,39 +216,31 @@ namespace TLMG.Services.Tests
                 winnerView.Players.Single(player => player.UserId == First).SuccessfulChallengeCount);
         }
 
-        /// <summary>Checks CreateMatchView_ForAPlayerWhoLeft_ShowsHimAsLeftWithNoActions.</summary>
         [Fact]
         public void CreateMatchView_ForAPlayerWhoLeft_ShowsHimAsLeftWithNoActions()
         {
-            // Arrange
             MatchState matchState = MatchStateScenarios.CreateStarted();
             matchState.RemovePlayer(
                 Second,
                 CreateVoluntaryExit(MatchStateScenarios.StartUtc),
                 count => 0);
 
-            // Act
             MatchView leaverView = ViewOf(matchState, Second);
             MatchView otherView = ViewOf(matchState, First);
 
-            // Assert
             Assert.True(otherView.Players.Single(player => player.UserId == Second).HasLeftMatch);
             Assert.False(otherView.Players.Single(player => player.UserId == First).HasLeftMatch);
             Assert.False(leaverView.CanPlaceCard);
             Assert.False(leaverView.CanPlaceBet);
         }
 
-        /// <summary>Checks CreateMatchView_ForUnknownViewer_HasNoHandNorActions.</summary>
         [Fact]
         public void CreateMatchView_ForUnknownViewer_HasNoHandNorActions()
         {
-            // Arrange
             MatchState matchState = MatchStateScenarios.PlaceOneCardEach(CardKind.Safe);
 
-            // Act
             MatchView view = ViewOf(matchState, UnknownUserId);
 
-            // Assert
             Assert.Empty(view.OwnHandCards);
             Assert.Empty(view.OwnPileCards);
             Assert.False(view.CanPlaceCard);
@@ -309,22 +248,18 @@ namespace TLMG.Services.Tests
             Assert.False(view.CanWithdrawFromBet);
         }
 
-        /// <summary>Checks CreateMatchView_WithChallengeRecord_ProjectsItWithoutExtraInformation.</summary>
         [Fact]
         public void CreateMatchView_WithChallengeRecord_ProjectsItWithoutExtraInformation()
         {
-            // Arrange
             MatchChallengeRecord record = MatchChallengeRecord.Begin(First, PromisedTwoCards);
             record.RecordReveal(First, MatchCardKind.Safe);
             record.RecordReveal(Second, MatchCardKind.FatalCat);
             record.MarkFailed(Second, First, MatchPunishmentResolution.Pending);
             MatchState matchState = MatchStateScenarios.CreateStarted();
 
-            // Act
             MatchChallengeView challenge = MatchViewHelper
                 .CreateMatchView(MatchStateScenarios.CreateContext(matchState, record), Third).Challenge;
 
-            // Assert
             Assert.Equal(First, challenge.BettorUserId);
             Assert.Equal(PromisedTwoCards, challenge.PromisedCount);
             Assert.Equal(MatchChallengeStatus.Failed, challenge.ChallengeStatus);
@@ -337,7 +272,6 @@ namespace TLMG.Services.Tests
             Assert.Equal(MatchPunishmentResolution.Pending, challenge.PunishmentResolution);
         }
 
-        /// <summary>Builds standings from the engine only when identities are verified.</summary>
         [Fact]
         public void CreateMatchView_WithRegisteredParticipants_ProjectsFinalStandings()
         {
@@ -357,7 +291,6 @@ namespace TLMG.Services.Tests
             }
         }
 
-        /// <summary>An unverified identity cannot count as a registered account.</summary>
         [Fact]
         public void CreateMatchView_WithUnknownIdentity_DoesNotPublishStandings()
         {
@@ -365,7 +298,6 @@ namespace TLMG.Services.Tests
             Assert.Null(ViewOf(match, First).FinalStandings);
         }
 
-        /// <summary>With one active player remaining, the engine awards zero to players who left.</summary>
         [Fact]
         public void CreateMatchView_LastActivePlayer_ProjectsWinnerAndDepartures()
         {
@@ -381,7 +313,6 @@ namespace TLMG.Services.Tests
             Assert.All(view.FinalStandings.Where(row => row.UserId != First), row => Assert.Equal(0, row.Points));
         }
 
-        /// <summary>The contract distinguishes missing standings from empty standings.</summary>
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
@@ -408,7 +339,6 @@ namespace TLMG.Services.Tests
             }
         }
 
-        /// <summary>The serialized result contains only the rows' public data.</summary>
         [Fact]
         public void MatchStandingSerialization_ContainsOnlyPublicFields()
         {

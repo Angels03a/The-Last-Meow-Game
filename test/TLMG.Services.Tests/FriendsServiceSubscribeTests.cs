@@ -7,10 +7,6 @@ using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Tests of FriendsService.SubscribeToFriends: the friend list with its online flags, the pending requests and
-    /// the presence notice that online friends receive. Rejections must not register the friends channel.
-    /// </summary>
     public class FriendsServiceSubscribeTests
     {
         private const string FriendsChannelId = "friends-test";
@@ -18,7 +14,6 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SubscribeToFriends_WithPendingRequests_ReturnsIncomingAndOutgoingOnly()
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario(false);
             int incomingId = scenario.Repository.Seed(
                 FriendsScenario.CharlieUserId, FriendsScenario.BravoUserId, FriendshipState.Pending);
@@ -27,11 +22,9 @@ namespace TLMG.Services.Tests
             scenario.Repository.Seed(
                 FriendsScenario.CharlieUserId, FriendsScenario.AlphaUserId, FriendshipState.Rejected);
 
-            // Act
             ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.BravoToken, FriendsChannelId, new FriendsCallbackStub());
 
-            // Assert
             Assert.True(actual.OperationResult.IsSuccess);
             Assert.Equal(2, actual.OperationResult.PendingFriendRequests.Count);
             FriendRequest incoming = Assert.Single(actual.OperationResult.PendingFriendRequests,
@@ -48,15 +41,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SubscribeToFriends_WithoutFriendsOrRequests_ReturnsEmptyListsAndRegistersTheChannel()
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario(false);
             FriendsCallbackStub callback = new FriendsCallbackStub();
 
-            // Act
             ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.BravoToken, FriendsChannelId, callback);
 
-            // Assert
             Assert.True(actual.OperationResult.IsSuccess);
             Assert.Empty(actual.OperationResult.Friends);
             Assert.Empty(actual.OperationResult.PendingFriendRequests);
@@ -67,19 +57,16 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SubscribeToFriends_WithAcceptedFriends_ReturnsThemWithOnlineFlagsAndTellsOnlineFriends()
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario(false);
             scenario.Repository.Seed(
                 FriendsScenario.AlphaUserId, FriendsScenario.BravoUserId, FriendshipState.Accepted);
             scenario.Repository.Seed(
                 FriendsScenario.BravoUserId, FriendsScenario.CharlieUserId, FriendshipState.Accepted);
 
-            // Act
             ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.BravoToken, FriendsChannelId, new FriendsCallbackStub());
             FriendsScenario.Deliver(actual.Notifications);
 
-            // Assert
             Assert.True(actual.OperationResult.IsSuccess);
             Assert.Equal(2, actual.OperationResult.Friends.Count);
             Friend alpha = Assert.Single(actual.OperationResult.Friends,
@@ -98,18 +85,15 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SubscribeToFriends_WhenAlreadySubscribed_ReplacesTheChannelWithoutAnnouncingPresenceAgain()
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario();
             scenario.Repository.Seed(
                 FriendsScenario.AlphaUserId, FriendsScenario.BravoUserId, FriendshipState.Accepted);
             FriendsCallbackStub newCallback = new FriendsCallbackStub();
 
-            // Act
             ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.AlphaToken, FriendsChannelId, newCallback);
             FriendsScenario.Deliver(actual.Notifications);
 
-            // Assert
             Assert.True(actual.OperationResult.IsSuccess);
             Assert.Empty(actual.Notifications);
             Assert.Empty(scenario.BravoCallback.PresenceChanges);
@@ -122,14 +106,11 @@ namespace TLMG.Services.Tests
         [InlineData("unknown")]
         public void SubscribeToFriends_WithInvalidSession_RejectsWithInvalidSessionAndRegistersNothing(string token)
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario(false);
 
-            // Act
             ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(token, FriendsChannelId, new FriendsCallbackStub());
 
-            // Assert
             Assert.False(actual.OperationResult.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, actual.OperationResult.ErrorKey);
             Assert.Empty(actual.Notifications);
@@ -139,15 +120,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SubscribeToFriends_WhenThePendingLookupFails_RejectsWithUnexpectedErrorAndRegistersNothing()
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario(false);
             scenario.Repository.FailPendingLookup = true;
 
-            // Act
             ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.BravoToken, FriendsChannelId, new FriendsCallbackStub());
 
-            // Assert
             Assert.False(actual.OperationResult.IsSuccess);
             Assert.Equal(ErrorKeys.Common.Unexpected, actual.OperationResult.ErrorKey);
             Assert.Empty(actual.Notifications);
@@ -172,15 +150,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SubscribeToFriends_WhenTheFriendListLookupFails_RejectsWithUnexpectedErrorAndRegistersNothing()
         {
-            // Arrange
             FriendsScenario scenario = new FriendsScenario(false);
             scenario.Repository.FailFriendListLookup = true;
 
-            // Act
             ResultWithNotification<FriendsSubscriptionSnapshot> actual =
                 scenario.Service.SubscribeToFriends(scenario.BravoToken, FriendsChannelId, new FriendsCallbackStub());
 
-            // Assert
             Assert.False(actual.OperationResult.IsSuccess);
             Assert.Equal(ErrorKeys.Common.Unexpected, actual.OperationResult.ErrorKey);
             Assert.Empty(actual.Notifications);

@@ -11,19 +11,12 @@ using TLMG.Services;
 
 namespace TLMG.Server
 {
-    /// <summary>
-    /// Host de consola que levanta el servidor WCF con Self-Host.
-    /// </summary>
     public class Program
     {
         private const string LogConfigFileName = "log4net.config";
 
         private static readonly ILog _log = LogManager.GetLogger(typeof(Program));
 
-        /// <summary>
-        /// Configura el log, abre el ServiceHost y lo mantiene activo hasta que se presiona Enter.
-        /// </summary>
-        /// <param name="args">Argumentos de la línea de comandos; no se usan.</param>
         public static void Main(string[] args)
         {
             ConfigureLogging();

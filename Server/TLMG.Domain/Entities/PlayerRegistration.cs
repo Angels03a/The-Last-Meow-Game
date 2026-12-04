@@ -1,8 +1,5 @@
 ﻿namespace TLMG.Domain.Entities
 {
-    /// <summary>
-    /// Estructura de datos puros para transportar la información de registro hacia el Dominio.
-    /// </summary>
     public class PlayerRegistration
     {
         public string Nickname { get; set; }

@@ -2,7 +2,6 @@
 
 namespace TLMG.Domain.Repositories
 {
-    /// <summary>Contains the final position, points and participation status of a registered player.</summary>
     public sealed class GameParticipantRecord
     {
         public int UserId { get; set; }

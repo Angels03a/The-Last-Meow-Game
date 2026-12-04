@@ -77,7 +77,6 @@ namespace TLMG.Services.Lobby
             return lobbyMembershipChange;
         }
 
-        /// <summary>Reconciles cancelled reservations without racing their database registrations.</summary>
         public void ReconcileCancelledStarts()
         {
             if (_matchStartRegistry.FindCancelledMatchIds().Count != EmptyCount)

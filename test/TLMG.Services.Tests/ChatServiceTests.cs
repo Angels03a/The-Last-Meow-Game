@@ -12,14 +12,6 @@ using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Tests of ChatService over the real SessionRegistry, so the delivery it builds comes from a real accepted
-    /// message. The chat repository and the chat callbacks are local doubles. A successful send returns no response
-    /// (OperationResult is null) and only deferred actions, so the tests run those actions as the service host does
-    /// and then check what the callbacks received and what the repository stored. The registry rules for channels and
-    /// rooms are tested in SessionRegistryChannelIdentityTests; here only their effect on the service result is
-    /// checked.
-    /// </summary>
     public class ChatServiceTests
     {
         private const int CreatorUserId = 1;
@@ -74,14 +66,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SubscribeToChat_WithRoomMember_ReturnsSuccessWithoutNotifications()
         {
-            // Arrange
             ChatService service = CreateService();
 
-            // Act
             ResultWithNotification<OperationResult> result =
                 service.SubscribeToChat(ChatCallerOf(CreatorUserId), _creatorCallback);
 
-            // Assert
             Assert.True(result.OperationResult.IsSuccess);
             Assert.Equal(string.Empty, result.OperationResult.ErrorKey);
             Assert.Empty(result.Notifications);
@@ -90,14 +79,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SubscribeToChat_WithUnknownSession_RejectsWithInvalidSession()
         {
-            // Arrange
             ChatService service = CreateService();
 
-            // Act
             ResultWithNotification<OperationResult> result =
                 service.SubscribeToChat(new SessionChannelCaller("unknown-token", "chat-unknown"), _creatorCallback);
 
-            // Assert
             Assert.False(result.OperationResult.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, result.OperationResult.ErrorKey);
             Assert.Empty(result.Notifications);
@@ -106,15 +92,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SubscribeToChat_WithPlayerOutsideAnyRoom_RejectsWithNotInRoom()
         {
-            // Arrange
             ChatService service = CreateService();
             string lonelyToken = _lobby.Registry.StartRegisteredSession(9, "Lonely", out SessionEnd replaced);
 
-            // Act
             ResultWithNotification<OperationResult> result =
                 service.SubscribeToChat(new SessionChannelCaller(lonelyToken, "chat9"), _creatorCallback);
 
-            // Assert
             Assert.False(result.OperationResult.IsSuccess);
             Assert.Equal(ErrorKeys.Lobby.NotInRoom, result.OperationResult.ErrorKey);
         }
@@ -122,15 +105,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SendChatMessage_WithValidText_ReturnsNoResponseAndDoesNothingUntilTheActionsRun()
         {
-            // Arrange
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
 
-            // Act
             ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
 
-            // Assert
             Assert.Null(result.OperationResult);
             Assert.NotEmpty(result.Notifications);
             Assert.Empty(_creatorCallback.ReceivedMessages);
@@ -141,17 +121,14 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SendChatMessage_WithValidText_DeliversTheMessageWithTheSenderIdentityToEverySubscribedMember()
         {
-            // Arrange
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
             DateTime beforeUtc = _clock.ReadUtcNow();
 
-            // Act
             ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
             ExecuteDeferredActions(result);
 
-            // Assert
             DateTime afterUtc = _clock.ReadUtcNow();
             AssertDeliveredMessage(_creatorCallback, beforeUtc, afterUtc);
             AssertDeliveredMessage(_firstGuestCallback, beforeUtc, afterUtc);
@@ -161,17 +138,14 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SendChatMessage_WhenAMemberHasNotSubscribed_DoesNotDeliverToThatMember()
         {
-            // Arrange
             ChatService service = CreateService();
             service.SubscribeToChat(ChatCallerOf(CreatorUserId), _creatorCallback);
             service.SubscribeToChat(ChatCallerOf(FirstGuestUserId), _firstGuestCallback);
 
-            // Act
             ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
             ExecuteDeferredActions(result);
 
-            // Assert
             Assert.Single(_creatorCallback.ReceivedMessages);
             Assert.Single(_firstGuestCallback.ReceivedMessages);
             Assert.Empty(_secondGuestCallback.ReceivedMessages);
@@ -180,16 +154,13 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SendChatMessage_WithValidText_SavesTheMessageAsALobbyRecordOfTheSender()
         {
-            // Arrange
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
 
-            // Act
             ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
             ExecuteDeferredActions(result);
 
-            // Assert
             ChatMessageRecord record = Assert.Single(_repository.SavedRecords);
             Assert.Equal(CreatorUserId, record.UserId);
             Assert.Equal(ChatMessageScope.Lobby, record.Scope);
@@ -202,16 +173,13 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SendChatMessage_WithSpacesAroundTheText_DeliversAndSavesTheTrimmedText()
         {
-            // Arrange
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
 
-            // Act
             ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, "   " + ChatText + "  "));
             ExecuteDeferredActions(result);
 
-            // Assert
             Assert.Equal(ChatText, Assert.Single(_firstGuestCallback.ReceivedMessages).Text);
             Assert.Equal(ChatText, Assert.Single(_repository.SavedRecords).Text);
         }
@@ -219,17 +187,14 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SendChatMessage_WhenSavingFails_StillDeliversTheMessageToTheRoom()
         {
-            // Arrange
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
             _repository.SaveStatus = ChatMessageSaveStatus.DataFailure;
 
-            // Act
             ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
             ExecuteDeferredActions(result);
 
-            // Assert
             Assert.Single(_repository.SavedRecords);
             Assert.Single(_creatorCallback.ReceivedMessages);
             Assert.Single(_firstGuestCallback.ReceivedMessages);
@@ -245,48 +210,39 @@ namespace TLMG.Services.Tests
             string text,
             string expectedErrorKey)
         {
-            // Arrange
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
 
-            // Act
             ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, text));
 
-            // Assert
             AssertRejectedWithoutSideEffects(result, expectedErrorKey);
         }
 
         [Fact]
         public void SendChatMessage_WithTextAboveTheMaximumLength_RejectsWithChatTooLong()
         {
-            // Arrange
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
             string tooLongText = new string('a', 161);
 
-            // Act
             ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, tooLongText));
 
-            // Assert
             AssertRejectedWithoutSideEffects(result, ErrorKeys.Lobby.ChatTooLong);
         }
 
         [Fact]
         public void SendChatMessage_WithTextOfTheMaximumLength_IsAccepted()
         {
-            // Arrange
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
             string maximumText = new string('a', 160);
 
-            // Act
             ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, maximumText));
             ExecuteDeferredActions(result);
 
-            // Assert
             Assert.Null(result.OperationResult);
             Assert.Equal(maximumText, Assert.Single(_repository.SavedRecords).Text);
         }
@@ -294,15 +250,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SendChatMessage_WithNullRequest_RejectsBecauseTheMembershipIsCheckedBeforeTheText()
         {
-            // Arrange
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
 
-            // Act
             ResultWithNotification<ChatMessageRejection> result =
                 service.SendChatMessage(ChatCallerOf(CreatorUserId), null);
 
-            // Assert
             Assert.False(result.OperationResult.IsSuccess);
             Assert.Equal(ErrorKeys.Lobby.NotInRoom, result.OperationResult.ErrorKey);
             Assert.Equal(Guid.Empty, result.OperationResult.ClientMessageId);
@@ -313,51 +266,41 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SendChatMessage_WithUnknownSession_RejectsWithInvalidSession()
         {
-            // Arrange
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
 
-            // Act
             ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 new SessionChannelCaller("unknown-token", "chat-unknown"), CreateRequest(_lobby.RoomId, ChatText));
 
-            // Assert
             AssertRejectedWithoutSideEffects(result, ErrorKeys.Common.InvalidSession);
         }
 
         [Fact]
         public void SendChatMessage_BeforeSubscribingToChat_RejectsWithChatNotSubscribed()
         {
-            // Arrange
             ChatService service = CreateService();
 
-            // Act
             ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
 
-            // Assert
             AssertRejectedWithoutSideEffects(result, ErrorKeys.Lobby.ChatNotSubscribed);
         }
 
         [Fact]
         public void SendChatMessage_ToAnotherRoom_RejectsWithNotInRoom()
         {
-            // Arrange
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
 
-            // Act
             ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId + UnknownRoomOffset, ChatText));
 
-            // Assert
             AssertRejectedWithoutSideEffects(result, ErrorKeys.Lobby.NotInRoom);
         }
 
         [Fact]
         public void SendChatMessage_WithAChannelThatWasReplaced_RejectsAndOnlyTheNewChannelReceivesLaterMessages()
         {
-            // Arrange
             ChatService service = CreateService();
             ChatCallbackDouble replacementCallback = new ChatCallbackDouble();
             SessionChannelCaller replacedCaller = new SessionChannelCaller(_tokensByUserId[CreatorUserId], "chat-old");
@@ -366,7 +309,6 @@ namespace TLMG.Services.Tests
             service.SubscribeToChat(replacedCaller, _creatorCallback);
             service.SubscribeToChat(replacementCaller, replacementCallback);
 
-            // Act
             ResultWithNotification<ChatMessageRejection> rejected = service.SendChatMessage(
                 replacedCaller, CreateRequest(_lobby.RoomId, ChatText));
             ResultWithNotification<ChatMessageRejection> accepted = service.SendChatMessage(
@@ -374,7 +316,6 @@ namespace TLMG.Services.Tests
             ExecuteDeferredActions(rejected);
             ExecuteDeferredActions(accepted);
 
-            // Assert
             Assert.Equal(ErrorKeys.Common.InvalidSession, rejected.OperationResult.ErrorKey);
             Assert.Empty(_creatorCallback.ReceivedMessages);
             Assert.Single(replacementCallback.ReceivedMessages);
@@ -384,19 +325,16 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SendChatMessage_WhenThePlayerSendsTwiceInARow_RejectsTheSecondWithChatRateLimit()
         {
-            // Arrange
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
             ResultWithNotification<ChatMessageRejection> first = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
             ExecuteDeferredActions(first);
 
-            // Act
             ResultWithNotification<ChatMessageRejection> second = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
             ExecuteDeferredActions(second);
 
-            // Assert
             Assert.Null(first.OperationResult);
             Assert.False(second.OperationResult.IsSuccess);
             Assert.Equal(ErrorKeys.Lobby.ChatRateLimit, second.OperationResult.ErrorKey);
@@ -408,19 +346,16 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SendChatMessage_WhenAnotherPlayerSendsRightAfter_IsNotAffectedByTheFirstPlayerLimit()
         {
-            // Arrange
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
             ResultWithNotification<ChatMessageRejection> first = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, ChatText));
             ExecuteDeferredActions(first);
 
-            // Act
             ResultWithNotification<ChatMessageRejection> second = service.SendChatMessage(
                 ChatCallerOf(FirstGuestUserId), CreateRequest(_lobby.RoomId, "Meow"));
             ExecuteDeferredActions(second);
 
-            // Assert
             Assert.Null(second.OperationResult);
             Assert.Equal(2, _repository.SavedRecords.Count);
             Assert.Equal(FirstGuestUserId, _repository.SavedRecords[1].UserId);
@@ -454,9 +389,6 @@ namespace TLMG.Services.Tests
             };
         }
 
-        /// <summary>
-        /// Runs the deferred actions of a result in order, as the service host does outside the lock.
-        /// </summary>
         private static void ExecuteDeferredActions<TypeOfResult>(ResultWithNotification<TypeOfResult> result)
         {
             foreach (Action deferredAction in result.Notifications)

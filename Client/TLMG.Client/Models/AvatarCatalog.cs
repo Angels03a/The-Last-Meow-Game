@@ -2,10 +2,6 @@
 
 namespace TLMG.Client.Models
 {
-    /// <summary>
-    /// Maps the avatar keys stored by the server to the emoji shown on screen; the server never stores emoji
-    /// because the database column cannot hold them.
-    /// </summary>
     public static class AvatarCatalog
     {
         public const string DefaultAvatarKey = "AVATAR_CAT";
@@ -38,9 +34,6 @@ namespace TLMG.Client.Models
             { AlienAvatarKey, AlienEmoji }
         };
 
-        /// <summary>Returns the emoji of an avatar key, or the default cat for null and unknown keys.</summary>
-        /// <param name="avatarKey">Key received from the server.</param>
-        /// <returns>The emoji to display; never null.</returns>
         public static string FindEmoji(string avatarKey)
         {
             string emoji;

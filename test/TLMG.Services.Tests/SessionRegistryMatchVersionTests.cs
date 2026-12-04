@@ -11,13 +11,6 @@ using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Characterization tests for the match version: they record when MatchRecord.Version rises, how many views are
-    /// published for each transition and who receives them. They describe the current behavior and do not impose a
-    /// new rule: a transition does not always raise the version exactly once per operation (several lost links in a
-    /// single heartbeat sweep raise it once, while the same losses reported one by one raise it once each).
-    /// The clock is manual and nothing waits: the server has no timers (D-54).
-    /// </summary>
     public class SessionRegistryMatchVersionTests
     {
         private const int MinimumPlayerCount = 3;
@@ -31,8 +24,6 @@ namespace TLMG.Services.Tests
         private const int ThirdPlayerIndex = 2;
         private const int FirstCardIndex = 0;
 
-        // Timings mirrored from SessionRegistry, where they are private: link silence (9 s), reconnection grace and
-        // kitten limit (15 s each).
         private const int PulseGapSeconds = 3;
         private const int JustPastLinkSilenceMilliseconds = 3100;
         private const int ReconnectGraceSeconds = 15;
@@ -49,54 +40,41 @@ namespace TLMG.Services.Tests
         private static readonly TimeSpan _punishmentLimit =
             TimeSpan.FromSeconds(ValidationRules.PunishmentChoiceSeconds);
 
-        /// <summary>Reading the view again without a state transition never raises the version.</summary>
         [Fact]
         public void SubscribeToMatch_RepeatedWithoutTransition_KeepsVersionAndDeliversOnlyOwnView()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             scenario.Place(scenario.UserIds[FirstPlayerIndex], MatchCardKind.Safe);
             int versionBefore = scenario.ReadVersionAs(scenario.UserIds[SecondPlayerIndex]);
 
-            // Act
             MatchDelivery firstRead = scenario.Subscribe(scenario.UserIds[SecondPlayerIndex]);
             MatchDelivery secondRead = scenario.Subscribe(scenario.UserIds[SecondPlayerIndex]);
 
-            // Assert
             Assert.Single(firstRead.ViewDeliveries);
             Assert.Single(secondRead.ViewDeliveries);
             Assert.Equal(versionBefore, firstRead.ViewDeliveries[0].MatchView.Version);
             Assert.Equal(versionBefore, secondRead.ViewDeliveries[0].MatchView.Version);
         }
 
-        /// <summary>
-        /// A rejected action still raises the version once, and publishes the views, when an expired punishment
-        /// deadline changed the state before the action was evaluated.
-        /// </summary>
         [Fact]
         public void ChoosePunishmentCard_RejectedAfterExpiry_RaisesVersionOnceAndPublishesViews()
         {
-            // Arrange
             MatchPlayScenario scenario = StartBlindPunishment();
             int versionBefore = scenario.ReadVersionAs(scenario.UserIds[ThirdPlayerIndex]);
             scenario.RandomSource.Enqueue(FirstCardIndex);
             scenario.Clock.Advance(_punishmentLimit);
 
-            // Act
             MatchDelivery delivery = scenario.Choose(scenario.UserIds[SecondPlayerIndex], FirstCardIndex);
 
-            // Assert
             Assert.Equal(MatchErrorKeys.NoPunishmentPending, delivery.ErrorKey);
             Assert.Equal(MinimumPlayerCount, delivery.ViewDeliveries.Count);
             AssertVersionOfAll(delivery.ViewDeliveries, versionBefore + OneVersion);
         }
 
-        /// <summary>A heartbeat sweep applies an expired punishment once and notifies every subscriber once.</summary>
         [Fact]
         public void EvaluateConnectionDeadlines_WithExpiredPunishment_RaisesVersionOnceAndNotifiesSubscribers()
         {
-            // Arrange
             MatchPlayScenario scenario = StartBlindPunishment();
             int versionBefore = scenario.ReadVersionAs(scenario.UserIds[ThirdPlayerIndex]);
             scenario.RandomSource.Enqueue(FirstCardIndex);
@@ -104,11 +82,9 @@ namespace TLMG.Services.Tests
             keeper.PulseEverySecondPair(ValidationRules.PunishmentChoiceSeconds, scenario.UserIds);
             Assert.All(scenario.UserIds, userId => Assert.Empty(scenario.CallbackOf(userId).Views));
 
-            // Act
             IReadOnlyList<Action> notifications = scenario.Registry.EvaluateConnectionDeadlines();
             MatchLinkKeeper.RunAll(notifications);
 
-            // Assert
             Assert.Equal(MinimumPlayerCount, notifications.Count);
             Assert.All(scenario.UserIds, userId => Assert.Single(scenario.CallbackOf(userId).Views));
             Assert.All(scenario.UserIds, userId => Assert.Equal(
@@ -117,34 +93,25 @@ namespace TLMG.Services.Tests
                 .LastView.Phase);
         }
 
-        /// <summary>A sweep with every link alive and no deadline reached changes and publishes nothing.</summary>
         [Fact]
         public void EvaluateConnectionDeadlines_WithoutChanges_KeepsVersionAndPublishesNothing()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             int versionBefore = scenario.ReadVersionAs(scenario.UserIds[FirstPlayerIndex]);
             MatchLinkKeeper keeper = new MatchLinkKeeper(scenario);
             keeper.PulseEverySecondPair(HeartbeatPeriodSeconds * PulseGapSeconds, scenario.UserIds);
 
-            // Act
             IReadOnlyList<Action> notifications = scenario.Registry.EvaluateConnectionDeadlines();
 
-            // Assert
             Assert.Empty(notifications);
             Assert.All(scenario.UserIds, userId => Assert.Empty(scenario.CallbackOf(userId).Views));
             Assert.Equal(versionBefore, scenario.ReadVersionAs(scenario.UserIds[FirstPlayerIndex]));
         }
 
-        /// <summary>
-        /// Two links that go silent in the same sweep open their graces together: the version rises once and the
-        /// only remaining subscriber receives a single view.
-        /// </summary>
         [Fact]
         public void EvaluateConnectionDeadlines_WithTwoLinksSilentInTheSameSweep_RaisesVersionOnce()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             int versionBefore = scenario.ReadVersionAs(scenario.UserIds[FirstPlayerIndex]);
@@ -155,11 +122,9 @@ namespace TLMG.Services.Tests
             keeper.Pulse(scenario.UserIds[FirstPlayerIndex]);
             scenario.Clock.Advance(TimeSpan.FromMilliseconds(JustPastLinkSilenceMilliseconds));
 
-            // Act
             IReadOnlyList<Action> notifications = scenario.Registry.EvaluateConnectionDeadlines();
             MatchLinkKeeper.RunAll(notifications);
 
-            // Assert
             Assert.Single(notifications);
             MatchCallbackStub remaining = scenario.CallbackOf(scenario.UserIds[FirstPlayerIndex]);
             Assert.Single(remaining.Views);
@@ -168,34 +133,25 @@ namespace TLMG.Services.Tests
             Assert.Empty(scenario.CallbackOf(scenario.UserIds[ThirdPlayerIndex]).Views);
         }
 
-        /// <summary>The same two losses, reported one by one, raise the version once for each.</summary>
         [Fact]
         public void RemoveMatchChannel_ForTwoPlayersOneByOne_RaisesVersionOncePerLoss()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             int versionBefore = scenario.ReadVersionAs(scenario.UserIds[FirstPlayerIndex]);
 
-            // Act
             IReadOnlyList<MatchViewDelivery> firstLoss = CloseMatchChannel(scenario, SecondPlayerIndex);
             IReadOnlyList<MatchViewDelivery> secondLoss = CloseMatchChannel(scenario, ThirdPlayerIndex);
 
-            // Assert
             Assert.Equal(TwoSubscribers, firstLoss.Count);
             AssertVersionOfAll(firstLoss, versionBefore + OneVersion);
             Assert.Single(secondLoss);
             AssertVersionOfAll(secondLoss, versionBefore + TwoVersions);
         }
 
-        /// <summary>
-        /// When a reconnection grace expires, the sweep removes the player once: one version, one view for each of
-        /// the players whose links are alive, and later sweeps change nothing.
-        /// </summary>
         [Fact]
         public void EvaluateConnectionDeadlines_WhenGraceExpires_RaisesVersionOnceAndMarksPlayerAsGone()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             int lostUserId = scenario.UserIds[SecondPlayerIndex];
@@ -208,12 +164,10 @@ namespace TLMG.Services.Tests
             Assert.All(scenario.UserIds, userId => Assert.Empty(scenario.CallbackOf(userId).Views));
             scenario.Clock.Advance(TimeSpan.FromSeconds(1));
 
-            // Act
             IReadOnlyList<Action> notifications = scenario.Registry.EvaluateConnectionDeadlines();
             MatchLinkKeeper.RunAll(notifications);
             IReadOnlyList<Action> repeatedSweep = scenario.Registry.EvaluateConnectionDeadlines();
 
-            // Assert
             MatchView view = scenario.CallbackOf(scenario.UserIds[FirstPlayerIndex]).LastView;
             Assert.Equal(versionAfterLoss + OneVersion, view.Version);
             Assert.True(view.Players.Single(player => player.UserId == lostUserId).HasLeftMatch);
@@ -221,14 +175,9 @@ namespace TLMG.Services.Tests
             Assert.Equal(versionAfterLoss + OneVersion, scenario.ReadVersionAs(scenario.UserIds[FirstPlayerIndex]));
         }
 
-        /// <summary>
-        /// Losing the punished player's link suspends the punishment deadline, and returning resumes it with the
-        /// time that was left. Each real transition (loss, return, final expiry) raises the version once.
-        /// </summary>
         [Fact]
         public void PunishedPlayerLink_LostAndRestored_SuspendsAndResumesTheDeadlineWithOneVersionPerTransition()
         {
-            // Arrange
             MatchPlayScenario scenario = StartBlindPunishment();
             MatchView before = scenario.ReadViewAs(scenario.UserIds[ThirdPlayerIndex]);
             int punishedUserId = before.Punishment.PunishedUserId;
@@ -237,7 +186,6 @@ namespace TLMG.Services.Tests
                 userId => userId != punishedUserId && userId != chooserUserId);
             scenario.Clock.Advance(TimeSpan.FromSeconds(SecondsBeforePunishedPlayerLeaves));
 
-            // Act and assert: the loss suspends the deadline.
             IReadOnlyList<MatchViewDelivery> loss = CloseMatchChannel(
                 scenario, scenario.UserIds.ToList().IndexOf(punishedUserId));
             Assert.Equal(TwoSubscribers, loss.Count);
@@ -247,7 +195,6 @@ namespace TLMG.Services.Tests
             Assert.NotNull(chooserAttempt.ErrorKey);
             Assert.Empty(chooserAttempt.ViewDeliveries);
 
-            // Act and assert: returning resumes it with the remaining time (limit minus the time already elapsed).
             MatchDelivery returned = scenario.Subscribe(punishedUserId);
             Assert.Null(returned.ErrorKey);
             Assert.Equal(MinimumPlayerCount, returned.ViewDeliveries.Count);
@@ -258,7 +205,6 @@ namespace TLMG.Services.Tests
             Assert.Equal(before.Version + TwoVersions, stillPending.Version);
             Assert.Equal(MatchRoundPhase.PunishmentPending, stillPending.Phase);
 
-            // Act and assert: past the remaining time the deadline expires and the version rises once.
             scenario.RandomSource.Enqueue(FirstCardIndex);
             scenario.Clock.Advance(TimeSpan.FromSeconds(SecondsPastRemainingTime));
             MatchDelivery expired = scenario.Subscribe(bystanderUserId);
@@ -267,15 +213,9 @@ namespace TLMG.Services.Tests
             AssertPunishmentPending(expired.ViewDeliveries, false);
         }
 
-        /// <summary>
-        /// Losing the link of someone who is not the punished player does not suspend the punishment: it expires at
-        /// its original deadline, and an action evaluated afterwards is rejected by the pause yet still publishes the
-        /// views that the expiry produced.
-        /// </summary>
         [Fact]
         public void ChooserLink_Lost_DoesNotSuspendThePunishmentDeadline()
         {
-            // Arrange
             MatchPlayScenario scenario = StartBlindPunishment();
             MatchView before = scenario.ReadViewAs(scenario.UserIds[ThirdPlayerIndex]);
             int chooserUserId = before.Punishment.ChooserUserId;
@@ -286,31 +226,25 @@ namespace TLMG.Services.Tests
             CloseMatchChannel(scenario, scenario.UserIds.ToList().IndexOf(chooserUserId));
             scenario.Clock.Advance(TimeSpan.FromSeconds(SecondsUntilPunishedPlayerReturns));
 
-            // Act
             MatchDelivery attempt = scenario.Place(bystanderUserId, MatchCardKind.Safe);
 
-            // Assert: loss (one version) plus expiry (one version); the action itself is rejected by the pause.
             Assert.Equal(ReconnectionPendingErrorKey, attempt.ErrorKey);
             Assert.Equal(TwoSubscribers, attempt.ViewDeliveries.Count);
             AssertVersionOfAll(attempt.ViewDeliveries, before.Version + TwoVersions);
             AssertPunishmentPending(attempt.ViewDeliveries, false);
         }
 
-        /// <summary>FugitiveKitten: the version rises only when the last first link arrives.</summary>
         [Fact]
         public void SubscribeToMatch_WithFugitiveKitten_RaisesVersionOnlyWhenTheLastFirstLinkArrives()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount, EightCardsPerPlayer);
 
-            // Act
             scenario.Subscribe(scenario.UserIds[FirstPlayerIndex]);
             int versionAfterFirstLink = KittenVersion(scenario);
             scenario.Subscribe(scenario.UserIds[SecondPlayerIndex]);
             int versionAfterSecondLink = KittenVersion(scenario);
             MatchDelivery lastLink = scenario.Subscribe(scenario.UserIds[ThirdPlayerIndex]);
 
-            // Assert
             Assert.Equal(MatchPlayScenario.InitialVersion, versionAfterFirstLink);
             Assert.Equal(MatchPlayScenario.InitialVersion, versionAfterSecondLink);
             Assert.Equal(MinimumPlayerCount, lastLink.ViewDeliveries.Count);
@@ -318,21 +252,17 @@ namespace TLMG.Services.Tests
             Assert.Equal(MatchPlayScenario.InitialVersion + OneVersion, KittenVersion(scenario));
         }
 
-        /// <summary>FugitiveKitten: a valid catch publishes the caught result and a new version to all.</summary>
         [Fact]
         public void TryCatchFugitiveKitten_WithValidCatch_PublishesTheNewVersionToEverySubscriber()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount, EightCardsPerPlayer);
             scenario.SubscribeAll();
             int versionBefore = KittenVersion(scenario);
             int catcherUserId = scenario.UserIds[FirstPlayerIndex];
             scenario.Clock.Advance(TimeSpan.FromMilliseconds(CatchableMilliseconds));
 
-            // Act
             MatchDelivery caught = scenario.Registry.TryCatchFugitiveKitten(scenario.MatchCallerOf(catcherUserId));
 
-            // Assert
             Assert.Null(caught.ErrorKey);
             Assert.Equal(
                 scenario.UserIds.Select(userId => scenario.CallbackOf(userId)),
@@ -345,22 +275,18 @@ namespace TLMG.Services.Tests
             Assert.Equal(versionBefore + OneVersion, KittenVersion(scenario));
         }
 
-        /// <summary>FugitiveKitten: reaching the limit raises the version once; a repeated check does not.</summary>
         [Fact]
         public void FugitiveKitten_DeadlineReached_RaisesVersionOnceAndRepeatedCheckOnlyReadsOwnView()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount, EightCardsPerPlayer);
             scenario.SubscribeAll();
             int versionBefore = KittenVersion(scenario);
             scenario.Clock.Advance(TimeSpan.FromSeconds(FugitiveKittenLimitSeconds));
             SessionChannelCaller caller = scenario.MatchCallerOf(scenario.UserIds[FirstPlayerIndex]);
 
-            // Act
             MatchDelivery first = scenario.Registry.CheckFugitiveKittenDeadline(caller);
             MatchDelivery repeated = scenario.Registry.CheckFugitiveKittenDeadline(caller);
 
-            // Assert
             Assert.Equal(MinimumPlayerCount, first.ViewDeliveries.Count);
             AssertVersionOfAll(first.ViewDeliveries, versionBefore + OneVersion);
             Assert.Single(repeated.ViewDeliveries);
@@ -368,54 +294,41 @@ namespace TLMG.Services.Tests
             Assert.Equal(versionBefore + OneVersion, KittenVersion(scenario));
         }
 
-        /// <summary>FugitiveKitten: a lost and restored link pauses and resumes the clock.</summary>
         [Fact]
         public void FugitiveKitten_LinkLostAndRestored_RaisesVersionOncePerTransition()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount, EightCardsPerPlayer);
             scenario.SubscribeAll();
             int versionBefore = KittenVersion(scenario);
             scenario.Clock.Advance(TimeSpan.FromMilliseconds(HalfSecondMilliseconds));
 
-            // Act and assert: the loss pauses the clock.
             IReadOnlyList<MatchViewDelivery> loss = CloseMatchChannel(scenario, SecondPlayerIndex);
             Assert.Equal(TwoSubscribers, loss.Count);
             Assert.Equal(versionBefore + OneVersion, KittenVersion(scenario));
 
-            // Act and assert: the return resumes it.
             scenario.Clock.Advance(TimeSpan.FromSeconds(PulseGapSeconds));
             MatchDelivery returned = scenario.Subscribe(scenario.UserIds[SecondPlayerIndex]);
             Assert.Equal(MinimumPlayerCount, returned.ViewDeliveries.Count);
             Assert.Equal(versionBefore + TwoVersions, KittenVersion(scenario));
         }
 
-        /// <summary>An action while the kitten game is in progress is rejected without changing the version.</summary>
         [Fact]
         public void PlaceCard_WhileFugitiveKittenInProgress_IsRejectedWithoutVersionChange()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount, EightCardsPerPlayer);
             scenario.SubscribeAll();
             int versionBefore = KittenVersion(scenario);
 
-            // Act
             MatchDelivery delivery = scenario.Place(scenario.UserIds[FirstPlayerIndex], MatchCardKind.Safe);
 
-            // Assert
             Assert.Equal(MatchErrorKeys.FugitiveKittenInProgress, delivery.ErrorKey);
             Assert.Empty(delivery.ViewDeliveries);
             Assert.Equal(versionBefore, KittenVersion(scenario));
         }
 
-        /// <summary>
-        /// Replacing a session during a match raises the version once; asking for the recovery context raises
-        /// nothing; the rebind inside the grace raises it once more, and repeating the rebind changes nothing.
-        /// </summary>
         [Fact]
         public void SessionReplacement_RecoveryContextAndRebind_RaiseVersionOnlyOnReplacementAndFirstRebind()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             int userId = scenario.UserIds[FirstPlayerIndex];
@@ -424,13 +337,11 @@ namespace TLMG.Services.Tests
             MatchCallbackStub newCallback = new MatchCallbackStub();
             SessionChannelCaller newCaller = new SessionChannelCaller(newToken, "replacement-match");
 
-            // Act
             bool hasContext = scenario.Registry.GetRecoveryContext(newToken).OperationResult.IsSuccess;
             scenario.Clock.Advance(TimeSpan.FromSeconds(PulseGapSeconds));
             MatchDelivery rebind = scenario.Registry.SubscribeToMatch(newCaller, scenario.MatchId, newCallback);
             MatchDelivery repeatedRebind = scenario.Registry.SubscribeToMatch(newCaller, scenario.MatchId, newCallback);
 
-            // Assert
             Assert.Equal(TwoSubscribers, replaced.MatchViews.Count);
             AssertVersionOfAll(replaced.MatchViews, versionBefore + OneVersion);
             Assert.True(hasContext);
@@ -440,22 +351,14 @@ namespace TLMG.Services.Tests
             Assert.Equal(versionBefore + TwoVersions, repeatedRebind.ViewDeliveries[0].MatchView.Version);
         }
 
-        /// <summary>
-        /// The client replaces the view it shows only with one of a strictly greater version
-        /// (MatchViewVersionHelper.ShouldDisplay), so an equal or older view is ignored. Across a mixed sequence of
-        /// transitions, the versions that each subscriber receives never go backwards. Repeated publications of the
-        /// same version are allowed; this test does not require an increment on every delivery.
-        /// </summary>
         [Fact]
         public void RegistryOperations_InAMixedSequence_DeliverVersionsThatNeverDecreaseForAnySubscriber()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             Dictionary<MatchCallbackStub, List<int>> versionsByCallback =
                 new Dictionary<MatchCallbackStub, List<int>>();
             CollectSubscriptionOfEveryPlayer(scenario, versionsByCallback);
 
-            // Act
             MatchDelivery accepted = PlaceSafeCard(scenario, FirstPlayerIndex);
             MatchDelivery rejected = PlaceSafeCard(scenario, FirstPlayerIndex);
             IReadOnlyList<MatchViewDelivery> loss = CloseMatchChannel(scenario, ThirdPlayerIndex);
@@ -470,7 +373,6 @@ namespace TLMG.Services.Tests
             Collect(versionsByCallback, repeated.ViewDeliveries);
             Collect(versionsByCallback, secondAccepted.ViewDeliveries);
 
-            // Assert: the operations really did what the sequence assumes, so the invariant is not vacuous.
             Assert.Null(accepted.ErrorKey);
             Assert.Equal(MinimumPlayerCount, accepted.ViewDeliveries.Count);
             Assert.Equal(MatchErrorKeys.NotYourTurn, rejected.ErrorKey);
@@ -564,7 +466,6 @@ namespace TLMG.Services.Tests
             }
         }
 
-        /// <summary>Sends match heartbeats with increasing sequences and runs the notifications they produce.</summary>
         private sealed class MatchLinkKeeper
         {
             private readonly MatchPlayScenario _scenario;
@@ -597,7 +498,6 @@ namespace TLMG.Services.Tests
                 }
             }
 
-            /// <summary>Advances second by second and pulses on every odd second, so no link goes silent.</summary>
             internal void PulseEverySecondPair(int seconds, IEnumerable<int> userIds)
             {
                 int[] pulsingUserIds = userIds.ToArray();

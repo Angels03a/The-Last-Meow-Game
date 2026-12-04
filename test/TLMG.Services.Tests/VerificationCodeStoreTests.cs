@@ -7,11 +7,6 @@ using TLMG.Services.Utilities;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Tests of VerificationCodeStore. The repository is a local double that records the records it receives, so the
-    /// tests check what the store hands to the database. Whether a code is valid or already used is decided by the
-    /// database and is outside these tests.
-    /// </summary>
     public class VerificationCodeStoreTests
     {
         private const int PlayerUserId = 7;
@@ -29,27 +24,19 @@ namespace TLMG.Services.Tests
         [InlineData(PlainCode, PlainCodeHash)]
         public void ComputeCodeHash_WithKnownCode_ReturnsTheLowercaseHexSha256(string plainCode, string expectedHash)
         {
-            // Arrange
-            // No setup: the method is pure.
-
-            // Act
             string hash = VerificationCodeStore.ComputeCodeHash(plainCode);
 
-            // Assert
             Assert.Equal(expectedHash, hash);
         }
 
         [Fact]
         public void ComputeCodeHash_WithDifferentCodes_ReturnsDifferentHashes()
         {
-            // Arrange
             string otherCode = "123457";
 
-            // Act
             string hash = VerificationCodeStore.ComputeCodeHash(PlainCode);
             string otherHash = VerificationCodeStore.ComputeCodeHash(otherCode);
 
-            // Assert
             Assert.NotEqual(hash, otherHash);
         }
 
@@ -58,14 +45,11 @@ namespace TLMG.Services.Tests
         [InlineData(false)]
         public void SavePasswordResetCode_WithAnyRepositoryResult_ReturnsThatResult(bool repositorySucceeds)
         {
-            // Arrange
             VerificationCodeStore store = CreateStore();
             _repository.SaveCodeSucceeds = repositorySucceeds;
 
-            // Act
             bool wasSaved = store.SavePasswordResetCode(PlayerUserId, PlainCode);
 
-            // Assert
             Assert.Equal(repositorySucceeds, wasSaved);
             Assert.Single(_repository.SavedCodes);
         }
@@ -73,14 +57,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SavePasswordResetCode_WithPlainCode_StoresOnlyTheHashForTheUserWithAFiveMinuteLife()
         {
-            // Arrange
             VerificationCodeStore store = CreateStore();
             DateTime beforeUtc = DateTime.UtcNow;
 
-            // Act
             store.SavePasswordResetCode(PlayerUserId, PlainCode);
 
-            // Assert
             DateTime afterUtc = DateTime.UtcNow;
             VerificationCodeRecord record = Assert.Single(_repository.SavedCodes);
             Assert.Equal(PlayerUserId, record.UserId);
@@ -94,13 +75,10 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SaveRegistrationCode_WithPlainCode_StoresOnlyTheHashForThePendingRegistration()
         {
-            // Arrange
             VerificationCodeStore store = CreateStore();
 
-            // Act
             bool wasSaved = store.SaveRegistrationCode(PendingId, PlainCode);
 
-            // Assert
             Assert.True(wasSaved);
             VerificationCodeRecord record = Assert.Single(_repository.SavedCodes);
             Assert.False(record.UserId.HasValue);
@@ -120,7 +98,6 @@ namespace TLMG.Services.Tests
             VerificationCodeStatus status,
             int attemptsFailed)
         {
-            // Arrange
             VerificationCodeStore store = CreateStore();
             _repository.ValidationResultToReturn = new VerificationCodeValidationResult
             {
@@ -128,10 +105,8 @@ namespace TLMG.Services.Tests
                 AttemptsFailed = attemptsFailed
             };
 
-            // Act
             VerificationCodeValidationResult result = store.ValidatePasswordResetCode(PlayerUserId, PlainCode);
 
-            // Assert
             Assert.Same(_repository.ValidationResultToReturn, result);
             Assert.Equal(status, result.Status);
             Assert.Equal(attemptsFailed, result.AttemptsFailed);
@@ -140,14 +115,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ValidatePasswordResetCode_WithPlainCode_AsksTheDatabaseToCheckTheHashOfTheUserAtTheCurrentTime()
         {
-            // Arrange
             VerificationCodeStore store = CreateStore();
             DateTime beforeUtc = DateTime.UtcNow;
 
-            // Act
             store.ValidatePasswordResetCode(PlayerUserId, PlainCode);
 
-            // Assert
             DateTime afterUtc = DateTime.UtcNow;
             VerificationCodeRecord record = Assert.Single(_repository.ValidatedCodes);
             Assert.Equal(PlayerUserId, record.UserId);
@@ -161,13 +133,10 @@ namespace TLMG.Services.Tests
         [Fact]
         public void ValidateRegistrationCode_WithPlainCode_AsksTheDatabaseToCheckTheHashOfThePendingRegistration()
         {
-            // Arrange
             VerificationCodeStore store = CreateStore();
 
-            // Act
             VerificationCodeValidationResult result = store.ValidateRegistrationCode(PendingId, PlainCode);
 
-            // Assert
             Assert.Same(_repository.ValidationResultToReturn, result);
             VerificationCodeRecord record = Assert.Single(_repository.ValidatedCodes);
             Assert.False(record.UserId.HasValue);
@@ -179,14 +148,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SavePendingRegistration_WithPlayerData_StoresThemWithAFifteenMinuteLifeAndReturnsTheId()
         {
-            // Arrange
             VerificationCodeStore store = CreateStore();
             _repository.PendingIdToReturn = PendingId;
 
-            // Act
             int? pendingId = store.SavePendingRegistration("Whiskers", "whiskers@example.com", "stored-hash");
 
-            // Assert
             Assert.Equal(PendingId, pendingId);
             PendingRegistrationRecord record = Assert.Single(_repository.SavedPendingRegistrations);
             Assert.Equal("Whiskers", record.Nickname);
@@ -200,28 +166,22 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SavePendingRegistration_WhenTheRepositoryReturnsNoId_ReturnsNull()
         {
-            // Arrange
             VerificationCodeStore store = CreateStore();
             _repository.PendingIdToReturn = null;
 
-            // Act
             int? pendingId = store.SavePendingRegistration("Whiskers", "whiskers@example.com", "stored-hash");
 
-            // Assert
             Assert.False(pendingId.HasValue);
         }
 
         [Fact]
         public void FindValidPendingRegistration_WithUnexpiredRecord_ReturnsItAndDeletesNothing()
         {
-            // Arrange
             VerificationCodeStore store = CreateStore();
             _repository.PendingRegistrationToReturn = CreatePending(DateTime.UtcNow.AddHours(1));
 
-            // Act
             PlayerExistenceLookupStatus status = store.FindValidPendingRegistration("whiskers@example.com", out PendingRegistrationRecord found);
 
-            // Assert
             Assert.Same(_repository.PendingRegistrationToReturn, found);
             Assert.Equal(PlayerExistenceLookupStatus.Exists, status);
             Assert.Empty(_repository.DeletedPendingIds);
@@ -230,14 +190,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void FindValidPendingRegistration_WithExpiredRecord_DeletesItAndReturnsNull()
         {
-            // Arrange
             VerificationCodeStore store = CreateStore();
             _repository.PendingRegistrationToReturn = CreatePending(DateTime.UtcNow.AddHours(-1));
 
-            // Act
             PlayerExistenceLookupStatus status = store.FindValidPendingRegistration("whiskers@example.com", out PendingRegistrationRecord found);
 
-            // Assert
             Assert.Null(found);
             Assert.Equal(PlayerExistenceLookupStatus.NotFound, status);
             Assert.Equal(new[] { PendingId }, _repository.DeletedPendingIds);
@@ -246,14 +203,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void FindValidPendingRegistration_WithoutRecord_ReturnsNullAndDeletesNothing()
         {
-            // Arrange
             VerificationCodeStore store = CreateStore();
             _repository.PendingRegistrationToReturn = null;
 
-            // Act
             PlayerExistenceLookupStatus status = store.FindValidPendingRegistration("whiskers@example.com", out PendingRegistrationRecord found);
 
-            // Assert
             Assert.Null(found);
             Assert.Equal(PlayerExistenceLookupStatus.NotFound, status);
             Assert.Empty(_repository.DeletedPendingIds);
@@ -262,13 +216,10 @@ namespace TLMG.Services.Tests
         [Fact]
         public void DeletePendingRegistration_WithPendingId_AsksTheRepositoryToDeleteThatRecord()
         {
-            // Arrange
             VerificationCodeStore store = CreateStore();
 
-            // Act
             store.DeletePendingRegistration(PendingId);
 
-            // Assert
             Assert.Equal(new[] { PendingId }, _repository.DeletedPendingIds);
         }
 

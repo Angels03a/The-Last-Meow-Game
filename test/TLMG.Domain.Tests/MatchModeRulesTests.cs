@@ -9,12 +9,10 @@ using TLMG.Domain.Engine;
 
 namespace TLMG.Domain.Tests
 {
-    /// <summary>Tests for MatchModeRules.</summary>
     public class MatchModeRulesTests
     {
         private const BindingFlags PublicInstanceMembers = BindingFlags.Instance | BindingFlags.Public;
 
-        /// <summary>Checks TryCreateFromCardsPerPlayerCount_WithSupportedCount_ReturnsModeData.</summary>
         [Theory]
         [InlineData(4, 1, 3, 2)]
         [InlineData(6, 1, 5, 2)]
@@ -25,12 +23,10 @@ namespace TLMG.Domain.Tests
             int expectedSafeCardCount,
             int expectedSuccessfulChallengesToWin)
         {
-            // Act
             Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
                 cardsPerPlayerCount,
                 out MatchModeRules modeRules));
 
-            // Assert
             Assert.Equal(cardsPerPlayerCount, modeRules.CardsPerPlayerCount);
             Assert.Equal(expectedFatalCatCount, modeRules.FatalCatCount);
             Assert.Equal(expectedSafeCardCount, modeRules.SafeCardCount);
@@ -45,12 +41,10 @@ namespace TLMG.Domain.Tests
             int cardsPerPlayerCount,
             bool expectedAllowsExtraLife)
         {
-            // Act
             Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
                 cardsPerPlayerCount,
                 out MatchModeRules modeRules));
 
-            // Assert
             Assert.Equal(expectedAllowsExtraLife, modeRules.AllowsExtraLife);
         }
 
@@ -62,52 +56,40 @@ namespace TLMG.Domain.Tests
         [InlineData(-4)]
         public void TryCreateFromCardsPerPlayerCount_WithUnsupportedCount_RejectsInput(int cardsPerPlayerCount)
         {
-            // Act
             Assert.False(MatchModeRules.TryCreateFromCardsPerPlayerCount(
                 cardsPerPlayerCount,
                 out MatchModeRules rules));
             Assert.Null(rules);
         }
 
-        /// <summary>Checks Properties_Always_HaveNoPublicSetter.</summary>
         [Fact]
         public void Properties_Always_HaveNoPublicSetter()
         {
-            // Arrange
             PropertyInfo[] publicProperties = typeof(MatchModeRules).GetProperties(PublicInstanceMembers);
 
-            // Act
             IEnumerable<MethodInfo> publicSetters = publicProperties
                 .Select(property => property.GetSetMethod(false))
                 .Where(setter => setter != null);
 
-            // Assert
             Assert.Empty(publicSetters);
         }
 
-        /// <summary>Checks Methods_Always_ContainNoPublicInstanceMethodBesidesAccessors.</summary>
         [Fact]
         public void Methods_Always_ContainNoPublicInstanceMethodBesidesAccessors()
         {
-            // Arrange
             MethodInfo[] declaredMethods = typeof(MatchModeRules).GetMethods(
                 PublicInstanceMembers | BindingFlags.DeclaredOnly);
 
-            // Act
             IEnumerable<MethodInfo> modeChangingMethods = declaredMethods.Where(method => !method.IsSpecialName);
 
-            // Assert
             Assert.Empty(modeChangingMethods);
         }
 
-        /// <summary>Checks Fields_Always_ContainNoPublicInstanceField.</summary>
         [Fact]
         public void Fields_Always_ContainNoPublicInstanceField()
         {
-            // Act
             FieldInfo[] publicFields = typeof(MatchModeRules).GetFields(PublicInstanceMembers);
 
-            // Assert
             Assert.Empty(publicFields);
         }
     }

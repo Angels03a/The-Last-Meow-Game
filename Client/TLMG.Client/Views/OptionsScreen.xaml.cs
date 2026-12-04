@@ -5,10 +5,6 @@ using TLMG.Client.ViewModels;
 
 namespace TLMG.Client.Views
 {
-    /// <summary>
-    /// Vista de la configuración de audio e idioma. Solo conserva lógica visual: marcar el botón del idioma activo.
-    /// Los volúmenes, el idioma y la navegación viven en <see cref="OptionsViewModel"/>.
-    /// </summary>
     public partial class OptionsScreen : LocalizableScreen
     {
         private const string ActiveLanguageButtonStyleKey = "LanguageButtonActiveStyle";
@@ -16,10 +12,6 @@ namespace TLMG.Client.Views
 
         private readonly OptionsViewModel _viewModel;
 
-        /// <summary>
-        /// Inicializa una nueva instancia de la clase <see cref="OptionsScreen"/> con su ViewModel.
-        /// </summary>
-        /// <param name="optionsViewModel">ViewModel que la fábrica de pantallas crea e inyecta.</param>
         public OptionsScreen(OptionsViewModel optionsViewModel)
         {
             InitializeComponent();

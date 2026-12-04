@@ -7,10 +7,6 @@ using TLMG.Client.Navigation;
 
 namespace TLMG.Client.ViewModels
 {
-    /// <summary>
-    /// ViewModel de la pantalla de instrucciones: lleva el paso actual (de 1 a 5) y regresa a la pantalla anterior.
-    /// No usa el servidor. Cómo se dibuja cada paso (contenido visible, puntos, textos) lo decide la vista.
-    /// </summary>
     public class HowToPlayViewModel : ViewModelBase
     {
         private const int FirstStepNumber = 1;
@@ -22,10 +18,6 @@ namespace TLMG.Client.ViewModels
 
         private int _currentStep = FirstStepNumber;
 
-        /// <summary>
-        /// Inicializa una nueva instancia de la clase <see cref="HowToPlayViewModel"/>.
-        /// </summary>
-        /// <param name="navigationManager">Administrador de navegación.</param>
         public HowToPlayViewModel(INavigationManager navigationManager)
         {
             _navigationManager = navigationManager;
@@ -36,19 +28,14 @@ namespace TLMG.Client.ViewModels
             GoToStepCommand = new RelayCommand<string>(ExecuteGoToStep);
         }
 
-        /// <summary>Comando para regresar a la pantalla anterior.</summary>
         public ICommand BackCommand { get; }
 
-        /// <summary>Comando para pasar al paso siguiente; en el último paso termina y regresa.</summary>
         public ICommand NextCommand => _nextCommand;
 
-        /// <summary>Comando para volver al paso anterior.</summary>
         public ICommand PreviousCommand => _previousCommand;
 
-        /// <summary>Comando para ir a un paso; el parámetro es su número (de 1 a 5) como texto.</summary>
         public ICommand GoToStepCommand { get; }
 
-        /// <summary>Número del paso que se muestra, de 1 a 5.</summary>
         public int CurrentStep
         {
             get { return _currentStep; }
@@ -63,19 +50,16 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        /// <summary>Total de pasos del instructivo.</summary>
         public int StepCount
         {
             get { return LastStepNumber; }
         }
 
-        /// <summary>Indica si se muestra el primer paso.</summary>
         public bool IsFirstStep
         {
             get { return _currentStep == FirstStepNumber; }
         }
 
-        /// <summary>Indica si se muestra el último paso, donde «Siguiente» pasa a ser «Finalizar».</summary>
         public bool IsLastStep
         {
             get { return _currentStep == LastStepNumber; }

@@ -10,73 +10,58 @@ using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Tests MatchService results for the requester and private view notifications for each subscriber.
-    /// </summary>
     public class MatchServiceTests
     {
         private const int MinimumPlayerCount = 3;
         private const int OneView = 1;
         private const int GuestIndex = 1;
 
-        /// <summary>Checks SubscribeToMatch_WithParticipant_ReturnsSuccessAndOwnViewNotification.</summary>
         [Fact]
         public void SubscribeToMatch_WithParticipant_ReturnsSuccessAndOwnViewNotification()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             MatchService service = new MatchService(scenario.Registry);
             MatchCallbackStub callback = scenario.CallbackOf(scenario.CreatorUserId);
 
-            // Act
             ResultWithNotification<OperationResult> result =
                 service.SubscribeToMatch(scenario.MatchCallerOf(scenario.CreatorUserId), scenario.MatchId, callback);
             RunNotifications(result);
 
-            // Assert
             Assert.True(result.OperationResult.IsSuccess);
             Assert.Equal(string.Empty, result.OperationResult.ErrorKey);
             Assert.Single(callback.Views);
             Assert.Equal(scenario.MatchId, callback.LastView.MatchId);
         }
 
-        /// <summary>Checks SubscribeToMatch_WithInvalidToken_ReturnsErrorKeyAndNoNotifications.</summary>
         [Fact]
         public void SubscribeToMatch_WithInvalidToken_ReturnsErrorKeyAndNoNotifications()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             MatchService service = new MatchService(scenario.Registry);
             MatchCallbackStub callback = new MatchCallbackStub();
 
-            // Act
             ResultWithNotification<OperationResult> result = service.SubscribeToMatch(
                 MatchPlayScenario.CallerWithToken("invalid"), scenario.MatchId, callback);
             RunNotifications(result);
 
-            // Assert
             Assert.False(result.OperationResult.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, result.OperationResult.ErrorKey);
             Assert.Empty(callback.Views);
         }
 
-        /// <summary>Checks PlaceCard_InTurn_DeliversDifferentViewToEachSubscribedCallback.</summary>
         [Fact]
         public void PlaceCard_InTurn_DeliversDifferentViewToEachSubscribedCallback()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             MatchService service = new MatchService(scenario.Registry);
             scenario.SubscribeAll();
             int guestUserId = scenario.UserIds[GuestIndex];
             int viewsBefore = scenario.CallbackOf(guestUserId).Views.Count;
 
-            // Act
             ResultWithNotification<OperationResult> result =
                 service.PlaceCard(scenario.MatchCallerOf(scenario.CreatorUserId), MatchCardKind.Safe);
             RunNotifications(result);
 
-            // Assert
             Assert.True(result.OperationResult.IsSuccess);
             MatchView creatorView = scenario.CallbackOf(scenario.CreatorUserId).LastView;
             MatchView guestView = scenario.CallbackOf(guestUserId).LastView;
@@ -86,34 +71,28 @@ namespace TLMG.Services.Tests
             Assert.Empty(guestView.OwnPileCards);
         }
 
-        /// <summary>Checks PlaceCard_OutOfTurn_ReturnsErrorKeyAndNotifiesNobody.</summary>
         [Fact]
         public void PlaceCard_OutOfTurn_ReturnsErrorKeyAndNotifiesNobody()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             MatchService service = new MatchService(scenario.Registry);
             scenario.SubscribeAll();
             int guestUserId = scenario.UserIds[GuestIndex];
             int viewsBefore = scenario.CallbackOf(scenario.CreatorUserId).Views.Count;
 
-            // Act
             ResultWithNotification<OperationResult> result =
                 service.PlaceCard(scenario.MatchCallerOf(guestUserId), MatchCardKind.Safe);
             RunNotifications(result);
 
-            // Assert
             Assert.False(result.OperationResult.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotYourTurn, result.OperationResult.ErrorKey);
             Assert.Empty(result.Notifications);
             Assert.Equal(viewsBefore, scenario.CallbackOf(scenario.CreatorUserId).Views.Count);
         }
 
-        /// <summary>Checks RemoveMatchChannel_WithCurrentCallback_StopsFutureViewsForThatPlayer.</summary>
         [Fact]
         public void RemoveMatchChannel_WithCurrentCallback_StopsFutureViewsForThatPlayer()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             MatchService service = new MatchService(scenario.Registry);
             scenario.SubscribeAll();
@@ -126,12 +105,10 @@ namespace TLMG.Services.Tests
                 notification();
             }
 
-            // Act
             ResultWithNotification<OperationResult> result =
                 service.PlaceCard(scenario.MatchCallerOf(scenario.CreatorUserId), MatchCardKind.Safe);
             RunNotifications(result);
 
-            // Assert
             Assert.Equal(viewsBefore, scenario.CallbackOf(closingUserId).Views.Count);
             Assert.Equal(MinimumPlayerCount - OneView, pauseNotifications.Count);
             Assert.False(result.OperationResult.IsSuccess);

@@ -12,9 +12,6 @@ using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
 {
-    /// <summary>
-    /// Tests subscriptions, card placement and private views for an authorized match.
-    /// </summary>
     public class SessionRegistryMatchPlayTests
     {
         private const int MinimumPlayerCount = 3;
@@ -33,13 +30,10 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SubscribeToMatch_WithParticipant_AcceptsAndDeliversOwnView()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
 
-            // Act
             MatchDelivery delivery = scenario.Subscribe(scenario.CreatorUserId);
 
-            // Assert
             Assert.Null(delivery.ErrorKey);
             MatchViewDelivery viewDelivery = Assert.Single(delivery.ViewDeliveries);
             Assert.Same(scenario.CallbackOf(scenario.CreatorUserId), viewDelivery.Callback);
@@ -54,13 +48,10 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SubscribeToMatch_WithParticipant_ViewListsPlayersWithCountsInTurnOrder()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
 
-            // Act
             MatchView view = scenario.Subscribe(scenario.UserIds[1]).ViewDeliveries[0].MatchView;
 
-            // Assert
             Assert.Equal(scenario.UserIds, view.Players.Select(player => player.UserId));
             Assert.All(view.Players, player => Assert.Equal(FullHandCount, player.HandCardCount));
             Assert.All(view.Players, player => Assert.Equal(NoCards, player.PileCardCount));
@@ -73,13 +64,10 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SubscribeToMatch_WithParticipant_ViewContainsOwnHandInOrder()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
 
-            // Act
             MatchView view = scenario.Subscribe(scenario.CreatorUserId).ViewDeliveries[0].MatchView;
 
-            // Assert
             Assert.Equal(FatalCatsInHand, view.OwnHandCards.Count(card => card == MatchCardKind.FatalCat));
             Assert.Equal(SafeCardsInHand, view.OwnHandCards.Count(card => card == MatchCardKind.Safe));
             Assert.Empty(view.OwnPileCards);
@@ -88,16 +76,13 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SubscribeToMatch_WithSeveralRecipients_EachViewBelongsToItsRecipient()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
-            // Act
             MatchView creatorView = scenario.Subscribe(scenario.CreatorUserId).ViewDeliveries[0].MatchView;
             MatchView guestView = scenario.Subscribe(scenario.UserIds[1]).ViewDeliveries[0].MatchView;
 
-            // Assert
             Assert.Equal(new[] { MatchCardKind.Safe }, creatorView.OwnPileCards);
             Assert.Equal(MatchPlayScenario.CardsPerPlayerCount - OneCard, creatorView.OwnHandCards.Count);
             Assert.Empty(guestView.OwnPileCards);
@@ -107,31 +92,25 @@ namespace TLMG.Services.Tests
         [Fact]
         public void MatchPlayerView_Properties_OnlyRevealedPileCardsCarryCardKinds()
         {
-            // Arrange
             PropertyInfo[] properties = typeof(MatchPlayerView).GetProperties();
 
-            // Act
             string[] propertiesWithCards = properties
                 .Where(property => property.PropertyType.IsGenericType)
                 .Select(property => property.Name)
                 .ToArray();
 
-            // Assert: Revealed cards are public. No other player property exposes card types.
             Assert.Equal(new[] { nameof(MatchPlayerView.RevealedPileCards) }, propertiesWithCards);
         }
 
         [Fact]
         public void SubscribeToMatch_TwiceSequentially_KeepsOneSubscriptionAndSameVersion()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.Subscribe(scenario.CreatorUserId);
 
-            // Act
             MatchDelivery secondDelivery = scenario.Subscribe(scenario.CreatorUserId);
             MatchDelivery placement = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
-            // Assert
             Assert.Equal(MatchPlayScenario.InitialVersion, secondDelivery.ViewDeliveries[0].MatchView.Version);
             Assert.Single(placement.ViewDeliveries);
         }
@@ -139,7 +118,6 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SubscribeToMatch_WithNewCallback_ReplacesPreviousCallback()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             MatchCallbackStub oldCallback = new MatchCallbackStub();
             MatchCallbackStub newCallback = new MatchCallbackStub();
@@ -148,10 +126,8 @@ namespace TLMG.Services.Tests
             scenario.Registry.SubscribeToMatch(oldCaller, scenario.MatchId, oldCallback);
             scenario.Registry.SubscribeToMatch(newCaller, scenario.MatchId, newCallback);
 
-            // Act
             MatchDelivery placement = scenario.Registry.PlaceCard(newCaller, MatchCardKind.Safe);
 
-            // Assert
             Assert.Null(placement.ErrorKey);
             MatchViewDelivery viewDelivery = Assert.Single(placement.ViewDeliveries);
             Assert.Same(newCallback, viewDelivery.Callback);
@@ -160,16 +136,13 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlaceCard_WithOldChannelAfterReplacement_RejectsWithInvalidSession()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.Subscribe(scenario.CreatorUserId);
             SessionChannelCaller newCaller = new SessionChannelCaller(scenario.TokenOf(scenario.CreatorUserId), SecondChannelId);
             scenario.Registry.SubscribeToMatch(newCaller, scenario.MatchId, new MatchCallbackStub());
 
-            // Act
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
-            // Assert
             Assert.Equal(ErrorKeys.Common.InvalidSession, delivery.ErrorKey);
             Assert.Empty(delivery.ViewDeliveries);
         }
@@ -177,15 +150,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlaceCard_OutOfTurn_RejectsWithoutChangingVersion()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             int guestUserId = scenario.UserIds[1];
 
-            // Act
             MatchDelivery delivery = scenario.Place(guestUserId, MatchCardKind.Safe);
 
-            // Assert
             Assert.Equal(MatchErrorKeys.NotYourTurn, delivery.ErrorKey);
             Assert.Empty(delivery.ViewDeliveries);
             Assert.Equal(MatchPlayScenario.InitialVersion, scenario.ReadVersionAs(guestUserId));
@@ -195,15 +165,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlaceCard_WithCardAlreadyPlaced_RejectsWithCardNotInHand()
         {
-            // Arrange: After a full turn cycle, the creator has placed their only Fatal Cat.
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             PlaceInTurnOrder(scenario, MatchCardKind.FatalCat, MinimumPlayerCount);
 
-            // Act
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.FatalCat);
 
-            // Assert
             Assert.Equal(MatchErrorKeys.CardNotInHand, delivery.ErrorKey);
             Assert.Equal(AfterFirstLapVersion, scenario.ReadVersionAs(scenario.CreatorUserId));
         }
@@ -211,31 +178,25 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlaceCard_WithEmptyHand_RejectsWithHandEmpty()
         {
-            // Arrange: Everyone places four cards. The creator's turn comes around with an empty hand.
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             PlaceInTurnOrder(scenario, MatchCardKind.FatalCat, MinimumPlayerCount);
             PlaceInTurnOrder(scenario, MatchCardKind.Safe, MinimumPlayerCount * SafeCardsInHand);
 
-            // Act
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
-            // Assert
             Assert.Equal(MatchErrorKeys.HandEmpty, delivery.ErrorKey);
         }
 
         [Fact]
         public void PlaceCard_InTurn_RaisesVersionAndPassesTurn()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             int guestUserId = scenario.UserIds[1];
 
-            // Act
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
-            // Assert
             Assert.Null(delivery.ErrorKey);
             Assert.All(delivery.ViewDeliveries, item => Assert.Equal(SecondVersion, item.MatchView.Version));
             Assert.All(delivery.ViewDeliveries, item => Assert.Equal(guestUserId, item.MatchView.PlayerInTurnUserId));
@@ -244,14 +205,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlaceCard_InTurn_NotifiesEverySubscribedPlayerWithDifferentViews()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
 
-            // Act
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
-            // Assert
             Assert.Equal(
                 scenario.UserIds.Select(userId => scenario.CallbackOf(userId)),
                 delivery.ViewDeliveries.Select(item => item.Callback));
@@ -265,14 +223,11 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlaceCard_InTurn_PublicPartOfEveryViewIsTheSame()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
 
-            // Act
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
-            // Assert
             MatchPlayerView creatorEntry = delivery.ViewDeliveries[1].MatchView.Players[0];
             Assert.Equal(OneCard, creatorEntry.PileCardCount);
             Assert.Equal(MatchPlayScenario.CardsPerPlayerCount - OneCard, creatorEntry.HandCardCount);
@@ -282,15 +237,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlaceCard_WithOnlySomePlayersSubscribed_NotifiesOnlySubscribed()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.Subscribe(scenario.CreatorUserId);
             scenario.Subscribe(scenario.UserIds[2]);
 
-            // Act
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
-            // Assert
             Assert.Equal(
                 new[] { scenario.CallbackOf(scenario.CreatorUserId), scenario.CallbackOf(scenario.UserIds[2]) },
                 delivery.ViewDeliveries.Select(item => item.Callback));
@@ -299,15 +251,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlaceCard_RepeatedByTheSamePlayer_RejectsSecondAndKeepsVersion()
         {
-            // Arrange: The second call arrives in sequence after the turn has passed.
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
-            // Act
             MatchDelivery secondDelivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
-            // Assert
             Assert.Equal(MatchErrorKeys.NotYourTurn, secondDelivery.ErrorKey);
             Assert.Equal(SecondVersion, scenario.ReadVersionAs(scenario.CreatorUserId));
         }
@@ -315,22 +264,18 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlaceCard_InConsecutiveTurns_RaisesVersionByOneEach()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
-            // Act
             MatchDelivery delivery = scenario.Place(scenario.UserIds[1], MatchCardKind.Safe);
 
-            // Assert
             Assert.All(delivery.ViewDeliveries, item => Assert.Equal(ThirdVersion, item.MatchView.Version));
         }
 
         [Fact]
         public void RemoveMatchChannel_WithOldCallbackAfterReplacement_KeepsNewSubscription()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             MatchCallbackStub oldCallback = new MatchCallbackStub();
             SessionChannelCaller oldCaller = scenario.MatchCallerOf(scenario.CreatorUserId);
@@ -339,10 +284,8 @@ namespace TLMG.Services.Tests
             MatchCallbackStub newCallback = scenario.CallbackOf(scenario.CreatorUserId);
             scenario.Registry.SubscribeToMatch(newCaller, scenario.MatchId, newCallback);
 
-            // Act
             bool wasRemoved = scenario.Registry.RemoveMatchChannel(oldCaller.ChannelId, oldCallback);
 
-            // Assert
             Assert.False(wasRemoved);
             Assert.Null(scenario.Registry.PlaceCard(newCaller, MatchCardKind.Safe).ErrorKey);
         }
@@ -350,17 +293,14 @@ namespace TLMG.Services.Tests
         [Fact]
         public void RemoveMatchChannel_WithOldCallbackOnSameChannel_KeepsNewCallback()
         {
-            // Arrange: Same channel, different callback. Checking only the channel would remove the newer subscription.
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             MatchCallbackStub oldCallback = new MatchCallbackStub();
             SessionChannelCaller caller = scenario.MatchCallerOf(scenario.CreatorUserId);
             scenario.Registry.SubscribeToMatch(caller, scenario.MatchId, oldCallback);
             scenario.Subscribe(scenario.CreatorUserId);
 
-            // Act
             bool wasRemoved = scenario.Registry.RemoveMatchChannel(caller.ChannelId, oldCallback);
 
-            // Assert
             MatchDelivery placement = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
             MatchViewDelivery viewDelivery = Assert.Single(placement.ViewDeliveries);
             Assert.False(wasRemoved);
@@ -370,15 +310,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void RemoveMatchChannel_AfterSameChannelResubscribed_LeavesRegistryClean()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.Subscribe(scenario.CreatorUserId);
             scenario.Subscribe(scenario.CreatorUserId);
 
-            // Act
             bool wasRemoved = scenario.CloseMatchChannelOf(scenario.CreatorUserId);
 
-            // Assert
             Assert.True(wasRemoved);
             Assert.False(scenario.CloseMatchChannelOf(scenario.CreatorUserId));
             Assert.Equal(MatchErrorKeys.NotSubscribed, PlaceAsCreator(scenario).ErrorKey);
@@ -387,18 +324,15 @@ namespace TLMG.Services.Tests
         [Fact]
         public void RemoveMatchChannel_AfterSameChannelNewCallback_LeavesRegistryClean()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             MatchCallbackStub firstCallback = new MatchCallbackStub();
             SessionChannelCaller caller = scenario.MatchCallerOf(scenario.CreatorUserId);
             scenario.Registry.SubscribeToMatch(caller, scenario.MatchId, firstCallback);
             scenario.Subscribe(scenario.CreatorUserId);
 
-            // Act
             bool wasOldRemoved = scenario.Registry.RemoveMatchChannel(caller.ChannelId, firstCallback);
             bool wasNewRemoved = scenario.CloseMatchChannelOf(scenario.CreatorUserId);
 
-            // Assert
             Assert.False(wasOldRemoved);
             Assert.True(wasNewRemoved);
             Assert.Equal(MatchErrorKeys.NotSubscribed, PlaceAsCreator(scenario).ErrorKey);
@@ -407,16 +341,13 @@ namespace TLMG.Services.Tests
         [Fact]
         public void RemoveMatchChannel_WithCurrentCallback_OnlyRemovesThatSubscription()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             int closingUserId = scenario.UserIds[2];
             SessionChannelCaller closingCaller = scenario.MatchCallerOf(closingUserId);
 
-            // Act
             bool wasRemoved = scenario.CloseMatchChannelOf(closingUserId);
 
-            // Assert
             Assert.True(wasRemoved);
             MatchDelivery placement = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
             Assert.Equal("Match_ReconnectionPending", placement.ErrorKey);
@@ -427,44 +358,34 @@ namespace TLMG.Services.Tests
         [Fact]
         public void RemoveMatchChannel_WhenChannelCloses_KeepsTurnRoundAndParticipantsOfTheMatch()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
             int closingUserId = scenario.UserIds[1];
             MatchSnapshot before = scenario.Registry.FindMatchOfParticipant(scenario.MatchId, closingUserId);
 
-            // Act
             scenario.CloseMatchChannelOf(closingUserId);
 
-            // Assert
             MatchSnapshot after = scenario.Registry.FindMatchOfParticipant(scenario.MatchId, closingUserId);
             Assert.Equal(before.PlayerInTurnUserId, after.PlayerInTurnUserId);
             Assert.Equal(before.RoundNumber, after.RoundNumber);
             Assert.Equal(before.ParticipantUserIds, after.ParticipantUserIds);
         }
 
-        /// <summary>
-        /// Closing the channel opens the grace and publishes one new version to the players who stay; subscribing
-        /// again resumes the player and publishes one more. Subscribing is not a neutral read after a loss.
-        /// </summary>
         [Fact]
         public void RemoveMatchChannel_ThenSubscribeAgain_RaisesTheVersionOncePerTransition()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
             int closingUserId = scenario.UserIds[1];
 
-            // Act
             scenario.Registry.RemoveMatchChannel(
                 MatchPlayScenario.MatchChannelPrefix + closingUserId,
                 scenario.CallbackOf(closingUserId),
                 out IReadOnlyList<MatchViewDelivery> closeDeliveries);
             MatchDelivery returned = scenario.Subscribe(closingUserId);
 
-            // Assert
             Assert.Equal(MinimumPlayerCount - 1, closeDeliveries.Count);
             Assert.All(closeDeliveries, item => Assert.Equal(SecondVersion + 1, item.MatchView.Version));
             Assert.Equal(MinimumPlayerCount, returned.ViewDeliveries.Count);
@@ -477,30 +398,24 @@ namespace TLMG.Services.Tests
         [InlineData("never-subscribed")]
         public void RemoveMatchChannel_WithUnknownOrEmptyChannel_ReturnsFalse(string channelId)
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
 
-            // Act
             bool wasRemoved = scenario.Registry.RemoveMatchChannel(channelId, new MatchCallbackStub());
 
-            // Assert
             Assert.False(wasRemoved);
         }
 
         [Fact]
         public void LeaveRoom_OfSubscribedPlayer_RemovesItsCallbackButKeepsMatch()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             int leavingUserId = scenario.UserIds[1];
             scenario.Registry.LeaveRoom(scenario.TokenOf(leavingUserId), out _);
 
-            // Act
             MatchDelivery placement = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
-            // Assert
             Assert.DoesNotContain(scenario.CallbackOf(leavingUserId), MatchPlayScenario.RecipientsOf(placement));
             Assert.Equal(MinimumPlayerCount - OneCard, placement.ViewDeliveries.Count);
         }
@@ -508,32 +423,26 @@ namespace TLMG.Services.Tests
         [Fact]
         public void EndSession_OfSubscribedPlayer_RemovesItsCallback()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             int endingUserId = scenario.UserIds[2];
             SessionEnd sessionEnd;
             scenario.Registry.EndSession(scenario.TokenOf(endingUserId), out sessionEnd);
 
-            // Act
             MatchDelivery placement = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
-            // Assert
             Assert.DoesNotContain(scenario.CallbackOf(endingUserId), MatchPlayScenario.RecipientsOf(placement));
         }
 
         [Fact]
         public void LeaveRoom_WhenRoomBecomesEmpty_ReleasesMatchForSubscription()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             MatchPlayScenario survivor = scenario.CreateAnotherMatch(MinimumPlayerCount, SurvivorFirstUserId);
 
-            // Act
             scenario.LeaveAll();
 
-            // Assert
             Assert.Null(scenario.Registry.FindMatchOfParticipant(scenario.MatchId, scenario.CreatorUserId));
             Assert.Null(survivor.Subscribe(survivor.CreatorUserId).ErrorKey);
             Assert.Equal(MatchErrorKeys.NotInMatch, scenario.Subscribe(scenario.CreatorUserId).ErrorKey);
@@ -542,16 +451,13 @@ namespace TLMG.Services.Tests
         [Fact]
         public void SubscribeToMatch_AfterMutatingDeliveredView_DoesNotAffectServerState()
         {
-            // Arrange
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             MatchView firstView = scenario.Subscribe(scenario.CreatorUserId).ViewDeliveries[0].MatchView;
             firstView.OwnHandCards.Clear();
             firstView.Players.Clear();
 
-            // Act
             MatchView secondView = scenario.Subscribe(scenario.CreatorUserId).ViewDeliveries[0].MatchView;
 
-            // Assert
             Assert.Equal(MatchPlayScenario.CardsPerPlayerCount, secondView.OwnHandCards.Count);
             Assert.Equal(MinimumPlayerCount, secondView.Players.Count);
         }

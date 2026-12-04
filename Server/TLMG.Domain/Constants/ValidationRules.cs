@@ -2,10 +2,6 @@
 
 namespace TLMG.Domain.Constants
 {
-    /// <summary>
-    /// Reglas de negocio centralizadas para validaciones.
-    /// Evita números mágicos y cadenas sueltas.
-    /// </summary>
     public static class ValidationRules
     {
         public const int EmptyTextLength = 0;
@@ -44,7 +40,6 @@ namespace TLMG.Domain.Constants
         public const int MinimumPlayersPerMatchCount = 3;
         public const int MaximumPlayersPerMatchCount = 6;
 
-        /// <summary>Minimum base points, even when fewer than three players count (Rule 5.0.1).</summary>
         public const int MinimumBasePoints = 2;
 
         public const int PunishmentChoiceSeconds = 10;

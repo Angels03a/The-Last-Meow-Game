@@ -7,11 +7,6 @@ using TLMG.Client.ViewModels;
 
 namespace TLMG.Client.Views
 {
-    /// <summary>
-    /// Vista de las instrucciones y reglas del juego distribuidas por pasos. Conserva solo lógica visual: mostrar el
-    /// contenido, el emoji, el título, el indicador y los puntos del paso actual. El número de paso y la navegación
-    /// viven en <see cref="HowToPlayViewModel"/>.
-    /// </summary>
     public partial class HowToPlayScreen : LocalizableScreen
     {
         private const int StepNumberOffset = 1;
@@ -19,10 +14,6 @@ namespace TLMG.Client.Views
         private readonly HowToPlayViewModel _viewModel;
         private readonly StepData[] _steps;
 
-        /// <summary>
-        /// Inicializa una nueva instancia de la clase <see cref="HowToPlayScreen"/> con su ViewModel.
-        /// </summary>
-        /// <param name="howToPlayViewModel">ViewModel que la fábrica de pantallas crea e inyecta.</param>
         public HowToPlayScreen(HowToPlayViewModel howToPlayViewModel)
         {
             InitializeComponent();
@@ -80,7 +71,6 @@ namespace TLMG.Client.Views
             UpdateStepVisibility();
         }
 
-        /// <inheritdoc />
         protected override void UpdateDynamicLabels()
         {
             RefreshStepIndicatorText();
@@ -140,34 +130,16 @@ namespace TLMG.Client.Views
             }
         }
 
-        /// <summary>
-        /// Agrupa los controles y recursos correspondientes a un paso del instructivo.
-        /// </summary>
         private sealed class StepData
         {
-            /// <summary>
-            /// Obtiene o establece la cuadrícula de contenido del paso.
-            /// </summary>
             public Grid ContentGrid { get; set; }
 
-            /// <summary>
-            /// Obtiene o establece el botón de la barra lateral correspondiente al paso.
-            /// </summary>
             public Button SidebarButton { get; set; }
 
-            /// <summary>
-            /// Obtiene o establece el indicador de paginación asociado al paso.
-            /// </summary>
             public Ellipse PaginationDot { get; set; }
 
-            /// <summary>
-            /// Obtiene o establece el emoji representativo del paso.
-            /// </summary>
             public string Emoji { get; set; }
 
-            /// <summary>
-            /// Obtiene o establece la clave de recurso del título del paso.
-            /// </summary>
             public string TitleResourceKey { get; set; }
         }
     }

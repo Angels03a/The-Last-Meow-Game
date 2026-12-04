@@ -2,10 +2,6 @@
 
 namespace TLMG.Domain.Constants
 {
-    /// <summary>
-    /// Single source of truth for the avatar keys the server accepts, because the database must never store
-    /// client-controlled free text as an avatar.
-    /// </summary>
     public static class AvatarCatalog
     {
         public const string DefaultAvatarKey = "AVATAR_CAT";
@@ -37,7 +33,6 @@ namespace TLMG.Domain.Constants
             return isValidKey;
         }
 
-        /// <summary>Maps legacy or unknown stored values to the default avatar so clients only see valid keys.</summary>
         public static string NormalizeKey(string avatarKey)
         {
             string normalizedKey = DefaultAvatarKey;

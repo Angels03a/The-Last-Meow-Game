@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 namespace TLMG.Domain.Engine
 {
-    /// <summary>Server-defined route for Fugitive Kitten.</summary>
     public sealed class FugitiveKittenRoute
     {
         public const int WindowMilliseconds = 15000;
@@ -38,7 +37,6 @@ namespace TLMG.Domain.Engine
 
         public IReadOnlyList<KittenRouteSegment> Segments => _segments;
 
-        /// <summary>Whether the server time falls within the catch window, including its tolerance.</summary>
         public bool CanCatchAt(TimeSpan elapsed)
         {
             bool canCatch = false;

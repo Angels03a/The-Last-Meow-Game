@@ -12,13 +12,10 @@ public class RolePermissionMapTests
     [InlineData(SystemPermission.ChangePassword)]
     public void IsGranted_GuestWithRestrictedPermission_ReturnsFalse(SystemPermission restrictedPermission)
     {
-        // Arrange
         AccountRole guestRole = AccountRole.Guest;
 
-        // Act
         bool isGranted = RolePermissionMap.IsGranted(guestRole, restrictedPermission);
 
-        // Assert
         Assert.False(isGranted);
     }
 
@@ -28,13 +25,10 @@ public class RolePermissionMapTests
     [InlineData(SystemPermission.InviteFriendToRoom)]
     public void IsGranted_GuestWithAllowedPermission_ReturnsTrue(SystemPermission allowedPermission)
     {
-        // Arrange
         AccountRole guestRole = AccountRole.Guest;
 
-        // Act
         bool isGranted = RolePermissionMap.IsGranted(guestRole, allowedPermission);
 
-        // Assert
         Assert.True(isGranted);
     }
 
@@ -49,13 +43,10 @@ public class RolePermissionMapTests
     [InlineData(SystemPermission.ChangePassword)]
     public void IsGranted_RegisteredPlayerWithAnyPermission_ReturnsTrue(SystemPermission permission)
     {
-        // Arrange
         AccountRole registeredRole = AccountRole.RegisteredPlayer;
 
-        // Act
         bool isGranted = RolePermissionMap.IsGranted(registeredRole, permission);
 
-        // Assert
         Assert.True(isGranted);
     }
 }
@@ -65,13 +56,10 @@ public class GuestIdentityTests
     [Fact]
     public void CreateNickname_WithMaximumGuestNumber_FitsNicknameMaximumLength()
     {
-        // Arrange
         int maximumGuestNumber = GuestIdentity.MaximumGuestNumber;
 
-        // Act
         string nickname = GuestIdentity.CreateNickname(maximumGuestNumber);
 
-        // Assert
         Assert.True(nickname.Length <= ValidationRules.NicknameMaximumLength);
     }
 
@@ -81,13 +69,10 @@ public class GuestIdentityTests
     [InlineData(1, false)]
     public void IsGuestUserId_VariousIds_ClassifiesByIdSign(int userId, bool expectedIsGuest)
     {
-        // Arrange
         int candidateUserId = userId;
 
-        // Act
         bool isGuest = GuestIdentity.IsGuestUserId(candidateUserId);
 
-        // Assert
         Assert.Equal(expectedIsGuest, isGuest);
     }
 }
