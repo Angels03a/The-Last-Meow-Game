@@ -1,6 +1,4 @@
-﻿using System;
-
-using TLMG.Contracts;
+﻿using TLMG.Contracts;
 using TLMG.Contracts.DataContracts;
 
 namespace TLMG.Services
@@ -9,17 +7,13 @@ namespace TLMG.Services
     {
         public SessionAuthentication StartGuestSession()
         {
-            SessionAuthentication guestSessionAuthentication;
+            SessionAuthentication guestSessionAuthentication = ExecuteWithSystemFault(
+                StartSession, "Memoria insuficiente al iniciar una sesión de invitado.");
 
-            try
+            SessionAuthentication StartSession()
             {
                 SafeNotifyAll(_sessionRegistry.EvaluateConnectionDeadlines());
-                guestSessionAuthentication = _guestSessionService.StartGuestSession();
-            }
-            catch (OutOfMemoryException outOfMemoryException)
-            {
-                _log.Fatal("Memoria insuficiente al iniciar una sesión de invitado.", outOfMemoryException);
-                throw CreateOutOfMemoryFault();
+                return _guestSessionService.StartGuestSession();
             }
 
             return guestSessionAuthentication;

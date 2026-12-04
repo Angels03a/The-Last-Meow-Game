@@ -19,6 +19,8 @@ namespace TLMG.Services.Tests
     /// </summary>
     public class LeaderboardServiceTests
     {
+        private const int RequestedPersonalRank = 2;
+        private const int RequestedPersonalPoints = 15;
         private const int RequestedPlayerLimit = 100;
 
         private readonly PlayerRepositoryStub _players = new PlayerRepositoryStub();
@@ -184,6 +186,71 @@ namespace TLMG.Services.Tests
             Assert.Equal(2, receivedPlayers.Count);
             AssertRankedPlayer(receivedPlayers[0], "Whiskers", "AVATAR_LION", 120, 8, 20);
             AssertRankedPlayer(receivedPlayers[1], "Mittens", null, 0, 0, 0);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        public void GetLeaderboard_WithoutToken_QueriesOnlyGlobalStandings(string token)
+        {
+            _players.Leaderboard = CreateSuccessfulLookup();
+            _players.Leaderboard.PersonalRank = RequestedPersonalRank;
+
+            LeaderboardStandings result = CreateService().GetLeaderboard(token);
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(string.Empty, result.ErrorKey);
+            Assert.Null(Assert.Single(_players.RequestedLeaderboardUserIds));
+            Assert.Null(result.PersonalRank);
+            Assert.Null(result.PersonalPoints);
+        }
+
+        [Fact]
+        public void GetLeaderboard_WithUnknownToken_RejectsBeforeQuerying()
+        {
+            LeaderboardStandings result = CreateService().GetLeaderboard("unknown");
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
+            Assert.Empty(_players.RequestedLeaderboardUserIds);
+        }
+
+        [Fact]
+        public void GetLeaderboard_WithRegisteredSession_RequestsPersonalStandings()
+        {
+            SessionRegistry registry = new SessionRegistry();
+            string token = registry.StartRegisteredSession(FriendsScenario.AlphaUserId,
+                FriendsScenario.AlphaNickname, out _);
+            _players.Leaderboard = CreateSuccessfulLookup();
+            _players.Leaderboard.PersonalRank = RequestedPersonalRank;
+            _players.Leaderboard.PersonalPoints = RequestedPersonalPoints;
+
+            LeaderboardStandings result = new LeaderboardService(_players, registry).GetLeaderboard(token);
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(string.Empty, result.ErrorKey);
+            Assert.Equal(FriendsScenario.AlphaUserId, Assert.Single(_players.RequestedLeaderboardUserIds));
+            Assert.Equal(RequestedPersonalRank, result.PersonalRank);
+            Assert.Equal(RequestedPersonalPoints, result.PersonalPoints);
+        }
+
+        [Fact]
+        public void GetLeaderboard_WithGuestSession_QueriesOnlyGlobalStandings()
+        {
+            SessionRegistry registry = new SessionRegistry();
+            GuestSessionStart guest = registry.StartGuestSession();
+            Assert.True(guest.IsStarted);
+            _players.Leaderboard = CreateSuccessfulLookup();
+            _players.Leaderboard.PersonalRank = RequestedPersonalRank;
+            _players.Leaderboard.PersonalPoints = RequestedPersonalPoints;
+
+            LeaderboardStandings result = new LeaderboardService(_players, registry).GetLeaderboard(guest.SessionToken);
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(string.Empty, result.ErrorKey);
+            Assert.Null(Assert.Single(_players.RequestedLeaderboardUserIds));
+            Assert.Null(result.PersonalRank);
+            Assert.Null(result.PersonalPoints);
         }
 
         private LeaderboardService CreateService()

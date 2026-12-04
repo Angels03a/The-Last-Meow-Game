@@ -1,4 +1,3 @@
-using System;
 using TLMG.Contracts;
 using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
@@ -12,19 +11,14 @@ namespace TLMG.Services
             PlayerAccountRegistration playerAccountRegistration,
             string cultureCode)
         {
-            OperationResult operationResult;
+            OperationResult operationResult = ExecuteWithSystemFault(
+                RequestVerificationCode, "Memoria insuficiente al solicitar el código de verificación.");
 
-            try
+            OperationResult RequestVerificationCode()
             {
-                operationResult =
-                    _playerAccountRegistrationService.RequestVerificationCode(
-                        playerAccountRegistration,
-                        cultureCode);
-            }
-            catch (OutOfMemoryException outOfMemoryException)
-            {
-                _log.Fatal("Memoria insuficiente al solicitar el código de verificación.", outOfMemoryException);
-                throw CreateOutOfMemoryFault();
+                return _playerAccountRegistrationService.RequestVerificationCode(
+                    playerAccountRegistration,
+                    cultureCode);
             }
 
             return operationResult;
@@ -33,19 +27,14 @@ namespace TLMG.Services
         public OperationResult CompletePlayerAccountRegistration(PlayerAccountRegistration playerAccountRegistration,
             string verificationCode)
         {
-            OperationResult operationResult;
+            OperationResult operationResult = ExecuteWithSystemFault(
+                CompleteRegistration, "Memoria insuficiente al completar el registro de la cuenta.");
 
-            try
+            OperationResult CompleteRegistration()
             {
-                operationResult =
-                    _playerAccountRegistrationService.CompleteRegistration(
-                        playerAccountRegistration,
-                        verificationCode);
-            }
-            catch (OutOfMemoryException outOfMemoryException)
-            {
-                _log.Fatal("Memoria insuficiente al completar el registro de la cuenta.", outOfMemoryException);
-                throw CreateOutOfMemoryFault();
+                return _playerAccountRegistrationService.CompleteRegistration(
+                    playerAccountRegistration,
+                    verificationCode);
             }
 
             return operationResult;
@@ -53,17 +42,12 @@ namespace TLMG.Services
 
         public OperationResult ResendAccountVerificationCode(string email, string cultureCode)
         {
-            OperationResult operationResult;
+            OperationResult operationResult = ExecuteWithSystemFault(
+                ResendVerificationCode, "Memoria insuficiente al reenviar el código de verificación.");
 
-            try
+            OperationResult ResendVerificationCode()
             {
-                operationResult =
-                    _playerAccountRegistrationService.ResendVerificationCode(email, cultureCode);
-            }
-            catch (OutOfMemoryException outOfMemoryException)
-            {
-                _log.Fatal("Memoria insuficiente al reenviar el código de verificación.", outOfMemoryException);
-                throw CreateOutOfMemoryFault();
+                return _playerAccountRegistrationService.ResendVerificationCode(email, cultureCode);
             }
 
             return operationResult;
@@ -71,19 +55,15 @@ namespace TLMG.Services
 
         public SessionRecovery GetRecoveryContext(string sessionToken)
         {
-            SessionRecovery result;
+            SessionRecovery result = ExecuteWithSystemFault(
+                RecoverSession, "Memoria insuficiente al consultar el contexto de recuperación.");
 
-            try
+            SessionRecovery RecoverSession()
             {
                 ResultWithNotification<SessionRecovery> recovery =
                     _sessionRegistry.GetRecoveryContext(sessionToken);
                 SafeNotifyAll(recovery.Notifications);
-                result = recovery.OperationResult;
-            }
-            catch (OutOfMemoryException outOfMemoryException)
-            {
-                _log.Fatal("Memoria insuficiente al consultar el contexto de recuperación.", outOfMemoryException);
-                throw CreateOutOfMemoryFault();
+                return recovery.OperationResult;
             }
 
             return result;
@@ -91,9 +71,10 @@ namespace TLMG.Services
 
         public OperationResult CheckSession(string sessionToken)
         {
-            OperationResult result;
+            OperationResult result = ExecuteWithSystemFault(
+                ValidateSession, "Memoria insuficiente al comprobar la sesión.");
 
-            try
+            OperationResult ValidateSession()
             {
                 SafeNotifyAll(_sessionRegistry.EvaluateConnectionDeadlines());
                 bool isValid = _sessionRegistry.TryFindSessionByToken(sessionToken, out _);
@@ -103,16 +84,11 @@ namespace TLMG.Services
                     errorKey = string.Empty;
                 }
 
-                result = new OperationResult
+                return new OperationResult
                 {
                     IsSuccess = isValid,
                     ErrorKey = errorKey
                 };
-            }
-            catch (OutOfMemoryException outOfMemoryException)
-            {
-                _log.Fatal("Memoria insuficiente al comprobar la sesión.", outOfMemoryException);
-                throw CreateOutOfMemoryFault();
             }
 
             return result;
@@ -120,9 +96,10 @@ namespace TLMG.Services
 
         public SessionTermination LogOut(string sessionToken)
         {
-            SessionTermination result;
+            SessionTermination result = ExecuteWithSystemFault(
+                EndSession, "Memoria insuficiente al cerrar la sesión.");
 
-            try
+            SessionTermination EndSession()
             {
                 SafeNotifyAll(_sessionRegistry.EvaluateConnectionDeadlines());
                 bool wasRevoked = _sessionRegistry.TryLogOut(sessionToken, out SessionEnd sessionEnd,
@@ -142,16 +119,11 @@ namespace TLMG.Services
                     errorKey = ErrorKeys.Common.LogOutActiveMatch;
                 }
 
-                result = new SessionTermination
+                return new SessionTermination
                 {
                     IsSuccess = wasRevoked,
                     ErrorKey = errorKey
                 };
-            }
-            catch (OutOfMemoryException outOfMemoryException)
-            {
-                _log.Fatal("Memoria insuficiente al cerrar la sesión.", outOfMemoryException);
-                throw CreateOutOfMemoryFault();
             }
 
             return result;
@@ -159,9 +131,10 @@ namespace TLMG.Services
 
         public SessionAuthentication LogIn(LogInCredentials operationLogInRequest)
         {
-            SessionAuthentication result;
+            SessionAuthentication result = ExecuteWithSystemFault(
+                AuthenticatePlayer, "Memoria insuficiente durante el inicio de sesión.");
 
-            try
+            SessionAuthentication AuthenticatePlayer()
             {
                 SafeNotifyAll(_sessionRegistry.EvaluateConnectionDeadlines());
                 ResultWithNotification<SessionAuthentication> loginResult =
@@ -169,12 +142,7 @@ namespace TLMG.Services
 
                 SafeNotifyAll(loginResult.Notifications);
 
-                result = loginResult.OperationResult;
-            }
-            catch (OutOfMemoryException outOfMemoryException)
-            {
-                _log.Fatal("Memoria insuficiente durante el inicio de sesión.", outOfMemoryException);
-                throw CreateOutOfMemoryFault();
+                return loginResult.OperationResult;
             }
 
             return result;
@@ -182,16 +150,12 @@ namespace TLMG.Services
 
         public PlayerProfile GetPlayerProfile(string sessionToken)
         {
-            PlayerProfile profileResult;
+            PlayerProfile profileResult = ExecuteWithSystemFault(
+                ReadProfile, "Memoria insuficiente en el servidor al obtener un perfil.");
 
-            try
+            PlayerProfile ReadProfile()
             {
-                profileResult = _playerProfileService.GetProfile(sessionToken);
-            }
-            catch (OutOfMemoryException outOfMemoryException)
-            {
-                _log.Fatal("Memoria insuficiente en el servidor al obtener un perfil.", outOfMemoryException);
-                throw CreateOutOfMemoryFault();
+                return _playerProfileService.GetProfile(sessionToken);
             }
 
             return profileResult;
@@ -199,16 +163,12 @@ namespace TLMG.Services
 
         public OperationResult UpdatePlayerProfile(PlayerProfileChanges updateProfileRequest)
         {
-            OperationResult updateResult;
+            OperationResult updateResult = ExecuteWithSystemFault(
+                UpdateProfile, "Memoria insuficiente en el servidor al actualizar un perfil.");
 
-            try
+            OperationResult UpdateProfile()
             {
-                updateResult = _playerProfileService.UpdateProfile(updateProfileRequest);
-            }
-            catch (OutOfMemoryException outOfMemoryException)
-            {
-                _log.Fatal("Memoria insuficiente en el servidor al actualizar un perfil.", outOfMemoryException);
-                throw CreateOutOfMemoryFault();
+                return _playerProfileService.UpdateProfile(updateProfileRequest);
             }
 
             return updateResult;

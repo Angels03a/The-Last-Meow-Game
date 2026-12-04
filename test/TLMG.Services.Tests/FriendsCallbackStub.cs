@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 using TLMG.Contracts;
@@ -14,6 +15,8 @@ namespace TLMG.Services.Tests
         internal List<Friend> PresenceChanges { get; } = new List<Friend>();
 
         internal List<RoomInvitation> ReceivedInvitations { get; } = new List<RoomInvitation>();
+
+        internal Exception PresenceFailure { get; set; }
 
         internal int OtherCallCount { get; private set; }
 
@@ -36,6 +39,10 @@ namespace TLMG.Services.Tests
         {
             PresenceChanges.Add(friend);
             OtherCallCount++;
+            if (PresenceFailure != null)
+            {
+                throw PresenceFailure;
+            }
         }
 
         public void OnRoomInvitationReceived(RoomInvitation roomInvitation)

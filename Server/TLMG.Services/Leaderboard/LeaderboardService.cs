@@ -35,6 +35,7 @@ namespace TLMG.Services.Leaderboard
                 };
 
             string errorKey = string.Empty;
+            bool canQueryLeaderboard = true;
             int? registeredUserId = null;
 
             if (!string.IsNullOrEmpty(sessionToken))
@@ -46,6 +47,7 @@ namespace TLMG.Services.Leaderboard
                     out playerSession)
                     || playerSession == null)
                 {
+                    canQueryLeaderboard = false;
                     errorKey = ErrorKeys.Common.InvalidSession;
                 }
                 else if (!GuestIdentity.IsGuestUserId(playerSession.UserId))
@@ -54,7 +56,7 @@ namespace TLMG.Services.Leaderboard
                 }
             }
 
-            if (errorKey == string.Empty)
+            if (canQueryLeaderboard)
             {
                 LeaderboardLookup leaderboardLookup =
                     _playerRepository.FindTopRankedPlayers(

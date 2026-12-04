@@ -61,6 +61,23 @@ namespace TLMG.Services
             _kickVotingService = serviceDependencies.KickVotingService;
         }
 
+        private static TResult ExecuteWithSystemFault<TResult>(Func<TResult> operation, string fatalMessage)
+        {
+            TResult result;
+
+            try
+            {
+                result = operation();
+            }
+            catch (OutOfMemoryException outOfMemoryException)
+            {
+                _log.Fatal(fatalMessage, outOfMemoryException);
+                throw CreateOutOfMemoryFault();
+            }
+
+            return result;
+        }
+
         private static FaultException<SystemFault> CreateOutOfMemoryFault()
         {
             SystemFault fault = new SystemFault { SystemErrorMessage = ErrorKeys.Common.OutOfMemory };

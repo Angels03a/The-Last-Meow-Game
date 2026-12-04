@@ -1,6 +1,4 @@
-﻿using System;
-
-using TLMG.Contracts;
+﻿using TLMG.Contracts;
 using TLMG.Contracts.DataContracts;
 
 namespace TLMG.Services
@@ -9,16 +7,12 @@ namespace TLMG.Services
     {
         public OperationResult ChangePassword(PasswordChange changePasswordRequest)
         {
-            OperationResult changePasswordResult;
+            OperationResult changePasswordResult = ExecuteWithSystemFault(
+                ChangePlayerPassword, "Memoria insuficiente al cambiar una contraseña.");
 
-            try
+            OperationResult ChangePlayerPassword()
             {
-                changePasswordResult = _passwordChangeService.ChangePassword(changePasswordRequest);
-            }
-            catch (OutOfMemoryException outOfMemoryException)
-            {
-                _log.Fatal("Memoria insuficiente al cambiar una contraseña.", outOfMemoryException);
-                throw CreateOutOfMemoryFault();
+                return _passwordChangeService.ChangePassword(changePasswordRequest);
             }
 
             return changePasswordResult;
@@ -26,16 +20,12 @@ namespace TLMG.Services
 
         public OperationResult RequestPasswordResetCode(string email, string cultureCode)
         {
-            OperationResult passwordResetCodeRequest;
+            OperationResult passwordResetCodeRequest = ExecuteWithSystemFault(
+                RequestResetCode, "Memoria insuficiente al solicitar el código de recuperación.");
 
-            try
+            OperationResult RequestResetCode()
             {
-                passwordResetCodeRequest = _passwordRecoveryService.RequestResetCode(email, cultureCode);
-            }
-            catch (OutOfMemoryException outOfMemoryException)
-            {
-                _log.Fatal("Memoria insuficiente al solicitar el código de recuperación.", outOfMemoryException);
-                throw CreateOutOfMemoryFault();
+                return _passwordRecoveryService.RequestResetCode(email, cultureCode);
             }
 
             return passwordResetCodeRequest;
@@ -43,16 +33,12 @@ namespace TLMG.Services
 
         public OperationResult VerifyPasswordResetCode(string email, string verificationCode)
         {
-            OperationResult verificationPasswordResetCode;
+            OperationResult verificationPasswordResetCode = ExecuteWithSystemFault(
+                VerifyResetCode, "Memoria insuficiente al verificar el código de recuperación.");
 
-            try
+            OperationResult VerifyResetCode()
             {
-                verificationPasswordResetCode = _passwordRecoveryService.VerifyResetCode(email, verificationCode);
-            }
-            catch (OutOfMemoryException outOfMemoryException)
-            {
-                _log.Fatal("Memoria insuficiente al verificar el código de recuperación.", outOfMemoryException);
-                throw CreateOutOfMemoryFault();
+                return _passwordRecoveryService.VerifyResetCode(email, verificationCode);
             }
 
             return verificationPasswordResetCode;
@@ -60,16 +46,12 @@ namespace TLMG.Services
 
         public OperationResult ResetPassword(PasswordReset resetPasswordRequest)
         {
-            OperationResult resetPassword;
+            OperationResult resetPassword = ExecuteWithSystemFault(
+                ResetPlayerPassword, "Memoria insuficiente al restablecer una contraseña.");
 
-            try
+            OperationResult ResetPlayerPassword()
             {
-                resetPassword = _passwordRecoveryService.ResetPassword(resetPasswordRequest);
-            }
-            catch (OutOfMemoryException outOfMemoryException)
-            {
-                _log.Fatal("Memoria insuficiente al restablecer una contraseña.", outOfMemoryException);
-                throw CreateOutOfMemoryFault();
+                return _passwordRecoveryService.ResetPassword(resetPasswordRequest);
             }
 
             return resetPassword;
