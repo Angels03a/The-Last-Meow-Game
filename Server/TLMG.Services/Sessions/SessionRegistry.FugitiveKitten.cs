@@ -91,7 +91,12 @@ namespace TLMG.Services.Sessions
                     out MatchRecord match);
                 if (result.IsSuccess)
                 {
-                    delivery = operation(match, session.UserId, _readUtcNow());
+                    DateTime nowUtc = _readUtcNow();
+                    delivery = MatchDelivery.CreateRejected(ErrorKeys.Common.Unexpected);
+                    if (PlayerExit.IsUtc(nowUtc))
+                    {
+                        delivery = operation(match, session.UserId, nowUtc);
+                    }
                 }
                 else
                 {

@@ -9,6 +9,10 @@ namespace TLMG.Services.Tests
     {
         private readonly PlayerRepositoryStub _players;
 
+        internal int WriteCount { get; private set; }
+
+        internal Func<PlayerReport, ReportWriteStatus> WriteReport { get; set; }
+
         internal SuspensionLiftStatus? StatusOverride { get; set; }
 
         internal LoginReportRepository(PlayerRepositoryStub players)
@@ -40,7 +44,8 @@ namespace TLMG.Services.Tests
 
         public ReportWriteStatus RegisterPlayerReport(PlayerReport report)
         {
-            return ReportWriteStatus.DataFailure;
+            WriteCount++;
+            return WriteReport?.Invoke(report) ?? ReportWriteStatus.DataFailure;
         }
     }
 }

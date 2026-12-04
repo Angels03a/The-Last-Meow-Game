@@ -15,6 +15,33 @@ namespace TLMG.Domain.Tests
         private static readonly DateTime _effectiveAtUtc = _startedAtUtc.AddSeconds(GraceSeconds);
 
         /// <summary>Checks PlayerExit_WithStartBeforeEffective_KeepsBothTimes.</summary>
+        [Theory]
+        [InlineData(DateTimeKind.Utc)]
+        [InlineData(DateTimeKind.Local)]
+        [InlineData(DateTimeKind.Unspecified)]
+        public void TryCreateImmediateExits_RequiresUtcAndPreservesCause(DateTimeKind kind)
+        {
+            DateTime time = DateTime.SpecifyKind(_startedAtUtc, kind);
+            bool isUtc = kind == DateTimeKind.Utc;
+            Assert.Equal(isUtc, PlayerExit.TryCreateVotedOut(time, out PlayerExit voted));
+            Assert.Equal(isUtc, PlayerExit.TryCreateSanctioned(time, out PlayerExit sanctioned));
+            if (isUtc)
+            {
+                Assert.Equal(PlayerExitCause.VotedOut, voted.Cause);
+                Assert.Equal(PlayerExitCause.Sanctioned, sanctioned.Cause);
+                Assert.All(new[] { voted, sanctioned }, exit =>
+                {
+                    Assert.Equal(time, exit.StartedAtUtc);
+                    Assert.Equal(time, exit.EffectiveAtUtc);
+                });
+            }
+            else
+            {
+                Assert.Null(voted);
+                Assert.Null(sanctioned);
+            }
+        }
+
         [Fact]
         public void PlayerExit_WithStartBeforeEffective_KeepsBothTimes()
         {

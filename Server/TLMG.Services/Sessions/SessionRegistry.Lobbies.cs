@@ -438,7 +438,10 @@ namespace TLMG.Services.Sessions
             return lobbyMembershipChange;
         }
 
-        private SessionEnd RemoveSessionStateOfUser(PlayerSession endedSession, RoomExitCause exitCause, DateTime nowUtc)
+        private SessionEnd RemoveSessionStateOfUser(
+            PlayerSession endedSession,
+            RoomExitCause exitCause,
+            DateTime nowUtc)
         {
             LobbyDeparture departure = CreateDepartureInLock(endedSession.UserId, exitCause);
             LobbyDepartureDelivery delivery = RemoveUserFromRoom(departure, nowUtc);
@@ -450,7 +453,11 @@ namespace TLMG.Services.Sessions
             IFriendsManagerCallback friendsCallback = FindCallbackOfChannel(friendsChannel);
             RemoveFriendsChannelOfUser(endedSession.UserId);
             RemoveInvitationsOfUser(endedSession.UserId);
-            SessionEnd sessionEnd = new SessionEnd(endedSession, delivery.Membership, friendsCallback, presenceRecipients)
+            SessionEnd sessionEnd = new SessionEnd(
+                endedSession,
+                delivery.Membership,
+                friendsCallback,
+                presenceRecipients)
             {
                 MatchViews = delivery.MatchViews
             };

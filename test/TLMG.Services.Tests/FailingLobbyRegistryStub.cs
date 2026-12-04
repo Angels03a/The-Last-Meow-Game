@@ -12,6 +12,8 @@ namespace TLMG.Services.Tests
 
         internal LobbyMembershipChange Creation { get; set; }
 
+        internal MatchViewDelivery DepartureView { get; set; }
+
         public LobbyMembershipChange CreateRoom(
             SessionChannelCaller caller,
             ILobbyManagerCallback lobbyCallback)
@@ -32,8 +34,16 @@ namespace TLMG.Services.Tests
 
         public LobbyMembershipChange LeaveRoom(
             string sessionToken,
-            out IReadOnlyList<MatchViewDelivery> matchViewDeliveries) =>
-            throw new InvalidOperationException(FailureMessage);
+            out IReadOnlyList<MatchViewDelivery> matchViewDeliveries)
+        {
+            if (DepartureView == null)
+            {
+                throw new InvalidOperationException(FailureMessage);
+            }
+
+            matchViewDeliveries = new[] { DepartureView };
+            return LobbyMembershipChange.CreateRejected(LobbyChangeStatus.DataFailure, LobbyMembershipChange.NoUserId);
+        }
 
         public LobbyMembershipChange LeaveRoomByChannel(string channelId) =>
             throw new InvalidOperationException(FailureMessage);

@@ -188,6 +188,13 @@ namespace TLMG.Services.Sessions
             return wasApplied;
         }
 
+        private static bool IsAcceptedSuspension(PunishmentStatus status)
+        {
+            return status == PunishmentStatus.Suspended || status == PunishmentStatus.NotThePunished
+                || status == PunishmentStatus.NoPunishmentPending || status == PunishmentStatus.PunishmentSuspended
+                || status == PunishmentStatus.DeadlineExpired;
+        }
+
         private static bool OpenMatchGraceInLock(MatchRecord match, int userId, DateTime nowUtc)
         {
             bool wasGraceOpened = false;
@@ -203,9 +210,7 @@ namespace TLMG.Services.Sessions
                 out PlayerExit exit))
             {
                 PunishmentStatus status = match.MatchState.SuspendPunishment(userId, nowUtc);
-                wasGraceOpened = status == PunishmentStatus.Suspended || status == PunishmentStatus.NotThePunished
-                    || status == PunishmentStatus.NoPunishmentPending || status == PunishmentStatus.PunishmentSuspended
-                    || status == PunishmentStatus.DeadlineExpired;
+                wasGraceOpened = IsAcceptedSuspension(status);
                 if (wasGraceOpened)
                 {
                     match.Disconnections.Add(userId, exit);
@@ -375,7 +380,8 @@ namespace TLMG.Services.Sessions
                 PlayerExitStatus exitStatus = matchRecord.MatchState.RemovePlayer(
                     userId, playerExit, _pickRandomIndex);
                 bool canLeave = HasExitChangedMatch(exitStatus) || exitStatus == PlayerExitStatus.EliminatedPlayerLeft
-                    || exitStatus == PlayerExitStatus.PlayerAlreadyLeft || exitStatus == PlayerExitStatus.MatchAlreadyFinished;
+                    || exitStatus == PlayerExitStatus.PlayerAlreadyLeft
+                    || exitStatus == PlayerExitStatus.MatchAlreadyFinished;
 
                 if (canLeave)
                 {
@@ -409,7 +415,8 @@ namespace TLMG.Services.Sessions
         private MatchRecord CreateMatchRecordInLock(PendingMatchStart start, int roomId, DateTime nowUtc)
         {
             MatchState matchState = start.MatchState;
-            IReadOnlyList<int> participantUserIds = matchState.Players.Select(player => player.PlayerId).ToList().AsReadOnly();
+            IReadOnlyList<int> participantUserIds = matchState.Players
+                .Select(player => player.PlayerId).ToList().AsReadOnly();
             IReadOnlyList<int> guestUserIds = participantUserIds
                 .Where(GuestIdentity.IsGuestUserId)
                 .ToList()

@@ -86,18 +86,29 @@ namespace TLMG.Services.Sessions
             {
                 string previousToken;
 
-                if (_tokensByUserId.TryGetValue(userId, out previousToken))
+                DateTime nowUtc = _readUtcNow();
+                bool hasPrevious = _tokensByUserId.TryGetValue(userId, out previousToken);
+                if (hasPrevious)
                 {
                     PlayerSession previous = _sessionsByToken[previousToken];
                     IReadOnlyList<MatchViewDelivery> matchViews;
-                    replacedSession = PreserveMatchOnReplacementInLock(previous, out matchViews)
-                        ?? EndSessionInLock(previous, RoomExitCause.SessionReplaced);
-                    replacedSession.MatchViews = matchViews;
+                    if (TryPreserveMatchOnReplacementInLock(previous, out replacedSession, out matchViews))
+                    {
+                        replacedSession = replacedSession ?? EndSessionInLock(previous, RoomExitCause.SessionReplaced);
+                        replacedSession.MatchViews = matchViews;
+                    }
+                    else
+                    {
+                        sessionToken = null;
+                    }
                 }
 
-                newSession.LastActivityUtc = _readUtcNow();
-                _sessionsByToken[sessionToken] = newSession;
-                _tokensByUserId[userId] = sessionToken;
+                if (sessionToken != null)
+                {
+                    newSession.LastActivityUtc = nowUtc;
+                    _sessionsByToken[sessionToken] = newSession;
+                    _tokensByUserId[userId] = sessionToken;
+                }
             }
 
             if (replacedSession != null)
@@ -106,7 +117,10 @@ namespace TLMG.Services.Sessions
                 LogDepartureOfEndedSession(replacedSession);
             }
 
-            _log.InfoFormat("Sesión iniciada para el jugador {0}.", userId);
+            if (sessionToken != null)
+            {
+                _log.InfoFormat("Sesión iniciada para el jugador {0}.", userId);
+            }
 
             return sessionToken;
         }
@@ -202,10 +216,13 @@ namespace TLMG.Services.Sessions
             return wasEnded;
         }
 
-        private SessionEnd PreserveMatchOnReplacementInLock(PlayerSession previous,
+        private bool TryPreserveMatchOnReplacementInLock(
+            PlayerSession previous,
+            out SessionEnd replacedSession,
             out IReadOnlyList<MatchViewDelivery> matchViews)
         {
-            SessionEnd replacedSession = null;
+            bool canReplace = true;
+            replacedSession = null;
             matchViews = _noMatchViewDeliveries;
             int userId = previous.UserId;
 
@@ -216,14 +233,16 @@ namespace TLMG.Services.Sessions
                 DateTime nowUtc = _readUtcNow();
                 bool changed = ExpireMatchDeadlinesInLock(match, nowUtc);
 
-                if (FindRecoverableMatchInLock(userId) != null)
+                bool isRecoverable = FindRecoverableMatchInLock(userId) != null;
+                if (isRecoverable && _matchChannelsByUserId.ContainsKey(userId))
                 {
-                    if (_matchChannelsByUserId.ContainsKey(userId))
-                    {
-                        changed |= OpenMatchGraceInLock(match, userId, nowUtc);
-                    }
+                    bool hadGrace = match.Disconnections.ContainsKey(userId);
+                    canReplace = TryDetachMatchLinkInLock(match, userId, nowUtc);
+                    changed |= !hadGrace && match.Disconnections.ContainsKey(userId);
+                }
 
-                    RemoveMatchChannelOfUserInLock(userId);
+                if (isRecoverable && canReplace)
+                {
 
                     if (changed)
                     {
@@ -250,14 +269,20 @@ namespace TLMG.Services.Sessions
                 }
             }
 
-            return replacedSession;
+            return canReplace;
         }
 
-        private SessionEnd EndSessionInLock(PlayerSession endedSession, RoomExitCause exitCause, DateTime? operationTimeUtc = null)
+        private SessionEnd EndSessionInLock(
+            PlayerSession endedSession,
+            RoomExitCause exitCause,
+            DateTime? operationTimeUtc = null)
         {
             _sessionsByToken.Remove(_tokensByUserId[endedSession.UserId]);
             _tokensByUserId.Remove(endedSession.UserId);
-            SessionEnd sessionEnd = RemoveSessionStateOfUser(endedSession, exitCause, operationTimeUtc ?? _readUtcNow());
+            SessionEnd sessionEnd = RemoveSessionStateOfUser(
+                endedSession,
+                exitCause,
+                operationTimeUtc ?? _readUtcNow());
 
             if (GuestIdentity.IsGuestUserId(endedSession.UserId))
             {

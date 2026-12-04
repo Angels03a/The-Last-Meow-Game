@@ -22,12 +22,12 @@ namespace TLMG.Domain.Tests
         private const int SixPlayers = 6;
         private const CardKind UndefinedCardKind = (CardKind)99;
 
-        /// <summary>Checks Constructor_WithSupportedMode_DealsFatalCatsAndSafeCardsToEveryPlayer.</summary>
+        /// <summary>Checks TryCreate_WithSupportedMode_DealsFatalCatsAndSafeCardsToEveryPlayer.</summary>
         [Theory]
         [InlineData(4, 1, 3)]
         [InlineData(6, 1, 5)]
         [InlineData(8, 2, 6)]
-        public void Constructor_WithSupportedMode_DealsFatalCatsAndSafeCardsToEveryPlayer(
+        public void TryCreate_WithSupportedMode_DealsFatalCatsAndSafeCardsToEveryPlayer(
             int cardsPerPlayerCount,
             int expectedFatalCatCount,
             int expectedSafeCardCount)
@@ -42,12 +42,12 @@ namespace TLMG.Domain.Tests
                 expectedSafeCardCount, player.HandCards.Count(card => card == CardKind.Safe)));
         }
 
-        /// <summary>Checks Constructor_WithSupportedMode_StartsWithLivesEqualToCardsPerPlayer.</summary>
+        /// <summary>Checks TryCreate_WithSupportedMode_StartsWithLivesEqualToCardsPerPlayer.</summary>
         [Theory]
         [InlineData(4)]
         [InlineData(6)]
         [InlineData(8)]
-        public void Constructor_WithSupportedMode_StartsWithLivesEqualToCardsPerPlayer(int cardsPerPlayerCount)
+        public void TryCreate_WithSupportedMode_StartsWithLivesEqualToCardsPerPlayer(int cardsPerPlayerCount)
         {
             // Act
             MatchState match = CreateMatch(cardsPerPlayerCount, ThreePlayers);
@@ -56,9 +56,9 @@ namespace TLMG.Domain.Tests
             Assert.All(match.Players, player => Assert.Equal(cardsPerPlayerCount, player.Lives));
         }
 
-        /// <summary>Checks Constructor_WithValidPlayers_StartsWithEmptyPileAndNoChallenges.</summary>
+        /// <summary>Checks TryCreate_WithValidPlayers_StartsWithEmptyPileAndNoChallenges.</summary>
         [Fact]
-        public void Constructor_WithValidPlayers_StartsWithEmptyPileAndNoChallenges()
+        public void TryCreate_WithValidPlayers_StartsWithEmptyPileAndNoChallenges()
         {
             // Act
             MatchState match = CreateMatch(FourCardsPerPlayer, ThreePlayers);
@@ -68,13 +68,15 @@ namespace TLMG.Domain.Tests
             Assert.All(match.Players, player => Assert.Equal(0, player.SuccessfulChallengeCount));
         }
 
-        /// <summary>Checks Constructor_WithValidPlayers_FreezesTurnOrderAsJoinOrder.</summary>
+        /// <summary>Checks TryCreate_WithValidPlayers_FreezesTurnOrderAsJoinOrder.</summary>
         [Fact]
-        public void Constructor_WithValidPlayers_FreezesTurnOrderAsJoinOrder()
+        public void TryCreate_WithValidPlayers_FreezesTurnOrderAsJoinOrder()
         {
             // Arrange
             List<int> joinOrder = new List<int> { ThirdPlayerId, FirstPlayerId, SecondPlayerId };
-            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules modeRules));
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
+                FourCardsPerPlayer,
+                out MatchModeRules modeRules));
 
             // Act
             Assert.True(MatchState.TryCreate(modeRules, joinOrder, out MatchState match));
@@ -83,9 +85,9 @@ namespace TLMG.Domain.Tests
             Assert.Equal(joinOrder, match.Players.Select(player => player.PlayerId));
         }
 
-        /// <summary>Checks Constructor_WithValidPlayers_StartsWithFirstPlayerActive.</summary>
+        /// <summary>Checks TryCreate_WithValidPlayers_StartsWithFirstPlayerActive.</summary>
         [Fact]
-        public void Constructor_WithValidPlayers_StartsWithFirstPlayerActive()
+        public void TryCreate_WithValidPlayers_StartsWithFirstPlayerActive()
         {
             // Act
             MatchState match = CreateMatch(FourCardsPerPlayer, ThreePlayers);
@@ -94,11 +96,11 @@ namespace TLMG.Domain.Tests
             Assert.Equal(FirstPlayerId, match.PlayerInTurn.PlayerId);
         }
 
-        /// <summary>Checks Constructor_WithBoundaryPlayerCount_CreatesMatch.</summary>
+        /// <summary>Checks TryCreate_WithBoundaryPlayerCount_CreatesMatch.</summary>
         [Theory]
         [InlineData(3)]
         [InlineData(6)]
-        public void Constructor_WithBoundaryPlayerCount_CreatesMatch(int playerCount)
+        public void TryCreate_WithBoundaryPlayerCount_CreatesMatch(int playerCount)
         {
             // Act
             MatchState match = CreateMatch(FourCardsPerPlayer, playerCount);
@@ -111,27 +113,33 @@ namespace TLMG.Domain.Tests
         [InlineData(0)]
         [InlineData(1)]
         [InlineData(2)]
-        public void Constructor_WithTooFewPlayers_RejectsInput(int playerCount)
+        public void TryCreate_WithTooFewPlayers_RejectsInput(int playerCount)
         {
             // Act
             Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules rules));
-            Assert.False(MatchState.TryCreate(rules, Enumerable.Range(FirstPlayerId, playerCount).ToArray(), out MatchState match));
+            Assert.False(MatchState.TryCreate(
+                rules,
+                Enumerable.Range(FirstPlayerId, playerCount).ToArray(),
+                out MatchState match));
             Assert.Null(match);
         }
 
         [Theory]
         [InlineData(7)]
         [InlineData(10)]
-        public void Constructor_WithTooManyPlayers_RejectsInput(int playerCount)
+        public void TryCreate_WithTooManyPlayers_RejectsInput(int playerCount)
         {
             // Act
             Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules rules));
-            Assert.False(MatchState.TryCreate(rules, Enumerable.Range(FirstPlayerId, playerCount).ToArray(), out MatchState match));
+            Assert.False(MatchState.TryCreate(
+                rules,
+                Enumerable.Range(FirstPlayerId, playerCount).ToArray(),
+                out MatchState match));
             Assert.Null(match);
         }
 
         [Fact]
-        public void Constructor_WithDuplicatePlayerIds_RejectsInput()
+        public void TryCreate_WithDuplicatePlayerIds_RejectsInput()
         {
             // Arrange
             List<int> playerIds = new List<int> { FirstPlayerId, SecondPlayerId, FirstPlayerId };
@@ -143,7 +151,7 @@ namespace TLMG.Domain.Tests
         }
 
         [Fact]
-        public void Constructor_WithNullModeRules_RejectsInput()
+        public void TryCreate_WithNullModeRules_RejectsInput()
         {
             // Act
             Assert.False(MatchState.TryCreate(null, new List<int> { 1, 2, 3 }, out MatchState match));
@@ -151,7 +159,7 @@ namespace TLMG.Domain.Tests
         }
 
         [Fact]
-        public void Constructor_WithNullPlayers_RejectsInput()
+        public void TryCreate_WithNullPlayers_RejectsInput()
         {
             // Act
             Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules rules));
@@ -415,9 +423,9 @@ namespace TLMG.Domain.Tests
             Assert.Equal(FourCardsPerPlayer, match.Players[0].HandCards.Count);
         }
 
-        /// <summary>Checks Constructor_WithBothArgumentsNull_ReportsModeRulesFirst.</summary>
+        /// <summary>Checks TryCreate_WithBothArgumentsNull_RejectsConfiguration.</summary>
         [Fact]
-        public void Constructor_WithBothArgumentsNull_ReportsModeRulesFirst()
+        public void TryCreate_WithBothArgumentsNull_RejectsConfiguration()
         {
             // Act
             Assert.False(MatchState.TryCreate(null, null, out MatchState match));
@@ -425,11 +433,13 @@ namespace TLMG.Domain.Tests
         }
 
         [Fact]
-        public void Constructor_WithTooFewPlayersThatRepeat_RejectsConfiguration()
+        public void TryCreate_WithTooFewPlayersThatRepeat_RejectsConfiguration()
         {
             // Arrange
             List<int> playerIds = new List<int> { FirstPlayerId, FirstPlayerId };
-            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules modeRules));
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
+                FourCardsPerPlayer,
+                out MatchModeRules modeRules));
 
             // Act
             Assert.False(MatchState.TryCreate(modeRules, playerIds, out MatchState match));
@@ -437,11 +447,13 @@ namespace TLMG.Domain.Tests
         }
 
         [Fact]
-        public void Constructor_WithDuplicatePlayerIds_RejectsConfiguration()
+        public void TryCreate_WithDuplicatePlayerIds_RejectsConfiguration()
         {
             // Arrange
             List<int> playerIds = new List<int> { FirstPlayerId, SecondPlayerId, FirstPlayerId };
-            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules modeRules));
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
+                FourCardsPerPlayer,
+                out MatchModeRules modeRules));
 
             // Act
             Assert.False(MatchState.TryCreate(modeRules, playerIds, out MatchState match));
@@ -480,7 +492,9 @@ namespace TLMG.Domain.Tests
         private static MatchState CreateMatch(int cardsPerPlayerCount, int playerCount)
         {
             List<int> playerIds = Enumerable.Range(FirstPlayerId, playerCount).ToList();
-            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules modeRules));
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
+                cardsPerPlayerCount,
+                out MatchModeRules modeRules));
             Assert.True(MatchState.TryCreate(modeRules, playerIds, out MatchState match));
 
             return match;

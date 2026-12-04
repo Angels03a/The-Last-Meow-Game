@@ -15,6 +15,7 @@ namespace TLMG.Domain.Constants
 
         public static class Lobby
         {
+            public const string ReportTargetUnavailable = "Moderation_ReportTargetUnavailableError";
             public const string NotInRoom = "Lobby_NotInRoomError";
             public const string CannotJoinRoom = "Lobby_CannotJoinRoomError";
             public const string AlreadyInRoom = "Lobby_AlreadyInRoomError";

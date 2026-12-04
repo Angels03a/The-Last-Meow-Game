@@ -35,10 +35,15 @@ namespace TLMG.Domain.Tests
         public void MatchState_WhenCreated_HasNoSuccessSequenceForAnyPlayer()
         {
             // Arrange
-            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules modeRules));
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
+                FourCardsPerPlayer,
+                out MatchModeRules modeRules));
 
             // Act
-            Assert.True(MatchState.TryCreate(modeRules, new[] { PlayerAId, PlayerBId, PlayerCId }, out MatchState match));
+            Assert.True(MatchState.TryCreate(
+                modeRules,
+                new[] { PlayerAId, PlayerBId, PlayerCId },
+                out MatchState match));
 
             // Assert
             Assert.All(match.Players, player => Assert.Equal(NoSequence, player.LastSuccessfulChallengeSequence));
@@ -113,7 +118,9 @@ namespace TLMG.Domain.Tests
 
         private static MatchState CreateMatch(int cardsPerPlayerCount, params int[] playerIdsInOrder)
         {
-            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules modeRules));
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
+                cardsPerPlayerCount,
+                out MatchModeRules modeRules));
             Assert.True(MatchState.TryCreate(modeRules, playerIdsInOrder, out MatchState match));
 
             return match;

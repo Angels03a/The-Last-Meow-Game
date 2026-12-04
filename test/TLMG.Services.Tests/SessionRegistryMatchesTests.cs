@@ -4,6 +4,7 @@ using System.Linq;
 
 using Xunit;
 
+using TLMG.Services.Lobby;
 using TLMG.Services.Sessions;
 
 namespace TLMG.Services.Tests
@@ -31,6 +32,64 @@ namespace TLMG.Services.Tests
         private const string LobbyChannelPrefix = "lobby";
 
         private static readonly DateTime _startUtc = new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
+
+        [Fact]
+        public void RequestMatchStart_WithReservedMatchAndInvalidTime_DefersWriteUntilClockRecovers()
+        {
+            MatchStartScenario start = new MatchStartScenario(MinimumPlayerCount, FourCardsPerPlayer);
+            MatchHistoryStub history = new MatchHistoryStub();
+            MatchStartCoordinator coordinator = new MatchStartCoordinator(start.Scenario.Registry, history);
+            SessionChannelCaller caller = start.CallerOf(CreatorUserId);
+            int roomId = start.Scenario.RoomId;
+            long countdown = start.ArmedRoom.Room.Start.CountdownId;
+            start.Clock.Advance(TimeSpan.FromSeconds(CountdownSeconds));
+            MatchStartPreparation preparation = start.Scenario.Registry.PrepareMatchStart(caller, roomId, countdown);
+            Guid reserved = preparation.GameRegistration.MatchId;
+            start.Clock.SetKind(DateTimeKind.Local);
+
+            LobbyMembershipChange rejected = coordinator.RequestMatchStart(caller, roomId, countdown);
+            Assert.Equal(LobbyChangeStatus.DataFailure, rejected.Status);
+            Assert.Empty(history.Registrations);
+            Assert.Empty(history.Cancellations);
+            start.Clock.SetKind(DateTimeKind.Utc);
+            LobbyMembershipChange accepted = coordinator.RequestMatchStart(caller, roomId, countdown);
+            Assert.Equal(reserved, accepted.Room.Start.MatchId);
+            Assert.Equal(reserved, Assert.Single(history.Registrations));
+        }
+
+        [Fact]
+        public void RequestMatchStart_WithInvalidPublicationTime_ReconcilesOnceAndAllowsNewStart()
+        {
+            MatchStartScenario start = new MatchStartScenario(MinimumPlayerCount, FourCardsPerPlayer);
+            MatchHistoryStub history = new MatchHistoryStub();
+            MatchStartCoordinator coordinator = new MatchStartCoordinator(start.Scenario.Registry, history);
+            SessionChannelCaller caller = start.CallerOf(CreatorUserId);
+            int roomId = start.Scenario.RoomId;
+            long countdown = start.ArmedRoom.Room.Start.CountdownId;
+            start.Clock.Advance(TimeSpan.FromSeconds(CountdownSeconds));
+            history.AfterRegistration = matchId => start.Clock.SetKind(DateTimeKind.Unspecified);
+
+            LobbyMembershipChange rejected = coordinator.RequestMatchStart(caller, roomId, countdown);
+            Guid cancelled = Assert.Single(history.Registrations);
+            Assert.Equal(LobbyChangeStatus.DataFailure, rejected.Status);
+            Assert.Empty(rejected.RecipientCallbacks);
+            Assert.Equal(cancelled, Assert.Single(history.Cancellations));
+            Assert.Null(start.Scenario.Registry.FindMatchOfParticipant(cancelled, CreatorUserId));
+            Assert.Empty(start.Scenario.Registry.FindCancelledMatchIds());
+            Assert.Equal(
+                LobbyChangeStatus.DataFailure,
+                coordinator.RequestMatchStart(caller, roomId, countdown).Status);
+            Assert.Single(history.Registrations);
+
+            start.Clock.SetKind(DateTimeKind.Utc);
+            history.AfterRegistration = null;
+            LobbyMembershipChange accepted = coordinator.RequestMatchStart(caller, roomId, countdown);
+            Assert.Equal(LobbyChangeStatus.Applied, accepted.Status);
+            Assert.NotEqual(cancelled, start.FindMatch(accepted, CreatorUserId).MatchId);
+            Assert.Equal(2, history.Registrations.Distinct().Count());
+            coordinator.RequestMatchStart(caller, roomId, countdown);
+            Assert.Equal(2, history.Registrations.Count);
+        }
 
         /// <summary>Checks RequestMatchStart_WithEveryPlayerReady_CreatesMatchWithAllParticipants.</summary>
         /// <param name="playerCount">Players in the room.</param>
@@ -673,6 +732,11 @@ namespace TLMG.Services.Tests
                 NowUtc = NowUtc.Add(elapsed);
             }
 
+            internal void SetKind(DateTimeKind kind)
+            {
+                NowUtc = DateTime.SpecifyKind(NowUtc, kind);
+            }
+
             internal DateTime ReadUtcNow()
             {
                 return NowUtc;
@@ -784,7 +848,7 @@ namespace TLMG.Services.Tests
                 return lastDeparture;
             }
 
-            private SessionChannelCaller CallerOf(int userId)
+            internal SessionChannelCaller CallerOf(int userId)
             {
                 string channelId = userId == CreatorUserId ? LobbyReadinessHelper.CreatorChannelId : ChannelOf(userId);
 

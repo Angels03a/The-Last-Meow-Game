@@ -6,7 +6,6 @@ using TLMG.Domain.Constants;
 using TLMG.Domain.Engine;
 using TLMG.Domain.Repositories;
 using TLMG.Services.Helpers;
-using TLMG.Services.Moderation;
 
 namespace TLMG.Services.Sessions
 {
@@ -22,7 +21,7 @@ namespace TLMG.Services.Sessions
                 lock (_sessionsLock)
                 {
                     bool isEligible = TryPrepareReportInLock(sessionToken, report);
-                    result = CreateMatchActionResult(isEligible, ReportService.ReportTargetUnavailableErrorKey);
+                    result = CreateOperationResult(isEligible, ErrorKeys.Lobby.ReportTargetUnavailable);
                 }
             }
 

@@ -27,6 +27,24 @@ namespace TLMG.Services.Tests
         private const string NotValidKey = "Lobby_CardsPerPlayerNotValidError";
 
         [Fact]
+        public void LeaveLobby_WithRejectedDeparture_DeliversIndependentViewOnce()
+        {
+            MatchCallbackStub callback = new MatchCallbackStub();
+            MatchView view = new MatchView();
+            SessionRegistry sessions = new SessionRegistry();
+            FailingLobbyRegistryStub rooms = new FailingLobbyRegistryStub
+            {
+                DepartureView = new MatchViewDelivery(callback, view)
+            };
+            LobbyService service = new LobbyService(rooms, sessions, MatchHistoryStub.CreateCoordinator(sessions));
+
+            ResultWithNotification<OperationResult> result = service.LeaveLobby("token");
+            Assert.False(result.OperationResult.IsSuccess);
+            Assert.Single(result.Notifications)();
+            Assert.Same(view, Assert.Single(callback.Views));
+        }
+
+        [Fact]
         public void CreateRoom_WhenAppliedWithoutRoom_ReturnsUnexpected()
         {
             SessionRegistry sessions = new SessionRegistry();

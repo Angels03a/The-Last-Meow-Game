@@ -31,6 +31,27 @@ namespace TLMG.Services.Tests
         }
 
         [Fact]
+        public void KittenOperations_WithInvalidClock_PreserveVersionAndLife()
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            scenario.SubscribeAll();
+            int userId = scenario.CreatorUserId;
+            int version = scenario.ReadVersionAs(userId);
+            scenario.Clock.Advance(TimeSpan.FromHours(1));
+            scenario.Clock.SetKind(DateTimeKind.Local);
+            SessionChannelCaller caller = scenario.MatchCallerOf(userId);
+            foreach (MatchDelivery delivery in new[] { scenario.Registry.TryCatchFugitiveKitten(caller),
+                scenario.Registry.CheckFugitiveKittenDeadline(caller) })
+            {
+                Assert.False(delivery.IsSuccess);
+                Assert.Empty(delivery.ViewDeliveries);
+            }
+
+            Assert.Equal(version, scenario.Registry.FindFugitiveKitten(scenario.MatchId, userId).Version);
+            Assert.All(ReadMatchStateByReflection(scenario).Players, player => Assert.False(player.HasExtraLife));
+        }
+
+        [Fact]
         public void Start_WithEightCards_CreatesAFifteenSecondKittenThatLaterSubscriptionsDoNotRestart()
         {
             // Arrange
@@ -369,7 +390,7 @@ namespace TLMG.Services.Tests
         /// The extra life is not exposed by any public view of the match, so this is the only place that reads the
         /// private match store. It is used by one test; if the match gets a public way to read it, replace this.
         /// </summary>
-        private static MatchState ReadMatchStateByReflection(MatchPlayScenario scenario)
+        internal static MatchState ReadMatchStateByReflection(MatchPlayScenario scenario)
         {
             FieldInfo matchesField = typeof(SessionRegistry).GetField(
                 "_matchesById", BindingFlags.Instance | BindingFlags.NonPublic);

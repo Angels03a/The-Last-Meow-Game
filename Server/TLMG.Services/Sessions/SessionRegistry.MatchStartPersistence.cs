@@ -1,8 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using TLMG.Domain.Engine;
+
 using TLMG.Domain.Authorization;
+using TLMG.Domain.Engine;
 using TLMG.Domain.Repositories;
 
 namespace TLMG.Services.Sessions
@@ -75,7 +76,11 @@ namespace TLMG.Services.Sessions
             LobbyMembershipChange lobbyMembershipChange = CopyCurrentMatchStartInLock(userId, roomId);
             DateTime nowUtc = _readUtcNow();
 
-            if (CanAuthorizeMatchStartInLock(roomId, countdownId, nowUtc))
+            if (!CanStartMatchClock(nowUtc))
+            {
+                lobbyMembershipChange = LobbyMembershipChange.CreateRejected(LobbyChangeStatus.DataFailure, userId);
+            }
+            else if (CanAuthorizeMatchStartInLock(roomId, countdownId, nowUtc))
             {
                 PendingMatchStart pendingMatchStart;
 
@@ -111,8 +116,7 @@ namespace TLMG.Services.Sessions
             int cardsPerPlayer = _startsByRoomId[roomId].CardsPerPlayerCount;
             int[] playerIds = _membersByRoomId[roomId].Select(member => member.UserId).ToArray();
             MatchState match = null;
-            bool canReserve = CanStartMatchClock(nowUtc)
-                && MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayer, out MatchModeRules rules)
+            bool canReserve = MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayer, out MatchModeRules rules)
                 && MatchState.TryCreate(rules, playerIds, out match);
             if (canReserve)
             {
@@ -237,6 +241,7 @@ namespace TLMG.Services.Sessions
                 }
                 else
                 {
+                    InvalidatePendingMatchStartInLock(roomId);
                     lobbyMembershipChange = LobbyMembershipChange.CreateRejected(LobbyChangeStatus.DataFailure, userId);
                 }
             }
@@ -253,7 +258,10 @@ namespace TLMG.Services.Sessions
             return lobbyMembershipChange;
         }
 
-        private LobbyMembershipChange PublishRegisteredMatchInLock(int userId, PendingMatchStart reservation, MatchRecord matchRecord)
+        private LobbyMembershipChange PublishRegisteredMatchInLock(
+            int userId,
+            PendingMatchStart reservation,
+            MatchRecord matchRecord)
         {
             int roomId = matchRecord.RoomId;
             LobbyStartState startState = _startsByRoomId[roomId];

@@ -155,6 +155,12 @@ namespace TLMG.Client.Navigation
             return screenEntry;
         }
 
+        private bool HasFugitiveKittenDependencies()
+        {
+            return _navigationManager != null
+                && _matchConnection != null && _lobbyConnection != null;
+        }
+
         private ScreenEntry CreateMatchScreenEntry(ScreenId screenId, object parameter)
         {
             ScreenEntry screenEntry;
@@ -185,8 +191,7 @@ namespace TLMG.Client.Navigation
             else if (screenId == ScreenId.FugitiveKitten)
             {
                 screenEntry = new ScreenEntry(null, null);
-                if (parameter is Guid matchId && _navigationManager != null
-                    && _matchConnection != null && _lobbyConnection != null)
+                if (parameter is Guid matchId && HasFugitiveKittenDependencies())
                 {
                     FugitiveKittenViewModel fugitiveKittenViewModel = new FugitiveKittenViewModel(
                         _navigationManager, _matchConnection, _lobbyConnection, matchId);

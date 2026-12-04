@@ -97,7 +97,7 @@ namespace TLMG.Services.Sessions
             {
                 ChallengeRevealStatus revealStatus =
                     matchRecord.MatchState.RevealCard(userId, pileOwnerUserId, nowUtc);
-                OperationResult result = CreateMatchActionResult(
+                OperationResult result = CreateOperationResult(
                     MatchErrorKeys.IsAcceptedReveal(revealStatus), MatchErrorKeys.FindErrorKey(revealStatus));
 
                 if (result.IsSuccess && matchRecord.LastChallenge != null)
@@ -125,7 +125,7 @@ namespace TLMG.Services.Sessions
                 {
                     PunishmentStatus punishmentStatus =
                         matchRecord.MatchState.ChoosePunishmentCard(userId, engineIndex, nowUtc);
-                    result = CreateMatchActionResult(
+                    result = CreateOperationResult(
                         punishmentStatus == PunishmentStatus.CardRemoved,
                         MatchErrorKeys.FindErrorKey(punishmentStatus));
                 }
@@ -248,7 +248,7 @@ namespace TLMG.Services.Sessions
             return isValid;
         }
 
-        private static OperationResult CreateMatchActionResult(bool isAccepted, string rejectionKey)
+        private static OperationResult CreateOperationResult(bool isAccepted, string rejectionKey)
         {
             OperationResult result = new OperationResult { ErrorKey = rejectionKey };
             if (isAccepted)
@@ -284,6 +284,13 @@ namespace TLMG.Services.Sessions
             return matchDelivery;
         }
 
+        private static bool IsReconnectionPending(MatchRecord matchRecord, int userId)
+        {
+            return matchRecord.Disconnections.Count != 0
+                && matchRecord.MatchState.Phase != RoundPhase.MatchFinished
+                && matchRecord.MatchState.PendingPunishment?.ChooserPlayerId != userId;
+        }
+
         private MatchDelivery ApplyMatchActionInLock(MatchRecord matchRecord, int userId, MatchAction matchAction)
         {
             DateTime nowUtc = _readUtcNow();
@@ -293,9 +300,7 @@ namespace TLMG.Services.Sessions
             {
                 result = new OperationResult { ErrorKey = ErrorKeys.Common.Unexpected };
             }
-            else if (matchRecord.Disconnections.Count != 0
-                && matchRecord.MatchState.Phase != RoundPhase.MatchFinished
-                && matchRecord.MatchState.PendingPunishment?.ChooserPlayerId != userId)
+            else if (IsReconnectionPending(matchRecord, userId))
             {
                 result = new OperationResult { ErrorKey = MatchErrorKeys.ReconnectionPending };
             }
@@ -398,6 +403,13 @@ namespace TLMG.Services.Sessions
             return matchDelivery;
         }
 
+        private static bool IsAcceptedResume(PunishmentStatus status)
+        {
+            return status == PunishmentStatus.Resumed || status == PunishmentStatus.CardRemoved
+                || status == PunishmentStatus.NoPunishmentPending || status == PunishmentStatus.NotThePunished
+                || status == PunishmentStatus.PunishmentNotSuspended;
+        }
+
         private bool ResumeMatchSubscriptionInLock(MatchRecord matchRecord, int userId, DateTime nowUtc)
         {
             bool canSubscribe = PlayerExit.IsUtc(nowUtc);
@@ -408,9 +420,7 @@ namespace TLMG.Services.Sessions
                 if (canSubscribe)
                 {
                     PunishmentStatus status = matchRecord.MatchState.ResumePunishment(userId, nowUtc, _pickRandomIndex);
-                    canSubscribe = status == PunishmentStatus.Resumed || status == PunishmentStatus.CardRemoved
-                        || status == PunishmentStatus.NoPunishmentPending || status == PunishmentStatus.NotThePunished
-                        || status == PunishmentStatus.PunishmentNotSuspended;
+                    canSubscribe = IsAcceptedResume(status);
 
                     if (status == PunishmentStatus.CardRemoved)
                     {
@@ -433,7 +443,7 @@ namespace TLMG.Services.Sessions
         {
             bool hasMatchParticipation = _matchesById.TryGetValue(matchId, out matchRecord)
                 && HasMatchParticipationInLock(userId, matchRecord);
-            return CreateMatchActionResult(hasMatchParticipation, MatchErrorKeys.NotInMatch);
+            return CreateOperationResult(hasMatchParticipation, MatchErrorKeys.NotInMatch);
         }
 
         private OperationResult ValidateMatchActionInLock(
@@ -509,7 +519,7 @@ namespace TLMG.Services.Sessions
             if (MatchViewHelper.TryConvertToEngineCard(card, out engineCard))
             {
                 CardPlacementStatus placementStatus = matchRecord.MatchState.PlaceCard(userId, engineCard);
-                result = CreateMatchActionResult(
+                result = CreateOperationResult(
                     placementStatus == CardPlacementStatus.Placed, MatchErrorKeys.FindErrorKey(placementStatus));
 
                 if (result.IsSuccess)
@@ -536,7 +546,7 @@ namespace TLMG.Services.Sessions
                 betStatus = matchState.RaiseBet(userId, betValue);
             }
 
-            OperationResult result = CreateMatchActionResult(
+            OperationResult result = CreateOperationResult(
                 betStatus == BetActionStatus.Accepted, MatchErrorKeys.FindErrorKey(betStatus));
 
             if (result.IsSuccess && isOpening)
@@ -551,7 +561,7 @@ namespace TLMG.Services.Sessions
         {
             MatchState matchState = matchRecord.MatchState;
             BetActionStatus betStatus = matchState.WithdrawFromBet(userId);
-            OperationResult result = CreateMatchActionResult(
+            OperationResult result = CreateOperationResult(
                 betStatus == BetActionStatus.Accepted, MatchErrorKeys.FindErrorKey(betStatus));
 
             if (result.IsSuccess && matchState.Phase == RoundPhase.ChallengeReady)

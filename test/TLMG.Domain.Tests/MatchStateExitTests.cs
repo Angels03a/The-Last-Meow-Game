@@ -473,10 +473,15 @@ namespace TLMG.Domain.Tests
         public void RoundNumber_WhenMatchStarts_IsOne()
         {
             // Arrange
-            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(FourCardsPerPlayer, out MatchModeRules modeRules));
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
+                FourCardsPerPlayer,
+                out MatchModeRules modeRules));
 
             // Act
-            Assert.True(MatchState.TryCreate(modeRules, new[] { PlayerAId, PlayerBId, PlayerCId }, out MatchState match));
+            Assert.True(MatchState.TryCreate(
+                modeRules,
+                new[] { PlayerAId, PlayerBId, PlayerCId },
+                out MatchState match));
 
             // Assert
             Assert.Equal(FirstRoundNumber, match.RoundNumber);
@@ -558,11 +563,17 @@ namespace TLMG.Domain.Tests
 
             Assert.Equal(PlayerExitStatus.InvalidSimultaneousExits, match.RemoveSimultaneousPlayers(null, null));
             Assert.Equal(PlayerExitStatus.MissingRandomSelector, match.RemoveSimultaneousPlayers(exits, null));
-            Assert.Equal(PlayerExitStatus.InvalidSimultaneousExits, match.RemoveSimultaneousPlayers(exits, _pickFirstCard));
+            Assert.Equal(
+                PlayerExitStatus.InvalidSimultaneousExits,
+                match.RemoveSimultaneousPlayers(exits, _pickFirstCard));
             exits[PlayerBId] = null;
-            Assert.Equal(PlayerExitStatus.InvalidSimultaneousExits, match.RemoveSimultaneousPlayers(exits, _pickFirstCard));
+            Assert.Equal(
+                PlayerExitStatus.InvalidSimultaneousExits,
+                match.RemoveSimultaneousPlayers(exits, _pickFirstCard));
             exits[PlayerBId] = CreateVoluntaryExit(_startUtc.AddTicks(TimeSpan.TicksPerSecond));
-            Assert.Equal(PlayerExitStatus.InvalidSimultaneousExits, match.RemoveSimultaneousPlayers(exits, _pickFirstCard));
+            Assert.Equal(
+                PlayerExitStatus.InvalidSimultaneousExits,
+                match.RemoveSimultaneousPlayers(exits, _pickFirstCard));
             exits[PlayerBId] = exit;
             exits[UnknownPlayerId] = exit;
             Assert.Equal(PlayerExitStatus.PlayerNotInMatch, match.RemoveSimultaneousPlayers(exits, _pickFirstCard));
@@ -620,7 +631,9 @@ namespace TLMG.Domain.Tests
 
         private static MatchState CreateMatch(int cardsPerPlayerCount, params int[] playerIdsInOrder)
         {
-            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules modeRules));
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
+                cardsPerPlayerCount,
+                out MatchModeRules modeRules));
             Assert.True(MatchState.TryCreate(modeRules, playerIdsInOrder, out MatchState match));
 
             return match;

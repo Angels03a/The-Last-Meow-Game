@@ -16,7 +16,6 @@ namespace TLMG.Services.Moderation
     {
         private const int MaximumCommentLength = 300;
         private const string InvalidReportErrorKey = "Moderation_InvalidReportError";
-        internal const string ReportTargetUnavailableErrorKey = "Moderation_ReportTargetUnavailableError";
         private const string AlreadyReportedErrorKey = "Moderation_AlreadyReportedError";
 
         private static readonly ILog _log = LogManager.GetLogger(typeof(ReportService));
@@ -105,7 +104,10 @@ namespace TLMG.Services.Moderation
             return isValid;
         }
 
-        private IReadOnlyList<Action> RegisterReport(PlayerReport report, OperationResult operationRegisterReport, DateTime operationTimeUtc)
+        private IReadOnlyList<Action> RegisterReport(
+            PlayerReport report,
+            OperationResult operationRegisterReport,
+            DateTime operationTimeUtc)
         {
             IReadOnlyList<Action> notifications = Array.Empty<Action>();
             ReportWriteStatus status = _reportRepository.RegisterPlayerReport(report);
@@ -147,7 +149,7 @@ namespace TLMG.Services.Moderation
             else if (status == ReportWriteStatus.TargetNotActive || status == ReportWriteStatus.UserNotFound
                 || status == ReportWriteStatus.InvalidMatch)
             {
-                errorKey = ReportTargetUnavailableErrorKey;
+                errorKey = ErrorKeys.Lobby.ReportTargetUnavailable;
             }
             else if (status == ReportWriteStatus.ReporterNotActive)
             {

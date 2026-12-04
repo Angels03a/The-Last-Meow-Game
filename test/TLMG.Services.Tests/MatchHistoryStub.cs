@@ -13,6 +13,10 @@ namespace TLMG.Services.Tests
         private readonly HashSet<Guid> _finished = new HashSet<Guid>();
         private int _lastGameId;
 
+        internal Action<Guid> AfterRegistration { get; set; }
+        internal List<Guid> Registrations { get; } = new List<Guid>();
+        internal List<Guid> Cancellations { get; } = new List<Guid>();
+
         internal static MatchStartCoordinator CreateCoordinator(SessionRegistry registry)
         {
             MatchHistoryStub history = new MatchHistoryStub();
@@ -40,6 +44,9 @@ namespace TLMG.Services.Tests
                     result.GameRegistrationStatus = GameRegistrationStatus.Created;
                     result.GameId = _lastGameId;
                 }
+
+                Registrations.Add(registration.MatchId);
+                AfterRegistration?.Invoke(registration.MatchId);
             }
 
             return result;
@@ -62,6 +69,7 @@ namespace TLMG.Services.Tests
 
         public bool AbandonUnpublishedMatch(Guid matchId)
         {
+            Cancellations.Add(matchId);
             return !_finished.Contains(matchId) && _gameIds.Remove(matchId);
         }
 

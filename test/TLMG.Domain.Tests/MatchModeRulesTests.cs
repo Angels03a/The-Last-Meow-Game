@@ -14,19 +14,21 @@ namespace TLMG.Domain.Tests
     {
         private const BindingFlags PublicInstanceMembers = BindingFlags.Instance | BindingFlags.Public;
 
-        /// <summary>Checks CreateFromCardsPerPlayerCount_WithSupportedCount_ReturnsModeData.</summary>
+        /// <summary>Checks TryCreateFromCardsPerPlayerCount_WithSupportedCount_ReturnsModeData.</summary>
         [Theory]
         [InlineData(4, 1, 3, 2)]
         [InlineData(6, 1, 5, 2)]
         [InlineData(8, 2, 6, 4)]
-        public void CreateFromCardsPerPlayerCount_WithSupportedCount_ReturnsModeData(
+        public void TryCreateFromCardsPerPlayerCount_WithSupportedCount_ReturnsModeData(
             int cardsPerPlayerCount,
             int expectedFatalCatCount,
             int expectedSafeCardCount,
             int expectedSuccessfulChallengesToWin)
         {
             // Act
-            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules modeRules));
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
+                cardsPerPlayerCount,
+                out MatchModeRules modeRules));
 
             // Assert
             Assert.Equal(cardsPerPlayerCount, modeRules.CardsPerPlayerCount);
@@ -35,17 +37,18 @@ namespace TLMG.Domain.Tests
             Assert.Equal(expectedSuccessfulChallengesToWin, modeRules.SuccessfulChallengesToWin);
         }
 
-        /// <summary>Checks CreateFromCardsPerPlayerCount_WithSupportedCount_AllowsExtraLifeOnlyInEightMode.</summary>
         [Theory]
         [InlineData(4, false)]
         [InlineData(6, false)]
         [InlineData(8, true)]
-        public void CreateFromCardsPerPlayerCount_WithSupportedCount_AllowsExtraLifeOnlyInEightMode(
+        public void TryCreateFromCardsPerPlayerCount_WithSupportedCount_AllowsExtraLifeOnlyInEightMode(
             int cardsPerPlayerCount,
             bool expectedAllowsExtraLife)
         {
             // Act
-            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules modeRules));
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
+                cardsPerPlayerCount,
+                out MatchModeRules modeRules));
 
             // Assert
             Assert.Equal(expectedAllowsExtraLife, modeRules.AllowsExtraLife);
@@ -57,10 +60,12 @@ namespace TLMG.Domain.Tests
         [InlineData(7)]
         [InlineData(9)]
         [InlineData(-4)]
-        public void CreateFromCardsPerPlayerCount_WithUnsupportedCount_RejectsInput(int cardsPerPlayerCount)
+        public void TryCreateFromCardsPerPlayerCount_WithUnsupportedCount_RejectsInput(int cardsPerPlayerCount)
         {
             // Act
-            Assert.False(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules rules));
+            Assert.False(MatchModeRules.TryCreateFromCardsPerPlayerCount(
+                cardsPerPlayerCount,
+                out MatchModeRules rules));
             Assert.Null(rules);
         }
 

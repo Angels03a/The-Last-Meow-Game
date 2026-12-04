@@ -80,6 +80,19 @@ namespace TLMG.Services.Tests
         }
 
         [Fact]
+        public void StartRegisteredSession_WithInvalidReplacementTime_PreservesOldChannel()
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
+            scenario.SubscribeAll();
+            int userId = scenario.CreatorUserId;
+            scenario.Clock.SetKind(DateTimeKind.Unspecified);
+            Assert.Null(scenario.Registry.StartRegisteredSession(userId, "Replacement", out SessionEnd replaced));
+            Assert.Null(replaced);
+            scenario.Clock.SetKind(DateTimeKind.Utc);
+            Assert.True(scenario.Place(userId, MatchCardKind.Safe).IsSuccess);
+        }
+
+        [Fact]
         public void LeaveRoom_VoluntaryDuringMatch_RemovesPlayerFromEngineAndRestartsRound()
         {
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);

@@ -617,7 +617,9 @@ namespace TLMG.Domain.Tests
         private static MatchState CreateMatch(int cardsPerPlayerCount, int playerCount)
         {
             List<int> playerIds = Enumerable.Range(FirstPlayerId, playerCount).ToList();
-            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(cardsPerPlayerCount, out MatchModeRules modeRules));
+            Assert.True(MatchModeRules.TryCreateFromCardsPerPlayerCount(
+                cardsPerPlayerCount,
+                out MatchModeRules modeRules));
             Assert.True(MatchState.TryCreate(modeRules, playerIds, out MatchState match));
 
             return match;

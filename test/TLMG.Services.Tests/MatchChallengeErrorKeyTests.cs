@@ -100,6 +100,8 @@ namespace TLMG.Services.Tests
             int revealCount = Enum.GetNames(typeof(ChallengeRevealStatus)).Length;
             int punishmentCount = Enum.GetNames(typeof(PunishmentStatus)).Length;
 
+            Assert.Equal(8, (int)ChallengeRevealStatus.PileFullyRevealed);
+            Assert.Equal(12, (int)PunishmentStatus.RandomIndexNotValid);
             Assert.Equal(RevealStatusCount, revealCount);
             Assert.Equal(PunishmentStatusCount, punishmentCount);
         }

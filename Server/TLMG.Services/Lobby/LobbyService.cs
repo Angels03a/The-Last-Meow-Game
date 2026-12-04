@@ -120,7 +120,6 @@ namespace TLMG.Services.Lobby
             if (change.Status == LobbyChangeStatus.Applied)
             {
                 notifications.AddRange(SessionNotificationHelper.CreateRoomNotifications(change));
-                notifications.AddRange(SessionNotificationHelper.CreateMatchViewNotifications(matchViewDeliveries));
                 leaveResult.IsSuccess = true;
                 leaveResult.ErrorKey = string.Empty;
                 _log.InfoFormat("El jugador {0} salió de la sala {1}.", change.UserId, change.RoomId);
@@ -142,6 +141,7 @@ namespace TLMG.Services.Lobby
                 LogRejectedOperation("salir de una sala", change, change.RoomId);
             }
 
+            notifications.AddRange(SessionNotificationHelper.CreateMatchViewNotifications(matchViewDeliveries));
             ResultWithNotification<OperationResult> leaveLobbyResult =
                 new ResultWithNotification<OperationResult>(leaveResult, notifications.AsReadOnly());
 
