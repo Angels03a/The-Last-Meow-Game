@@ -111,11 +111,18 @@ namespace TLMG.Services.Tests
         public void ChoosePunishmentCard_BlindWithASlotOutOfRange_IsRejected(int slot)
         {
             MatchPlayScenario scenario = StartBlindPunishment();
+            int punishedUserId = scenario.UserIds[0];
+            MatchView before = scenario.ReadViewAs(punishedUserId);
 
             MatchDelivery delivery = scenario.Choose(scenario.UserIds[1], slot);
 
+            MatchView after = scenario.ReadViewAs(punishedUserId);
             Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.CardIndexNotValid, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
+            Assert.Equal(before.Version, after.Version);
+            Assert.Equal(before.OwnHandCards.ToArray(), after.OwnHandCards.ToArray());
+            Assert.Equal(before.Challenge.PunishmentResolution, after.Challenge.PunishmentResolution);
         }
 
         [Fact]

@@ -137,6 +137,11 @@ namespace TLMG.Services.Match
                 { CardPlacementStatus.MatchFinished, MatchFinished }
             };
 
+        internal static bool IsAcceptedReveal(ChallengeRevealStatus status)
+        {
+            return _acceptedRevealStatuses.Contains(status);
+        }
+
         /// <summary>Maps the engine result for opening a bid, raising or folding.</summary>
         /// <param name="betStatus">Engine result.</param>
         /// <returns>Null if applied, otherwise the error key.</returns>
@@ -163,7 +168,7 @@ namespace TLMG.Services.Match
         {
             string errorKey;
 
-            if (_acceptedRevealStatuses.Contains(revealStatus))
+            if (IsAcceptedReveal(revealStatus))
             {
                 errorKey = null;
             }

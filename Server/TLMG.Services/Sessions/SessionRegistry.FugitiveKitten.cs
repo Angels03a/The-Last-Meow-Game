@@ -85,14 +85,15 @@ namespace TLMG.Services.Sessions
             MatchDelivery delivery;
             lock (_sessionsLock)
             {
-                string errorKey = ValidateMatchActionInLock(caller, out PlayerSession session, out MatchRecord match);
-                if (errorKey == null)
+                OperationResult result = ValidateMatchActionInLock(caller, out PlayerSession session,
+                    out MatchRecord match);
+                if (result.IsSuccess)
                 {
                     delivery = operation(match, session.UserId, _readUtcNow());
                 }
                 else
                 {
-                    delivery = MatchDelivery.CreateRejected(errorKey);
+                    delivery = MatchDelivery.CreateRejected(result.ErrorKey);
                 }
             }
 

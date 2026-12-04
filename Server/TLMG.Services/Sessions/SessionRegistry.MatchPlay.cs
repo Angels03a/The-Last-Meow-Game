@@ -16,26 +16,30 @@ namespace TLMG.Services.Sessions
         private readonly Dictionary<int, MatchChannel> _matchChannelsByUserId = new Dictionary<int, MatchChannel>();
         private readonly Dictionary<string, int> _matchUserIdsByChannelId = new Dictionary<string, int>();
 
-        private delegate string MatchAction(MatchRecord matchRecord, int userId, DateTime nowUtc);
+        private delegate OperationResult MatchAction(MatchRecord matchRecord, int userId, DateTime nowUtc);
 
-        public MatchDelivery SubscribeToMatch(SessionChannelCaller caller, Guid matchId, IMatchManagerCallback callback)
+        public MatchDelivery SubscribeToMatch(
+            SessionChannelCaller caller, Guid matchId, IMatchManagerCallback callback)
         {
             MatchDelivery matchDelivery;
 
             lock (_sessionsLock)
             {
                 PlayerSession playerSession;
-                MatchRecord matchRecord;
-                string errorKey = ValidateMatchSubscriptionInLock(
-                    caller, matchId, callback, out playerSession, out matchRecord);
-
-                if (errorKey == null)
+                matchDelivery = MatchDelivery.CreateRejected(ErrorKeys.Common.InvalidSession);
+                if (TryValidateMatchIdentityInLock(caller, out playerSession) && callback != null)
                 {
-                    matchDelivery = SubscribeInLock(caller, playerSession.UserId, matchRecord, callback);
-                }
-                else
-                {
-                    matchDelivery = MatchDelivery.CreateRejected(errorKey);
+                    MatchRecord matchRecord;
+                    OperationResult result = ValidateMatchSubscriptionInLock(playerSession.UserId, matchId,
+                        out matchRecord);
+                    if (result.IsSuccess)
+                    {
+                        matchDelivery = SubscribeInLock(caller, matchRecord, callback);
+                    }
+                    else
+                    {
+                        matchDelivery = MatchDelivery.CreateRejected(result.ErrorKey);
+                    }
                 }
             }
 
@@ -45,11 +49,11 @@ namespace TLMG.Services.Sessions
 
         public MatchDelivery PlaceCard(SessionChannelCaller caller, MatchCardKind card)
         {
-            string PlaceCardAction(MatchRecord matchRecord, int userId, DateTime nowUtc)
+            OperationResult PlaceCardAction(MatchRecord matchRecord, int userId, DateTime nowUtc)
             {
-                string errorKey = PlaceCardInEngineInLock(matchRecord, userId, card);
+                OperationResult result = PlaceCardInEngineInLock(matchRecord, userId, card);
 
-                return errorKey;
+                return result;
             }
 
             MatchDelivery matchDelivery = RunMatchAction(caller, PlaceCardAction);
@@ -59,11 +63,11 @@ namespace TLMG.Services.Sessions
 
         public MatchDelivery PlaceBet(SessionChannelCaller caller, int betValue)
         {
-            string PlaceBetAction(MatchRecord matchRecord, int userId, DateTime nowUtc)
+            OperationResult PlaceBetAction(MatchRecord matchRecord, int userId, DateTime nowUtc)
             {
-                string errorKey = PlaceBetInEngineInLock(matchRecord, userId, betValue);
+                OperationResult result = PlaceBetInEngineInLock(matchRecord, userId, betValue);
 
-                return errorKey;
+                return result;
             }
 
             MatchDelivery matchDelivery = RunMatchAction(caller, PlaceBetAction);
@@ -73,11 +77,11 @@ namespace TLMG.Services.Sessions
 
         public MatchDelivery WithdrawFromBet(SessionChannelCaller caller)
         {
-            string WithdrawAction(MatchRecord matchRecord, int userId, DateTime nowUtc)
+            OperationResult WithdrawAction(MatchRecord matchRecord, int userId, DateTime nowUtc)
             {
-                string errorKey = WithdrawFromBetInEngineInLock(matchRecord, userId);
+                OperationResult result = WithdrawFromBetInEngineInLock(matchRecord, userId);
 
-                return errorKey;
+                return result;
             }
 
             MatchDelivery matchDelivery = RunMatchAction(caller, WithdrawAction);
@@ -87,11 +91,19 @@ namespace TLMG.Services.Sessions
 
         public MatchDelivery RevealCard(SessionChannelCaller caller, int pileOwnerUserId)
         {
-            string RevealAction(MatchRecord matchRecord, int userId, DateTime nowUtc)
+            OperationResult RevealAction(MatchRecord matchRecord, int userId, DateTime nowUtc)
             {
-                string errorKey = RevealCardInEngineInLock(matchRecord, userId, pileOwnerUserId, nowUtc);
+                ChallengeRevealStatus revealStatus =
+                    matchRecord.MatchState.RevealCard(userId, pileOwnerUserId, nowUtc);
+                OperationResult result = CreateMatchActionResult(
+                    MatchErrorKeys.IsAcceptedReveal(revealStatus), MatchErrorKeys.FindErrorKey(revealStatus));
 
-                return errorKey;
+                if (result.IsSuccess && matchRecord.LastChallenge != null)
+                {
+                    RecordRevealInLock(matchRecord, revealStatus);
+                }
+
+                return result;
             }
 
             MatchDelivery matchDelivery = RunMatchAction(caller, RevealAction);
@@ -101,11 +113,28 @@ namespace TLMG.Services.Sessions
 
         public MatchDelivery ChoosePunishmentCard(SessionChannelCaller caller, int cardIndex)
         {
-            string ChooseAction(MatchRecord matchRecord, int userId, DateTime nowUtc)
+            OperationResult ChooseAction(MatchRecord matchRecord, int userId, DateTime nowUtc)
             {
-                string errorKey = ChoosePunishmentCardInEngineInLock(matchRecord, userId, cardIndex, nowUtc);
+                int engineIndex = cardIndex;
+                OperationResult result = new OperationResult { ErrorKey = MatchErrorKeys.CardIndexNotValid };
 
-                return errorKey;
+                if (!IsBlindChooser(matchRecord, userId)
+                    || TryTranslateBlindSlot(matchRecord.BlindSlotOrder, cardIndex, out engineIndex))
+                {
+                    PunishmentStatus punishmentStatus =
+                        matchRecord.MatchState.ChoosePunishmentCard(userId, engineIndex, nowUtc);
+                    result = CreateMatchActionResult(
+                        punishmentStatus == PunishmentStatus.CardRemoved,
+                        MatchErrorKeys.FindErrorKey(punishmentStatus));
+                }
+
+                if (result.IsSuccess)
+                {
+                    matchRecord.LastChallenge?.ResolvePunishment(MatchPunishmentResolution.ChosenByChooser);
+                    DiscardEndedBlindSlots(matchRecord);
+                }
+
+                return result;
             }
 
             MatchDelivery matchDelivery = RunMatchAction(caller, ChooseAction);
@@ -187,21 +216,29 @@ namespace TLMG.Services.Sessions
             return isBlindChooser;
         }
 
-        private static string TranslateBlindSlot(int[] blindSlotOrder, int slot, out int engineIndex)
+        private static bool TryTranslateBlindSlot(int[] order, int slot, out int engineIndex)
         {
-            string errorKey = null;
+            bool isValid = slot >= 0 && slot < order.Length;
             engineIndex = slot;
 
-            if (slot < 0 || slot >= blindSlotOrder.Length)
+            if (isValid)
             {
-                errorKey = MatchErrorKeys.CardIndexNotValid;
-            }
-            else
-            {
-                engineIndex = blindSlotOrder[slot];
+                engineIndex = order[slot];
             }
 
-            return errorKey;
+            return isValid;
+        }
+
+        private static OperationResult CreateMatchActionResult(bool accepted, string rejectionKey)
+        {
+            OperationResult result = new OperationResult { ErrorKey = rejectionKey };
+            if (accepted)
+            {
+                result.IsSuccess = true;
+                result.ErrorKey = string.Empty;
+            }
+
+            return result;
         }
 
         private MatchDelivery RunMatchAction(SessionChannelCaller caller, MatchAction matchAction)
@@ -212,15 +249,15 @@ namespace TLMG.Services.Sessions
             {
                 PlayerSession playerSession;
                 MatchRecord matchRecord;
-                string errorKey = ValidateMatchActionInLock(caller, out playerSession, out matchRecord);
+                OperationResult result = ValidateMatchActionInLock(caller, out playerSession, out matchRecord);
 
-                if (errorKey == null)
+                if (result.IsSuccess)
                 {
                     matchDelivery = ApplyMatchActionInLock(matchRecord, playerSession.UserId, matchAction);
                 }
                 else
                 {
-                    matchDelivery = MatchDelivery.CreateRejected(errorKey);
+                    matchDelivery = MatchDelivery.CreateRejected(result.ErrorKey);
                 }
             }
 
@@ -232,24 +269,24 @@ namespace TLMG.Services.Sessions
         {
             DateTime nowUtc = _readUtcNow();
             bool hasExpired = ExpireMatchDeadlinesInLock(matchRecord, nowUtc);
-            string errorKey;
+            OperationResult result;
             if (matchRecord.Disconnections.Count != 0
                 && matchRecord.MatchState.Phase != RoundPhase.MatchFinished
                 && matchRecord.MatchState.PendingPunishment?.ChooserPlayerId != userId)
             {
-                errorKey = MatchErrorKeys.ReconnectionPending;
+                result = new OperationResult { ErrorKey = MatchErrorKeys.ReconnectionPending };
             }
             else if (matchRecord.Kitten != null && !matchRecord.Kitten.IsResolved)
             {
-                errorKey = MatchErrorKeys.FugitiveKittenInProgress;
+                result = new OperationResult { ErrorKey = MatchErrorKeys.FugitiveKittenInProgress };
             }
             else
             {
-                errorKey = matchAction(matchRecord, userId, nowUtc);
+                result = matchAction(matchRecord, userId, nowUtc);
             }
             IReadOnlyList<MatchViewDelivery> viewDeliveries = _noMatchViewDeliveries;
 
-            if (hasExpired || errorKey == null)
+            if (hasExpired || result.IsSuccess)
             {
                 matchRecord.Version++;
                 viewDeliveries = CreateViewDeliveriesInLock(matchRecord);
@@ -257,13 +294,13 @@ namespace TLMG.Services.Sessions
 
             MatchDelivery matchDelivery;
 
-            if (errorKey == null)
+            if (result.IsSuccess)
             {
                 matchDelivery = MatchDelivery.CreateAccepted(viewDeliveries);
             }
             else
             {
-                matchDelivery = MatchDelivery.CreateRejected(errorKey, viewDeliveries);
+                matchDelivery = MatchDelivery.CreateRejected(result.ErrorKey, viewDeliveries);
             }
 
             return matchDelivery;
@@ -271,10 +308,11 @@ namespace TLMG.Services.Sessions
 
         private MatchDelivery SubscribeInLock(
             SessionChannelCaller caller,
-            int userId,
             MatchRecord matchRecord,
             IMatchManagerCallback callback)
         {
+            PlayerSession session = _sessionsByToken[caller.SessionToken];
+            int userId = session.UserId;
             MatchDelivery matchDelivery;
             DateTime nowUtc = _readUtcNow();
             bool hasExpired = ExpireMatchDeadlinesInLock(matchRecord, nowUtc);
@@ -315,7 +353,7 @@ namespace TLMG.Services.Sessions
                 _matchChannelsByUserId[userId] =
                     new MatchChannel(caller.SessionToken, caller.ChannelId, matchRecord.MatchId, callback);
                 _matchUserIdsByChannelId[caller.ChannelId] = userId;
-                TrackLinkInLock(_sessionsByToken[caller.SessionToken], HeartbeatChannel.Match, caller.ChannelId);
+                TrackLinkInLock(session, HeartbeatChannel.Match, caller.ChannelId);
                 IReadOnlyList<MatchViewDelivery> viewDeliveries = new List<MatchViewDelivery> { ownViewDelivery }
                     .AsReadOnly();
 
@@ -346,69 +384,39 @@ namespace TLMG.Services.Sessions
             return hasResumed;
         }
 
-        private string ValidateMatchSubscriptionInLock(
-            SessionChannelCaller caller,
-            Guid matchId,
-            IMatchManagerCallback callback,
-            out PlayerSession playerSession,
-            out MatchRecord matchRecord)
+        private OperationResult ValidateMatchSubscriptionInLock(int userId, Guid matchId, out MatchRecord matchRecord)
         {
-            string errorKey = ValidateMatchIdentityInLock(caller, out playerSession);
-            matchRecord = null;
-
-            if (errorKey == null && callback == null)
-            {
-                errorKey = ErrorKeys.Common.InvalidSession;
-            }
-
-            if (errorKey == null && !_matchesById.TryGetValue(matchId, out matchRecord))
-            {
-                errorKey = MatchErrorKeys.NotInMatch;
-            }
-
-            if (errorKey == null)
-            {
-                errorKey = ValidateMatchParticipationInLock(playerSession.UserId, matchRecord);
-            }
-
-            return errorKey;
+            bool participates = _matchesById.TryGetValue(matchId, out matchRecord)
+                && HasMatchParticipationInLock(userId, matchRecord);
+            return CreateMatchActionResult(participates, MatchErrorKeys.NotInMatch);
         }
 
-        private string ValidateMatchActionInLock(
+        private OperationResult ValidateMatchActionInLock(
             SessionChannelCaller caller,
             out PlayerSession playerSession,
             out MatchRecord matchRecord)
         {
-            string errorKey = ValidateMatchIdentityInLock(caller, out playerSession);
+            OperationResult result = new OperationResult { ErrorKey = ErrorKeys.Common.InvalidSession };
             matchRecord = null;
-            MatchChannel matchChannel = null;
-
-            if (errorKey == null && !_matchChannelsByUserId.TryGetValue(playerSession.UserId, out matchChannel))
+            if (TryValidateMatchIdentityInLock(caller, out playerSession))
             {
-                errorKey = MatchErrorKeys.NotSubscribed;
+                MatchChannel channel;
+                if (!_matchChannelsByUserId.TryGetValue(playerSession.UserId, out channel))
+                {
+                    result.ErrorKey = MatchErrorKeys.NotSubscribed;
+                }
+                else if (IsMatchChannelOfCaller(channel, caller))
+                {
+                    result = ValidateMatchSubscriptionInLock(playerSession.UserId, channel.MatchId, out matchRecord);
+                }
             }
 
-            if (errorKey == null && !IsMatchChannelOfCaller(matchChannel, caller))
-            {
-                errorKey = ErrorKeys.Common.InvalidSession;
-            }
-
-            if (errorKey == null && !_matchesById.TryGetValue(matchChannel.MatchId, out matchRecord))
-            {
-                errorKey = MatchErrorKeys.NotInMatch;
-            }
-
-            if (errorKey == null)
-            {
-                errorKey = ValidateMatchParticipationInLock(playerSession.UserId, matchRecord);
-            }
-
-            return errorKey;
+            return result;
         }
 
-        private string ValidateMatchIdentityInLock(SessionChannelCaller caller, out PlayerSession playerSession)
+        private bool TryValidateMatchIdentityInLock(SessionChannelCaller caller, out PlayerSession playerSession)
         {
-            string errorKey = ErrorKeys.Common.InvalidSession;
+            bool isValid = false;
             playerSession = null;
             int channelUserId;
 
@@ -420,16 +428,16 @@ namespace TLMG.Services.Sessions
 
                 if (hasAccountIdentity && !isChannelOfOtherUser)
                 {
-                    errorKey = null;
+                    isValid = true;
                 }
             }
 
-            return errorKey;
+            return isValid;
         }
 
-        private string ValidateMatchParticipationInLock(int userId, MatchRecord matchRecord)
+        private bool HasMatchParticipationInLock(int userId, MatchRecord matchRecord)
         {
-            string errorKey = MatchErrorKeys.NotInMatch;
+            bool hasParticipation = false;
             int currentRoomId;
 
             bool isParticipant = matchRecord.ParticipantUserIds.Contains(userId);
@@ -441,33 +449,34 @@ namespace TLMG.Services.Sessions
 
                 if (isRoomOfMatch)
                 {
-                    errorKey = null;
+                    hasParticipation = true;
                 }
             }
 
-            return errorKey;
+            return hasParticipation;
         }
 
-        private string PlaceCardInEngineInLock(MatchRecord matchRecord, int userId, MatchCardKind card)
+        private OperationResult PlaceCardInEngineInLock(MatchRecord matchRecord, int userId, MatchCardKind card)
         {
-            string errorKey = MatchErrorKeys.CardNotValid;
+            OperationResult result = new OperationResult { ErrorKey = MatchErrorKeys.CardNotValid };
             CardKind engineCard;
 
             if (MatchViewHelper.TryConvertToEngineCard(card, out engineCard))
             {
                 CardPlacementStatus placementStatus = matchRecord.MatchState.PlaceCard(userId, engineCard);
-                errorKey = MatchErrorKeys.FindErrorKey(placementStatus);
+                result = CreateMatchActionResult(
+                    placementStatus == CardPlacementStatus.Placed, MatchErrorKeys.FindErrorKey(placementStatus));
 
-                if (errorKey == null)
+                if (result.IsSuccess)
                 {
                     matchRecord.LastChallenge = null;
                 }
             }
 
-            return errorKey;
+            return result;
         }
 
-        private string PlaceBetInEngineInLock(MatchRecord matchRecord, int userId, int betValue)
+        private OperationResult PlaceBetInEngineInLock(MatchRecord matchRecord, int userId, int betValue)
         {
             MatchState matchState = matchRecord.MatchState;
             bool isOpening = matchState.Phase != RoundPhase.Betting;
@@ -482,45 +491,31 @@ namespace TLMG.Services.Sessions
                 betStatus = matchState.RaiseBet(userId, betValue);
             }
 
-            string errorKey = MatchErrorKeys.FindErrorKey(betStatus);
+            OperationResult result = CreateMatchActionResult(
+                betStatus == BetActionStatus.Accepted, MatchErrorKeys.FindErrorKey(betStatus));
 
-            if (errorKey == null && isOpening)
+            if (result.IsSuccess && isOpening)
             {
                 matchRecord.LastChallenge = null;
             }
 
-            return errorKey;
+            return result;
         }
 
-        private string WithdrawFromBetInEngineInLock(MatchRecord matchRecord, int userId)
+        private OperationResult WithdrawFromBetInEngineInLock(MatchRecord matchRecord, int userId)
         {
             MatchState matchState = matchRecord.MatchState;
-            string errorKey = MatchErrorKeys.FindErrorKey(matchState.WithdrawFromBet(userId));
+            BetActionStatus betStatus = matchState.WithdrawFromBet(userId);
+            OperationResult result = CreateMatchActionResult(
+                betStatus == BetActionStatus.Accepted, MatchErrorKeys.FindErrorKey(betStatus));
 
-            if (errorKey == null && matchState.Phase == RoundPhase.ChallengeReady)
+            if (result.IsSuccess && matchState.Phase == RoundPhase.ChallengeReady)
             {
                 matchRecord.LastChallenge =
                     MatchChallengeRecord.Begin(matchState.BetLeader.PlayerId, matchState.CurrentBet);
             }
 
-            return errorKey;
-        }
-
-        private string RevealCardInEngineInLock(
-            MatchRecord matchRecord,
-            int userId,
-            int pileOwnerUserId,
-            DateTime nowUtc)
-        {
-            ChallengeRevealStatus revealStatus = matchRecord.MatchState.RevealCard(userId, pileOwnerUserId, nowUtc);
-            string errorKey = MatchErrorKeys.FindErrorKey(revealStatus);
-
-            if (errorKey == null && matchRecord.LastChallenge != null)
-            {
-                RecordRevealInLock(matchRecord, revealStatus);
-            }
-
-            return errorKey;
+            return result;
         }
 
         private void RecordRevealInLock(MatchRecord matchRecord, ChallengeRevealStatus revealStatus)
@@ -584,36 +579,6 @@ namespace TLMG.Services.Sessions
             }
 
             return slotOrder;
-        }
-
-        private string ChoosePunishmentCardInEngineInLock(
-            MatchRecord matchRecord,
-            int userId,
-            int cardIndex,
-            DateTime nowUtc)
-        {
-            int engineIndex = cardIndex;
-            string errorKey = null;
-
-            if (IsBlindChooser(matchRecord, userId))
-            {
-                errorKey = TranslateBlindSlot(matchRecord.BlindSlotOrder, cardIndex, out engineIndex);
-            }
-
-            if (errorKey == null)
-            {
-                PunishmentStatus punishmentStatus =
-                    matchRecord.MatchState.ChoosePunishmentCard(userId, engineIndex, nowUtc);
-                errorKey = MatchErrorKeys.FindErrorKey(punishmentStatus);
-            }
-
-            if (errorKey == null)
-            {
-                matchRecord.LastChallenge?.ResolvePunishment(MatchPunishmentResolution.ChosenByChooser);
-                DiscardEndedBlindSlots(matchRecord);
-            }
-
-            return errorKey;
         }
 
         private IReadOnlyList<MatchViewDelivery> CreateViewDeliveriesInLock(MatchRecord matchRecord)
