@@ -21,6 +21,10 @@ namespace TLMG.Services.Tests
         private const int OneCardBet = 1;
         private const int TwoCardBet = 2;
         private const int RoundsToWin = 2;
+        private const int GraceSeconds = 15;
+        private const int FirstDisconnectionSeconds = 60;
+        private const int SecondDisconnectionSeconds = 120;
+        private const int FirstIndex = 0;
         private const string NicknamePrefix = "Jugador";
 
         internal static readonly DateTime _startUtc = new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
@@ -119,6 +123,62 @@ namespace TLMG.Services.Tests
             }
 
             return matchState;
+        }
+
+        internal static MatchState ReachDisconnectionFinish(params int[] challengeWinnerIds)
+        {
+            MatchState matchState = CreateStarted();
+
+            foreach (int playerId in challengeWinnerIds)
+            {
+                WinChallenge(matchState, playerId);
+            }
+
+            matchState.RemovePlayer(FirstPlayerId, CreateDefinitiveDisconnection(FirstDisconnectionSeconds),
+                PickFirstIndex);
+            matchState.RemovePlayer(SecondPlayerId, CreateDefinitiveDisconnection(SecondDisconnectionSeconds),
+                PickFirstIndex);
+
+            return matchState;
+        }
+
+        internal static void WinChallenge(MatchState matchState, int playerId)
+        {
+            PlaceSafeCardsUntilTurnOf(matchState, playerId);
+            Assert.Equal(CardPlacementStatus.Placed, matchState.PlaceCard(playerId, CardKind.Safe));
+            PlaceSafeCardsUntilTurnOf(matchState, playerId);
+            Assert.Equal(BetActionStatus.Accepted, matchState.OpenBet(playerId, OneCardBet));
+
+            while (matchState.Phase == RoundPhase.Betting)
+            {
+                Assert.Equal(BetActionStatus.Accepted, matchState.WithdrawFromBet(matchState.PlayerInTurn.PlayerId));
+            }
+
+            Assert.Equal(ChallengeRevealStatus.ChallengeSucceeded,
+                matchState.RevealCard(playerId, playerId, _startUtc));
+        }
+
+        private static void PlaceSafeCardsUntilTurnOf(MatchState matchState, int playerId)
+        {
+            while (matchState.PlayerInTurn.PlayerId != playerId)
+            {
+                Assert.Equal(CardPlacementStatus.Placed,
+                    matchState.PlaceCard(matchState.PlayerInTurn.PlayerId, CardKind.Safe));
+            }
+        }
+
+        private static PlayerExit CreateDefinitiveDisconnection(int startedAfterSeconds)
+        {
+            DateTime startedAtUtc = _startUtc.AddSeconds(startedAfterSeconds);
+            Assert.True(PlayerExit.TryCreateDisconnection(startedAtUtc, startedAtUtc.AddSeconds(GraceSeconds),
+                out PlayerExit exit));
+
+            return exit;
+        }
+
+        private static int PickFirstIndex(int count)
+        {
+            return FirstIndex;
         }
     }
 }

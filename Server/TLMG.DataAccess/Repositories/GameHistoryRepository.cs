@@ -444,13 +444,20 @@ namespace TLMG.DataAccess.Repositories
         {
             bool hasLeft = participantRecord.FinalStatus == GameParticipantFinalStatus.Abandoned
                 || participantRecord.FinalStatus == GameParticipantFinalStatus.Kicked;
-            bool hasValidExit = hasLeft == participantRecord.LeftAtUtc.HasValue;
+            bool hasExitDate = participantRecord.LeftAtUtc.HasValue;
+            bool isDisconnectedWinner = participantRecord.FinalStatus == GameParticipantFinalStatus.Winner
+                && hasExitDate;
+            bool hasValidExit = hasLeft == hasExitDate || isDisconnectedWinner;
+
+            if (hasValidExit && hasExitDate)
+            {
+                hasValidExit = participantRecord.LeftAtUtc.Value.Kind == DateTimeKind.Utc
+                    && participantRecord.LeftAtUtc.Value <= endedAtUtc;
+            }
 
             if (hasValidExit && hasLeft)
             {
-                hasValidExit = participantRecord.LeftAtUtc.Value.Kind == DateTimeKind.Utc
-                    && participantRecord.LeftAtUtc.Value <= endedAtUtc
-                    && participantRecord.Points == ValidationRules.InitialStatisticValue;
+                hasValidExit = participantRecord.Points == ValidationRules.InitialStatisticValue;
             }
 
             return hasValidExit;

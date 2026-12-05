@@ -322,6 +322,35 @@ namespace TLMG.Services.Tests
             Assert.All(view.FinalStandings.Where(row => row.UserId != First), row => Assert.Equal(0, row.Points));
         }
 
+        [Fact]
+        public void CreateMatchView_AfterDisconnectionsWithUniqueLeader_ProjectsLeaderFirst()
+        {
+            MatchState match = MatchStateScenarios.ReachDisconnectionFinish(First);
+            MatchViewContext context = MatchStateScenarios.CreateContext(match, null, Array.Empty<int>());
+
+            MatchView view = MatchViewHelper.CreateMatchView(context, Third);
+
+            Assert.Equal(MatchRoundPhase.MatchFinished, view.Phase);
+            Assert.Equal(First, view.WinnerUserId);
+            Assert.Equal(new[] { First, Third, Second }, view.FinalStandings.Select(row => row.UserId));
+            Assert.Equal(new[] { 3, 1, 0 }, view.FinalStandings.Select(row => row.Points));
+            Assert.True(view.Players.Single(player => player.UserId == First).HasLeftMatch);
+        }
+
+        [Fact]
+        public void CreateMatchView_AfterDisconnectionsWithoutProgress_ProjectsNoWinnerNorStandings()
+        {
+            MatchState match = MatchStateScenarios.ReachDisconnectionFinish();
+            MatchViewContext context = MatchStateScenarios.CreateContext(match, null, Array.Empty<int>());
+
+            MatchView view = MatchViewHelper.CreateMatchView(context, Third);
+
+            Assert.Equal(MatchRoundPhase.MatchFinished, view.Phase);
+            Assert.Equal(NoUserId, view.WinnerUserId);
+            Assert.Null(view.FinalStandings);
+            Assert.False(view.CanPlaceCard);
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

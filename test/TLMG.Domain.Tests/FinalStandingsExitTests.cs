@@ -25,6 +25,7 @@ namespace TLMG.Domain.Tests
         private const int FirstPosition = 1;
         private const int NoChallenges = 0;
         private const int OneChallenge = 1;
+        private const int NoPlayerId = 0;
         private const int GraceSeconds = 15;
         private const int FirstDisconnectionSeconds = 60;
         private const int SecondDisconnectionSeconds = 120;
@@ -65,6 +66,7 @@ namespace TLMG.Domain.Tests
 
             Assert.Equal(PlayerExitStatus.MatchFinished, status);
             Assert.True(match.HasEndedByCollectiveAbandonment);
+            Assert.False(match.WasCancelledByDisconnections);
             Assert.Null(match.Winner);
             AssertStandings(result, new[] { PlayerDId, PlayerCId, PlayerAId, PlayerBId },
                 new[] { expectedFirstPoints, 2, 0, 0 });
@@ -83,18 +85,210 @@ namespace TLMG.Domain.Tests
                 new[] { PlayerAId, PlayerBId, PlayerCId }, new[] { 0, 0, 0 });
         }
 
-        [Fact]
-        public void RemoveSimultaneousPlayers_WithOneSurvivor_DeclaresWinner()
+        [Theory]
+        [InlineData(NoPlayerId)]
+        [InlineData(PlayerAId)]
+        [InlineData(PlayerBId)]
+        public void RemoveSimultaneousPlayers_WithOneSurvivor_DecidesByCompetitiveProgress(int leaderId)
         {
             MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            if (leaderId != NoPlayerId)
+            {
+                WinChallenge(match, leaderId);
+            }
+
             Dictionary<int, PlayerExit> exits = new[] { PlayerCId, PlayerBId }.ToDictionary(id => id,
                 id => CreateDisconnectionExit(_firstDisconnectionUtc, _firstGraceEndUtc));
 
             PlayerExitStatus status = match.RemoveSimultaneousPlayers(exits, PickFirstCard);
 
             Assert.Equal(PlayerExitStatus.MatchFinished, status);
-            Assert.Equal(PlayerAId, match.Winner.PlayerId);
+            Assert.Equal(leaderId, match.Winner?.PlayerId ?? NoPlayerId);
+            Assert.Equal(leaderId == NoPlayerId, match.WasCancelledByDisconnections);
             Assert.False(match.HasEndedByCollectiveAbandonment);
+        }
+
+        [Fact]
+        public void CalculateFromMatch_ScenarioF03LeaderDisconnectsBeforeSecondPlayer_RanksLeaderSurvivorAndLeaver()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            WinChallenge(match, PlayerAId);
+            DisconnectDefinitively(match, PlayerAId, _firstDisconnectionUtc);
+
+            PlayerExitStatus status = DisconnectDefinitively(match, PlayerBId, _secondDisconnectionUtc);
+            FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
+
+            Assert.Equal(PlayerExitStatus.MatchFinished, status);
+            Assert.Equal(PlayerAId, match.Winner.PlayerId);
+            Assert.True(match.Winner.HasLeftMatch);
+            Assert.Equal(PlayerExitCause.Disconnection, match.Winner.Exit.Cause);
+            Assert.Equal(OneChallenge, match.Winner.SuccessfulChallengeCount);
+            Assert.False(match.WasCancelledByDisconnections);
+            Assert.False(match.HasEndedByCollectiveAbandonment);
+            AssertStandings(finalStandings, new[] { PlayerAId, PlayerCId, PlayerBId }, new[] { 3, 1, 0 });
+        }
+
+        [Theory]
+        [InlineData(PlayerBId, PlayerAId, PlayerCId)]
+        [InlineData(PlayerAId, PlayerCId, PlayerBId)]
+        [InlineData(PlayerCId, PlayerAId, PlayerBId)]
+        [InlineData(PlayerBId, PlayerCId, PlayerCId)]
+        [InlineData(PlayerCId, PlayerBId, PlayerBId)]
+        public void RemovePlayer_WithUniqueLeaderInAnyDisconnectionOrder_DeclaresLeaderWinner(int firstLeavingId,
+            int secondLeavingId, int expectedSecondId)
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            WinChallenge(match, PlayerAId);
+            DisconnectDefinitively(match, firstLeavingId, _firstDisconnectionUtc);
+
+            PlayerExitStatus status = DisconnectDefinitively(match, secondLeavingId, _secondDisconnectionUtc);
+            FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
+
+            Assert.Equal(PlayerExitStatus.MatchFinished, status);
+            Assert.Equal(PlayerAId, match.Winner.PlayerId);
+            Assert.Equal(FinalStandingsStatus.Calculated, finalStandings.Status);
+            int expectedThirdId = new[] { PlayerBId, PlayerCId }.Single(id => id != expectedSecondId);
+            Assert.Equal(new[] { PlayerAId, expectedSecondId, expectedThirdId },
+                finalStandings.Standings.Select(standing => standing.PlayerId));
+            Assert.Equal(match.Winner.PlayerId, finalStandings.Standings.First().PlayerId);
+        }
+
+        [Fact]
+        public void CalculateFromMatch_DisconnectedLeaderWithEliminatedPlayer_KeepsExistingSecondaryCriteria()
+        {
+            MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId, PlayerDId);
+            EliminateOnOwnCat(match, PlayerDId);
+            WinChallenge(match, PlayerAId);
+            DisconnectDefinitively(match, PlayerAId, _firstDisconnectionUtc);
+
+            DisconnectDefinitively(match, PlayerBId, _secondDisconnectionUtc);
+            FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
+
+            Assert.Equal(PlayerAId, match.Winner.PlayerId);
+            AssertStandings(finalStandings, new[] { PlayerAId, PlayerCId, PlayerDId, PlayerBId },
+                new[] { 4, 2, 1, 0 });
+        }
+
+        [Fact]
+        public void CalculateFromMatch_DisconnectedGuestLeader_WinsWithoutPoints()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            WinChallenge(match, PlayerAId);
+            DisconnectDefinitively(match, PlayerAId, _firstDisconnectionUtc);
+            DisconnectDefinitively(match, PlayerBId, _secondDisconnectionUtc);
+
+            FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, new[] { PlayerAId });
+
+            Assert.Equal(PlayerAId, match.Winner.PlayerId);
+            AssertStandings(finalStandings, new[] { PlayerAId, PlayerCId, PlayerBId }, new[] { 0, 1, 0 });
+        }
+
+        [Theory]
+        [InlineData(PlayerBId)]
+        [InlineData(PlayerCId)]
+        public void RemovePlayer_WhenTopProgressIsTiedAfterDisconnections_CancelsWithoutWinner(int secondLeaderId)
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            WinChallenge(match, PlayerAId);
+            WinChallenge(match, secondLeaderId);
+            DisconnectDefinitively(match, PlayerAId, _firstDisconnectionUtc);
+
+            PlayerExitStatus status = DisconnectDefinitively(match, PlayerBId, _secondDisconnectionUtc);
+
+            AssertCancelledByDisconnections(match, status);
+        }
+
+        [Fact]
+        public void RemovePlayer_WhenNoContenderHasProgressAfterDisconnections_CancelsWithoutWinner()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            DisconnectDefinitively(match, PlayerAId, _firstDisconnectionUtc);
+
+            PlayerExitStatus status = DisconnectDefinitively(match, PlayerBId, _secondDisconnectionUtc);
+
+            AssertCancelledByDisconnections(match, status);
+        }
+
+        [Fact]
+        public void RemovePlayer_DisconnectionWithTiedLeadersAndPlayersRemaining_ContinuesTheMatch()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            WinChallenge(match, PlayerAId);
+            WinChallenge(match, PlayerBId);
+
+            PlayerExitStatus status = DisconnectDefinitively(match, PlayerCId, _firstDisconnectionUtc);
+
+            Assert.Equal(PlayerExitStatus.RoundRestarted, status);
+            Assert.Equal(RoundPhase.PlacingCards, match.Phase);
+            Assert.Null(match.Winner);
+            Assert.False(match.WasCancelledByDisconnections);
+            Assert.Equal(FinalStandingsStatus.MatchNotFinished,
+                FinalStandings.CalculateFromMatch(match, _noGuests).Status);
+        }
+
+        [Fact]
+        public void RemovePlayer_AfterNormalVictory_KeepsWinnerAndStandings()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            WinChallenge(match, PlayerAId);
+            DisconnectDefinitively(match, PlayerBId, _firstDisconnectionUtc);
+            WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
+
+            PlayerExitStatus status = DisconnectDefinitively(match, PlayerCId, _secondDisconnectionUtc);
+            FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
+
+            Assert.Equal(PlayerExitStatus.MatchAlreadyFinished, status);
+            Assert.Equal(PlayerAId, match.Winner.PlayerId);
+            Assert.False(GetPlayer(match, PlayerCId).HasLeftMatch);
+            Assert.False(match.WasCancelledByDisconnections);
+            AssertStandings(finalStandings, new[] { PlayerAId, PlayerCId, PlayerBId }, new[] { 3, 1, 0 });
+        }
+
+        [Theory]
+        [InlineData(PlayerExitCause.Voluntary, true)]
+        [InlineData(PlayerExitCause.VotedOut, true)]
+        [InlineData(PlayerExitCause.Sanctioned, true)]
+        [InlineData(PlayerExitCause.Voluntary, false)]
+        [InlineData(PlayerExitCause.VotedOut, false)]
+        [InlineData(PlayerExitCause.Sanctioned, false)]
+        public void RemovePlayer_WhenLeaderLeftByRestrictedCause_ExcludesHimFromVictory(PlayerExitCause cause,
+            bool hasSurvivorProgress)
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            WinChallenge(match, PlayerAId);
+            if (hasSurvivorProgress)
+            {
+                WinChallenge(match, PlayerCId);
+            }
+
+            match.RemovePlayer(PlayerAId, CreateRestrictedExit(cause, _firstDisconnectionUtc), PickFirstCard);
+            PlayerExitStatus status = DisconnectDefinitively(match, PlayerBId, _secondDisconnectionUtc);
+
+            Assert.Equal(PlayerExitStatus.MatchFinished, status);
+            Assert.Equal(cause, GetPlayer(match, PlayerAId).Exit.Cause);
+            Assert.Equal(hasSurvivorProgress, match.Winner != null && match.Winner.PlayerId == PlayerCId);
+            Assert.Equal(!hasSurvivorProgress, match.WasCancelledByDisconnections);
+            if (hasSurvivorProgress)
+            {
+                AssertStandings(FinalStandings.CalculateFromMatch(match, _noGuests),
+                    new[] { PlayerCId, PlayerBId, PlayerAId }, new[] { 3, 0, 0 });
+            }
+        }
+
+        [Fact]
+        public void RemovePlayer_WhenEliminationEndsMatchAfterLeaderDisconnection_KeepsLastPlayerVictory()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            WinChallenge(match, PlayerAId);
+            DisconnectDefinitively(match, PlayerAId, _firstDisconnectionUtc);
+
+            EliminateOnOwnCat(match, PlayerBId);
+            FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
+
+            Assert.Equal(RoundPhase.MatchFinished, match.Phase);
+            Assert.Equal(PlayerCId, match.Winner.PlayerId);
+            Assert.False(match.WasCancelledByDisconnections);
+            AssertStandings(finalStandings, new[] { PlayerCId, PlayerBId, PlayerAId }, new[] { 3, 1, 0 });
         }
 
 
@@ -401,6 +595,48 @@ namespace TLMG.Domain.Tests
         {
             Assert.True(PlayerExit.TryCreateDisconnection(startedAtUtc, effectiveAtUtc, out PlayerExit exit));
             return exit;
+        }
+
+        private static PlayerExitStatus DisconnectDefinitively(MatchState match, int playerId, DateTime startedAtUtc)
+        {
+            PlayerExit exit = CreateDisconnectionExit(startedAtUtc, startedAtUtc.AddSeconds(GraceSeconds));
+
+            return match.RemovePlayer(playerId, exit, PickFirstCard);
+        }
+
+        private static PlayerExit CreateRestrictedExit(PlayerExitCause cause, DateTime atUtc)
+        {
+            PlayerExit exit;
+            bool isCreated;
+
+            if (cause == PlayerExitCause.VotedOut)
+            {
+                isCreated = PlayerExit.TryCreateVotedOut(atUtc, out exit);
+            }
+            else if (cause == PlayerExitCause.Sanctioned)
+            {
+                isCreated = PlayerExit.TryCreateSanctioned(atUtc, out exit);
+            }
+            else
+            {
+                isCreated = PlayerExit.TryCreateVoluntary(atUtc, out exit);
+            }
+
+            Assert.True(isCreated);
+            return exit;
+        }
+
+        private static void AssertCancelledByDisconnections(MatchState match, PlayerExitStatus status)
+        {
+            FinalStandings finalStandings = FinalStandings.CalculateFromMatch(match, _noGuests);
+
+            Assert.Equal(PlayerExitStatus.MatchFinished, status);
+            Assert.Equal(RoundPhase.MatchFinished, match.Phase);
+            Assert.Null(match.Winner);
+            Assert.True(match.WasCancelledByDisconnections);
+            Assert.False(match.HasEndedByCollectiveAbandonment);
+            Assert.Equal(FinalStandingsStatus.MatchCancelled, finalStandings.Status);
+            Assert.Empty(finalStandings.Standings);
         }
     }
 }

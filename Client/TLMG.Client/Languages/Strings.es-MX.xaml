@@ -429,7 +429,7 @@
     <sys:String x:Key="GameOver_VictoryNoticeTitle" xml:space="preserve">¡Partida terminada!</sys:String>
     <sys:String x:Key="GameOver_VictoryNoticeBody" xml:space="preserve"> ganó la partida.</sys:String>
     <sys:String x:Key="GameOver_StandingsUnavailable" xml:space="preserve">Clasificación no disponible.</sys:String>
-    <sys:String x:Key="GameOver_CollectiveAbandonment">La partida terminó por abandono colectivo.</sys:String>
+    <sys:String x:Key="GameOver_CollectiveAbandonment">La partida terminó sin ganador.</sys:String>
     <sys:String x:Key="GameOver_NoWinnerAvailable" xml:space="preserve">Información del ganador no disponible.</sys:String>
     <sys:String x:Key="Dialog_Yes">Sí</sys:String>
     <sys:String x:Key="Dialog_No">No</sys:String>

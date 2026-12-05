@@ -429,7 +429,7 @@
     <sys:String x:Key="GameOver_VictoryNoticeTitle" xml:space="preserve">Match finished!</sys:String>
     <sys:String x:Key="GameOver_VictoryNoticeBody" xml:space="preserve"> won the match.</sys:String>
     <sys:String x:Key="GameOver_StandingsUnavailable" xml:space="preserve">Standings are unavailable.</sys:String>
-    <sys:String x:Key="GameOver_CollectiveAbandonment">The match ended because all remaining players left.</sys:String>
+    <sys:String x:Key="GameOver_CollectiveAbandonment">The match ended without a winner.</sys:String>
     <sys:String x:Key="GameOver_NoWinnerAvailable" xml:space="preserve">Winner information is unavailable.</sys:String>
     <sys:String x:Key="Dialog_Yes">Yes</sys:String>
     <sys:String x:Key="Dialog_No">No</sys:String>

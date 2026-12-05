@@ -18,6 +18,8 @@ namespace TLMG.Domain.Engine
 
         InvalidCountedPlayerCount,
 
-        InvalidPosition
+        InvalidPosition,
+
+        MatchCancelled
     }
 }

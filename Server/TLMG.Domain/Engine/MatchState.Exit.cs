@@ -11,8 +11,13 @@ namespace TLMG.Domain.Engine
         private const int NoRemainingPlayers = 0;
         private const int FirstLeavingPlayerIndex = 0;
         private const int SingleEffectiveTimeCount = 1;
+        private const int NoSuccessfulChallenges = 0;
+        private const int SingleLeaderCount = 1;
 
-        public bool HasEndedByCollectiveAbandonment => Phase == RoundPhase.MatchFinished && Winner == null;
+        public bool HasEndedByCollectiveAbandonment => Phase == RoundPhase.MatchFinished && Winner == null
+            && !WasCancelledByDisconnections;
+
+        public bool WasCancelledByDisconnections { get; private set; }
 
         public PlayerExitStatus RemovePlayer(int playerId, PlayerExit exit, Func<int, int> chooseRandomCardIndex)
         {
@@ -193,7 +198,7 @@ namespace TLMG.Domain.Engine
             {
                 PendingPunishment = null;
                 DiscardRoundInProgress();
-                FinishWithLastPlayerInPlay();
+                FinishAfterLastExit(leavingPlayer);
                 exitStatus = PlayerExitStatus.MatchFinished;
             }
             else if (Phase == RoundPhase.PunishmentPending)
@@ -231,6 +236,45 @@ namespace TLMG.Domain.Engine
             }
 
             return exitStatus;
+        }
+
+        private void FinishAfterLastExit(MatchPlayer leavingPlayer)
+        {
+            if (leavingPlayer.Exit.Cause == PlayerExitCause.Disconnection)
+            {
+                FinishByCompetitiveProgress();
+            }
+            else
+            {
+                FinishWithLastPlayerInPlay();
+            }
+        }
+
+        private void FinishByCompetitiveProgress()
+        {
+            MatchPlayer[] contenders = _players.Where(IsProgressContender).ToArray();
+            int highestChallengeCount = contenders.Max(player => player.SuccessfulChallengeCount);
+            MatchPlayer[] leaders = contenders
+                .Where(player => player.SuccessfulChallengeCount == highestChallengeCount)
+                .ToArray();
+            bool hasSingleLeader = highestChallengeCount > NoSuccessfulChallenges
+                && leaders.Length == SingleLeaderCount;
+
+            if (hasSingleLeader)
+            {
+                Winner = leaders.Single();
+            }
+
+            WasCancelledByDisconnections = !hasSingleLeader;
+            Phase = RoundPhase.MatchFinished;
+        }
+
+        private static bool IsProgressContender(MatchPlayer player)
+        {
+            bool isContender = player.IsInPlay
+                || (player.HasLeftMatch && player.Exit.Cause == PlayerExitCause.Disconnection);
+
+            return isContender;
         }
 
         private bool IsActiveChooserOnly(MatchPlayer leavingPlayer)

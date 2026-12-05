@@ -83,7 +83,11 @@ namespace TLMG.Services.Sessions
         {
             GameParticipantFinalStatus participantFinalStatus = GameParticipantFinalStatus.Unclassified;
 
-            if (player.HasLeftMatch)
+            if (!isAbandoned && ReferenceEquals(matchState.Winner, player))
+            {
+                participantFinalStatus = GameParticipantFinalStatus.Winner;
+            }
+            else if (player.HasLeftMatch)
             {
                 PlayerExitCause cause = player.Exit.Cause;
 
@@ -98,11 +102,7 @@ namespace TLMG.Services.Sessions
             }
             else if (!isAbandoned)
             {
-                if (ReferenceEquals(matchState.Winner, player))
-                {
-                    participantFinalStatus = GameParticipantFinalStatus.Winner;
-                }
-                else if (player.IsEliminated)
+                if (player.IsEliminated)
                 {
                     participantFinalStatus = GameParticipantFinalStatus.Eliminated;
                 }

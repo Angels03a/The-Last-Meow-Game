@@ -28,9 +28,9 @@ namespace TLMG.Domain.Engine
             FinalStandingsStatus status = ValidateGuests(match, guestPlayerIds, out HashSet<int> guestIds);
             IReadOnlyList<PlayerStanding> standings = new List<PlayerStanding>();
 
-            if (status == FinalStandingsStatus.Calculated && match.Phase != RoundPhase.MatchFinished)
+            if (status == FinalStandingsStatus.Calculated)
             {
-                status = FinalStandingsStatus.MatchNotFinished;
+                status = ValidateRankableMatch(match);
             }
 
             if (status == FinalStandingsStatus.Calculated)
@@ -91,7 +91,7 @@ namespace TLMG.Domain.Engine
                 .ThenBy(player => player.LastSuccessfulChallengeSequence));
             playersByPosition.AddRange(match.EliminatedPlayers.Reverse());
             playersByPosition.AddRange(match.Players
-                .Where(player => player.HasLeftMatch)
+                .Where(player => player.HasLeftMatch && !ReferenceEquals(player, match.Winner))
                 .OrderByDescending(player => player.Exit.EffectiveAtUtc)
                 .ThenByDescending(player => player.Exit.StartedAtUtc));
 
@@ -103,7 +103,7 @@ namespace TLMG.Domain.Engine
         {
             List<MatchPlayer> playersByPosition = OrderPlayersByPosition(match);
             List<PlayerStanding> calculatedStandings = new List<PlayerStanding>();
-            int countedPlayerCount = match.Players.Count(player => !player.HasLeftMatch);
+            int countedPlayerCount = match.Players.Count(player => IsCountedPlayer(match, player));
             FinalStandingsStatus status = FinalStandingsStatus.NotCalculated;
             bool hasValidStandings = true;
             int playerIndex = 0;
@@ -114,7 +114,7 @@ namespace TLMG.Domain.Engine
                 int position = calculatedStandings.Count + FirstPosition;
                 int points = GuestPoints;
 
-                if (!player.HasLeftMatch && !guestIds.Contains(player.PlayerId))
+                if (IsCountedPlayer(match, player) && !guestIds.Contains(player.PlayerId))
                 {
                     FinalStandingsStatus pointsStatus =
                         ValidatePointsArguments(position, countedPlayerCount, match.ModeRules);
@@ -148,6 +148,29 @@ namespace TLMG.Domain.Engine
             }
 
             return status;
+        }
+
+        private static FinalStandingsStatus ValidateRankableMatch(MatchState match)
+        {
+            FinalStandingsStatus status = FinalStandingsStatus.Calculated;
+
+            if (match.Phase != RoundPhase.MatchFinished)
+            {
+                status = FinalStandingsStatus.MatchNotFinished;
+            }
+            else if (match.WasCancelledByDisconnections)
+            {
+                status = FinalStandingsStatus.MatchCancelled;
+            }
+
+            return status;
+        }
+
+        private static bool IsCountedPlayer(MatchState match, MatchPlayer player)
+        {
+            bool isCounted = !player.HasLeftMatch || ReferenceEquals(player, match.Winner);
+
+            return isCounted;
         }
 
         private static FinalStandingsStatus ValidateGuests(MatchState match, IEnumerable<int> guestPlayerIds,

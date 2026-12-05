@@ -7,6 +7,7 @@ using Xunit;
 using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
 using TLMG.Domain.Engine;
+using TLMG.Domain.Repositories;
 using TLMG.Services.Lobby;
 using TLMG.Services.Match;
 using TLMG.Services.Sessions;
@@ -27,6 +28,8 @@ namespace TLMG.Services.Tests
         private const int OrphanLimitSeconds = 30;
         private const int OrphanUserId = 1;
         private const int UnrelatedUserId = 90;
+        private const int NoUserId = 0;
+        private const int OneSuccessfulChallenge = 1;
 
         [Theory]
         [InlineData(DateTimeKind.Unspecified)]
@@ -277,6 +280,82 @@ namespace TLMG.Services.Tests
             Assert.Equal(before.RoundNumber, recovered.RoundNumber);
             Assert.Equal(before.OwnHandCards, recovered.OwnHandCards);
             Assert.False(recovered.Players.Single(player => player.UserId == userId).HasLeftMatch);
+        }
+
+        [Fact]
+        public void SubscribeToMatch_WithinGraceAfterWinningAChallenge_KeepsTheProgress()
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
+            scenario.SubscribeAll();
+            int userId = scenario.CreatorUserId;
+            scenario.WinRoundWithABetOfOne();
+            Assert.True(scenario.CloseMatchChannelOf(userId));
+            scenario.Clock.Advance(TimeSpan.FromSeconds(GraceSeconds - 1));
+
+            MatchDelivery recovery = scenario.Subscribe(userId);
+
+            MatchView recovered = recovery.ViewDeliveries.Single(
+                viewDelivery => viewDelivery.Callback == scenario.CallbackOf(userId))
+                .MatchView;
+            MatchPlayerView leader = recovered.Players.Single(player => player.UserId == userId);
+            Assert.True(recovery.IsSuccess);
+            Assert.False(leader.HasLeftMatch);
+            Assert.Equal(OneSuccessfulChallenge, leader.SuccessfulChallengeCount);
+            Assert.NotEqual(MatchRoundPhase.MatchFinished, recovered.Phase);
+        }
+
+        [Fact]
+        public void SubscribeToMatch_AfterLeaderAndSecondPlayerGraceEnded_DeclaresLeaderAndPersistsOnce()
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
+            scenario.SubscribeAll();
+            MatchHistoryStub history = AttachRegisteredHistory(scenario);
+            int leaderUserId = scenario.UserIds[0];
+            int secondUserId = scenario.UserIds[1];
+            int survivorUserId = scenario.UserIds[2];
+            scenario.WinRoundWithABetOfOne();
+            ExpireGraceOf(scenario, leaderUserId, survivorUserId);
+            ExpireGraceOf(scenario, secondUserId, survivorUserId);
+
+            MatchView view = scenario.ReadViewAs(survivorUserId);
+            scenario.Registry.EvaluateConnectionDeadlines();
+
+            GameFinalization finalization = Assert.Single(history.Finalizations);
+            GameParticipantRecord winnerRecord = finalization.Participants.Single(
+                record => record.FinalStatus == GameParticipantFinalStatus.Winner);
+            Assert.Equal(MatchRoundPhase.MatchFinished, view.Phase);
+            Assert.Equal(leaderUserId, view.WinnerUserId);
+            Assert.Equal(new[] { leaderUserId, survivorUserId, secondUserId },
+                view.FinalStandings.Select(row => row.UserId));
+            Assert.Equal(new[] { 3, 1, 0 }, view.FinalStandings.Select(row => row.Points));
+            Assert.False(finalization.IsAbandoned);
+            Assert.Equal(leaderUserId, winnerRecord.UserId);
+            Assert.Equal(view.FinalStandings[0].Position, winnerRecord.Position);
+            Assert.Equal(view.FinalStandings[0].Points, winnerRecord.Points);
+            Assert.NotNull(winnerRecord.LeftAtUtc);
+        }
+
+        [Fact]
+        public void SubscribeToMatch_AfterTwoGraceEndsWithoutProgress_CancelsWithoutWinnerOrPoints()
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
+            scenario.SubscribeAll();
+            MatchHistoryStub history = AttachRegisteredHistory(scenario);
+            int survivorUserId = scenario.UserIds[2];
+            ExpireGraceOf(scenario, scenario.UserIds[0], survivorUserId);
+            ExpireGraceOf(scenario, scenario.UserIds[1], survivorUserId);
+
+            MatchView view = scenario.ReadViewAs(survivorUserId);
+
+            GameFinalization finalization = Assert.Single(history.Finalizations);
+            Assert.Equal(MatchRoundPhase.MatchFinished, view.Phase);
+            Assert.Equal(NoUserId, view.WinnerUserId);
+            Assert.Null(view.FinalStandings);
+            Assert.True(finalization.IsAbandoned);
+            Assert.All(finalization.Participants, record => Assert.Null(record.Position));
+            Assert.All(finalization.Participants, record => Assert.Equal(0, record.Points));
+            Assert.DoesNotContain(finalization.Participants,
+                record => record.FinalStatus == GameParticipantFinalStatus.Winner);
         }
 
         [Fact]
@@ -720,6 +799,22 @@ namespace TLMG.Services.Tests
             Assert.Equal(before.Version, after.Version);
             Assert.Equal(before.FinalStandings.Select(row => (row.UserId, row.Position, row.Points)),
                 after.FinalStandings.Select(row => (row.UserId, row.Position, row.Points)));
+        }
+
+        private static MatchHistoryStub AttachRegisteredHistory(MatchPlayScenario scenario)
+        {
+            MatchHistoryStub history = new MatchHistoryStub();
+            history.RegisterStartedMatch(new GameRegistration { MatchId = scenario.MatchId });
+            scenario.Registry.ConfigureMatchHistory(history);
+
+            return history;
+        }
+
+        private static void ExpireGraceOf(MatchPlayScenario scenario, int disconnectedUserId, int observerUserId)
+        {
+            Assert.True(scenario.CloseMatchChannelOf(disconnectedUserId));
+            scenario.Clock.Advance(TimeSpan.FromSeconds(GraceSeconds));
+            scenario.ReadViewAs(observerUserId);
         }
 
         private static void CloseEveryMatchChannel(MatchPlayScenario scenario)
