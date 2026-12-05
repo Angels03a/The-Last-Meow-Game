@@ -4,13 +4,59 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:TLMG.Client"
+        xmlns:views="clr-namespace:TLMG.Client.Views"
         mc:Ignorable="d"
         Title="{DynamicResource MainWindow_Title}"
         Height="600"
         Width="900"
         Background="#0D0D12"
         WindowStartupLocation="CenterScreen">
-    <ContentControl Content="{Binding CurrentScreen}"
-                    HorizontalContentAlignment="Stretch"
-                    VerticalContentAlignment="Stretch" />
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/TLMG.Client;component/Styles/GlobalStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        </ResourceDictionary>
+    </Window.Resources>
+    <Grid>
+        <ContentControl Content="{Binding CurrentScreen}"
+                        IsEnabled="{Binding IsScreenInteractive}"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch" />
+        <Grid x:Name="grdServerRecovery" Background="#CC0D0D12" Panel.ZIndex="100"
+              Visibility="{Binding IsServerRecoveryVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Border Background="{StaticResource Brush_BackgroundDeep}" BorderBrush="{StaticResource Brush_Border}"
+                    BorderThickness="1" Padding="28" MaxWidth="480"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Recovery_GeneralTitle}"
+                               Style="{StaticResource TitleMediumTextStyle}" TextWrapping="Wrap" Margin="0,0,0,16" />
+                    <TextBlock Text="{Binding ServerRecoveryMessage}" Foreground="{StaticResource Brush_TextPrimary}"
+                               FontSize="17" TextWrapping="Wrap" Margin="0,0,0,12" />
+                    <TextBlock Text="{Binding ServerRecoveryCountdown}" Foreground="{StaticResource Brush_TextMuted}"
+                               FontSize="15" Margin="0,0,0,24" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="btnStopServerRecovery" Content="{DynamicResource Recovery_Stop}"
+                                Style="{StaticResource OutlineButtonStyle}" MinWidth="90" Padding="12,7"
+                                Command="{Binding StopServerRecoveryCommand}"
+                                Visibility="{Binding IsServerRecoveryStopVisible,
+                                    Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <Button x:Name="btnRejectServerRecovery" Content="{DynamicResource Dialog_No}"
+                                Style="{StaticResource OutlineButtonStyle}" MinWidth="90" Margin="0,0,12,0"
+                                Padding="12,7" Command="{Binding StopServerRecoveryCommand}"
+                                Visibility="{Binding IsServerRecoveryDecisionVisible,
+                                    Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <Button x:Name="btnContinueServerRecovery" Content="{DynamicResource Dialog_Yes}"
+                                Style="{StaticResource PrimaryButtonStyle}" MinWidth="90" Padding="12,7"
+                                Command="{Binding ContinueServerRecoveryCommand}"
+                                Visibility="{Binding IsServerRecoveryDecisionVisible,
+                                    Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+        <views:NotificationPresenter HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12,30,12,0"
+                                     Panel.ZIndex="101" Notification="{Binding ServerRecoveryNotification}" />
+    </Grid>
 </Window>

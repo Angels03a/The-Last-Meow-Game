@@ -48,6 +48,8 @@ namespace TLMG.Client.Communication
             if (Until.HasValue)
             {
                 Until = null;
+                Context = null;
+                LobbyUntil = null;
                 IsExhausted = true;
                 Changed?.Invoke(_eventSender, EventArgs.Empty);
             }

@@ -21,6 +21,8 @@ namespace TLMG.Client.Communication
         private readonly LobbyRecovery _lobbyRecovery;
         private readonly RecoveryCoordinator _recoveryCoordinator;
         private readonly RecoveryContextConnection _recoveryContextConnection;
+        private readonly ServerRecoveryState _serverRecoveryState;
+        private readonly ServerRecovery _serverRecovery;
         private readonly FriendsState _friendsState = new FriendsState();
         private readonly ModerationConnection _moderationConnection;
         private readonly ModerationChannel _moderationChannel;
@@ -86,9 +88,20 @@ namespace TLMG.Client.Communication
                 _lobbyRecovery.Complete(result);
             }
 
-            void DisconnectAndNotifyConnectionLost()
+            void DisconnectInvalidSession()
             {
-                _sessionLifecycle.DisconnectAndNotifyConnectionLost();
+                _sessionLifecycle.DisconnectAndNotify(SessionState.InvalidSessionErrorKey);
+            }
+
+            void EndRecoveredSession(string messageKey)
+            {
+                _sessionLifecycle.DisconnectAndNotify(messageKey);
+            }
+
+            void RestoreSecondaryLinks()
+            {
+                _friendsSubscription.RequestRecovery();
+                _chatConnection.RecoveryAttempts = NoRecoveryAttempts;
             }
 
             void ResetChatRecoveryAttempts()
@@ -134,6 +147,7 @@ namespace TLMG.Client.Communication
             }
 
             _recoveryState = new MatchRecoveryState(this);
+            _serverRecoveryState = new ServerRecoveryState(this);
             _friendsChannel = new FriendsChannel(OnServerChannelEnded, ConnectionTimeouts.Open);
             _lobbyChannel = new LobbyChannel(OnServerChannelEnded, ConnectionTimeouts.Open);
             _matchChannel = new MatchChannel(OnMatchChannelEnded, ConnectionTimeouts.Open);
@@ -149,7 +163,7 @@ namespace TLMG.Client.Communication
             _invitations = new RoomInvitationConnection(this, _sessionState, _friendsChannel, _lobbyRoomState,
                 _recoveryState, _heartbeatClock, CloseFriends);
             _friendsSubscription = new FriendsSubscription(_friendsChannel, _friendsState, _invitations,
-                _heartbeatClock, CreateFriendsCallback, _sessionState);
+                _heartbeatClock, CreateFriendsCallback, _sessionState, RequestServerVerification);
             _friendsNotifications = new FriendsNotifications(this, _friendsState, _friendsSubscription);
             _friendsConnection = new FriendsConnection(_sessionState, _lobbyRoomState, _friendsChannel,
                 _friendsNotifications, _friendsSubscription);
@@ -160,28 +174,32 @@ namespace TLMG.Client.Communication
                 _heartbeatClock, _recoveryState, CompleteRecoveryLobby, CloseLobby, ClearRoom);
             _lobbyLifecycle = new LobbyLifecycle(_sessionState, _lobbyChannel, _lobbyRoomState, _recoveryState,
                 _matchState, _chatConnection, _matchSubscription, _lobbyMembershipNotifications,
-                CreateLobbyCallback, RequestRecovery, _moderationConnection.NotifyPlayerExpelled);
+                CreateLobbyCallback, RequestRecovery, _moderationConnection.NotifyPlayerExpelled,
+                RequestServerVerification);
             _lobbySettingsConnection = new LobbySettingsConnection(this, _sessionState, _lobbyChannel,
                 _lobbyRoomState, _lobbyLifecycle);
             _lobbyConnection = new LobbyConnection(_sessionState, _lobbyChannel, _lobbyRoomState,
                 _lobbySettingsConnection, _lobbyMembershipNotifications, _chatConnection, _heartbeatClock,
                 _invitations, _recoveryState, _lobbyLifecycle);
             _channelNotifications = new ChannelNotifications(interfaceDispatcher, _friendsChannel, _lobbyChannel,
-                _chatChannel, _matchSubscription, _friendsSubscription, _lobbyLifecycle, _chatConnection);
+                _chatChannel, _matchSubscription, _friendsSubscription, _lobbyLifecycle, _chatConnection,
+                RequestServerVerification);
             _heartbeatConnections = new HeartbeatConnections(_sessionState, _heartbeatClock, _friendsChannel,
                 _lobbyChannel, _chatChannel, _matchChannel, _friendsSubscription, _chatConnection,
-                _matchSubscription, _channelNotifications, DisconnectAndNotifyConnectionLost);
-            _recoveryContextConnection = new RecoveryContextConnection(_sessionState);
+                _matchSubscription, _channelNotifications, DisconnectInvalidSession, RequestServerVerification);
+            _recoveryContextConnection = new RecoveryContextConnection(_sessionState, interfaceDispatcher);
             _lobbyRecovery = new LobbyRecovery(_sessionState, _heartbeatClock, _recoveryState,
                 _lobbyRoomState, _lobbyChannel, _lobbyLifecycle.Open, _lobbyLifecycle.Close);
             _matchRecovery = new MatchRecovery(_sessionState, _heartbeatClock, _recoveryState,
                 _lobbyRoomState, _matchState, _matchSubscription, _lobbyRecovery,
-                _recoveryContextConnection, _lobbyLifecycle.ClearRoom, DisconnectAndNotifyConnectionLost,
+                _recoveryContextConnection, _lobbyLifecycle.ClearRoom, DisconnectInvalidSession,
                 _matchNotifications.PublishError);
+            _serverRecovery = new ServerRecovery(_sessionState, _heartbeatClock, _serverRecoveryState,
+                _recoveryContextConnection, _matchRecovery, RestoreSecondaryLinks, EndRecoveredSession);
             _matchConnection = new MatchConnection(_sessionState, _lobbyRoomState, _recoveryState, _matchRecovery,
                 _matchChannel, _matchState, _matchSubscription, _matchNotifications);
             _recoveryCoordinator = new RecoveryCoordinator(_sessionState, _recoveryState, _matchRecovery,
-                _matchState, _matchSubscription, _lobbyRoomState, _friendsSubscription, _chatChannel,
+                _serverRecovery, _matchState, _matchSubscription, _lobbyRoomState, _friendsSubscription, _chatChannel,
                 _chatConnection, _heartbeatConnections.Monitor, _invitations, _lobbyLifecycle.Close);
             _heartbeatSupervisor = new HeartbeatSupervisor(interfaceDispatcher, _heartbeatClock, _sessionState,
                 _heartbeatConnections.Monitor, _moderationChannel.CheckTimeout, _recoveryCoordinator.Advance,
@@ -216,7 +234,7 @@ namespace TLMG.Client.Communication
             remove { _lobbyRoomState.Changed -= value; }
         }
 
-        public event EventHandler ConnectionLost
+        public event EventHandler<ServerEventArgs<string>> ConnectionLost
         {
             add { _sessionLifecycle.ConnectionLost += value; }
             remove { _sessionLifecycle.ConnectionLost -= value; }
@@ -226,6 +244,17 @@ namespace TLMG.Client.Communication
         {
             add { _recoveryState.Changed += value; }
             remove { _recoveryState.Changed -= value; }
+        }
+
+        internal void RequestServerVerification()
+        {
+            _serverRecovery.RequestVerification();
+        }
+
+        internal event EventHandler ServerRecoveryChanged
+        {
+            add { _serverRecoveryState.Changed += value; }
+            remove { _serverRecoveryState.Changed -= value; }
         }
 
         internal event EventHandler<ServerEventArgs<MatchView>> MatchRecoveryReady
@@ -304,6 +333,19 @@ namespace TLMG.Client.Communication
         public bool IsMatchRecoveryPending { get { return _recoveryState.IsPending; } }
         public bool IsMatchRecoveryExhausted { get { return _recoveryState.IsExhausted; } }
 
+        public bool IsServerRecoveryActive { get { return _serverRecoveryState.IsActive; } }
+
+        internal ServerRecoveryPhase ServerRecoveryPhase { get { return _serverRecoveryState.Phase; } }
+
+        internal bool HasServerRecoveryLostMatch { get { return _serverRecoveryState.HasLostMatchContext; } }
+
+        internal bool HasServerRecoveryServerFault { get { return _serverRecoveryState.HasServerFault; } }
+
+        internal int ServerRecoveryRemainingSeconds
+        {
+            get { return _serverRecoveryState.GetRemainingSeconds(_heartbeatClock.ElapsedMilliseconds); }
+        }
+
         public bool IsChatSubscribed { get { return _chatConnection.IsSubscribed; } }
 
         public bool StartRegisteredSession(SessionAuthentication operationLogInResult)
@@ -344,6 +386,16 @@ namespace TLMG.Client.Communication
         public void RetryMatchRecovery()
         {
             _matchRecovery.Retry();
+        }
+
+        internal void ContinueServerRecovery()
+        {
+            _serverRecovery.Continue();
+        }
+
+        internal void StopServerRecovery()
+        {
+            _serverRecovery.Stop();
         }
 
         public SessionRecovery GetRecoveryContext()

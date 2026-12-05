@@ -1,4 +1,6 @@
-﻿using System.Windows;
+﻿using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
 
 using TLMG.Client.Models;
 using TLMG.Client.Views;
@@ -32,6 +34,19 @@ namespace TLMG.Client.Navigation
             bool hasConfirmed = ConfirmWithResult(messageKey, titleKey) == DialogResult.Yes;
 
             return hasConfirmed;
+        }
+
+        internal static void CloseOpenDialogs()
+        {
+            if (Application.Current != null)
+            {
+                List<GameDialogWindow> openDialogs = Application.Current.Windows.OfType<GameDialogWindow>().ToList();
+
+                foreach (GameDialogWindow openDialog in openDialogs)
+                {
+                    openDialog.Close();
+                }
+            }
         }
 
         internal static DialogResult ShowDialog(GameDialog dialog)

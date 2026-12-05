@@ -475,6 +475,16 @@
     <sys:String x:Key="Recovery_UnknownPlayer">jugador</sys:String>
     <sys:String x:Key="Recovery_WaitingInitialLinks">Esperando a que todos los jugadores se vinculen.</sys:String>
     <sys:String x:Key="Recovery_RetryChat">Reconectar chat</sys:String>
+    <sys:String x:Key="Recovery_GeneralTitle">Conexión con el servidor</sys:String>
+    <sys:String x:Key="Recovery_RemainingSeconds">Tiempo restante: {0} s</sys:String>
+    <sys:String x:Key="Recovery_ContinueWaitingQuestion">Aún no se restablece la comunicación con el servidor. ¿Deseas continuar esperando?</sys:String>
+    <sys:String x:Key="Recovery_MatchNotRecovered">No fue posible recuperar la partida.</sys:String>
+    <sys:String x:Key="Recovery_Stop">Detener reconexión</sys:String>
+    <sys:String x:Key="Recovery_StoppedByUser">Detuviste la reconexión y se cerró tu sesión en este equipo. Inicia sesión de nuevo cuando el servidor esté disponible.</sys:String>
+    <sys:String x:Key="Recovery_Restored">Se restableció la comunicación con el servidor.</sys:String>
+    <sys:String x:Key="Recovery_RestoringContext">El servidor respondió. Restaurando la sala y la partida antes de continuar.</sys:String>
+    <sys:String x:Key="Recovery_ServerFault">El servidor respondió con un error interno. Reintentando sin cerrar tu sesión.</sys:String>
+    <sys:String x:Key="Recovery_ServerFaultExhausted">El servidor no pudo atender la reconexión por un error interno y se cerró tu sesión en este equipo. Inicia sesión de nuevo más tarde.</sys:String>
     <sys:String x:Key="Common_PermissionDeniedError">No tienes permiso para realizar esta acción. Inicia sesión con tu cuenta para usarla.</sys:String>
     <sys:String x:Key="Login_GuestUnavailableError">No hay lugares de invitado disponibles. Inténtalo de nuevo más tarde.</sys:String>
     <sys:String x:Key="Login_GuestNoSaveTitle">Modo invitado</sys:String>

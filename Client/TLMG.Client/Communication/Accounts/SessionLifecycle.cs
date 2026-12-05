@@ -44,7 +44,7 @@ namespace TLMG.Client.Communication
             _matchRecovery = matchRecovery;
         }
 
-        internal event EventHandler ConnectionLost;
+        internal event EventHandler<ServerEventArgs<string>> ConnectionLost;
 
         internal bool StartRegisteredSession(SessionAuthentication operationLogInResult)
         {
@@ -92,10 +92,10 @@ namespace TLMG.Client.Communication
             _lobbyLifecycle.ClearRoom();
         }
 
-        internal void DisconnectAndNotifyConnectionLost()
+        internal void DisconnectAndNotify(string messageKey)
         {
             Disconnect();
-            ConnectionLost?.Invoke(_eventSender, EventArgs.Empty);
+            ConnectionLost?.Invoke(_eventSender, new ServerEventArgs<string>(messageKey));
         }
     }
 }

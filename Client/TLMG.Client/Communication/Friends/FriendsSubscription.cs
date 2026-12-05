@@ -17,11 +17,12 @@ namespace TLMG.Client.Communication
         private readonly Stopwatch _clock;
         private readonly Func<FriendsCallback> _createCallback;
         private readonly SessionState _session;
+        private readonly Action _reportLinkFailure;
         private int _recoveryAttempts;
 
         internal FriendsSubscription(FriendsChannel channel, FriendsState friendsState,
             RoomInvitationConnection invitations, Stopwatch clock, Func<FriendsCallback> createCallback,
-            SessionState session)
+            SessionState session, Action reportLinkFailure)
         {
             _channel = channel;
             _friendsState = friendsState;
@@ -29,6 +30,7 @@ namespace TLMG.Client.Communication
             _clock = clock;
             _createCallback = createCallback;
             _session = session;
+            _reportLinkFailure = reportLinkFailure;
         }
 
         private long? SubscriptionUntil { get; set; }
@@ -94,6 +96,7 @@ namespace TLMG.Client.Communication
             if (!wasFriendsChannelOpened)
             {
                 Close();
+                _reportLinkFailure();
             }
         }
 

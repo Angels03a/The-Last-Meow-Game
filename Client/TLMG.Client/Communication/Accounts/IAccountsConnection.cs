@@ -17,6 +17,9 @@ namespace TLMG.Client.Communication
 
         bool IsMatchRecoveryExhausted { get; }
 
+        /// <summary>Gets whether a general recovery of the server communication is in progress.</summary>
+        bool IsServerRecoveryActive { get; }
+
         /// <summary>Gets the signed-in player's display nickname, or null when there is no session.</summary>
         string PlayerNickname { get; }
 

@@ -168,9 +168,11 @@ namespace TLMG.Client.Communication
             }
         }
 
-        internal void CloseIfCurrent(object channel)
+        internal bool CloseIfCurrent(object channel)
         {
-            if (_channel.Channel != null && ReferenceEquals(channel, _channel.Channel))
+            bool isCurrentChannel = _channel.Channel != null && ReferenceEquals(channel, _channel.Channel);
+
+            if (isCurrentChannel)
             {
                 CommunicationState channelState = ((ICommunicationObject)channel).State;
                 _log.WarnFormat(
@@ -178,6 +180,12 @@ namespace TLMG.Client.Communication
                     channelState);
                 Close();
             }
+            else
+            {
+                _log.Debug("Se ignoró el cierre de un canal de partida que ya no está vigente.");
+            }
+
+            return isCurrentChannel;
         }
     }
 }

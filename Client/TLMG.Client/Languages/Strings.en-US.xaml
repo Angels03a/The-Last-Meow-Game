@@ -475,6 +475,16 @@
     <sys:String x:Key="Recovery_UnknownPlayer">player</sys:String>
     <sys:String x:Key="Recovery_WaitingInitialLinks">Waiting for all players to connect.</sys:String>
     <sys:String x:Key="Recovery_RetryChat">Reconnect chat</sys:String>
+    <sys:String x:Key="Recovery_GeneralTitle">Server connection</sys:String>
+    <sys:String x:Key="Recovery_RemainingSeconds">Time remaining: {0} s</sys:String>
+    <sys:String x:Key="Recovery_ContinueWaitingQuestion">Communication with the server has not been restored yet. Do you want to keep waiting?</sys:String>
+    <sys:String x:Key="Recovery_MatchNotRecovered">The match could not be recovered.</sys:String>
+    <sys:String x:Key="Recovery_Stop">Stop reconnecting</sys:String>
+    <sys:String x:Key="Recovery_StoppedByUser">You stopped reconnecting and your session was closed on this computer. Log in again when the server is available.</sys:String>
+    <sys:String x:Key="Recovery_Restored">Communication with the server was restored.</sys:String>
+    <sys:String x:Key="Recovery_RestoringContext">The server responded. Restoring the room and the match before continuing.</sys:String>
+    <sys:String x:Key="Recovery_ServerFault">The server responded with an internal error. Retrying without closing your session.</sys:String>
+    <sys:String x:Key="Recovery_ServerFaultExhausted">The server could not handle the reconnection because of an internal error, and your session was closed on this computer. Log in again later.</sys:String>
     <sys:String x:Key="Common_PermissionDeniedError">You do not have permission to perform this action. Log in with your account to use it.</sys:String>
     <sys:String x:Key="Login_GuestUnavailableError">No guest slots are available. Please try again later.</sys:String>
     <sys:String x:Key="Login_GuestNoSaveTitle">Guest mode</sys:String>

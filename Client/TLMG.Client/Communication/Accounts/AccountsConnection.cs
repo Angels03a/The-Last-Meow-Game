@@ -36,6 +36,8 @@ namespace TLMG.Client.Communication
 
         public bool IsMatchRecoveryExhausted { get { return _session.IsMatchRecoveryExhausted; } }
 
+        public bool IsServerRecoveryActive { get { return _session.IsServerRecoveryActive; } }
+
         public string PlayerNickname { get { return _session.PlayerNickname; } }
 
         public int PlayerUserId { get { return _session.PlayerUserId; } }

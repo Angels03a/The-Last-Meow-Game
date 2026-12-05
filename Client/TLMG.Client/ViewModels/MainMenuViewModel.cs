@@ -65,7 +65,11 @@ namespace TLMG.Client.ViewModels
             OnPropertyChanged(nameof(PlayerNickname));
             AvatarEmoji = AvatarCatalog.FindEmoji(AvatarCatalog.DefaultAvatarKey);
 
-            if (IsRegisteredPlayer)
+            if (IsRegisteredPlayer && _accountsConnection.IsServerRecoveryActive)
+            {
+                _log.Info("Se omitió la consulta del avatar del menú principal durante la recuperación general.");
+            }
+            else if (IsRegisteredPlayer)
             {
                 PlayerProfile profileResult = _profileConnection.GetPlayerProfile();
                 if (profileResult.IsSuccess)

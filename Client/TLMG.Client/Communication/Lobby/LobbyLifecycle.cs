@@ -19,11 +19,13 @@ namespace TLMG.Client.Communication
         private readonly Func<LobbyCallback> _createCallback;
         private readonly Action _requestRecovery;
         private readonly Func<int, bool> _notifyExpelled;
+        private readonly Action _reportLinkFailure;
 
         internal LobbyLifecycle(SessionState session, LobbyChannel channel, LobbyRoomState roomState,
             MatchRecoveryState recoveryState, MatchState matchState, ChatConnection chatConnection,
             MatchSubscription matchSubscription, LobbyMembershipNotifications notifications,
-            Func<LobbyCallback> createCallback, Action requestRecovery, Func<int, bool> notifyExpelled)
+            Func<LobbyCallback> createCallback, Action requestRecovery, Func<int, bool> notifyExpelled,
+            Action reportLinkFailure)
         {
             _session = session;
             _channel = channel;
@@ -36,6 +38,7 @@ namespace TLMG.Client.Communication
             _createCallback = createCallback;
             _requestRecovery = requestRecovery;
             _notifyExpelled = notifyExpelled;
+            _reportLinkFailure = reportLinkFailure;
         }
 
         internal bool Open()
@@ -49,6 +52,7 @@ namespace TLMG.Client.Communication
                 if (!isLobbyChannelOpen)
                 {
                     Close();
+                    _reportLinkFailure();
                 }
             }
 

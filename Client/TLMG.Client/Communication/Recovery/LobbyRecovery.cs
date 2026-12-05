@@ -1,12 +1,15 @@
 ﻿using System;
 using System.Diagnostics;
 
+using log4net;
+
 using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
 {
     internal sealed class LobbyRecovery
     {
+        private static readonly ILog _log = LogManager.GetLogger(typeof(LobbyRecovery));
         private readonly SessionState _session;
         private readonly Stopwatch _clock;
         private readonly MatchRecoveryState _state;
@@ -60,7 +63,11 @@ namespace TLMG.Client.Communication
 
         internal void Complete(LobbyRoomTransition result)
         {
-            if (_clock.ElapsedMilliseconds >= _state.LobbyUntil.Value)
+            if (!_state.LobbyUntil.HasValue)
+            {
+                _log.Info("Se descartó una confirmación de sala de recuperación sin revinculación pendiente.");
+            }
+            else if (_clock.ElapsedMilliseconds >= _state.LobbyUntil.Value)
             {
                 _closeLobby();
             }

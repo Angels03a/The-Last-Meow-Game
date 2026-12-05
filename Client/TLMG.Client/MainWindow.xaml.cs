@@ -15,7 +15,6 @@ namespace TLMG.Client
 {
     public partial class MainWindow : Window
     {
-        private const string ConnectionLostMessageKey = "Common_ConnectionLostError";
         private const string RoomInvitationTitleKey = "Common_RoomInvitationTitle";
         private const string RoomInvitationMessageFormatKey = "Common_RoomInvitationMessageFormat";
         private const string ErrorTitleKey = "Common_ErrorTitle";
@@ -26,14 +25,18 @@ namespace TLMG.Client
         private static readonly ILog _log = LogManager.GetLogger(typeof(MainWindow));
 
         private readonly MatchScreenNavigation _matchNavigation;
+        private readonly MainWindowViewModel _viewModel;
         private bool _isInvitationDialogOpen;
+        private ServerRecoveryPhase _serverRecoveryPhase;
 
         public MainWindow(MainWindowViewModel mainWindowViewModel)
         {
             InitializeComponent();
             DataContext = mainWindowViewModel;
+            _viewModel = mainWindowViewModel;
             _matchNavigation = new MatchScreenNavigation(ServerConnection, Navigation);
             ServerConnection.ConnectionLost += OnServerConnectionLost;
+            ServerConnection.ServerRecoveryChanged += OnServerRecoveryChanged;
             ServerConnection.RoomInvitationReceived += OnRoomInvitationReceived;
             ServerConnection.AcceptInvitationResultReceived += OnAcceptInvitationResultReceived;
             ServerConnection.EnterLobbyResultReceived += OnEnterLobbyResultReceived;
@@ -70,6 +73,7 @@ namespace TLMG.Client
             ServerConnection.MatchContextEnded -= _matchNavigation.OnMatchContextEnded;
             ServerConnection.Moderation.PlayerExpelled -= OnPlayerExpelled;
             ServerConnection.ConnectionLost -= OnServerConnectionLost;
+            ServerConnection.ServerRecoveryChanged -= OnServerRecoveryChanged;
             ServerConnection.RoomInvitationReceived -= OnRoomInvitationReceived;
             ServerConnection.AcceptInvitationResultReceived -= OnAcceptInvitationResultReceived;
             ServerConnection.EnterLobbyResultReceived -= OnEnterLobbyResultReceived;
@@ -90,12 +94,58 @@ namespace TLMG.Client
             }
         }
 
-        private void OnServerConnectionLost(object sender, EventArgs eventArguments)
+        private void OnServerConnectionLost(object sender, ServerEventArgs<string> eventArguments)
         {
             _matchNavigation.Reset();
             Navigation.NavigateToWithoutHistory(ScreenId.Login);
             Navigation.ClearHistory();
-            DialogManager.ShowDialog(GameDialogFactory.CreateNotice(ConnectionLostMessageKey, ErrorTitleKey));
+            Dispatcher.BeginInvoke(new Action<string>(ShowConnectionLostNotice), eventArguments.Payload);
+        }
+
+        private static void ShowConnectionLostNotice(string messageKey)
+        {
+            DialogManager.ShowDialog(GameDialogFactory.CreateNotice(messageKey, ErrorTitleKey));
+        }
+
+        private void OnServerRecoveryChanged(object sender, EventArgs eventArguments)
+        {
+            ServerRecoveryPhase phase = ServerConnection.ServerRecoveryPhase;
+
+            if (phase != _serverRecoveryPhase)
+            {
+                _serverRecoveryPhase = phase;
+                ApplyServerRecoveryPhase(phase);
+            }
+
+            _viewModel.RefreshServerRecovery();
+        }
+
+        private void ApplyServerRecoveryPhase(ServerRecoveryPhase phase)
+        {
+            if (phase == ServerRecoveryPhase.Recovering || phase == ServerRecoveryPhase.AwaitingDecision)
+            {
+                DialogManager.CloseOpenDialogs();
+            }
+
+            if (phase == ServerRecoveryPhase.AwaitingDecision)
+            {
+                LeaveUnrecoverableScreen();
+            }
+            else if (phase == ServerRecoveryPhase.Recovered)
+            {
+                _viewModel.ShowServerRecoveryRestored();
+            }
+        }
+
+        private void LeaveUnrecoverableScreen()
+        {
+            object currentView = Navigation.CurrentView;
+            bool isSafeScreen = currentView is MainMenuScreen || currentView is GameOverScreen;
+
+            if (!isSafeScreen)
+            {
+                _matchNavigation.EndMatchContext();
+            }
         }
 
         private void OnRoomInvitationReceived(object sender, ServerEventArgs<RoomInvitation> eventArguments)
@@ -106,7 +156,8 @@ namespace TLMG.Client
             {
                 _log.Warn("Se recibió una invitación a sala inválida.");
             }
-            else if (!_isInvitationDialogOpen && ServerConnection.CanReceiveRoomInvitation)
+            else if (!_isInvitationDialogOpen && ServerConnection.CanReceiveRoomInvitation
+                && !ServerConnection.IsServerRecoveryActive)
             {
                 ShowRoomInvitation(roomInvitation);
             }

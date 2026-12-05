@@ -1,4 +1,6 @@
-﻿using TLMG.Client.UsersManagerReference;
+﻿using System;
+
+using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
 {
@@ -11,10 +13,11 @@ namespace TLMG.Client.Communication
         private readonly IProfileSessionContext _session;
         private readonly RequestSender _requestSender;
 
-        internal ProfileConnection(IProfileSessionContext session)
+        internal ProfileConnection(IProfileSessionContext session, Action notifyTransportFailure)
         {
             _session = session;
-            _requestSender = new RequestSender(ProfileConnectionErrorKey, ProfileUnexpectedErrorKey);
+            _requestSender = new RequestSender(ProfileConnectionErrorKey, ProfileUnexpectedErrorKey,
+                notifyTransportFailure);
         }
 
         public bool IsGuestSession { get { return _session.IsGuestSession; } }

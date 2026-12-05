@@ -13,10 +13,13 @@ namespace TLMG.Client.Communication
         private readonly string _connectionErrorKey;
         private readonly string _unexpectedErrorKey;
 
-        internal RequestSender(string connectionErrorKey, string unexpectedErrorKey)
+        private readonly Action _notifyTransportFailure;
+
+        internal RequestSender(string connectionErrorKey, string unexpectedErrorKey, Action notifyTransportFailure = null)
         {
             _connectionErrorKey = connectionErrorKey;
             _unexpectedErrorKey = unexpectedErrorKey;
+            _notifyTransportFailure = notifyTransportFailure;
         }
 
         internal ResultType Send<ClientType, ResultType>(
@@ -52,11 +55,13 @@ namespace TLMG.Client.Communication
             {
                 _log.Error(string.Format("Error de comunicación al {0}.", requestDescription),
                     communicationException);
+                _notifyTransportFailure?.Invoke();
                 requestResult = OperationResultNormalizer.CreateFailure<ResultType>(_connectionErrorKey);
             }
             catch (TimeoutException timeoutException)
             {
                 _log.Error(string.Format("Se agotó el tiempo al {0}.", requestDescription), timeoutException);
+                _notifyTransportFailure?.Invoke();
                 requestResult = OperationResultNormalizer.CreateFailure<ResultType>(_connectionErrorKey);
             }
             finally

@@ -16,10 +16,12 @@ namespace TLMG.Client.Communication
         private readonly FriendsSubscription _friendsSubscription;
         private readonly LobbyLifecycle _lobbyLifecycle;
         private readonly ChatConnection _chatConnection;
+        private readonly Action _reportLinkFailure;
 
         internal ChannelNotifications(Dispatcher interfaceDispatcher, FriendsChannel friendsChannel,
             LobbyChannel lobbyChannel, ChatChannel chatChannel, MatchSubscription matchSubscription,
-            FriendsSubscription friendsSubscription, LobbyLifecycle lobbyLifecycle, ChatConnection chatConnection)
+            FriendsSubscription friendsSubscription, LobbyLifecycle lobbyLifecycle, ChatConnection chatConnection,
+            Action reportLinkFailure)
         {
             _interfaceDispatcher = interfaceDispatcher;
             _friendsChannel = friendsChannel;
@@ -29,6 +31,7 @@ namespace TLMG.Client.Communication
             _friendsSubscription = friendsSubscription;
             _lobbyLifecycle = lobbyLifecycle;
             _chatConnection = chatConnection;
+            _reportLinkFailure = reportLinkFailure;
         }
 
         internal void RunOnInterface(Action action)
@@ -66,7 +69,10 @@ namespace TLMG.Client.Communication
         {
             void CloseEndedChannel()
             {
-                _matchSubscription.CloseIfCurrent(sender);
+                if (_matchSubscription.CloseIfCurrent(sender))
+                {
+                    _reportLinkFailure();
+                }
             }
 
             RunOnInterface(CloseEndedChannel);
@@ -76,13 +82,20 @@ namespace TLMG.Client.Communication
         {
             void HandleEndedChannel()
             {
-                DisconnectIfCurrentChannelEnded(sender);
+                if (DisconnectIfCurrentChannelEnded(sender))
+                {
+                    _reportLinkFailure();
+                }
+                else
+                {
+                    _log.Debug("Se ignoró el cierre de un canal con el servidor que ya no está vigente.");
+                }
             }
 
             RunOnInterface(HandleEndedChannel);
         }
 
-        internal void DisconnectIfCurrentChannelEnded(object channel)
+        internal bool DisconnectIfCurrentChannelEnded(object channel)
         {
             bool isFriendsChannel = ReferenceEquals(channel, _friendsChannel.Channel);
             bool isCurrentChannel = isFriendsChannel || ReferenceEquals(channel, _lobbyChannel.Channel);
@@ -100,6 +113,10 @@ namespace TLMG.Client.Communication
             {
                 _lobbyLifecycle.Close();
             }
+
+            bool wasCurrentChannel = isChatChannel || isCurrentChannel;
+
+            return wasCurrentChannel;
         }
     }
 }

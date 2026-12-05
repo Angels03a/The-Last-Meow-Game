@@ -78,7 +78,11 @@ namespace TLMG.Client.Tests
             MatchRecoveryState state = new MatchRecoveryState(_sender);
             state.Begin(FirstDeadline);
             state.Changed += OnChanged;
+            state.Context = new SessionRecovery();
+            state.LobbyUntil = SecondDeadline;
             state.MarkExhaustedIfPending();
+            Assert.Null(state.Context);
+            Assert.Null(state.LobbyUntil);
             Assert.Null(state.Until);
             Assert.False(state.IsPending);
             Assert.True(state.IsExhausted);

@@ -1,4 +1,6 @@
-﻿using TLMG.Client.UsersManagerReference;
+﻿using System;
+
+using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
 {
@@ -11,10 +13,11 @@ namespace TLMG.Client.Communication
         private readonly IRegisteredSessionContext _session;
         private readonly RequestSender _requestSender;
 
-        internal PasswordConnection(IRegisteredSessionContext session)
+        internal PasswordConnection(IRegisteredSessionContext session, Action notifyTransportFailure)
         {
             _session = session;
-            _requestSender = new RequestSender(PasswordConnectionErrorKey, PasswordUnexpectedErrorKey);
+            _requestSender = new RequestSender(PasswordConnectionErrorKey, PasswordUnexpectedErrorKey,
+                notifyTransportFailure);
         }
 
         public OperationResult ChangePassword(string currentPassword, string newPassword)

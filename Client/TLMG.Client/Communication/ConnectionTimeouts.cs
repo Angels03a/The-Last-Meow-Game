@@ -19,6 +19,12 @@ namespace TLMG.Client.Communication
             _log.DebugFormat("Apertura de canal WCF: {0:F2} ms.", elapsed.Elapsed.TotalMilliseconds);
         }
 
+        internal static void BeginOpen(ICommunicationObject client, AsyncCallback onOpened)
+        {
+            client.BeginOpen(_openTimeout, onOpened, null);
+            _log.Debug("Apertura no bloqueante de canal WCF iniciada.");
+        }
+
         internal static void Send(IClientChannel channel, Action send)
         {
             TimeSpan originalTimeout = channel.OperationTimeout;

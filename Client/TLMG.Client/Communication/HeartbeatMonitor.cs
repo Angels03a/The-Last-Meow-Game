@@ -21,13 +21,15 @@ namespace TLMG.Client.Communication
         private readonly IRegisteredSessionContext _session;
         private readonly Stopwatch _clock;
         private readonly Func<IHeartbeatCallback, bool> _isKnownCallback;
+        private readonly Action _reportLinkFailure;
 
         internal HeartbeatMonitor(IRegisteredSessionContext session, Stopwatch clock,
-            Func<IHeartbeatCallback, bool> isKnownCallback)
+            Func<IHeartbeatCallback, bool> isKnownCallback, Action reportLinkFailure)
         {
             _session = session;
             _clock = clock;
             _isKnownCallback = isKnownCallback;
+            _reportLinkFailure = reportLinkFailure;
         }
 
         internal long NextSendAt { get; set; }
@@ -45,8 +47,7 @@ namespace TLMG.Client.Communication
                 {
                     _log.WarnFormat("Se agotó el plazo de confirmación del heartbeat de {0}; se cerrará el canal.",
                         link.Send.Method.Name);
-                    link.Channel.Abort();
-                    link.Close();
+                    CloseFailedLink(link);
                     wasPulsed = true;
                 }
                 else if (now >= link.Callback.Heartbeat.HeartbeatDue.Value && now >= NextSendAt)
@@ -97,8 +98,7 @@ namespace TLMG.Client.Communication
             {
                 _log.Warn(string.Format("Falló la comunicación del heartbeat de {0}; se cerrará el canal.",
                     link.Send.Method.Name), communicationException);
-                channel.Abort();
-                link.Close();
+                CloseFailedLink(link);
             }
             catch (TimeoutException timeoutException)
             {
@@ -110,20 +110,26 @@ namespace TLMG.Client.Communication
             }
         }
 
-        private static void HandleHeartbeatTimeout(HeartbeatLink link, TimeoutException timeoutException)
+        private void HandleHeartbeatTimeout(HeartbeatLink link, TimeoutException timeoutException)
         {
             if (link.Channel.State != CommunicationState.Opened)
             {
                 _log.Warn(string.Format("Se agotó el tiempo del heartbeat de {0}; se cerrará el canal.",
                     link.Send.Method.Name), timeoutException);
-                link.Channel.Abort();
-                link.Close();
+                CloseFailedLink(link);
             }
             else
             {
                 _log.Debug(string.Format("Se agotó el tiempo del heartbeat de {0}; el canal permanece abierto.",
                     link.Send.Method.Name), timeoutException);
             }
+        }
+
+        private void CloseFailedLink(HeartbeatLink link)
+        {
+            link.Channel.Abort();
+            link.Close();
+            _reportLinkFailure();
         }
 
         internal bool TryAcceptEcho(IHeartbeatCallback callback, int sequence, OperationResult heartbeatResult)

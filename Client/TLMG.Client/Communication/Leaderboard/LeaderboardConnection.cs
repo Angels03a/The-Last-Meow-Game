@@ -14,13 +14,16 @@ namespace TLMG.Client.Communication
 
         private readonly IRegisteredSessionContext _session;
         private readonly Dispatcher _interfaceDispatcher;
+        private readonly Action _notifyTransportFailure;
         private LeaderboardManagerClient _client;
         private LeaderboardCallback _callback;
 
-        internal LeaderboardConnection(IRegisteredSessionContext session, Dispatcher interfaceDispatcher)
+        internal LeaderboardConnection(IRegisteredSessionContext session, Dispatcher interfaceDispatcher,
+            Action notifyTransportFailure)
         {
             _session = session;
             _interfaceDispatcher = interfaceDispatcher;
+            _notifyTransportFailure = notifyTransportFailure;
         }
 
         public event EventHandler<ServerEventArgs<LeaderboardStandings>> LeaderboardResultReceived;
@@ -37,14 +40,21 @@ namespace TLMG.Client.Communication
                 _client.GetLeaderboard(_session.SessionToken);
                 wasLeaderboardRequestSent = true;
             }
+            catch (FaultException faultException)
+            {
+                _log.Error("El servidor rechazó la consulta de clasificación.", faultException);
+                CloseLeaderboardChannel();
+            }
             catch (TimeoutException timeoutException)
             {
                 _log.Error("Se agotó el tiempo al consultar la tabla de posiciones.", timeoutException);
+                _notifyTransportFailure();
                 CloseLeaderboardChannel();
             }
             catch (CommunicationException communicationException)
             {
                 _log.Error("Error de comunicación al consultar la tabla de posiciones.", communicationException);
+                _notifyTransportFailure();
                 CloseLeaderboardChannel();
             }
 

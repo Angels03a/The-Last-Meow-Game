@@ -11,6 +11,7 @@ namespace TLMG.Client.Communication
         private readonly SessionState _session;
         private readonly MatchRecoveryState _state;
         private readonly MatchRecovery _matchRecovery;
+        private readonly ServerRecovery _serverRecovery;
         private readonly MatchState _matchState;
         private readonly MatchSubscription _matchSubscription;
         private readonly LobbyRoomState _roomState;
@@ -22,13 +23,15 @@ namespace TLMG.Client.Communication
         private readonly Action _closeLobby;
 
         internal RecoveryCoordinator(SessionState session, MatchRecoveryState state, MatchRecovery matchRecovery,
-            MatchState matchState, MatchSubscription matchSubscription, LobbyRoomState roomState,
-            FriendsSubscription friendsSubscription, ChatChannel chatChannel, ChatConnection chatConnection,
-            HeartbeatMonitor heartbeatMonitor, RoomInvitationConnection invitations, Action closeLobby)
+            ServerRecovery serverRecovery, MatchState matchState, MatchSubscription matchSubscription,
+            LobbyRoomState roomState, FriendsSubscription friendsSubscription, ChatChannel chatChannel,
+            ChatConnection chatConnection, HeartbeatMonitor heartbeatMonitor, RoomInvitationConnection invitations,
+            Action closeLobby)
         {
             _session = session;
             _state = state;
             _matchRecovery = matchRecovery;
+            _serverRecovery = serverRecovery;
             _matchState = matchState;
             _matchSubscription = matchSubscription;
             _roomState = roomState;
@@ -45,6 +48,7 @@ namespace TLMG.Client.Communication
         internal void Reset()
         {
             _state.Cancel();
+            _serverRecovery.Reset();
             NextStepAt = NoScheduledRecovery;
             _roomState.BoundRoomId = null;
             _friendsSubscription.ResetRecovery();
@@ -57,7 +61,11 @@ namespace TLMG.Client.Communication
 
             CloseExpiredSubscriptionChannels(now);
 
-            if (_state.Until.HasValue && now >= _state.Until.Value)
+            if (_serverRecovery.Advance(now))
+            {
+                hasAdvanced = true;
+            }
+            else if (_state.Until.HasValue && now >= _state.Until.Value)
             {
                 hasAdvanced = HandleExpiredRecoveryWindow();
             }
@@ -115,7 +123,7 @@ namespace TLMG.Client.Communication
             else
             {
                 ResetPendingRecoveryChannels();
-                _matchRecovery.Discover();
+                _serverRecovery.RequestVerification();
                 _state.MarkExhaustedIfPending();
                 hasAdvanced = true;
             }
@@ -150,7 +158,12 @@ namespace TLMG.Client.Communication
         {
             bool hasAdvanced = false;
 
-            if (_state.IsPending)
+            if (_state.IsPending && _state.Context == null)
+            {
+                _serverRecovery.RequestVerification();
+                hasAdvanced = true;
+            }
+            else if (_state.IsPending)
             {
                 hasAdvanced = _matchRecovery.Advance();
             }

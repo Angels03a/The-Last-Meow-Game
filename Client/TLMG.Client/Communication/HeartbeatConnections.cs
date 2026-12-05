@@ -25,7 +25,7 @@ namespace TLMG.Client.Communication
         internal HeartbeatConnections(SessionState session, Stopwatch clock, FriendsChannel friendsChannel,
             LobbyChannel lobbyChannel, ChatChannel chatChannel, MatchChannel matchChannel,
             FriendsSubscription friendsSubscription, ChatConnection chatConnection, MatchSubscription matchSubscription,
-            ChannelNotifications channelNotifications, Action disconnectAndNotify)
+            ChannelNotifications channelNotifications, Action disconnectAndNotify, Action reportLinkFailure)
         {
             _friendsChannel = friendsChannel;
             _lobbyChannel = lobbyChannel;
@@ -36,7 +36,7 @@ namespace TLMG.Client.Communication
             _matchSubscription = matchSubscription;
             _channelNotifications = channelNotifications;
             _disconnectAndNotify = disconnectAndNotify;
-            Monitor = new HeartbeatMonitor(session, clock, IsKnownHeartbeatCallback);
+            Monitor = new HeartbeatMonitor(session, clock, IsKnownHeartbeatCallback, reportLinkFailure);
         }
 
         internal HeartbeatMonitor Monitor { get; }

@@ -29,14 +29,17 @@ namespace TLMG.Client
         {
             base.OnStartup(startupEventArguments);
 
-            MainWindowViewModel mainWindowViewModel = new MainWindowViewModel();
+            MainWindowViewModel mainWindowViewModel = new MainWindowViewModel(ServerConnection);
             NavigationManager navigationManager = new NavigationManager(mainWindowViewModel);
             _dialogs = new DialogManager();
             IAccountsConnection accountsConnection = new AccountsConnection(ServerConnection);
             IProfileSessionContext session = ServerConnection.Session;
-            IPasswordConnection passwordConnection = new PasswordConnection(session);
-            IProfileConnection profileConnection = new ProfileConnection(session);
-            ILeaderboardConnection leaderboardConnection = new LeaderboardConnection(session, Dispatcher);
+            IPasswordConnection passwordConnection = new PasswordConnection(session,
+                ServerConnection.RequestServerVerification);
+            IProfileConnection profileConnection = new ProfileConnection(session,
+                ServerConnection.RequestServerVerification);
+            ILeaderboardConnection leaderboardConnection = new LeaderboardConnection(session, Dispatcher,
+                ServerConnection.RequestServerVerification);
             navigationManager.ScreenFactory = new ScreenFactory(
                 navigationManager,
                 _dialogs,
