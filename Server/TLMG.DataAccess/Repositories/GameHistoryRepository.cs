@@ -123,6 +123,8 @@ namespace TLMG.DataAccess.Repositories
 
             try
             {
+                int closedGameCount;
+
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
                 using (DbContextTransaction transaction =
                     context.Database.BeginTransaction(IsolationLevel.Serializable))
@@ -141,9 +143,13 @@ namespace TLMG.DataAccess.Repositories
 
                     context.SaveChanges();
                     transaction.Commit();
+                    closedGameCount = interruptedGames.Count;
                 }
 
                 wasRecoverySuccessful = true;
+                _log.InfoFormat(
+                    "Reconciliación de partidas interrumpidas confirmada: se cerraron {0} partidas.",
+                    closedGameCount);
             }
             catch (SqlException sqlException)
             {

@@ -1,3 +1,5 @@
+﻿using log4net;
+
 using TLMG.DataAccess.Repositories;
 using TLMG.Domain.Repositories;
 using TLMG.Services;
@@ -15,6 +17,12 @@ namespace TLMG.Server
 {
     public static class Bootstrapper
     {
+        private const string PendingRecoveryMessage =
+            "La reconciliación de partidas interrumpidas quedó pendiente; "
+            + "no se permitirá iniciar partidas hasta completarla.";
+
+        private static readonly ILog _log = LogManager.GetLogger(typeof(Bootstrapper));
+
         public static void Initialize()
         {
             IPlayerRepository playerRepository = new PlayerRepository();
@@ -55,7 +63,12 @@ namespace TLMG.Server
 
             MatchStartCoordinator matchStartCoordinator =
                 new MatchStartCoordinator(sessionRegistry, gameHistoryRepository);
-            matchStartCoordinator.RecoverInterruptedMatches();
+            bool isRecoveryComplete = matchStartCoordinator.RecoverInterruptedMatches();
+
+            if (!isRecoveryComplete)
+            {
+                _log.Warn(PendingRecoveryMessage);
+            }
 
             IReportRepository reportRepository = new ReportRepository();
             ReportService reportService = new ReportService(reportRepository, sessionRegistry, matchStartCoordinator);

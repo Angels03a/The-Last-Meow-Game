@@ -18,6 +18,8 @@ namespace TLMG.Services.Tests
         internal List<Guid> Registrations { get; } = new List<Guid>();
         internal List<GameFinalization> Finalizations { get; } = new List<GameFinalization>();
         internal List<Guid> Cancellations { get; } = new List<Guid>();
+        internal bool? RecoveryResult { get; set; }
+        internal int RecoveryAttempts { get; private set; }
 
         internal static MatchStartCoordinator CreateCoordinator(SessionRegistry registry)
         {
@@ -84,12 +86,27 @@ namespace TLMG.Services.Tests
         public bool AbandonUnpublishedMatch(Guid matchId)
         {
             Cancellations.Add(matchId);
-            return !_finished.Contains(matchId) && _gameIds.Remove(matchId);
+            bool wasMatchCancellationReconciled = matchId != Guid.Empty && !_finished.Contains(matchId);
+
+            if (wasMatchCancellationReconciled)
+            {
+                _gameIds.Remove(matchId);
+            }
+
+            return wasMatchCancellationReconciled;
         }
 
         public bool RecoverInterruptedMatches()
         {
-            return _gameIds.Count == 0;
+            RecoveryAttempts++;
+            bool wasRecoverySuccessful = _gameIds.Count == 0;
+
+            if (RecoveryResult.HasValue)
+            {
+                wasRecoverySuccessful = RecoveryResult.Value;
+            }
+
+            return wasRecoverySuccessful;
         }
     }
 }

@@ -13,6 +13,9 @@ namespace TLMG.Services.Tests
     {
         private const int CreatorUserId = 1;
         private const int FirstGuestUserId = 2;
+        private const int SecondGuestUserId = 3;
+        private const int OneRecoveryAttempt = 1;
+        private const int FourRecoveryAttempts = 4;
         private const int MinimumPlayerCount = 3;
         private const int MaximumPlayerCount = 6;
         private const int TwoPlayers = 2;
@@ -102,6 +105,115 @@ namespace TLMG.Services.Tests
             Assert.Equal(2, history.Registrations.Distinct().Count());
             coordinator.RequestMatchStart(caller, roomId, countdown);
             Assert.Equal(2, history.Registrations.Count);
+        }
+
+        [Fact]
+        public void RequestMatchStart_AfterStartupRecoverySucceeded_RegistersOnceWithoutRepeatingRecovery()
+        {
+            TestClock clock = new TestClock();
+            LobbyScenario scenario = new LobbyScenario(new SessionRegistry(clock.ReadUtcNow));
+            MatchHistoryStub history = new MatchHistoryStub();
+            MatchStartCoordinator coordinator = history.CreateCoordinatorFor(scenario.Registry);
+            LobbyCallbackStub firstGuestCallback = new LobbyCallbackStub();
+            LobbyCallbackStub secondGuestCallback = new LobbyCallbackStub();
+            long countdownId = ArmRoomWithCallbacks(scenario, firstGuestCallback, secondGuestCallback);
+            SessionChannelCaller caller = new SessionChannelCaller(
+                scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
+            Assert.True(coordinator.RecoverInterruptedMatches());
+            clock.Advance(TimeSpan.FromSeconds(CountdownSeconds));
+
+            LobbyMembershipChange started = coordinator.RequestMatchStart(caller, scenario.RoomId, countdownId);
+            LobbyMembershipChange repeated = coordinator.RequestMatchStart(caller, scenario.RoomId, countdownId);
+
+            Guid matchId = Assert.Single(history.Registrations);
+            Assert.Equal(matchId, AssertAppliedStart(started).MatchId);
+            Assert.Equal(TwoPlayers, started.RecipientCallbacks.Count);
+            Assert.Contains(firstGuestCallback, started.RecipientCallbacks);
+            Assert.Contains(secondGuestCallback, started.RecipientCallbacks);
+            Assert.NotNull(scenario.Registry.FindMatchOfParticipant(matchId, CreatorUserId));
+            Assert.Equal(matchId, AssertAppliedStart(repeated).MatchId);
+            Assert.Empty(repeated.RecipientCallbacks);
+            Assert.Equal(OneRecoveryAttempt, history.RecoveryAttempts);
+            Assert.Empty(history.Cancellations);
+            Assert.Empty(history.Finalizations);
+        }
+
+        [Fact]
+        public void RequestMatchStart_WhenRecoveryFailsThenSucceeds_PublishesTheOriginalReservationOnce()
+        {
+            TestClock clock = new TestClock();
+            LobbyScenario scenario = new LobbyScenario(new SessionRegistry(clock.ReadUtcNow));
+            MatchHistoryStub history = new MatchHistoryStub { RecoveryResult = false };
+            MatchStartCoordinator coordinator = history.CreateCoordinatorFor(scenario.Registry);
+            LobbyCallbackStub firstGuestCallback = new LobbyCallbackStub();
+            LobbyCallbackStub secondGuestCallback = new LobbyCallbackStub();
+            long countdownId = ArmRoomWithCallbacks(scenario, firstGuestCallback, secondGuestCallback);
+            SessionChannelCaller caller = new SessionChannelCaller(
+                scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
+            Assert.False(coordinator.RecoverInterruptedMatches());
+            clock.Advance(TimeSpan.FromSeconds(CountdownSeconds));
+            Guid reserved = ReserveMatchStart(scenario, caller, countdownId);
+
+            LobbyMembershipChange firstPending = coordinator.RequestMatchStart(caller, scenario.RoomId, countdownId);
+            LobbyMembershipChange secondPending = coordinator.RequestMatchStart(caller, scenario.RoomId, countdownId);
+
+            AssertPendingStart(firstPending, countdownId);
+            AssertPendingStart(secondPending, countdownId);
+            Assert.Empty(history.Registrations);
+            Assert.Empty(scenario.Registry.FindCancelledMatchIds());
+            Assert.Null(scenario.Registry.FindMatchOfParticipant(reserved, CreatorUserId));
+            history.RecoveryResult = true;
+            LobbyMembershipChange started = coordinator.RequestMatchStart(caller, scenario.RoomId, countdownId);
+            Assert.Equal(reserved, Assert.Single(history.Registrations));
+            Assert.Equal(reserved, AssertAppliedStart(started).MatchId);
+            Assert.Equal(TwoPlayers, started.RecipientCallbacks.Count);
+            Assert.Contains(firstGuestCallback, started.RecipientCallbacks);
+            Assert.Contains(secondGuestCallback, started.RecipientCallbacks);
+            Assert.NotNull(scenario.Registry.FindMatchOfParticipant(reserved, CreatorUserId));
+            Assert.Equal(FourRecoveryAttempts, history.RecoveryAttempts);
+            Assert.Empty(history.Cancellations);
+            Assert.Empty(history.Finalizations);
+        }
+
+        [Fact]
+        public void RequestMatchStart_WhenRecoveryKeepsFailing_KeepsTheReservationUntilThePlayerCancels()
+        {
+            TestClock clock = new TestClock();
+            LobbyScenario scenario = new LobbyScenario(new SessionRegistry(clock.ReadUtcNow));
+            MatchHistoryStub history = new MatchHistoryStub { RecoveryResult = false };
+            MatchStartCoordinator coordinator = history.CreateCoordinatorFor(scenario.Registry);
+            LobbyCallbackStub firstGuestCallback = new LobbyCallbackStub();
+            LobbyCallbackStub secondGuestCallback = new LobbyCallbackStub();
+            long countdownId = ArmRoomWithCallbacks(scenario, firstGuestCallback, secondGuestCallback);
+            SessionChannelCaller caller = new SessionChannelCaller(
+                scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
+            Assert.False(coordinator.RecoverInterruptedMatches());
+            clock.Advance(TimeSpan.FromSeconds(CountdownSeconds));
+            Guid reserved = ReserveMatchStart(scenario, caller, countdownId);
+            AssertPendingStart(coordinator.RequestMatchStart(caller, scenario.RoomId, countdownId), countdownId);
+            AssertPendingStart(coordinator.RequestMatchStart(caller, scenario.RoomId, countdownId), countdownId);
+            AssertPendingStart(coordinator.RequestMatchStart(caller, scenario.RoomId, countdownId), countdownId);
+            Assert.Empty(history.Registrations);
+            Assert.Empty(history.Finalizations);
+            Assert.Empty(history.Cancellations);
+            Assert.Empty(scenario.Registry.FindCancelledMatchIds());
+
+            LobbyMembershipChange cancelled = scenario.Registry.ChangePlayerReadiness(caller, scenario.RoomId, false);
+            Assert.Equal(reserved, Assert.Single(scenario.Registry.FindCancelledMatchIds()));
+            Assert.Empty(history.Cancellations);
+            coordinator.ReconcileCancelledStarts();
+            coordinator.ReconcileCancelledStarts();
+
+            LobbyStartSnapshot cancelledStart = AssertAppliedStart(cancelled);
+            Assert.False(cancelledStart.CountdownEndsAtUtc.HasValue);
+            Assert.False(cancelledStart.MatchId.HasValue);
+            Assert.DoesNotContain(CreatorUserId, cancelledStart.ReadyUserIds);
+            Assert.Equal(reserved, Assert.Single(history.Cancellations));
+            Assert.Empty(scenario.Registry.FindCancelledMatchIds());
+            Assert.Null(scenario.Registry.FindMatchOfParticipant(reserved, CreatorUserId));
+            Assert.Empty(history.Registrations);
+            Assert.Empty(history.Finalizations);
+            Assert.Equal(FourRecoveryAttempts, history.RecoveryAttempts);
         }
 
         [Theory]
@@ -616,6 +728,62 @@ namespace TLMG.Services.Tests
             Assert.Equal(LobbyChangeStatus.Applied, change.Status);
             Assert.Equal(started.Room.Start.Version, change.Room.Start.Version);
             Assert.Equal(started.Room.Start.MatchId, change.Room.Start.MatchId);
+        }
+
+        private static long ArmRoomWithCallbacks(
+            LobbyScenario scenario, LobbyCallbackStub firstGuestCallback, LobbyCallbackStub secondGuestCallback)
+        {
+            string firstGuestChannel = LobbyChannelPrefix + FirstGuestUserId;
+            string secondGuestChannel = LobbyChannelPrefix + SecondGuestUserId;
+            string firstGuestToken = scenario.AddPlayer(FirstGuestUserId, firstGuestChannel, firstGuestCallback);
+            string secondGuestToken = scenario.AddPlayer(SecondGuestUserId, secondGuestChannel, secondGuestCallback);
+            LobbyMembershipChange creatorReady = LobbyReadinessHelper.MarkReady(
+                scenario, scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);
+            LobbyMembershipChange firstGuestReady = LobbyReadinessHelper.MarkReady(
+                scenario, firstGuestToken, firstGuestChannel);
+            LobbyMembershipChange armed = LobbyReadinessHelper.MarkReady(
+                scenario, secondGuestToken, secondGuestChannel);
+            AssertAppliedStart(creatorReady);
+            AssertAppliedStart(firstGuestReady);
+            LobbyStartSnapshot armedStart = AssertAppliedStart(armed);
+            Assert.True(armedStart.CountdownEndsAtUtc.HasValue);
+            Assert.False(armedStart.MatchId.HasValue);
+            Assert.Equal(MinimumPlayerCount, armedStart.ReadyUserIds.Count);
+
+            return armedStart.CountdownId;
+        }
+
+        private static Guid ReserveMatchStart(LobbyScenario scenario, SessionChannelCaller caller, long countdownId)
+        {
+            MatchStartPreparation preparation = scenario.Registry.PrepareMatchStart(
+                caller, scenario.RoomId, countdownId);
+            Assert.NotNull(preparation);
+            AssertAppliedStart(preparation.LobbyMembershipChange);
+            Assert.NotNull(preparation.GameRegistration);
+            Assert.NotEqual(Guid.Empty, preparation.GameRegistration.MatchId);
+
+            return preparation.GameRegistration.MatchId;
+        }
+
+        private static LobbyStartSnapshot AssertAppliedStart(LobbyMembershipChange change)
+        {
+            Assert.NotNull(change);
+            Assert.Equal(LobbyChangeStatus.Applied, change.Status);
+            Assert.NotNull(change.Room);
+            Assert.NotNull(change.Room.Start);
+            Assert.NotNull(change.RecipientCallbacks);
+
+            return change.Room.Start;
+        }
+
+        private static void AssertPendingStart(LobbyMembershipChange change, long countdownId)
+        {
+            LobbyStartSnapshot pendingStart = AssertAppliedStart(change);
+            Assert.False(pendingStart.MatchId.HasValue);
+            Assert.True(pendingStart.CountdownEndsAtUtc.HasValue);
+            Assert.Equal(countdownId, pendingStart.CountdownId);
+            Assert.Equal(MinimumPlayerCount, pendingStart.ReadyUserIds.Count);
+            Assert.Empty(change.RecipientCallbacks);
         }
 
         private sealed class TestClock

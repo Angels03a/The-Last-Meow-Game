@@ -20,6 +20,7 @@ namespace TLMG.Client.Communication
         private bool _hasRequestedMatchStart;
         private bool _hasRetriedStart;
         private bool _isRetryScheduled;
+        private bool _hasReportedExhaustedStart;
 
         public LobbyCountdown()
         {
@@ -70,16 +71,24 @@ namespace TLMG.Client.Communication
             }
         }
 
-        public void ApplyMatchStartResult(MatchStartAuthorization matchStartRequestResult)
+        public bool ApplyMatchStartResult(MatchStartAuthorization matchStartRequestResult)
         {
-            bool canRetryMatchStart = CanRetryMatchStart(matchStartRequestResult);
+            bool hasExhaustedMatchStart = false;
 
-            if (canRetryMatchStart)
+            if (IsPendingCurrentResponse(matchStartRequestResult))
             {
-                _hasRetriedStart = true;
-                _isRetryScheduled = true;
-                StartInterval(TimeSpan.FromSeconds(matchStartRequestResult.RetryAfterSeconds));
+                if (!_hasRetriedStart)
+                {
+                    ScheduleMatchStartRetry(matchStartRequestResult);
+                }
+                else if (!_hasReportedExhaustedStart)
+                {
+                    _hasReportedExhaustedStart = true;
+                    hasExhaustedMatchStart = true;
+                }
             }
+
+            return hasExhaustedMatchStart;
         }
 
         public void ResetTimerForMatchStart()
@@ -93,12 +102,13 @@ namespace TLMG.Client.Communication
             _hasRequestedMatchStart = false;
             _hasRetriedStart = false;
             _isRetryScheduled = false;
+            _hasReportedExhaustedStart = false;
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
-        private bool CanRetryMatchStart(MatchStartAuthorization matchStartRequestResult)
+        private bool IsPendingCurrentResponse(MatchStartAuthorization matchStartRequestResult)
         {
-            bool canRetry = false;
+            bool isPendingCurrentResponse = false;
 
             if (matchStartRequestResult != null)
             {
@@ -108,12 +118,28 @@ namespace TLMG.Client.Communication
                 {
                     bool isCurrentResponse = IsCurrentCountdownResponse(matchStartRequestResult.Room);
                     bool hasRetryInterval = matchStartRequestResult.RetryAfterSeconds > NoCountdownSeconds;
-                    bool hasRetryAvailable = _hasRequestedMatchStart && !_hasRetriedStart;
-                    canRetry = isCurrentResponse && hasRetryInterval && hasRetryAvailable;
+                    bool isAwaitingResponse = _hasRequestedMatchStart && !_isRetryScheduled;
+                    isPendingCurrentResponse = isCurrentResponse && hasRetryInterval && isAwaitingResponse;
                 }
             }
 
-            return canRetry;
+            return isPendingCurrentResponse;
+        }
+
+        private void ScheduleMatchStartRetry(MatchStartAuthorization matchStartRequestResult)
+        {
+            LobbyRoom lobbyRoom = matchStartRequestResult.Room;
+            TimeSpan retryDelay = TimeSpan.FromSeconds(matchStartRequestResult.RetryAfterSeconds);
+            TimeSpan serverRemaining = lobbyRoom.CountdownEndsAtUtc.Value - lobbyRoom.ServerTimeUtc;
+
+            if (serverRemaining > retryDelay)
+            {
+                retryDelay = serverRemaining;
+            }
+
+            _hasRetriedStart = true;
+            _isRetryScheduled = true;
+            StartInterval(retryDelay);
         }
 
         private bool IsCurrentCountdownResponse(LobbyRoom lobbyRoom)

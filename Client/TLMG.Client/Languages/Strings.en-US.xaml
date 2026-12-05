@@ -365,6 +365,8 @@
     <sys:String x:Key="Moderation_ReturnToGameButton">Return to Game</sys:String>
     <sys:String x:Key="Lobby_NotInRoomError">You are not in this room.</sys:String>
     <sys:String x:Key="Lobby_MatchAlreadyStartedError">The match has already started.</sys:String>
+    <sys:String x:Key="Lobby_MatchStartUnavailableError">The match could not start. Press Cancel and
+        mark Ready again to try once more, or leave the room.</sys:String>
     <sys:String x:Key="Lobby_MarkReadyButton">Mark Ready</sys:String>
     <sys:String x:Key="Lobby_MarkNotReadyButton">Mark Not Ready</sys:String>
     <sys:String x:Key="Lobby_CountdownSecondsFormat">{0}</sys:String>

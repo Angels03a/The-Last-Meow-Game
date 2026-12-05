@@ -365,6 +365,8 @@
     <sys:String x:Key="Moderation_ReturnToGameButton">Regresar a la Partida</sys:String>
     <sys:String x:Key="Lobby_NotInRoomError">No estás en esta sala.</sys:String>
     <sys:String x:Key="Lobby_MatchAlreadyStartedError">La partida ya comenzó.</sys:String>
+    <sys:String x:Key="Lobby_MatchStartUnavailableError">No se pudo iniciar la partida. Pulsa Cancelar y
+        marca Listo de nuevo para volver a intentarlo, o sal de la sala.</sys:String>
     <sys:String x:Key="Lobby_MarkReadyButton">Marcar Listo</sys:String>
     <sys:String x:Key="Lobby_MarkNotReadyButton">Marcar No Listo</sys:String>
     <sys:String x:Key="Lobby_CountdownSecondsFormat">{0}</sys:String>

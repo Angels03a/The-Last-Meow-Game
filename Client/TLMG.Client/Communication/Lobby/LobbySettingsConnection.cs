@@ -6,6 +6,8 @@ namespace TLMG.Client.Communication
 {
     internal sealed class LobbySettingsConnection
     {
+        private const string MatchStartUnavailableErrorKey = "Lobby_MatchStartUnavailableError";
+
         private readonly object _eventSender;
         private readonly SessionState _session;
         private readonly LobbyLifecycle _lifecycle;
@@ -112,7 +114,14 @@ namespace TLMG.Client.Communication
         {
             result = OperationResultNormalizer.Normalize(result, ErrorMessageHelper.UnexpectedErrorKey);
             _roomState.NotifyRoomChanged(result.Room);
-            _roomState.Countdown.ApplyMatchStartResult(result);
+            bool hasExhaustedMatchStart = _roomState.Countdown.ApplyMatchStartResult(result);
+
+            if (hasExhaustedMatchStart)
+            {
+                result = OperationResultNormalizer.CreateFailure<MatchStartAuthorization>(
+                    MatchStartUnavailableErrorKey);
+            }
+
             MatchStartResultReceived?.Invoke(_eventSender,
                 new ServerEventArgs<MatchStartAuthorization>(result));
         }
