@@ -64,7 +64,7 @@ namespace TLMG.Services.Sessions
 
             foreach (KeyValuePair<Guid, string> rejection in rejections)
             {
-                _log.ErrorFormat("Falló la recuperación colectiva de la partida {0}. {1}.",
+                _log.ErrorFormat("Falló la restauración tras desconexiones de la partida {0}. {1}.",
                     rejection.Key, rejection.Value);
             }
 

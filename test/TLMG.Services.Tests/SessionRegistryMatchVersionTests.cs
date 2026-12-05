@@ -36,6 +36,9 @@ namespace TLMG.Services.Tests
         private const int SecondsUntilPunishedPlayerReturns = 8;
         private const int SecondsBeforeRemainingTimeEnds = 5;
         private const int SecondsPastRemainingTime = 2;
+        private const int LinkSilenceSeconds = 9;
+        private const int SecondsPastOriginalLimit = ValidationRules.PunishmentChoiceSeconds + HeartbeatPeriodSeconds;
+        private const int SecondsLeftAtTheSilentLoss = ValidationRules.PunishmentChoiceSeconds - LinkSilenceSeconds;
         private const string ReconnectionPendingErrorKey = "Match_ReconnectionPending";
 
         private static readonly TimeSpan _punishmentLimit =
@@ -216,24 +219,59 @@ namespace TLMG.Services.Tests
         }
 
         [Fact]
-        public void ChooserLink_Lost_DoesNotSuspendThePunishmentDeadline()
+        public void ChooserLink_SilentDuringThePunishment_SuspendsAndResumesTheDeadlineWithOneVersionPerTransition()
         {
             MatchPlayScenario scenario = StartBlindPunishment();
             MatchView before = scenario.ReadViewAs(scenario.UserIds[ThirdPlayerIndex]);
+            Assert.NotNull(before.Punishment);
+            int punishedUserId = before.Punishment.PunishedUserId;
             int chooserUserId = before.Punishment.ChooserUserId;
-            int bystanderUserId = scenario.UserIds.Single(userId => userId != before.Punishment.PunishedUserId
+            int bystanderUserId = scenario.UserIds.Single(userId => userId != punishedUserId
                 && userId != chooserUserId);
-            scenario.RandomSource.Enqueue(FirstCardIndex);
-            scenario.Clock.Advance(TimeSpan.FromSeconds(SecondsBeforePunishedPlayerLeaves));
-            CloseMatchChannel(scenario, scenario.UserIds.ToList().IndexOf(chooserUserId));
-            scenario.Clock.Advance(TimeSpan.FromSeconds(SecondsUntilPunishedPlayerReturns));
+            int[] connectedUserIds = { punishedUserId, bystanderUserId };
+            MatchLinkKeeper keeper = new MatchLinkKeeper(scenario);
+            int randomCallsBefore = scenario.RandomSource.CallCount;
 
-            MatchDelivery attempt = scenario.Place(bystanderUserId, MatchCardKind.Safe);
+            keeper.PulseEverySecondPair(SecondsPastOriginalLimit, connectedUserIds);
+            MatchDelivery attempt = PlaceSafeCard(scenario, scenario.UserIds.ToList().IndexOf(bystanderUserId));
 
+            Assert.All(connectedUserIds, userId => Assert.Single(scenario.CallbackOf(userId).Views));
+            Assert.Empty(scenario.CallbackOf(chooserUserId).Views);
+            foreach (int userId in connectedUserIds)
+            {
+                MatchView paused = scenario.CallbackOf(userId).LastView;
+                Assert.Equal(before.Version + OneVersion, paused.Version);
+                Assert.Equal(MatchRoundPhase.PunishmentPending, paused.Phase);
+                Assert.Equal(before.RoundNumber, paused.RoundNumber);
+                Assert.Equal(chooserUserId, Assert.Single(paused.ReconnectDeadlinesUtc.Keys));
+                Assert.False(paused.CanChoosePunishmentCard);
+            }
+
+            Assert.False(attempt.IsSuccess);
             Assert.Equal(ReconnectionPendingErrorKey, attempt.ErrorKey);
-            Assert.Equal(TwoSubscribers, attempt.ViewDeliveries.Count);
-            AssertVersionOfAll(attempt.ViewDeliveries, before.Version + TwoVersions);
-            AssertPunishmentPending(attempt.ViewDeliveries, false);
+            Assert.Empty(attempt.ViewDeliveries);
+            Assert.Equal(randomCallsBefore, scenario.RandomSource.CallCount);
+            MatchView stillPaused = scenario.ReadViewAs(bystanderUserId);
+            Assert.Equal(before.Version + OneVersion, stillPaused.Version);
+            Assert.Equal(MatchRoundPhase.PunishmentPending, stillPaused.Phase);
+            Assert.Equal(before.Players.Select(player => player.HandCardCount),
+                stillPaused.Players.Select(player => player.HandCardCount));
+
+            MatchDelivery returned = scenario.Subscribe(chooserUserId);
+            Assert.True(returned.IsSuccess);
+            Assert.Null(returned.ErrorKey);
+            Assert.Equal(MinimumPlayerCount, returned.ViewDeliveries.Count);
+            AssertVersionOfAll(returned.ViewDeliveries, before.Version + TwoVersions);
+            AssertPunishmentPending(returned.ViewDeliveries, true);
+            scenario.RandomSource.Enqueue(FirstCardIndex);
+            keeper.PulseEverySecondPair(SecondsLeftAtTheSilentLoss, scenario.UserIds);
+
+            Assert.All(scenario.UserIds, userId => Assert.Equal(
+                before.Version + ThreeVersions, scenario.CallbackOf(userId).LastView.Version));
+            Assert.All(scenario.UserIds, userId => Assert.Equal(MatchPunishmentResolution.ChosenAtRandom,
+                scenario.CallbackOf(userId).LastView.Challenge.PunishmentResolution));
+            Assert.All(scenario.UserIds, userId => Assert.NotEqual(MatchRoundPhase.PunishmentPending,
+                scenario.CallbackOf(userId).LastView.Phase));
         }
 
         [Fact]

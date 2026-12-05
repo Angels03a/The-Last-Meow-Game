@@ -294,11 +294,10 @@ namespace TLMG.Services.Sessions
             return matchDelivery;
         }
 
-        private static bool IsReconnectionPending(MatchRecord matchRecord, int userId)
+        private static bool IsReconnectionPending(MatchRecord matchRecord)
         {
             bool isIndividualReconnectionPending = matchRecord.Disconnections.Count != 0
-                && matchRecord.MatchState.Phase != RoundPhase.MatchFinished
-                && matchRecord.MatchState.PendingPunishment?.ChooserPlayerId != userId;
+                && matchRecord.MatchState.Phase != RoundPhase.MatchFinished;
             bool isReconnectionPending = isIndividualReconnectionPending
                 || matchRecord.CollectiveLossDeadlineUtc.HasValue;
 
@@ -314,7 +313,7 @@ namespace TLMG.Services.Sessions
             {
                 result = new OperationResult { ErrorKey = ErrorKeys.Common.Unexpected };
             }
-            else if (IsReconnectionPending(matchRecord, userId))
+            else if (IsReconnectionPending(matchRecord))
             {
                 result = new OperationResult { ErrorKey = MatchErrorKeys.ReconnectionPending };
             }
@@ -385,6 +384,7 @@ namespace TLMG.Services.Sessions
             else
             {
                 hasExpired |= wasAwaitingReturn;
+                hasExpired |= ResumePausedPunishmentInLock(matchRecord, nowUtc);
 
                 if (hasExpired)
                 {
@@ -425,7 +425,7 @@ namespace TLMG.Services.Sessions
         private static bool IsAcceptedResume(PunishmentStatus status)
         {
             return status == PunishmentStatus.Resumed || status == PunishmentStatus.CardRemoved
-                || status == PunishmentStatus.NoPunishmentPending || status == PunishmentStatus.NotThePunished
+                || status == PunishmentStatus.NoPunishmentPending
                 || status == PunishmentStatus.PunishmentNotSuspended;
         }
 
@@ -441,30 +441,19 @@ namespace TLMG.Services.Sessions
             }
             else
             {
-                canSubscribe = ResumeIndividualSubscriptionInLock(matchRecord, userId, nowUtc);
+                canSubscribe = AcceptIndividualReturnInLock(matchRecord, userId, nowUtc);
             }
 
             return canSubscribe;
         }
 
-        private bool ResumeIndividualSubscriptionInLock(MatchRecord matchRecord, int userId, DateTime nowUtc)
+        private static bool AcceptIndividualReturnInLock(MatchRecord matchRecord, int userId, DateTime nowUtc)
         {
             bool canSubscribe = PlayerExit.IsUtc(nowUtc);
             if (canSubscribe && matchRecord.Disconnections.TryGetValue(userId, out PlayerExit exit)
                 && matchRecord.MatchState.Phase != RoundPhase.MatchFinished)
             {
                 canSubscribe = nowUtc < exit.EffectiveAtUtc;
-                if (canSubscribe)
-                {
-                    PunishmentStatus status = matchRecord.MatchState.ResumePunishment(userId, nowUtc, _pickRandomIndex);
-                    canSubscribe = IsAcceptedResume(status);
-
-                    if (status == PunishmentStatus.CardRemoved)
-                    {
-                        matchRecord.LastChallenge?.ResolvePunishment(MatchPunishmentResolution.ChosenAtRandom);
-                        DiscardEndedBlindSlots(matchRecord);
-                    }
-                }
             }
 
             if (canSubscribe)
@@ -725,6 +714,7 @@ namespace TLMG.Services.Sessions
                 matchView.CanPlaceBet = false;
                 matchView.CanWithdrawFromBet = false;
                 matchView.CanRevealCard = false;
+                matchView.CanChoosePunishmentCard = false;
             }
             matchView.FugitiveKitten = CreateFugitiveKittenViewInLock(matchRecord, nowUtc);
             MatchViewDelivery viewDelivery = new MatchViewDelivery(callback, matchView);

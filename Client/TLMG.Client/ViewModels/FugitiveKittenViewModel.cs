@@ -31,8 +31,8 @@ namespace TLMG.Client.ViewModels
         private readonly Guid _matchId;
         private readonly DispatcherTimer _timer;
         private readonly Stopwatch _elapsed = Stopwatch.StartNew();
-        private DateTime _serverAtReceipt;
-        private TimeSpan _elapsedAtReceipt;
+        private DateTime _snapshotServerUtc;
+        private TimeSpan _elapsedAtSnapshot;
         private readonly RelayCommand _catchCommand;
         private FugitiveKittenView _kitten;
         private KittenSceneState _sceneState;
@@ -237,8 +237,14 @@ namespace TLMG.Client.ViewModels
         private void ApplyKitten(FugitiveKittenView kitten)
         {
             _kitten = kitten;
-            _serverAtReceipt = _kitten.ServerTimeUtc.Add(_match.CurrentMatchViewAge);
-            _elapsedAtReceipt = _elapsed.Elapsed;
+            _snapshotServerUtc = _kitten.ServerTimeUtc;
+            TimeSpan snapshotAge = _match.CurrentMatchViewAge;
+            if (snapshotAge < TimeSpan.Zero)
+            {
+                snapshotAge = TimeSpan.Zero;
+            }
+
+            _elapsedAtSnapshot = _elapsed.Elapsed - snapshotAge;
             ApplyKittenColor();
 
             if (_kitten.KittenPhase != FugitiveKittenPhase.InProgress)
@@ -328,9 +334,12 @@ namespace TLMG.Client.ViewModels
 
         private void UpdateRunningPresentation()
         {
-            DateTime estimatedServerUtc = EstimateServerUtc();
-            double milliseconds = (estimatedServerUtc - _kitten.StartedAtUtc).TotalMilliseconds;
-            RemainingSeconds = CalculateRemainingSeconds(estimatedServerUtc);
+            DateTime referenceUtc = FindReferenceUtc();
+            TimeSpan elapsedSinceReference = MeasureElapsedSinceReference();
+            double referenceMilliseconds = (referenceUtc - _kitten.StartedAtUtc).TotalMilliseconds;
+            double milliseconds = referenceMilliseconds + elapsedSinceReference.TotalMilliseconds;
+            RemainingSeconds = MatchRecoveryMessageFormatter.CalculateRemainingSeconds(
+                _kitten.ExpiresAtUtc, referenceUtc, elapsedSinceReference);
             KittenSegmentView segment = FindSegment(milliseconds);
 
             if (segment != null)
@@ -347,20 +356,28 @@ namespace TLMG.Client.ViewModels
             RequestDeadlineCheckIfDue();
         }
 
-        private DateTime EstimateServerUtc()
+        private DateTime FindReferenceUtc()
         {
-            DateTime estimatedServerUtc = _kitten.PausedAtUtc
-                ?? _serverAtReceipt.Add(_elapsed.Elapsed - _elapsedAtReceipt);
+            DateTime referenceUtc = _kitten.PausedAtUtc ?? _snapshotServerUtc;
 
-            return estimatedServerUtc;
+            return referenceUtc;
         }
 
-        private int CalculateRemainingSeconds(DateTime estimatedServerUtc)
+        private TimeSpan MeasureElapsedSinceReference()
         {
-            int remainingSeconds = Math.Max(0,
-                (int)Math.Ceiling((_kitten.ExpiresAtUtc - estimatedServerUtc).TotalSeconds));
+            TimeSpan elapsedSinceReference = TimeSpan.Zero;
 
-            return remainingSeconds;
+            if (!_kitten.PausedAtUtc.HasValue)
+            {
+                TimeSpan elapsedNow = _elapsed.Elapsed;
+                elapsedSinceReference = TimeSpan.MaxValue;
+                if (_elapsedAtSnapshot >= TimeSpan.Zero || elapsedNow <= TimeSpan.MaxValue + _elapsedAtSnapshot)
+                {
+                    elapsedSinceReference = elapsedNow - _elapsedAtSnapshot;
+                }
+            }
+
+            return elapsedSinceReference;
         }
 
         private KittenSegmentView FindSegment(double milliseconds)

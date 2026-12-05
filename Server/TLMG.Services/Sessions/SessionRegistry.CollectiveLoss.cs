@@ -102,7 +102,7 @@ namespace TLMG.Services.Sessions
             }
             else if (TryRemoveUnrecoveredPlayersInLock(match))
             {
-                hasChanged = TryReleaseCollectiveHoldInLock(match, nowUtc);
+                hasChanged = TryReleaseCompetitiveHoldInLock(match, nowUtc);
             }
             else
             {
@@ -163,15 +163,15 @@ namespace TLMG.Services.Sessions
             if (match.CollectiveLossDeadlineUtc.HasValue
                 && FindUnrecoveredMembersInLock(match).Length == EmptyCount)
             {
-                wasCompleted = TryReleaseCollectiveHoldInLock(match, nowUtc);
+                wasCompleted = TryReleaseCompetitiveHoldInLock(match, nowUtc);
             }
 
             return wasCompleted;
         }
 
-        private bool TryReleaseCollectiveHoldInLock(MatchRecord match, DateTime nowUtc)
+        private bool TryReleaseCompetitiveHoldInLock(MatchRecord match, DateTime nowUtc)
         {
-            PunishmentStatus resumeStatus = ResumeCollectivePunishmentInLock(match, nowUtc);
+            PunishmentStatus resumeStatus = ResumeSuspendedPunishmentInLock(match, nowUtc);
             bool canRelease = IsAcceptedResume(resumeStatus);
 
             if (canRelease)
@@ -189,7 +189,22 @@ namespace TLMG.Services.Sessions
             return canRelease;
         }
 
-        private PunishmentStatus ResumeCollectivePunishmentInLock(MatchRecord match, DateTime nowUtc)
+        private bool ResumePausedPunishmentInLock(MatchRecord match, DateTime nowUtc)
+        {
+            PendingPunishment pendingPunishment = match.MatchState.PendingPunishment;
+            bool hasChanged = false;
+
+            if (pendingPunishment != null && pendingPunishment.RemainingTime.HasValue
+                && match.MatchState.Phase == RoundPhase.PunishmentPending
+                && match.Disconnections.Count == EmptyCount && !match.CollectiveLossDeadlineUtc.HasValue)
+            {
+                hasChanged = TryReleaseCompetitiveHoldInLock(match, nowUtc);
+            }
+
+            return hasChanged;
+        }
+
+        private PunishmentStatus ResumeSuspendedPunishmentInLock(MatchRecord match, DateTime nowUtc)
         {
             PendingPunishment pendingPunishment = match.MatchState.PendingPunishment;
             PunishmentStatus status = PunishmentStatus.NoPunishmentPending;

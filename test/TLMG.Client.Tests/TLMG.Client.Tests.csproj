@@ -28,6 +28,7 @@
     <Compile Include="InputValidatorTests.cs" />
     <Compile Include="AvatarCatalogTests.cs" />
     <Compile Include="ServerRecoveryStateTests.cs" />
+    <Compile Include="MatchRecoveryMessageFormatterTests.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

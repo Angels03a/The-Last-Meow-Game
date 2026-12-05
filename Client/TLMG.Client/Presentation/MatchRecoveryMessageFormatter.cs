@@ -38,8 +38,7 @@ namespace TLMG.Client.Presentation
 
                 if (matchView?.ReconnectDeadlinesUtc?.Count > NoReconnectDeadlines)
                 {
-                    DateTime estimatedServerTimeUtc = matchView.ServerTimeUtc + matchConnection.CurrentMatchViewAge;
-                    recoveryMessage = DescribePausedMatch(matchView, estimatedServerTimeUtc);
+                    recoveryMessage = DescribePausedMatch(matchView, matchConnection.CurrentMatchViewAge);
                 }
                 else if (matchView?.IsWaitingForInitialLinks == true)
                 {
@@ -50,7 +49,28 @@ namespace TLMG.Client.Presentation
             return recoveryMessage;
         }
 
-        private static string DescribePausedMatch(MatchView matchView, DateTime estimatedServerTimeUtc)
+        internal static int CalculateRemainingSeconds(
+            DateTime deadlineUtc, DateTime referenceUtc, TimeSpan elapsedSinceReference)
+        {
+            int remainingSeconds = NoRemainingSeconds;
+            TimeSpan remainingAtReference = deadlineUtc - referenceUtc;
+            bool hasValidElapsedTime = elapsedSinceReference >= TimeSpan.Zero;
+
+            if (hasValidElapsedTime && remainingAtReference > elapsedSinceReference)
+            {
+                double ceilingSeconds = Math.Ceiling((remainingAtReference - elapsedSinceReference).TotalSeconds);
+                remainingSeconds = int.MaxValue;
+
+                if (ceilingSeconds < int.MaxValue)
+                {
+                    remainingSeconds = (int)ceilingSeconds;
+                }
+            }
+
+            return remainingSeconds;
+        }
+
+        private static string DescribePausedMatch(MatchView matchView, TimeSpan matchViewAge)
         {
             IEnumerable<KeyValuePair<int, DateTime>> orderedDeadlines =
                 from reconnectDeadline in matchView.ReconnectDeadlinesUtc
@@ -62,8 +82,8 @@ namespace TLMG.Client.Presentation
             foreach (KeyValuePair<int, DateTime> reconnectDeadline in orderedDeadlines)
             {
                 string playerName = FindPlayerName(matchView, reconnectDeadline.Key);
-                int remainingSeconds = (int)Math.Ceiling(
-                    (reconnectDeadline.Value - estimatedServerTimeUtc).TotalSeconds);
+                int remainingSeconds = CalculateRemainingSeconds(
+                    reconnectDeadline.Value, matchView.ServerTimeUtc, matchViewAge);
                 string playerMessage;
 
                 if (remainingSeconds > NoRemainingSeconds)

@@ -99,6 +99,7 @@ namespace TLMG.Services.Sessions
                 hasChanged |= ExpireDisconnectionGroupsInLock(match, nowUtc);
             }
 
+            hasChanged |= ResumePausedPunishmentInLock(match, nowUtc);
             return hasChanged;
         }
 
@@ -216,9 +217,21 @@ namespace TLMG.Services.Sessions
 
         private static bool IsAcceptedSuspension(PunishmentStatus status)
         {
-            return status == PunishmentStatus.Suspended || status == PunishmentStatus.NotThePunished
-                || status == PunishmentStatus.NoPunishmentPending || status == PunishmentStatus.PunishmentSuspended
-                || status == PunishmentStatus.DeadlineExpired;
+            return status == PunishmentStatus.Suspended || status == PunishmentStatus.NoPunishmentPending
+                || status == PunishmentStatus.PunishmentSuspended || status == PunishmentStatus.DeadlineExpired;
+        }
+
+        private static PunishmentStatus SuspendPendingPunishment(MatchRecord match, DateTime nowUtc)
+        {
+            PendingPunishment pendingPunishment = match.MatchState.PendingPunishment;
+            PunishmentStatus status = PunishmentStatus.NoPunishmentPending;
+
+            if (pendingPunishment != null)
+            {
+                status = match.MatchState.SuspendPunishment(pendingPunishment.PunishedPlayerId, nowUtc);
+            }
+
+            return status;
         }
 
         private static bool OpenMatchGraceInLock(MatchRecord match, int userId, DateTime nowUtc)
@@ -235,7 +248,7 @@ namespace TLMG.Services.Sessions
                 nowUtc.AddSeconds(ReconnectGraceSeconds),
                 out PlayerExit exit))
             {
-                PunishmentStatus status = match.MatchState.SuspendPunishment(userId, nowUtc);
+                PunishmentStatus status = SuspendPendingPunishment(match, nowUtc);
                 wasGraceOpened = IsAcceptedSuspension(status);
                 if (wasGraceOpened)
                 {
@@ -413,6 +426,7 @@ namespace TLMG.Services.Sessions
                     hasChanged |= HasExitChangedMatch(exitStatus);
                     UpdateChallengeAfterExit(matchRecord, exitStatus);
                     DiscardEndedBlindSlots(matchRecord);
+                    hasChanged |= ResumePausedPunishmentInLock(matchRecord, nowUtc);
                 }
 
                 if (hasChanged)

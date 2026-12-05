@@ -41,6 +41,13 @@ namespace TLMG.Services.Tests
         private const int UnrelatedUserId = 90;
         private const int NoUserId = 0;
         private const int OneSuccessfulChallenge = 1;
+        private const int OneMillisecond = 1;
+        private const int RemainingPlayerCount = MinimumPlayerCount - 1;
+        private const int LostPlayerIndex = 2;
+        private const int SecondPlayerIndex = 1;
+        private const int LossVersionIncrement = 1;
+        private const int LossAndOutcomeVersionIncrement = 2;
+        private const string ReturnChannelSuffix = "-return";
 
         [Theory]
         [InlineData(DateTimeKind.Unspecified)]
@@ -1130,6 +1137,149 @@ namespace TLMG.Services.Tests
             Assert.Equal(before.Version, after.Version);
             Assert.Equal(before.FinalStandings.Select(row => (row.UserId, row.Position, row.Points)),
                 after.FinalStandings.Select(row => (row.UserId, row.Position, row.Points)));
+        }
+
+        [Fact]
+        public void RemoveMatchChannel_OfOneOfThreePlayers_PausesTheOtherTwoWithTheExactDeadlineAndNoMutation()
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
+            scenario.SubscribeAll();
+            int turnUserId = scenario.CreatorUserId;
+            int observerUserId = scenario.UserIds[SecondPlayerIndex];
+            int lostUserId = scenario.UserIds[LostPlayerIndex];
+            MatchView turnBefore = scenario.ReadViewAs(turnUserId);
+            Assert.True(turnBefore.CanPlaceCard);
+            DateTime lostAtUtc = scenario.Clock.NowUtc;
+
+            bool wasRemoved = scenario.Registry.RemoveMatchChannel(MatchPlayScenario.MatchChannelPrefix + lostUserId,
+                scenario.CallbackOf(lostUserId), out IReadOnlyList<MatchViewDelivery> pause);
+            MatchDelivery attempt = scenario.Place(turnUserId, MatchCardKind.Safe);
+
+            Assert.True(wasRemoved);
+            Assert.NotNull(pause);
+            Assert.Equal(RemainingPlayerCount, pause.Count);
+            Assert.Single(pause, delivery => delivery.Callback == scenario.CallbackOf(turnUserId));
+            Assert.Single(pause, delivery => delivery.Callback == scenario.CallbackOf(observerUserId));
+            foreach (MatchViewDelivery delivery in pause)
+            {
+                AssertPausedFor(delivery.MatchView, lostUserId, lostAtUtc);
+                AssertSharedStateUnchanged(turnBefore, delivery.MatchView);
+                Assert.Equal(turnBefore.Version + LossVersionIncrement, delivery.MatchView.Version);
+            }
+
+            Assert.NotNull(attempt);
+            Assert.False(attempt.IsSuccess);
+            Assert.Equal(MatchErrorKeys.ReconnectionPending, attempt.ErrorKey);
+            Assert.Empty(attempt.ViewDeliveries);
+            MatchView turnAfter = scenario.ReadViewAs(turnUserId);
+            AssertPausedFor(turnAfter, lostUserId, lostAtUtc);
+            AssertSharedStateUnchanged(turnBefore, turnAfter);
+            Assert.Equal(turnBefore.Version + LossVersionIncrement, turnAfter.Version);
+            Assert.Equal(turnBefore.OwnHandCards, turnAfter.OwnHandCards);
+            Assert.Equal(turnBefore.OwnPileCards, turnAfter.OwnPileCards);
+            Assert.Empty(scenario.History.Finalizations);
+        }
+
+        [Fact]
+        public void SubscribeToMatch_OneMillisecondBeforeTheIndividualDeadline_RestoresTheHandForEveryone()
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
+            scenario.SubscribeAll();
+            int lostUserId = scenario.UserIds[LostPlayerIndex];
+            MatchView lostBefore = scenario.ReadViewAs(lostUserId);
+            DateTime deadlineUtc = scenario.Clock.NowUtc.AddSeconds(GraceSeconds);
+            Assert.True(scenario.CloseMatchChannelOf(lostUserId));
+            scenario.ConfirmMatchLinks(scenario.UserIds.Where(userId => userId != lostUserId)
+                .Select(scenario.MatchCallerOf), TimeSpan.FromSeconds(ConfirmationDelaySeconds));
+            scenario.Clock.Advance(deadlineUtc - TimeSpan.FromMilliseconds(OneMillisecond) - scenario.Clock.NowUtc);
+            SessionChannelCaller returnCaller = new SessionChannelCaller(scenario.TokenOf(lostUserId),
+                MatchPlayScenario.MatchChannelPrefix + lostUserId + ReturnChannelSuffix);
+
+            MatchDelivery recovery = scenario.Registry.SubscribeToMatch(
+                returnCaller, scenario.MatchId, scenario.CallbackOf(lostUserId));
+
+            Assert.NotNull(recovery);
+            Assert.True(recovery.IsSuccess);
+            Assert.Null(recovery.ErrorKey);
+            Assert.Equal(MinimumPlayerCount, recovery.ViewDeliveries.Count);
+            foreach (int userId in scenario.UserIds)
+            {
+                MatchViewDelivery delivery = Assert.Single(recovery.ViewDeliveries,
+                    viewDelivery => viewDelivery.Callback == scenario.CallbackOf(userId));
+                Assert.NotNull(delivery.MatchView);
+                Assert.Equal(lostBefore.Version + LossAndOutcomeVersionIncrement, delivery.MatchView.Version);
+                Assert.Empty(delivery.MatchView.ReconnectDeadlinesUtc);
+                AssertSharedStateUnchanged(lostBefore, delivery.MatchView);
+            }
+
+            MatchView restored = Assert.Single(recovery.ViewDeliveries,
+                delivery => delivery.Callback == scenario.CallbackOf(lostUserId)).MatchView;
+            Assert.Equal(lostBefore.OwnHandCards, restored.OwnHandCards);
+            Assert.Equal(lostBefore.OwnPileCards, restored.OwnPileCards);
+            Assert.Empty(scenario.History.Finalizations);
+        }
+
+        [Fact]
+        public void SubscribeToMatch_AtTheExactIndividualDeadline_RejectsAndPublishesTheExitToTheOtherTwo()
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
+            scenario.SubscribeAll();
+            int lostUserId = scenario.UserIds[LostPlayerIndex];
+            int[] observerUserIds = scenario.UserIds.Where(userId => userId != lostUserId).ToArray();
+            int versionBefore = scenario.ReadVersionAs(lostUserId);
+            DateTime deadlineUtc = scenario.Clock.NowUtc.AddSeconds(GraceSeconds);
+            Assert.True(scenario.CloseMatchChannelOf(lostUserId));
+            scenario.ConfirmMatchLinks(observerUserIds.Select(scenario.MatchCallerOf),
+                TimeSpan.FromSeconds(ConfirmationDelaySeconds));
+            scenario.Clock.Advance(deadlineUtc - scenario.Clock.NowUtc);
+
+            MatchDelivery rejection = scenario.Subscribe(lostUserId);
+
+            Assert.NotNull(rejection);
+            Assert.False(rejection.IsSuccess);
+            Assert.Equal(MatchErrorKeys.NotInMatch, rejection.ErrorKey);
+            Assert.Equal(RemainingPlayerCount, rejection.ViewDeliveries.Count);
+            foreach (int observerUserId in observerUserIds)
+            {
+                MatchViewDelivery delivery = Assert.Single(rejection.ViewDeliveries,
+                    viewDelivery => viewDelivery.Callback == scenario.CallbackOf(observerUserId));
+                Assert.NotNull(delivery.MatchView);
+                Assert.Equal(versionBefore + LossAndOutcomeVersionIncrement, delivery.MatchView.Version);
+                Assert.NotEqual(MatchRoundPhase.MatchFinished, delivery.MatchView.Phase);
+                Assert.Empty(delivery.MatchView.ReconnectDeadlinesUtc);
+                Assert.Equal(new[] { lostUserId }, delivery.MatchView.Players
+                    .Where(player => player.HasLeftMatch).Select(player => player.UserId));
+            }
+
+            AssertSubscriptionRejected(scenario, lostUserId);
+            Assert.Empty(scenario.History.Finalizations);
+        }
+
+        private static void AssertPausedFor(MatchView view, int lostUserId, DateTime lostAtUtc)
+        {
+            Assert.NotNull(view);
+            Assert.Equal(lostAtUtc, view.ServerTimeUtc);
+            Assert.NotNull(view.ReconnectDeadlinesUtc);
+            Assert.Equal(lostUserId, Assert.Single(view.ReconnectDeadlinesUtc.Keys));
+            Assert.Equal(lostAtUtc.AddSeconds(GraceSeconds), view.ReconnectDeadlinesUtc[lostUserId]);
+            Assert.False(view.IsWaitingForInitialLinks);
+            Assert.False(view.CanPlaceCard);
+            Assert.False(view.CanPlaceBet);
+            Assert.False(view.CanWithdrawFromBet);
+            Assert.False(view.CanRevealCard);
+        }
+
+        private static void AssertSharedStateUnchanged(MatchView before, MatchView after)
+        {
+            Assert.Equal(before.Phase, after.Phase);
+            Assert.Equal(before.RoundNumber, after.RoundNumber);
+            Assert.Equal(before.PlayerInTurnUserId, after.PlayerInTurnUserId);
+            Assert.Equal(before.CardsOnTable, after.CardsOnTable);
+            Assert.Equal(
+                before.Players.Select(player => (player.UserId, player.HandCardCount, player.PileCardCount)),
+                after.Players.Select(player => (player.UserId, player.HandCardCount, player.PileCardCount)));
+            Assert.Equal(before.Players.Select(player => player.HasLeftMatch),
+                after.Players.Select(player => player.HasLeftMatch));
         }
 
         private static void ExpireGraceOf(MatchPlayScenario scenario, int disconnectedUserId, int observerUserId)
