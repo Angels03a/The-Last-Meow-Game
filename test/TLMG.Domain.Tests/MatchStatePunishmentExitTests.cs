@@ -198,6 +198,30 @@ namespace TLMG.Domain.Tests
         }
 
         [Fact]
+        public void ResumePunishment_AtTheLatestRepresentableStart_RejectsOneTickLaterAndAllowsRetry()
+        {
+            MatchState match = CreateMatchWithBlindPunishment(PlayerAId, PlayerBId, PlayerCId);
+            Assert.Equal(PunishmentStatus.Suspended, match.SuspendPunishment(PlayerAId, _chooserLeavesUtc));
+            PendingPunishment pending = match.PendingPunishment;
+            DateTime maximumUtc = DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
+            DateTime latestStartUtc = maximumUtc - _remainingAtSuspension;
+            Assert.Null(pending.DeadlineUtc);
+            Assert.Equal(_remainingAtSuspension, pending.RemainingTime);
+
+            PunishmentStatus rejected = match.ResumePunishment(PlayerAId, latestStartUtc.AddTicks(1),
+                FailIfRandomIsUsed);
+
+            Assert.Equal(PunishmentStatus.DeadlineOutOfRange, rejected);
+            Assert.Same(pending, match.PendingPunishment);
+            Assert.Null(pending.DeadlineUtc);
+            Assert.Equal(_remainingAtSuspension, pending.RemainingTime);
+            PunishmentStatus resumed = match.ResumePunishment(PlayerAId, latestStartUtc, FailIfRandomIsUsed);
+            Assert.Equal(PunishmentStatus.Resumed, resumed);
+            Assert.Equal(maximumUtc, pending.DeadlineUtc);
+            Assert.Null(pending.RemainingTime);
+        }
+
+        [Fact]
         public void ResumePunishment_WithChooserPresent_KeepsExactRemainingTimeWithoutRandom()
         {
             MatchState match = CreateMatchWithBlindPunishment(PlayerAId, PlayerBId, PlayerCId);

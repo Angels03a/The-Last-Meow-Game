@@ -142,6 +142,17 @@ namespace TLMG.Services.Sessions
             return matchDelivery;
         }
 
+        public bool SweepAndRemoveMatchChannel(string channelId, IMatchManagerCallback closedCallback,
+            out IReadOnlyList<Action> notifications)
+        {
+            List<Action> pending = CollectConnectionDeadlineNotifications(true);
+            bool wasRemoved = RemoveMatchChannel(channelId, closedCallback, out IReadOnlyList<MatchViewDelivery> views);
+            PersistPendingKickVotings();
+            pending.AddRange(SessionNotificationHelper.CreateMatchViewNotifications(views));
+            notifications = pending.AsReadOnly();
+            return wasRemoved;
+        }
+
         public bool RemoveMatchChannel(string channelId, IMatchManagerCallback closedCallback)
         {
             bool wasRemoved = RemoveMatchChannel(channelId, closedCallback, out _);
@@ -157,9 +168,11 @@ namespace TLMG.Services.Sessions
 
             lock (_sessionsLock)
             {
+                DateTime nowUtc = _readUtcNow();
                 int userId = 0;
 
-                if (!string.IsNullOrEmpty(channelId) && _matchUserIdsByChannelId.TryGetValue(channelId, out userId))
+                if (PlayerExit.IsUtc(nowUtc) && !string.IsNullOrEmpty(channelId)
+                    && _matchUserIdsByChannelId.TryGetValue(channelId, out userId))
                 {
                     wasRemoved = ReferenceEquals(_matchChannelsByUserId[userId].Callback, closedCallback);
                 }
@@ -169,11 +182,10 @@ namespace TLMG.Services.Sessions
                     MatchChannel channel = _matchChannelsByUserId[userId];
                     if (_matchesById.TryGetValue(channel.MatchId, out MatchRecord match))
                     {
-                        DateTime nowUtc = _readUtcNow();
                         bool hasStateChanged = ExpireMatchDeadlinesInLock(match, nowUtc);
-                        bool wasInGracePeriod = match.Disconnections.ContainsKey(userId);
                         wasRemoved = TryDetachMatchLinkInLock(match, userId, nowUtc);
-                        hasStateChanged |= wasRemoved && !wasInGracePeriod && match.Disconnections.ContainsKey(userId);
+                        hasStateChanged |= wasRemoved && IsAwaitingReturnInLock(match, userId);
+                        hasStateChanged |= EvaluateCollectiveLossInLock(match, nowUtc);
                         if (hasStateChanged)
                         {
                             match.Version++;
@@ -284,9 +296,13 @@ namespace TLMG.Services.Sessions
 
         private static bool IsReconnectionPending(MatchRecord matchRecord, int userId)
         {
-            return matchRecord.Disconnections.Count != 0
+            bool isIndividualReconnectionPending = matchRecord.Disconnections.Count != 0
                 && matchRecord.MatchState.Phase != RoundPhase.MatchFinished
                 && matchRecord.MatchState.PendingPunishment?.ChooserPlayerId != userId;
+            bool isReconnectionPending = isIndividualReconnectionPending
+                || matchRecord.CollectiveLossDeadlineUtc.HasValue;
+
+            return isReconnectionPending;
         }
 
         private MatchDelivery ApplyMatchActionInLock(MatchRecord matchRecord, int userId, MatchAction matchAction)
@@ -346,7 +362,7 @@ namespace TLMG.Services.Sessions
                                  where player.PlayerId == userId && player.HasLeftMatch
                                  select player).Any();
 
-            bool wasInGracePeriod = matchRecord.Disconnections.ContainsKey(userId);
+            bool wasAwaitingReturn = IsAwaitingReturnInLock(matchRecord, userId);
             bool canSubscribe = !hasLeftMatch && ResumeMatchSubscriptionInLock(matchRecord, userId, nowUtc);
 
             if (!canSubscribe)
@@ -368,7 +384,7 @@ namespace TLMG.Services.Sessions
             }
             else
             {
-                hasExpired |= wasInGracePeriod;
+                hasExpired |= wasAwaitingReturn;
 
                 if (hasExpired)
                 {
@@ -381,18 +397,23 @@ namespace TLMG.Services.Sessions
                     hasExpired = true;
                 }
 
-                MatchViewDelivery ownViewDelivery = CreateViewDeliveryInLock(matchRecord, userId, callback);
                 RemoveMatchChannelOfUserInLock(userId);
                 _matchChannelsByUserId[userId] =
                     new MatchChannel(caller.SessionToken, caller.ChannelId, matchRecord.MatchId, callback);
                 _matchUserIdsByChannelId[caller.ChannelId] = userId;
                 TrackLinkInLock(session, HeartbeatChannel.Match, caller.ChannelId);
-                IReadOnlyList<MatchViewDelivery> viewDeliveries = new List<MatchViewDelivery> { ownViewDelivery }
-                    .AsReadOnly();
+                matchRecord.LinkedUserIds.Add(userId);
+                hasExpired |= CompleteCollectiveRecoveryInLock(matchRecord, nowUtc);
+                IReadOnlyList<MatchViewDelivery> viewDeliveries;
 
                 if (hasExpired)
                 {
                     viewDeliveries = CreateViewDeliveriesInLock(matchRecord);
+                }
+                else
+                {
+                    MatchViewDelivery ownView = CreateViewDeliveryInLock(matchRecord, userId, callback);
+                    viewDeliveries = new List<MatchViewDelivery> { ownView }.AsReadOnly();
                 }
 
                 matchDelivery = MatchDelivery.CreateAccepted(viewDeliveries);
@@ -409,6 +430,24 @@ namespace TLMG.Services.Sessions
         }
 
         private bool ResumeMatchSubscriptionInLock(MatchRecord matchRecord, int userId, DateTime nowUtc)
+        {
+            bool canSubscribe;
+            bool isCollectiveMember = matchRecord.CollectiveLossDeadlineUtc.HasValue
+                && matchRecord.Disconnections.ContainsKey(userId);
+
+            if (isCollectiveMember)
+            {
+                canSubscribe = PlayerExit.IsUtc(nowUtc) && nowUtc < matchRecord.CollectiveLossDeadlineUtc.Value;
+            }
+            else
+            {
+                canSubscribe = ResumeIndividualSubscriptionInLock(matchRecord, userId, nowUtc);
+            }
+
+            return canSubscribe;
+        }
+
+        private bool ResumeIndividualSubscriptionInLock(MatchRecord matchRecord, int userId, DateTime nowUtc)
         {
             bool canSubscribe = PlayerExit.IsUtc(nowUtc);
             if (canSubscribe && matchRecord.Disconnections.TryGetValue(userId, out PlayerExit exit)
@@ -473,7 +512,8 @@ namespace TLMG.Services.Sessions
             playerSession = null;
             int channelUserId;
 
-            if (caller.HasSessionAndChannel && _sessionsByToken.TryGetValue(caller.SessionToken, out playerSession))
+            if (caller != null && caller.HasSessionAndChannel
+                && _sessionsByToken.TryGetValue(caller.SessionToken, out playerSession))
             {
                 bool hasAccountIdentity = playerSession.UserId != LobbyMembershipChange.NoUserId;
                 bool isChannelOfOtherUser = _matchUserIdsByChannelId.TryGetValue(caller.ChannelId, out channelUserId)
@@ -673,12 +713,7 @@ namespace TLMG.Services.Sessions
             matchView.ServerTimeUtc = nowUtc;
             if (matchView.Phase != MatchRoundPhase.MatchFinished)
             {
-                Dictionary<int, DateTime> reconnectDeadlinesUtc = new Dictionary<int, DateTime>();
-                foreach (KeyValuePair<int, PlayerExit> disconnection in matchRecord.Disconnections)
-                {
-                    reconnectDeadlinesUtc.Add(disconnection.Key, disconnection.Value.EffectiveAtUtc);
-                }
-                matchView.ReconnectDeadlinesUtc = reconnectDeadlinesUtc;
+                matchView.ReconnectDeadlinesUtc = CreateReconnectDeadlinesInLock(matchRecord);
                 matchView.IsWaitingForInitialLinks = matchRecord.Kitten != null
                     && !matchRecord.Kitten.IsResolved && matchRecord.AwaitingFirstLink.Count != 0
                     && matchRecord.Disconnections.Count == 0;
@@ -695,6 +730,22 @@ namespace TLMG.Services.Sessions
             MatchViewDelivery viewDelivery = new MatchViewDelivery(callback, matchView);
 
             return viewDelivery;
+        }
+
+        private Dictionary<int, DateTime> CreateReconnectDeadlinesInLock(MatchRecord matchRecord)
+        {
+            Dictionary<int, DateTime> reconnectDeadlinesUtc = new Dictionary<int, DateTime>();
+
+            foreach (KeyValuePair<int, PlayerExit> disconnection in matchRecord.Disconnections)
+            {
+                if (IsAwaitingReturnInLock(matchRecord, disconnection.Key))
+                {
+                    DateTime deadlineUtc = FindReconnectDeadline(matchRecord, disconnection.Value);
+                    reconnectDeadlinesUtc.Add(disconnection.Key, deadlineUtc);
+                }
+            }
+
+            return reconnectDeadlinesUtc;
         }
 
         private void RemoveMatchChannelOfUserInLock(int userId)

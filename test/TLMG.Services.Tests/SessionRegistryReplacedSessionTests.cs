@@ -19,8 +19,11 @@ namespace TLMG.Services.Tests
             FriendsCallbackStub oldCallback = new FriendsCallbackStub();
             StartSubscribedSession(registry, oldCallback, OldFriendsChannelId);
 
-            registry.StartRegisteredSession(PlayerUserId, PlayerNickname, out SessionEnd replacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(PlayerUserId, PlayerNickname),
+                out _, out SessionEnd replacedSession));
 
+            Assert.NotNull(replacedSession);
             Assert.Same(oldCallback, replacedSession.FriendsCallback);
         }
 
@@ -28,10 +31,15 @@ namespace TLMG.Services.Tests
         public void StartSession_WithReplacedSessionWithoutFriendsChannel_ReturnsNullCallback()
         {
             SessionRegistry registry = new SessionRegistry();
-            registry.StartRegisteredSession(PlayerUserId, PlayerNickname, out SessionEnd firstReplacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(PlayerUserId, PlayerNickname),
+                out _, out SessionEnd firstReplacedSession));
 
-            registry.StartRegisteredSession(PlayerUserId, PlayerNickname, out SessionEnd replacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(PlayerUserId, PlayerNickname),
+                out _, out SessionEnd replacedSession));
 
+            Assert.NotNull(replacedSession);
             Assert.Null(replacedSession.FriendsCallback);
         }
 
@@ -79,8 +87,9 @@ namespace TLMG.Services.Tests
             FriendsCallbackStub callback,
             string channelId)
         {
-            string token = registry.StartRegisteredSession(
-                PlayerUserId, PlayerNickname, out SessionEnd replacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(PlayerUserId, PlayerNickname),
+                out string token, out SessionEnd replacedSession));
             registry.SubscribeFriendsChannel(
                 new SessionChannelCaller(token, channelId),
                 callback, new int[0]);

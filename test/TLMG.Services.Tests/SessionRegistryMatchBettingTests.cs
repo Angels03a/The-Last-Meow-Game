@@ -29,6 +29,7 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.PlaceBet(bettorUserId, TwoCards);
 
+            Assert.True(delivery.IsSuccess);
             Assert.Null(delivery.ErrorKey);
             Assert.Equal(MinimumPlayerCount, delivery.ViewDeliveries.Count);
             Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
@@ -52,6 +53,7 @@ namespace TLMG.Services.Tests
             MatchDelivery delivery = scenario.PlaceBet(scenario.UserIds[1], ThreeCards);
 
             MatchView view = delivery.ViewDeliveries[0].MatchView;
+            Assert.True(delivery.IsSuccess);
             Assert.Null(delivery.ErrorKey);
             Assert.Equal(ThreeCards, view.CurrentBet);
             Assert.Equal(scenario.UserIds[1], view.BetLeaderUserId);
@@ -106,6 +108,7 @@ namespace TLMG.Services.Tests
             MatchDelivery accepted = scenario.PlaceBet(bettorUserId, OneCard);
 
             Assert.Equal(MatchErrorKeys.EmptyHandBet, rejected.ErrorKey);
+            Assert.True(accepted.IsSuccess);
             Assert.Null(accepted.ErrorKey);
         }
 
@@ -222,6 +225,7 @@ namespace TLMG.Services.Tests
 
             Assert.True(view.CanPlaceBet);
             Assert.Equal(MatchErrorKeys.BetValueNotValid, overTheMaximum.ErrorKey);
+            Assert.True(atTheMaximum.IsSuccess);
             Assert.Null(atTheMaximum.ErrorKey);
         }
 

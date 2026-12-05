@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Configuration;
 using System.ServiceModel;
 using System.Windows.Threading;
 
@@ -40,10 +41,18 @@ namespace TLMG.Client.Communication
 
             void ReleaseClient()
             {
-                usersClient?.Abort();
+                ChannelCloser.Abort(usersClient);
             }
 
-            SessionRecovery context = RunAndRelease(OpenAndRequest, ReleaseClient);
+            SessionRecovery context;
+            if (string.IsNullOrWhiteSpace(sessionToken))
+            {
+                context = OperationResultNormalizer.CreateFailure<SessionRecovery>(SessionState.InvalidSessionErrorKey);
+            }
+            else
+            {
+                context = RunAndRelease(OpenAndRequest, ReleaseClient);
+            }
 
             return context;
         }
@@ -53,6 +62,15 @@ namespace TLMG.Client.Communication
         {
             UsersManagerClient usersClient = null;
             ICommunicationObject communication = null;
+
+            if (isRequestCurrent == null)
+            {
+                throw new ArgumentNullException(nameof(isRequestCurrent));
+            }
+            if (onCompleted == null)
+            {
+                throw new ArgumentNullException(nameof(onCompleted));
+            }
 
             void CompleteOnInterface(IAsyncResult openResult)
             {
@@ -66,7 +84,12 @@ namespace TLMG.Client.Communication
 
                 if (isRequestCurrent())
                 {
-                    onCompleted(RunAndRelease(EndOpenAndRequest, communication.Abort));
+                    SessionRecovery context = RunAndRelease(EndOpenAndRequest,
+                        () => ChannelCloser.Abort(communication));
+                    if (isRequestCurrent())
+                    {
+                        onCompleted(context);
+                    }
                 }
                 else
                 {
@@ -86,21 +109,31 @@ namespace TLMG.Client.Communication
                 ConnectionTimeouts.BeginOpen(communication, OnOpenCompleted);
             }
 
-            if (!TryRun(BeginOpen, out SessionRecovery startFailure))
+            void PostFailure(SessionRecovery failure)
             {
-                if (usersClient != null)
-                {
-                    TryRun(usersClient.Abort, out _);
-                }
                 void CompleteStartFailure()
                 {
                     if (isRequestCurrent())
                     {
-                        onCompleted(Normalize(startFailure));
+                        onCompleted(failure);
                     }
                 }
 
                 _interfaceDispatcher.BeginInvoke(new Action(CompleteStartFailure));
+            }
+
+            if (isRequestCurrent())
+            {
+                if (string.IsNullOrWhiteSpace(sessionToken))
+                {
+                    PostFailure(OperationResultNormalizer.CreateFailure<SessionRecovery>(
+                        SessionState.InvalidSessionErrorKey));
+                }
+                else if (!TryRun(BeginOpen, out SessionRecovery startFailure))
+                {
+                    ChannelCloser.Abort(communication);
+                    PostFailure(Normalize(startFailure));
+                }
             }
         }
 
@@ -117,7 +150,7 @@ namespace TLMG.Client.Communication
             }
             finally
             {
-                TryRun(client.Abort, out _);
+                ChannelCloser.Abort(client);
             }
 
             _log.Info("Se descartó una apertura de recuperación obsoleta sin enviar la consulta; se liberó el canal.");
@@ -155,7 +188,7 @@ namespace TLMG.Client.Communication
             }
             finally
             {
-                TryRun(release, out _);
+                release();
             }
 
             context = Normalize(context);
@@ -183,9 +216,7 @@ namespace TLMG.Client.Communication
             }
             catch (FaultException<SystemFault> systemFault)
             {
-                _log.Error(string.Format(
-                    "El servidor reportó un error de infraestructura al consultar el contexto recuperable: {0}",
-                    systemFault.Detail?.SystemErrorMessage), systemFault);
+                _log.Error("El servidor reportó un error de infraestructura al consultar el contexto.", systemFault);
                 failure = OperationResultNormalizer.CreateFailure<SessionRecovery>(RecoveryUnexpectedErrorKey);
             }
             catch (FaultException faultException)
@@ -203,6 +234,21 @@ namespace TLMG.Client.Communication
             {
                 _log.Error("Se agotó el tiempo al consultar el contexto recuperable.", timeoutException);
                 failure = OperationResultNormalizer.CreateFailure<SessionRecovery>(RecoveryConnectionErrorKey);
+            }
+            catch (ObjectDisposedException disposedException)
+            {
+                _log.Error("El canal de recuperación fue liberado.", disposedException);
+                failure = OperationResultNormalizer.CreateFailure<SessionRecovery>(RecoveryConnectionErrorKey);
+            }
+            catch (ConfigurationErrorsException configurationException)
+            {
+                _log.Error("La configuración del canal de recuperación no es válida.", configurationException);
+                failure = OperationResultNormalizer.CreateFailure<SessionRecovery>(RecoveryUnexpectedErrorKey);
+            }
+            catch (InvalidOperationException lifecycleException)
+            {
+                _log.Error("El cliente de recuperación no pudo ejecutar la operación WCF.", lifecycleException);
+                failure = OperationResultNormalizer.CreateFailure<SessionRecovery>(RecoveryUnexpectedErrorKey);
             }
 
             return wasCompleted;

@@ -13,6 +13,7 @@ namespace TLMG.Domain.Engine
         private const int SingleEffectiveTimeCount = 1;
         private const int NoSuccessfulChallenges = 0;
         private const int SingleLeaderCount = 1;
+        private const int MinimumCancelledExitCount = 1;
 
         public bool HasEndedByCollectiveAbandonment => Phase == RoundPhase.MatchFinished && Winner == null
             && !WasCancelledByDisconnections;
@@ -66,6 +67,59 @@ namespace TLMG.Domain.Engine
             }
 
             return exitStatus;
+        }
+
+        public PlayerExitStatus CancelByCollectiveDisconnection(IReadOnlyDictionary<int, PlayerExit> exits)
+        {
+            PlayerExitStatus exitStatus = ValidateCancellationExits(exits);
+
+            if (exitStatus == PlayerExitStatus.RoundRestarted)
+            {
+                exitStatus = ValidateSimultaneousExits(exits);
+            }
+
+            if (exitStatus == PlayerExitStatus.RoundRestarted)
+            {
+                foreach (MatchPlayer player in _players.Where(player => exits.ContainsKey(player.PlayerId)))
+                {
+                    player.Exit = exits[player.PlayerId];
+                }
+
+                exitStatus = FinishCollectiveCancellation();
+            }
+
+            return exitStatus;
+        }
+
+        public PlayerExitStatus CancelAfterCollectiveRecoveryFailure()
+        {
+            PlayerExitStatus status = PlayerExitStatus.MatchAlreadyFinished;
+            if (Phase != RoundPhase.MatchFinished)
+            {
+                status = FinishCollectiveCancellation();
+            }
+
+            return status;
+        }
+
+        private PlayerExitStatus FinishCollectiveCancellation()
+        {
+            DiscardRoundAndPunishment();
+            WasCancelledByDisconnections = true;
+            Phase = RoundPhase.MatchFinished;
+            return PlayerExitStatus.MatchFinished;
+        }
+
+        private static PlayerExitStatus ValidateCancellationExits(IReadOnlyDictionary<int, PlayerExit> exits)
+        {
+            PlayerExitStatus status = PlayerExitStatus.RoundRestarted;
+
+            if (exits == null || exits.Count < MinimumCancelledExitCount || exits.Values.Any(exit => exit == null))
+            {
+                status = PlayerExitStatus.InvalidExit;
+            }
+
+            return status;
         }
 
         private static PlayerExitStatus ValidateSimultaneousExitArguments(IReadOnlyDictionary<int, PlayerExit> exits,
@@ -146,8 +200,7 @@ namespace TLMG.Domain.Engine
 
                 if (remainingPlayerCount == NoRemainingPlayers)
                 {
-                    PendingPunishment = null;
-                    DiscardRoundInProgress();
+                    DiscardRoundAndPunishment();
                     Phase = RoundPhase.MatchFinished;
                     exitStatus = PlayerExitStatus.MatchFinished;
                 }
@@ -196,8 +249,7 @@ namespace TLMG.Domain.Engine
 
             if (HasSinglePlayerInPlay())
             {
-                PendingPunishment = null;
-                DiscardRoundInProgress();
+                DiscardRoundAndPunishment();
                 FinishAfterLastExit(leavingPlayer);
                 exitStatus = PlayerExitStatus.MatchFinished;
             }
@@ -236,6 +288,12 @@ namespace TLMG.Domain.Engine
             }
 
             return exitStatus;
+        }
+
+        private void DiscardRoundAndPunishment()
+        {
+            PendingPunishment = null;
+            DiscardRoundInProgress();
         }
 
         private void FinishAfterLastExit(MatchPlayer leavingPlayer)

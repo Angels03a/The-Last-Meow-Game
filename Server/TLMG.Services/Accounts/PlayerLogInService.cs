@@ -63,9 +63,10 @@ namespace TLMG.Services.Accounts
                     {
                         PlayerSession newSession = PlayerSession.CreateRegistered(
                             credentials.UserId, credentials.Nickname, credentials.AvatarKey);
-                        string sessionToken = _sessionRegistry.StartRegisteredSession(newSession, out replacedSession);
+                        bool wasStarted = _sessionRegistry.TryStartRegisteredSession(
+                            newSession, out string sessionToken, out replacedSession);
 
-                        if (!string.IsNullOrWhiteSpace(sessionToken))
+                        if (wasStarted && !string.IsNullOrWhiteSpace(sessionToken))
                         {
                             operationLogInResult.IsSuccess = true;
                             operationLogInResult.ErrorKey = string.Empty;

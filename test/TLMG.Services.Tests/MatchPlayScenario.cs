@@ -21,6 +21,9 @@ namespace TLMG.Services.Tests
         internal const string MatchChannelPrefix = "match";
         internal const string NicknamePrefix = "Player";
         private const int CountdownSeconds = 3;
+        private const int FirstPulseSequence = 1;
+        private const int SecondPulseSequence = 2;
+        private const int NoConfirmedSequence = 0;
         internal const string FriendsChannelPrefix = "friends";
 
         private readonly int _cardsPerPlayer;
@@ -56,11 +59,13 @@ namespace TLMG.Services.Tests
             {
                 Registry = new SessionRegistry(clock.ReadUtcNow, randomSource.PickIndex);
                 Registry.ConfigureBlockPolicy(new BlockPolicy(new NoBlocksRepository()));
-                MatchStart = MatchHistoryStub.CreateCoordinator(Registry);
+                History = new MatchHistoryStub();
+                MatchStart = History.CreateCoordinatorFor(Registry);
             }
             else
             {
                 Registry = previousScenario.Registry;
+                History = previousScenario.History;
                 MatchStart = previousScenario.MatchStart;
             }
             UserIds = Enumerable.Range(firstUserId, playerCount).ToList().AsReadOnly();
@@ -71,6 +76,8 @@ namespace TLMG.Services.Tests
         internal SessionRegistry Registry { get; }
 
         internal MatchStartCoordinator MatchStart { get; }
+
+        internal MatchHistoryStub History { get; }
 
         internal ManualUtcClock Clock { get; }
 
@@ -130,11 +137,48 @@ namespace TLMG.Services.Tests
             return Registry.SubscribeToMatch(MatchCallerOf(userId), MatchId, CallbackOf(userId));
         }
 
+        internal void ConfirmMatchLinks(IEnumerable<SessionChannelCaller> callers, TimeSpan interval)
+        {
+            Dictionary<SessionChannelCaller, int> echoes = new Dictionary<SessionChannelCaller, int>();
+            foreach (SessionChannelCaller caller in callers)
+            {
+                int echo = SendMatchPulse(caller, FirstPulseSequence, NoConfirmedSequence);
+                echoes.Add(caller, echo);
+            }
+
+            Clock.Advance(interval);
+            foreach (KeyValuePair<SessionChannelCaller, int> entry in echoes)
+            {
+                SendMatchPulse(entry.Key, SecondPulseSequence, entry.Value);
+            }
+        }
+
+        private int SendMatchPulse(SessionChannelCaller caller, int sequence, int confirmedSequence)
+        {
+            int echo = NoConfirmedSequence;
+
+            void RecordEcho(int echoedSequence, OperationResult result)
+            {
+                Assert.True(result.IsSuccess);
+                Assert.Equal(string.Empty, result.ErrorKey);
+                echo = echoedSequence;
+            }
+
+            HeartbeatPulse pulse = new HeartbeatPulse(HeartbeatChannel.Match, sequence, confirmedSequence);
+            foreach (Action notification in Registry.ProcessHeartbeat(caller, pulse, RecordEcho))
+            {
+                notification();
+            }
+
+            Assert.Equal(sequence, echo);
+            return echo;
+        }
+
         internal void SubscribeAll()
         {
             foreach (int userId in UserIds)
             {
-                Subscribe(userId);
+                Assert.True(Subscribe(userId).IsSuccess);
             }
         }
 
@@ -207,7 +251,14 @@ namespace TLMG.Services.Tests
 
         internal MatchView ReadViewAs(int userId)
         {
-            return Subscribe(userId).ViewDeliveries[0].MatchView;
+            MatchDelivery result = Subscribe(userId);
+            Assert.True(result.IsSuccess);
+            MatchCallbackStub callback = CallbackOf(userId);
+            MatchViewDelivery delivery = Assert.Single(result.ViewDeliveries.Where(
+                entry => entry.Callback == callback));
+            Assert.NotNull(delivery.MatchView);
+
+            return delivery.MatchView;
         }
 
         internal int ReadVersionAs(int userId)
@@ -272,7 +323,10 @@ namespace TLMG.Services.Tests
         {
             SessionEnd replacedSession;
 
-            return Registry.StartRegisteredSession(userId, NicknamePrefix + userId, out replacedSession);
+            Assert.True(Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(userId, NicknamePrefix + userId),
+                out string token, out replacedSession));
+            return token;
         }
 
         private void StartMatch()

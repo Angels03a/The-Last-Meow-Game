@@ -45,6 +45,7 @@ namespace TLMG.Services.Sessions
                 }
             }
 
+            PersistPendingMatchFinalizations();
             return delivery;
         }
 

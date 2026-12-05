@@ -16,6 +16,7 @@ namespace TLMG.Domain.Engine
         NotThePunished,
         RandomIndexNotValid,
         TimeNotUtc,
-        MissingRandomSelector
+        MissingRandomSelector,
+        DeadlineOutOfRange
     }
 }

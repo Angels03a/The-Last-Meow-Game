@@ -57,7 +57,9 @@ namespace TLMG.Services.Tests
         public void SubscribeToChat_WithoutRoom_RejectsWithNotInRoom()
         {
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
-            string outsiderToken = scenario.Registry.StartRegisteredSession(OutsiderUserId, "Outsider", out _);
+            Assert.True(scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(OutsiderUserId, "Outsider"),
+                out string outsiderToken, out _));
             SessionChannelCaller caller = new SessionChannelCaller(outsiderToken, ChatChannelPrefix + OutsiderUserId);
 
             OperationResult result = scenario.Registry.SubscribeToChat(caller, new ChatCallbackStub());
@@ -292,6 +294,7 @@ namespace TLMG.Services.Tests
             if (isSuccessExpected)
             {
                 Assert.Equal(string.Empty, chatResult.ErrorKey);
+                Assert.True(matchResult.IsSuccess);
                 Assert.Null(matchResult.ErrorKey);
             }
             else

@@ -30,6 +30,7 @@ namespace TLMG.Domain.Tests
         private const int FirstDisconnectionSeconds = 60;
         private const int SecondDisconnectionSeconds = 120;
         private const int LastExitSeconds = 300;
+        private const int StaggeredLossSeconds = 4;
         private const CardKind SafeCard = CardKind.Safe;
         private const CardKind FatalCatCard = CardKind.FatalCat;
 
@@ -455,6 +456,179 @@ namespace TLMG.Domain.Tests
 
             AssertStandings(finalStandings, new[] { PlayerAId, PlayerBId, PlayerCId, PlayerDId, PlayerEId },
                 new[] { 4, 2, 0, 0, 0 });
+        }
+
+        [Fact]
+        public void CancelByCollectiveDisconnection_WithAUniqueLeader_CancelsWithoutWinner()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            WinChallenge(match, PlayerAId);
+            Dictionary<int, PlayerExit> exits = CreateStaggeredDisconnections(PlayerAId, PlayerBId, PlayerCId);
+
+            PlayerExitStatus status = match.CancelByCollectiveDisconnection(exits);
+
+            AssertCancelledByDisconnections(match, status);
+            Assert.Equal(OneChallenge, GetPlayer(match, PlayerAId).SuccessfulChallengeCount);
+            Assert.Equal(new[] { PlayerAId, PlayerBId, PlayerCId }, match.Players.Select(player => player.PlayerId));
+            Assert.All(match.Players, player => Assert.Same(exits[player.PlayerId], player.Exit));
+        }
+
+        [Fact]
+        public void CancelByCollectiveDisconnection_WithOneRecoveredPlayer_KeepsThatPlayerWithoutVictory()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            WinChallenge(match, PlayerAId);
+            Dictionary<int, PlayerExit> exits = CreateStaggeredDisconnections(PlayerBId, PlayerCId);
+
+            PlayerExitStatus status = match.CancelByCollectiveDisconnection(exits);
+
+            AssertCancelledByDisconnections(match, status);
+            Assert.False(GetPlayer(match, PlayerAId).HasLeftMatch);
+            Assert.True(GetPlayer(match, PlayerBId).HasLeftMatch);
+            Assert.True(GetPlayer(match, PlayerCId).HasLeftMatch);
+        }
+
+        [Fact]
+        public void CancelByCollectiveDisconnection_WithPendingPunishment_DiscardsThePunishment()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            BetOneOnOwnTopCard(match, PlayerAId, FatalCatCard);
+            Assert.NotNull(match.PendingPunishment);
+
+            PlayerExitStatus status = match.CancelByCollectiveDisconnection(
+                CreateStaggeredDisconnections(PlayerAId, PlayerBId, PlayerCId));
+
+            AssertCancelledByDisconnections(match, status);
+            Assert.Null(match.PendingPunishment);
+        }
+
+        [Theory]
+        [InlineData(PlayerExitCause.Voluntary)]
+        [InlineData(PlayerExitCause.VotedOut)]
+        [InlineData(PlayerExitCause.Sanctioned)]
+        public void CancelByCollectiveDisconnection_WithALastExitOfAnotherCause_KeepsTheCauseWithoutWinner(
+            PlayerExitCause cause)
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            WinChallenge(match, PlayerAId);
+            Dictionary<int, PlayerExit> exits = new Dictionary<int, PlayerExit>
+            {
+                [PlayerCId] = CreateRestrictedExit(cause, _secondDisconnectionUtc)
+            };
+
+            PlayerExitStatus status = match.CancelByCollectiveDisconnection(exits);
+
+            AssertCancelledByDisconnections(match, status);
+            Assert.Equal(cause, GetPlayer(match, PlayerCId).Exit.Cause);
+            Assert.False(GetPlayer(match, PlayerAId).HasLeftMatch);
+            Assert.False(GetPlayer(match, PlayerBId).HasLeftMatch);
+        }
+
+        [Fact]
+        public void CancelAfterCollectiveRecoveryFailure_DiscardsPunishmentWithoutAssigningExits()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            BetOneOnOwnTopCard(match, PlayerAId, FatalCatCard);
+            Assert.NotNull(match.PendingPunishment);
+
+            PlayerExitStatus status = match.CancelAfterCollectiveRecoveryFailure();
+
+            AssertCancelledByDisconnections(match, status);
+            Assert.Null(match.PendingPunishment);
+            Assert.Equal(new[] { PlayerAId, PlayerBId, PlayerCId }, match.Players.Select(player => player.PlayerId));
+            Assert.All(match.Players, player => Assert.Null(player.Exit));
+        }
+
+        [Fact]
+        public void CancelAfterCollectiveRecoveryFailure_AfterVictory_PreservesWinnerAndRealExit()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            WinChallenge(match, PlayerAId);
+            DisconnectDefinitively(match, PlayerBId, _firstDisconnectionUtc);
+            PlayerExit originalExit = GetPlayer(match, PlayerBId).Exit;
+            WinChallenges(match, PlayerAId, match.ModeRules.SuccessfulChallengesToWin);
+
+            PlayerExitStatus status = match.CancelAfterCollectiveRecoveryFailure();
+
+            Assert.Equal(PlayerExitStatus.MatchAlreadyFinished, status);
+            Assert.Equal(PlayerAId, match.Winner.PlayerId);
+            Assert.Same(originalExit, GetPlayer(match, PlayerBId).Exit);
+            Assert.False(match.WasCancelledByDisconnections);
+        }
+
+        [Fact]
+        public void CancelByCollectiveDisconnection_WithoutExits_RejectsWithoutChanges()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+
+            PlayerExitStatus nullStatus = match.CancelByCollectiveDisconnection(null);
+            PlayerExitStatus emptyStatus = match.CancelByCollectiveDisconnection(new Dictionary<int, PlayerExit>());
+
+            AssertUnchangedAfterRejectedCancellation(match, nullStatus, PlayerExitStatus.InvalidExit);
+            AssertUnchangedAfterRejectedCancellation(match, emptyStatus, PlayerExitStatus.InvalidExit);
+        }
+
+        [Fact]
+        public void CancelByCollectiveDisconnection_WithANullExit_RejectsWithoutChanges()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            Dictionary<int, PlayerExit> exits = CreateStaggeredDisconnections(PlayerAId, PlayerBId);
+            exits[PlayerCId] = null;
+
+            PlayerExitStatus status = match.CancelByCollectiveDisconnection(exits);
+
+            AssertUnchangedAfterRejectedCancellation(match, status, PlayerExitStatus.InvalidExit);
+        }
+
+        [Fact]
+        public void CancelByCollectiveDisconnection_WithAnUnknownPlayer_RejectsWithoutChanges()
+        {
+            MatchState match = CreateMatch(FourCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+
+            PlayerExitStatus status = match.CancelByCollectiveDisconnection(
+                CreateStaggeredDisconnections(PlayerAId, PlayerDId));
+
+            AssertUnchangedAfterRejectedCancellation(match, status, PlayerExitStatus.PlayerNotInMatch);
+        }
+
+        [Fact]
+        public void CancelByCollectiveDisconnection_AfterTheMatchFinished_KeepsTheFormerResult()
+        {
+            MatchState match = CreateMatch(SixCardsPerPlayer, PlayerAId, PlayerBId, PlayerCId);
+            Dictionary<int, PlayerExit> exits = new[] { PlayerCId, PlayerBId, PlayerAId }.ToDictionary(
+                playerId => playerId, playerId => CreateDisconnectionExit(_firstDisconnectionUtc, _firstGraceEndUtc));
+            match.RemoveSimultaneousPlayers(exits, PickFirstCard);
+
+            PlayerExitStatus status = match.CancelByCollectiveDisconnection(exits);
+
+            Assert.Equal(PlayerExitStatus.MatchAlreadyFinished, status);
+            Assert.False(match.WasCancelledByDisconnections);
+            Assert.True(match.HasEndedByCollectiveAbandonment);
+        }
+
+        private static Dictionary<int, PlayerExit> CreateStaggeredDisconnections(params int[] playerIds)
+        {
+            Dictionary<int, PlayerExit> exits = new Dictionary<int, PlayerExit>();
+
+            for (int index = 0; index < playerIds.Length; index++)
+            {
+                DateTime startedAtUtc = _firstDisconnectionUtc.AddSeconds(index * StaggeredLossSeconds);
+                DateTime effectiveAtUtc = startedAtUtc.AddSeconds(GraceSeconds);
+                exits.Add(playerIds[index], CreateDisconnectionExit(startedAtUtc, effectiveAtUtc));
+            }
+
+            return exits;
+        }
+
+        private static void AssertUnchangedAfterRejectedCancellation(MatchState match, PlayerExitStatus status,
+            PlayerExitStatus expectedStatus)
+        {
+            Assert.Equal(expectedStatus, status);
+            Assert.Equal(RoundPhase.PlacingCards, match.Phase);
+            Assert.Null(match.Winner);
+            Assert.False(match.WasCancelledByDisconnections);
+            Assert.Equal(new[] { PlayerAId, PlayerBId, PlayerCId }, match.Players.Select(player => player.PlayerId));
+            Assert.All(match.Players, player => Assert.False(player.HasLeftMatch));
         }
 
         private static int PickFirstCard(int cardCount)

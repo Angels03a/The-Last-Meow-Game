@@ -63,7 +63,7 @@ namespace TLMG.Client.Communication
             _client = null;
             Channel = null;
             Callback = null;
-            client?.Abort();
+            ChannelCloser.Abort(client);
         }
     }
 }

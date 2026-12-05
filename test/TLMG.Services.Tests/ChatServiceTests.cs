@@ -17,6 +17,8 @@ namespace TLMG.Services.Tests
         private const int CreatorUserId = 1;
         private const int FirstGuestUserId = 2;
         private const int SecondGuestUserId = 3;
+        private const int RateLimitMilliseconds = 1000;
+        private const int BoundaryStepMilliseconds = 1;
         private const int UnknownRoomOffset = 100;
         private const string CreatorNickname = "Creator";
         private const string ChatText = "Hello, cats";
@@ -50,10 +52,10 @@ namespace TLMG.Services.Tests
             service.RemoveChatChannel(caller.ChannelId);
             service.SubscribeToChat(caller, _creatorCallback);
 
-            _clock.Advance(TimeSpan.FromMilliseconds(999));
+            _clock.Advance(TimeSpan.FromMilliseconds(RateLimitMilliseconds - BoundaryStepMilliseconds));
             ChatMessageRejection early =
                 service.SendChatMessage(caller, CreateRequest(_lobby.RoomId, ChatText)).OperationResult;
-            _clock.Advance(TimeSpan.FromMilliseconds(1));
+            _clock.Advance(TimeSpan.FromMilliseconds(BoundaryStepMilliseconds));
             ResultWithNotification<ChatMessageRejection> onTime =
                 service.SendChatMessage(caller, CreateRequest(_lobby.RoomId, ChatText));
 
@@ -93,7 +95,9 @@ namespace TLMG.Services.Tests
         public void SubscribeToChat_WithPlayerOutsideAnyRoom_RejectsWithNotInRoom()
         {
             ChatService service = CreateService();
-            string lonelyToken = _lobby.Registry.StartRegisteredSession(9, "Lonely", out SessionEnd replaced);
+            Assert.True(_lobby.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(9, "Lonely"),
+                out string lonelyToken, out SessionEnd replaced));
 
             ResultWithNotification<OperationResult> result =
                 service.SubscribeToChat(new SessionChannelCaller(lonelyToken, "chat9"), _creatorCallback);

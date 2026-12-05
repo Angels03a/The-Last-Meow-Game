@@ -99,10 +99,7 @@ namespace TLMG.Client.Communication
 
         internal void ApplyDiscoveredContext(SessionRecovery context, bool isIncidentOpen, long firstWindowEnd)
         {
-            bool hasLocalMatch = _roomState.CurrentRoom?.MatchId.HasValue == true;
-            bool requiresMatch = IsRestorePending || (isIncidentOpen && hasLocalMatch
-                && _matchState.CurrentView?.Phase != MatchRoundPhase.MatchFinished);
-
+            bool requiresMatch = RequiresMatchRestoration(isIncidentOpen);
             bool isRecoveryExpired = isIncidentOpen && _clock.ElapsedMilliseconds >= firstWindowEnd;
             if (requiresMatch && (isRecoveryExpired || (!isIncidentOpen && _state.IsExhausted)))
             {
@@ -116,6 +113,15 @@ namespace TLMG.Client.Communication
             {
                 _log.Info("El servidor informa una partida sin contexto local activo; no se reabrirá automáticamente.");
             }
+        }
+
+        private bool RequiresMatchRestoration(bool isIncidentOpen)
+        {
+            bool hasLocalMatch = _roomState.CurrentRoom?.MatchId.HasValue == true;
+            bool requiresMatch = IsRestorePending || (isIncidentOpen && hasLocalMatch
+                && _matchState.CurrentView?.Phase != MatchRoundPhase.MatchFinished);
+
+            return requiresMatch;
         }
 
         private void RestoreAuthorizedContext(SessionRecovery context, bool isIncidentOpen, long firstWindowEnd)

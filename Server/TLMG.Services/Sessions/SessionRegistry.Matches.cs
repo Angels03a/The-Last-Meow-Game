@@ -91,6 +91,19 @@ namespace TLMG.Services.Sessions
 
         private bool ProcessMatchDeadlinesInLock(MatchRecord match, DateTime nowUtc)
         {
+            bool hasChanged = ExpireFirstLinkDeadlineInLock(match, nowUtc);
+            hasChanged |= EvaluateCollectiveLossInLock(match, nowUtc);
+
+            if (!match.CollectiveLossDeadlineUtc.HasValue)
+            {
+                hasChanged |= ExpireDisconnectionGroupsInLock(match, nowUtc);
+            }
+
+            return hasChanged;
+        }
+
+        private bool ExpireFirstLinkDeadlineInLock(MatchRecord match, DateTime nowUtc)
+        {
             bool hasChanged = false;
             if (match.AwaitingFirstLink.Count != 0 && match.FirstLinkDeadlineUtc <= nowUtc)
             {
@@ -105,6 +118,12 @@ namespace TLMG.Services.Sessions
                 }
             }
 
+            return hasChanged;
+        }
+
+        private bool ExpireDisconnectionGroupsInLock(MatchRecord match, DateTime nowUtc)
+        {
+            bool hasChanged = false;
             IGrouping<DateTime, KeyValuePair<int, PlayerExit>>[] expiredGroups =
                 (from disconnection in match.Disconnections
                  where disconnection.Value.EffectiveAtUtc <= nowUtc
@@ -118,7 +137,10 @@ namespace TLMG.Services.Sessions
                 if (canAdvance)
                 {
                     hasChanged |= ExpireDisconnectedPlayersInLock(match, expiredGroup);
-                    canAdvance = !expiredGroup.Any(entry => match.Disconnections.ContainsKey(entry.Key));
+                    bool hasCollectiveChange = EvaluateCollectiveLossInLock(match, nowUtc);
+                    hasChanged |= hasCollectiveChange;
+                    canAdvance = !expiredGroup.Any(entry => match.Disconnections.ContainsKey(entry.Key))
+                        && !hasCollectiveChange;
                 }
             }
 
@@ -377,8 +399,7 @@ namespace TLMG.Services.Sessions
             {
                 DateTime nowUtc = playerExit.EffectiveAtUtc;
                 bool hasChanged = ExpireMatchDeadlinesInLock(matchRecord, nowUtc);
-                PlayerExitStatus exitStatus = matchRecord.MatchState.RemovePlayer(
-                    userId, playerExit, _pickRandomIndex);
+                PlayerExitStatus exitStatus = RemoveLeavingPlayerInLock(matchRecord, userId, playerExit);
                 bool canLeave = HasExitChangedMatch(exitStatus) || exitStatus == PlayerExitStatus.EliminatedPlayerLeft
                     || exitStatus == PlayerExitStatus.PlayerAlreadyLeft
                     || exitStatus == PlayerExitStatus.MatchAlreadyFinished;
@@ -498,7 +519,13 @@ namespace TLMG.Services.Sessions
 
             public DateTime FirstLinkDeadlineUtc { get; }
 
+            public bool HasReportedCancellationRejection { get; set; }
+
+            public DateTime? CollectiveLossDeadlineUtc { get; set; }
+
             public HashSet<int> AwaitingFirstLink { get; }
+
+            public HashSet<int> LinkedUserIds { get; } = new HashSet<int>();
 
             public int Version { get; set; }
 

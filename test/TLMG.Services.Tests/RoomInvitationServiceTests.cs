@@ -18,6 +18,7 @@ namespace TLMG.Services.Tests
 
         private const int InviteeUserId = 2;
 
+        private const int InviteStepSeconds = 1;
         private const int RenotifyIntervalSeconds = 5;
 
         private readonly ManualUtcClock _clock = new ManualUtcClock();
@@ -161,7 +162,7 @@ namespace TLMG.Services.Tests
             for (int second = 0; second < 10; second++)
             {
                 Invite();
-                _clock.Advance(TimeSpan.FromSeconds(1));
+                _clock.Advance(TimeSpan.FromSeconds(InviteStepSeconds));
             }
 
             Assert.Equal(2, _inviteeCallback.ReceivedInvitations.Count);
@@ -250,7 +251,9 @@ namespace TLMG.Services.Tests
 
         private string StartSession(int userId, string nickname, FriendsCallbackStub callback)
         {
-            string token = _registry.StartRegisteredSession(userId, nickname, out SessionEnd replacedSession);
+            Assert.True(_registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(userId, nickname),
+                out string token, out SessionEnd replacedSession));
             _registry.SubscribeFriendsChannel(
                 new SessionChannelCaller(token, "friends" + userId),
                 callback, Array.Empty<int>());

@@ -140,10 +140,18 @@ namespace TLMG.Client.Communication
             if (CanOpenRoomChat())
             {
                 bool wasOpened = ConnectionSender.TrySend(OpenChannel, "abrir el canal de chat", Close);
+                if (!wasOpened && _channel.IsAvailable)
+                {
+                    _channel.Abort();
+                }
                 if (wasOpened)
                 {
                     SubscriptionUntil = _clock.ElapsedMilliseconds + replyMilliseconds;
-                    ConnectionSender.TrySend(SendSubscription, "suscribirse al chat", Close);
+                    if (!ConnectionSender.TrySend(SendSubscription, "suscribirse al chat", Close))
+                    {
+                        SubscriptionUntil = null;
+                        _channel.Abort();
+                    }
                 }
             }
         }

@@ -24,7 +24,10 @@ namespace TLMG.Services.Tests
             PlayerSession registeredSession = PlayerSession.CreateRegistered(
                 RegisteredUserId, RegisteredNickname, InitialAvatarKey);
             SessionEnd replacedSession;
-            _registeredToken = _registry.StartRegisteredSession(registeredSession, out replacedSession);
+            Assert.True(_registry.TryStartRegisteredSession(
+                registeredSession,
+                out string registeredToken, out replacedSession));
+            _registeredToken = registeredToken;
             _guestSession = _registry.StartGuestSession();
         }
 

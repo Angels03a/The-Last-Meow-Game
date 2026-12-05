@@ -41,6 +41,7 @@ namespace TLMG.Services.Sessions
 
         public bool TryEndSessionByFriendsChannel(string channelId, out SessionEnd sessionEnd)
         {
+            bool wasEnded = false;
             sessionEnd = null;
 
             if (!string.IsNullOrEmpty(channelId))
@@ -56,11 +57,10 @@ namespace TLMG.Services.Sessions
                             LobbyMembershipChange.CreateRejected(LobbyChangeStatus.NotInRoom, userId),
                             _friendsChannelsByUserId[userId].Callback, FindPresenceRecipientsOfUser(userId));
                         RemoveFriendsChannelOfUser(userId);
+                        wasEnded = true;
                     }
                 }
             }
-
-            bool wasEnded = sessionEnd != null;
 
             if (wasEnded)
             {

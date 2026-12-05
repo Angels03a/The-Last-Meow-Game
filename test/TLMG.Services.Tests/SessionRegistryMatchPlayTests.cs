@@ -34,6 +34,7 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Subscribe(scenario.CreatorUserId);
 
+            Assert.True(delivery.IsSuccess);
             Assert.Null(delivery.ErrorKey);
             MatchViewDelivery viewDelivery = Assert.Single(delivery.ViewDeliveries);
             Assert.Same(scenario.CallbackOf(scenario.CreatorUserId), viewDelivery.Callback);
@@ -129,6 +130,7 @@ namespace TLMG.Services.Tests
 
             MatchDelivery placement = scenario.Registry.PlaceCard(newCaller, MatchCardKind.Safe);
 
+            Assert.True(placement.IsSuccess);
             Assert.Null(placement.ErrorKey);
             MatchViewDelivery viewDelivery = Assert.Single(placement.ViewDeliveries);
             Assert.Same(newCallback, viewDelivery.Callback);
@@ -199,6 +201,7 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
+            Assert.True(delivery.IsSuccess);
             Assert.Null(delivery.ErrorKey);
             Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
                 SecondVersion, viewDelivery.MatchView.Version));
@@ -232,7 +235,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
+            Assert.True(delivery.IsSuccess);
+            Assert.Equal(scenario.UserIds.Select(scenario.CallbackOf), MatchPlayScenario.RecipientsOf(delivery));
             MatchPlayerView creatorEntry = delivery.ViewDeliveries[1].MatchView.Players[0];
+            Assert.Equal(scenario.CreatorUserId, creatorEntry.UserId);
             Assert.Equal(OneCard, creatorEntry.PileCardCount);
             Assert.Equal(MatchPlayScenario.CardsPerPlayerCount - OneCard, creatorEntry.HandCardCount);
             Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(

@@ -75,6 +75,7 @@
 		<Compile Include="MatchStateScenarios.cs" />
 		<Compile Include="MatchViewVisibilityTests.cs" />
 		<Compile Include="SessionRegistryMatchExitTests.cs" />
+		<Compile Include="SessionRegistryCollectiveLossTests.cs" />
 		<Compile Include="MatchServiceTests.cs" />
 		<Compile Include="MatchViewHelperTests.cs" />
 		<Compile Include="MatchAvatarTests.cs" />

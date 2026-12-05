@@ -23,6 +23,7 @@ namespace TLMG.Services.Tests
         private const int CardsInHand = 4;
         private const int OneCard = 1;
         private const int ThreeCardsOnTable = 3;
+        private const int ExitGapSeconds = 1;
         private const int UnknownUserId = 99;
 
         [Fact]
@@ -40,6 +41,7 @@ namespace TLMG.Services.Tests
             Assert.Null(view.Challenge);
             Assert.Null(view.Punishment);
             Assert.Equal(First, view.PlayerInTurnUserId);
+            Assert.Equal(new[] { First, Second, Third }, view.Players.Select(player => player.UserId));
             Assert.All(view.Players, player => Assert.Empty(player.RevealedPileCards));
         }
 
@@ -311,14 +313,17 @@ namespace TLMG.Services.Tests
         public void CreateMatchView_LastActivePlayer_ProjectsWinnerAndDepartures()
         {
             MatchState match = MatchStateScenarios.CreateStarted();
-            match.RemovePlayer(Second, CreateVoluntaryExit(MatchStateScenarios._startUtc), SelectFirstCard);
-            match.RemovePlayer(Third,
-                CreateVoluntaryExit(MatchStateScenarios._startUtc.AddSeconds(1)), SelectFirstCard);
+            PlayerExit firstExit = CreateVoluntaryExit(MatchStateScenarios._startUtc);
+            PlayerExit lastExit = CreateVoluntaryExit(MatchStateScenarios._startUtc.AddSeconds(ExitGapSeconds));
+            Assert.Equal(PlayerExitStatus.RoundRestarted, match.RemovePlayer(Second, firstExit, SelectFirstCard));
+            Assert.Equal(PlayerExitStatus.MatchFinished, match.RemovePlayer(Third, lastExit, SelectFirstCard));
             MatchViewContext context = MatchStateScenarios.CreateContext(match, null, System.Array.Empty<int>());
             MatchView view = MatchViewHelper.CreateMatchView(context, First);
 
             Assert.Equal(First, view.WinnerUserId);
             Assert.Equal(First, view.FinalStandings[0].UserId);
+            Assert.Equal(new[] { First, Second, Third },
+                view.FinalStandings.Select(row => row.UserId).OrderBy(id => id));
             Assert.All(view.FinalStandings.Where(row => row.UserId != First), row => Assert.Equal(0, row.Points));
         }
 

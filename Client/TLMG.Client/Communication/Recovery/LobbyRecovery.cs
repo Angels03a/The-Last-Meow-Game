@@ -57,7 +57,10 @@ namespace TLMG.Client.Communication
                     ConnectionTimeouts.Send(_channel.Channel, EnterRoom);
                 }
 
-                ConnectionSender.TrySend(SendRebind, "revincular la sala", _closeLobby);
+                if (!ConnectionSender.TrySend(SendRebind, "revincular la sala", _closeLobby))
+                {
+                    _state.LobbyUntil = null;
+                }
             }
         }
 

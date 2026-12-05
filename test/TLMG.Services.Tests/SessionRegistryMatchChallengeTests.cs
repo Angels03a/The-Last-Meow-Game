@@ -26,6 +26,7 @@ namespace TLMG.Services.Tests
             MatchDelivery delivery = scenario.Reveal(scenario.UserIds[0], scenario.UserIds[0]);
 
             MatchView view = delivery.ViewDeliveries[0].MatchView;
+            Assert.True(delivery.IsSuccess);
             Assert.Null(delivery.ErrorKey);
             Assert.Equal(SecondRound, view.RoundNumber);
             Assert.Equal(MatchRoundPhase.PlacingCards, view.Phase);

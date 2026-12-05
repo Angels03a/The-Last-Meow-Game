@@ -22,7 +22,10 @@ namespace TLMG.Services.Tests
             registry.ConfigureBlockPolicy(new BlockPolicy(new NoBlocksRepository()));
             MatchStart = MatchHistoryStub.CreateCoordinator(registry);
             Service = new LobbyService(registry, registry, MatchStart);
-            CreatorToken = Registry.StartRegisteredSession(1, "Creator", out SessionEnd replaced);
+            Assert.True(Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(1, "Creator"),
+                out string registeredToken, out SessionEnd replaced));
+            CreatorToken = registeredToken;
             SessionChannelCaller creatorCaller = new SessionChannelCaller(
                 CreatorToken, LobbyReadinessHelper.CreatorChannelId);
             LobbyMembershipChange created = Registry.CreateRoom(creatorCaller, null);
@@ -41,7 +44,9 @@ namespace TLMG.Services.Tests
 
         internal string Authorize(int userId)
         {
-            string token = Registry.StartRegisteredSession(userId, "Guest", out SessionEnd replaced);
+            Assert.True(Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(userId, "Guest"),
+                out string token, out SessionEnd replaced));
             Registry.SubscribeFriendsChannel(
                 new SessionChannelCaller(token, "friends" + userId),
                 null, Array.Empty<int>());

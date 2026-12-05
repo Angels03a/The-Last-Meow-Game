@@ -27,21 +27,55 @@ namespace TLMG.Client.Communication
 
         internal static void Send(IClientChannel channel, Action send)
         {
-            TimeSpan originalTimeout = channel.OperationTimeout;
-            Stopwatch elapsed = Stopwatch.StartNew();
-            channel.OperationTimeout = _requestTimeout;
-            send();
-            RestoreIfOpened(channel, originalTimeout);
-            _log.DebugFormat(
-                "Solicitud WCF de vinculación o contexto: {0:F2} ms.",
-                elapsed.Elapsed.TotalMilliseconds);
+            Send(channel, send, _requestTimeout);
         }
 
-        internal static void RestoreIfOpened(IClientChannel channel, TimeSpan originalTimeout)
+        internal static void Send(IClientChannel channel, Action send, TimeSpan timeout)
         {
-            if (channel.State == CommunicationState.Opened)
+            if (channel == null)
             {
-                channel.OperationTimeout = originalTimeout;
+                throw new ArgumentNullException(nameof(channel));
+            }
+            if (send == null)
+            {
+                throw new ArgumentNullException(nameof(send));
+            }
+
+            TimeSpan originalTimeout = channel.OperationTimeout;
+            Stopwatch elapsed = Stopwatch.StartNew();
+            try
+            {
+                channel.OperationTimeout = timeout;
+                send();
+            }
+            finally
+            {
+                RestoreIfOpened(channel, originalTimeout);
+            }
+
+            _log.DebugFormat("Envío WCF: {0:F2} ms.", elapsed.Elapsed.TotalMilliseconds);
+        }
+
+        private static void RestoreIfOpened(IClientChannel channel, TimeSpan originalTimeout)
+        {
+            try
+            {
+                if (channel.State == CommunicationState.Opened)
+                {
+                    channel.OperationTimeout = originalTimeout;
+                }
+            }
+            catch (CommunicationException communicationException)
+            {
+                _log.Warn("No se pudo restaurar el tiempo de espera del canal.", communicationException);
+            }
+            catch (TimeoutException timeoutException)
+            {
+                _log.Warn("No se pudo restaurar el tiempo de espera del canal.", timeoutException);
+            }
+            catch (ObjectDisposedException disposedException)
+            {
+                _log.Warn("No se pudo restaurar el tiempo de espera del canal.", disposedException);
             }
         }
     }

@@ -153,7 +153,7 @@ namespace TLMG.Client.Communication
             _callback = null;
             _pendingOperation = ModerationOperation.None;
             _confirmationDeadline = null;
-            client?.Abort();
+            ChannelCloser.Abort(client);
         }
     }
 }

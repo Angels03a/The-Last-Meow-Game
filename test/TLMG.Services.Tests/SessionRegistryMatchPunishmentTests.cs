@@ -421,7 +421,9 @@ namespace TLMG.Services.Tests
             MatchPlayScenario scenario = StartEliminationOfTheFirstPlayer();
             int userId = scenario.CreatorUserId;
             Assert.True(scenario.CloseMatchChannelOf(userId));
-            string replacement = scenario.Registry.StartRegisteredSession(userId, "Spectator", out _);
+            Assert.True(scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(userId, "Spectator"),
+                out string replacement, out _));
             SessionRecovery context = scenario.Registry.GetRecoveryContext(replacement).OperationResult;
 
             Assert.Equal(scenario.MatchId, context.MatchId);

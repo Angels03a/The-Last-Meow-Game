@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.Serialization;
 
@@ -9,6 +10,7 @@ using Xunit;
 using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
 using TLMG.Domain.Engine;
+using TLMG.Domain.Repositories;
 using TLMG.Services.Match;
 using TLMG.Services.Sessions;
 
@@ -16,6 +18,15 @@ namespace TLMG.Services.Tests
 {
     public class SessionRegistryFugitiveKittenTests
     {
+        private const int PlayerCount = 3;
+        private const int CardsWithKitten = 8;
+        private const int CatchableMilliseconds = 900;
+        private const int KittenWindowSeconds = 15;
+        private const int SubscriptionGapMilliseconds = 100;
+        private const int InitialLinkWaitSeconds = 3;
+        private const int ReconnectStepSeconds = 2;
+        private const int ViewAgeSeconds = 3;
+
         [Theory]
         [InlineData(4)]
         [InlineData(6)]
@@ -30,12 +41,37 @@ namespace TLMG.Services.Tests
         }
 
         [Fact]
+        public void CheckFugitiveKittenDeadline_WhenOtherPlayersMissFirstLink_PersistsFinishedMatchBeforeReturning()
+        {
+            const int FirstLinkAndGraceSeconds = 24;
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
+            int survivorId = scenario.CreatorUserId;
+            Assert.True(scenario.Subscribe(survivorId).IsSuccess);
+            scenario.Clock.Advance(TimeSpan.FromSeconds(FirstLinkAndGraceSeconds));
+            Assert.Empty(scenario.History.Finalizations);
+
+            MatchDelivery delivery = scenario.Registry.CheckFugitiveKittenDeadline(scenario.MatchCallerOf(survivorId));
+
+            Assert.True(delivery.IsSuccess);
+            MatchViewDelivery survivorView = Assert.Single(delivery.ViewDeliveries);
+            Assert.Same(scenario.CallbackOf(survivorId), survivorView.Callback);
+            Assert.Equal(MatchRoundPhase.MatchFinished, survivorView.MatchView.Phase);
+            GameFinalization finalization = Assert.Single(scenario.History.Finalizations);
+            Assert.Equal(scenario.MatchId, finalization.MatchId);
+            Assert.True(finalization.IsAbandoned);
+            Assert.Equal(PlayerCount, finalization.Participants.Count);
+        }
+
+        [Fact]
         public void KittenOperations_WithInvalidClock_PreserveVersionAndLife()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
             scenario.SubscribeAll();
             int userId = scenario.CreatorUserId;
             int version = scenario.ReadVersionAs(userId);
+            MatchState initialState = ReadMatchStateByReflection(scenario);
+            Assert.Equal(scenario.UserIds, initialState.Players.Select(player => player.PlayerId));
+            Assert.All(initialState.Players, player => Assert.False(player.HasExtraLife));
             scenario.Clock.Advance(TimeSpan.FromHours(1));
             scenario.Clock.SetKind(DateTimeKind.Local);
             SessionChannelCaller caller = scenario.MatchCallerOf(userId);
@@ -43,41 +79,45 @@ namespace TLMG.Services.Tests
                 scenario.Registry.CheckFugitiveKittenDeadline(caller) })
             {
                 Assert.False(delivery.IsSuccess);
+                Assert.Equal(ErrorKeys.Common.Unexpected, delivery.ErrorKey);
                 Assert.Empty(delivery.ViewDeliveries);
             }
 
             Assert.Equal(version, scenario.Registry.FindFugitiveKitten(scenario.MatchId, userId).Version);
-            Assert.All(ReadMatchStateByReflection(scenario).Players, player => Assert.False(player.HasExtraLife));
+            MatchState finalState = ReadMatchStateByReflection(scenario);
+            Assert.Equal(scenario.UserIds, finalState.Players.Select(player => player.PlayerId));
+            Assert.All(finalState.Players, player => Assert.False(player.HasExtraLife));
         }
 
         [Fact]
         public void Start_WithEightCards_CreatesAFifteenSecondKittenThatLaterSubscriptionsDoNotRestart()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
             DateTime creationTimeUtc = scenario.Clock.NowUtc;
             scenario.Subscribe(scenario.CreatorUserId);
-            scenario.Clock.Advance(TimeSpan.FromMilliseconds(100));
+            scenario.Clock.Advance(TimeSpan.FromMilliseconds(SubscriptionGapMilliseconds));
 
             scenario.Subscribe(scenario.CreatorUserId);
 
             FugitiveKittenSnapshot kitten = scenario.Registry.FindFugitiveKitten(
                 scenario.MatchId, scenario.CreatorUserId);
             Assert.Equal(creationTimeUtc, kitten.StartedAtUtc);
-            Assert.Equal(TimeSpan.FromSeconds(15), kitten.ExpiresAtUtc - kitten.StartedAtUtc);
+            Assert.Equal(TimeSpan.FromSeconds(KittenWindowSeconds), kitten.ExpiresAtUtc - kitten.StartedAtUtc);
         }
 
         [Fact]
         public void TryCatchFugitiveKitten_WhenPaused_PreservesRunningViewAndVersion()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
             int userId = scenario.CreatorUserId;
             MatchView initial = scenario.Subscribe(userId).ViewDeliveries[0].MatchView;
-            scenario.Clock.Advance(TimeSpan.FromMilliseconds(900));
+            scenario.Clock.Advance(TimeSpan.FromMilliseconds(CatchableMilliseconds));
 
             MatchDelivery delivery = scenario.Registry.TryCatchFugitiveKitten(scenario.MatchCallerOf(userId));
 
             Assert.NotNull(initial.FugitiveKitten.PausedAtUtc);
             Assert.Equal(FugitiveKittenPhase.InProgress, initial.FugitiveKitten.KittenPhase);
+            Assert.True(delivery.IsSuccess);
             Assert.Null(delivery.ErrorKey);
             Assert.Empty(delivery.ViewDeliveries);
             Assert.Equal(initial.Version, scenario.Registry.FindFugitiveKitten(scenario.MatchId, userId).Version);
@@ -86,18 +126,18 @@ namespace TLMG.Services.Tests
         [Fact]
         public void Pause_WaitsForInitialLinksAndFreezesElapsedTimeDuringOverlappingLosses()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
             scenario.Subscribe(scenario.CreatorUserId);
-            scenario.Clock.Advance(TimeSpan.FromSeconds(3));
+            scenario.Clock.Advance(TimeSpan.FromSeconds(InitialLinkWaitSeconds));
             Assert.True(scenario.Registry.FindFugitiveKitten(scenario.MatchId, scenario.CreatorUserId)
                 .PausedAtUtc.HasValue);
 
             scenario.SubscribeAll();
-            scenario.Clock.Advance(TimeSpan.FromMilliseconds(900));
+            scenario.Clock.Advance(TimeSpan.FromMilliseconds(CatchableMilliseconds));
             Assert.True(scenario.CloseMatchChannelOf(scenario.UserIds[1]));
-            scenario.Clock.Advance(TimeSpan.FromSeconds(2));
+            scenario.Clock.Advance(TimeSpan.FromSeconds(ReconnectStepSeconds));
             Assert.True(scenario.CloseMatchChannelOf(scenario.UserIds[2]));
-            scenario.Clock.Advance(TimeSpan.FromSeconds(2));
+            scenario.Clock.Advance(TimeSpan.FromSeconds(ReconnectStepSeconds));
             scenario.Subscribe(scenario.UserIds[1]);
             Assert.True(scenario.Registry.FindFugitiveKitten(scenario.MatchId, scenario.CreatorUserId)
                 .PausedAtUtc.HasValue);
@@ -106,19 +146,20 @@ namespace TLMG.Services.Tests
             FugitiveKittenSnapshot resumed = scenario.Registry.FindFugitiveKitten(
                 scenario.MatchId, scenario.CreatorUserId);
             Assert.Null(resumed.PausedAtUtc);
-            Assert.Equal(TimeSpan.FromMilliseconds(900), scenario.Clock.NowUtc - resumed.StartedAtUtc);
+            Assert.Equal(TimeSpan.FromMilliseconds(CatchableMilliseconds),
+                scenario.Clock.NowUtc - resumed.StartedAtUtc);
         }
 
         [Fact]
         public void RecoveryContext_IsStableWhileKittenIsRunningPausedAndResolved()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
             scenario.SubscribeAll();
             int userId = scenario.CreatorUserId;
             string token = scenario.TokenOf(userId);
             SessionRegistry registry = scenario.Registry;
             Assert.Equal(scenario.MatchId, registry.GetRecoveryContext(token).OperationResult.MatchId);
-            scenario.Clock.Advance(TimeSpan.FromMilliseconds(900));
+            scenario.Clock.Advance(TimeSpan.FromMilliseconds(CatchableMilliseconds));
             scenario.CloseMatchChannelOf(userId);
             Assert.NotNull(registry.FindFugitiveKitten(scenario.MatchId, userId).PausedAtUtc);
             Assert.Equal(scenario.MatchId, registry.GetRecoveryContext(token).OperationResult.MatchId);
@@ -136,11 +177,12 @@ namespace TLMG.Services.Tests
         [InlineData(14250)]
         public void TryCatchFugitiveKitten_AtServerTimeInsideACatchableSegment_CatchesTheKitten(int milliseconds)
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
 
             MatchDelivery delivery = TryCatchAtServerTime(scenario, milliseconds);
 
             FugitiveKittenSnapshot kitten = FindCreatorKitten(scenario);
+            Assert.True(delivery.IsSuccess);
             Assert.Null(delivery.ErrorKey);
             Assert.Equal(FugitiveKittenStatus.Caught, kitten.KittenStatus);
             Assert.Equal(MatchPlayScenario.FirstUserId, kitten.WinnerUserId);
@@ -154,11 +196,12 @@ namespace TLMG.Services.Tests
         [InlineData(14251)]
         public void TryCatchFugitiveKitten_AtServerTimeOutsideACatchableSegment_ChangesNothing(int milliseconds)
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
 
             MatchDelivery delivery = TryCatchAtServerTime(scenario, milliseconds);
 
             FugitiveKittenSnapshot kitten = FindCreatorKitten(scenario);
+            Assert.True(delivery.IsSuccess);
             Assert.Null(delivery.ErrorKey);
             Assert.NotEqual(FugitiveKittenStatus.Caught, kitten.KittenStatus);
             Assert.Null(kitten.WinnerUserId);
@@ -169,11 +212,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void TryCatchFugitiveKitten_AtTheEndOfTheWindow_ExpiresWithoutWinner()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
 
             MatchDelivery delivery = TryCatchAtServerTime(scenario, 15000);
 
             FugitiveKittenSnapshot kitten = FindCreatorKitten(scenario);
+            Assert.True(delivery.IsSuccess);
             Assert.Null(delivery.ErrorKey);
             Assert.NotEqual(FugitiveKittenStatus.Caught, kitten.KittenStatus);
             Assert.Null(kitten.WinnerUserId);
@@ -184,9 +228,9 @@ namespace TLMG.Services.Tests
         [Fact]
         public void TryCatchFugitiveKitten_WhenAnotherPlayerAlreadyCaughtIt_KeepsTheFirstWinnerAndChangesNothing()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
             scenario.SubscribeAll();
-            scenario.Clock.Advance(TimeSpan.FromMilliseconds(900));
+            scenario.Clock.Advance(TimeSpan.FromMilliseconds(CatchableMilliseconds));
             scenario.Registry.TryCatchFugitiveKitten(scenario.MatchCallerOf(scenario.UserIds[0]));
 
             MatchDelivery second = scenario.Registry.TryCatchFugitiveKitten(
@@ -196,6 +240,7 @@ namespace TLMG.Services.Tests
                 scenario.MatchId, scenario.CreatorUserId);
             Assert.Equal(scenario.UserIds[0], kitten.WinnerUserId);
             Assert.Equal(3, kitten.Version);
+            Assert.True(second.IsSuccess);
             Assert.Null(second.ErrorKey);
             Assert.Empty(second.ViewDeliveries);
         }
@@ -203,9 +248,9 @@ namespace TLMG.Services.Tests
         [Fact]
         public void TryCatchFugitiveKitten_WhenCaught_GrantsTheExtraLifeOnlyToTheWinner()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
             scenario.SubscribeAll();
-            scenario.Clock.Advance(TimeSpan.FromMilliseconds(900));
+            scenario.Clock.Advance(TimeSpan.FromMilliseconds(CatchableMilliseconds));
 
             scenario.Registry.TryCatchFugitiveKitten(scenario.MatchCallerOf(scenario.UserIds[0]));
             scenario.Registry.TryCatchFugitiveKitten(scenario.MatchCallerOf(scenario.UserIds[1]));
@@ -219,7 +264,7 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlayerActions_WhileTheKittenIsRunning_AreRejectedWithFugitiveKittenInProgress()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
             scenario.SubscribeAll();
             int userId = scenario.CreatorUserId;
 
@@ -239,7 +284,7 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlayerActions_WithPendingReconnectionAndUnresolvedKitten_AreRejectedWithReconnectionPending()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
             scenario.SubscribeAll();
             int userId = scenario.CreatorUserId;
             Assert.True(scenario.CloseMatchChannelOf(scenario.UserIds[1]));
@@ -264,9 +309,9 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlaceCard_AfterTheKittenWindowEnds_ResolvesTheKittenAndNotifiesEveryoneEvenIfTheActionIsRejected()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
             scenario.SubscribeAll();
-            scenario.Clock.Advance(TimeSpan.FromSeconds(15));
+            scenario.Clock.Advance(TimeSpan.FromSeconds(KittenWindowSeconds));
 
             MatchDelivery rejected = scenario.Place(scenario.UserIds[1], MatchCardKind.Safe);
 
@@ -279,9 +324,9 @@ namespace TLMG.Services.Tests
         [Fact]
         public void CheckFugitiveKittenDeadline_AfterTheKittenEscaped_ReturnsOnlyTheRequesterViewWithoutNewVersion()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
             scenario.SubscribeAll();
-            scenario.Clock.Advance(TimeSpan.FromSeconds(15));
+            scenario.Clock.Advance(TimeSpan.FromSeconds(KittenWindowSeconds));
             scenario.Place(scenario.UserIds[1], MatchCardKind.Safe);
 
             MatchDelivery recovered = scenario.Registry.CheckFugitiveKittenDeadline(
@@ -297,22 +342,23 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PlaceCard_AfterTheKittenEscaped_IsAcceptedAgain()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
             scenario.SubscribeAll();
-            scenario.Clock.Advance(TimeSpan.FromSeconds(15));
+            scenario.Clock.Advance(TimeSpan.FromSeconds(KittenWindowSeconds));
             scenario.Registry.CheckFugitiveKittenDeadline(scenario.MatchCallerOf(scenario.CreatorUserId));
 
             MatchDelivery placement = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
+            Assert.True(placement.IsSuccess);
             Assert.Null(placement.ErrorKey);
         }
 
         [Fact]
         public void Deadline_AfterCaught_ReturnsOnlyRequesterViewWithoutChangingVersion()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
             scenario.SubscribeAll();
-            scenario.Clock.Advance(TimeSpan.FromMilliseconds(900));
+            scenario.Clock.Advance(TimeSpan.FromMilliseconds(CatchableMilliseconds));
             scenario.Registry.TryCatchFugitiveKitten(scenario.MatchCallerOf(scenario.CreatorUserId));
             int requester = scenario.UserIds[1];
             MatchDelivery recovered = scenario.Registry.CheckFugitiveKittenDeadline(scenario.MatchCallerOf(requester));
@@ -327,12 +373,12 @@ namespace TLMG.Services.Tests
         [Fact]
         public void PublicView_IsIndependentAndSerializable()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
             scenario.SubscribeAll();
-            scenario.Clock.Advance(TimeSpan.FromSeconds(3));
+            scenario.Clock.Advance(TimeSpan.FromSeconds(ViewAgeSeconds));
             MatchView first = scenario.ReadViewAs(scenario.UserIds[0]);
             Assert.Equal(scenario.Clock.NowUtc, first.FugitiveKitten.ServerTimeUtc);
-            Assert.Equal(TimeSpan.FromSeconds(3),
+            Assert.Equal(TimeSpan.FromSeconds(ViewAgeSeconds),
                 first.FugitiveKitten.ServerTimeUtc - first.FugitiveKitten.StartedAtUtc);
             MatchView second = scenario.ReadViewAs(scenario.UserIds[1]);
             Assert.NotSame(first.FugitiveKitten, second.FugitiveKitten);
@@ -360,9 +406,9 @@ namespace TLMG.Services.Tests
         [Fact]
         public void TryCatchFugitiveKitten_WithInvalidSession_RejectsWithInvalidSessionAndDoesNotChangeState()
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, 8);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
             scenario.SubscribeAll();
-            scenario.Clock.Advance(TimeSpan.FromMilliseconds(900));
+            scenario.Clock.Advance(TimeSpan.FromMilliseconds(CatchableMilliseconds));
 
             MatchDelivery result = scenario.Registry.TryCatchFugitiveKitten(
                 MatchPlayScenario.CallerWithToken("invalid"));

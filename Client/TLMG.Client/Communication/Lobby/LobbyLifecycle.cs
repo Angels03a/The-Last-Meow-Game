@@ -1,5 +1,4 @@
 ﻿using System;
-using System.ServiceModel;
 
 using log4net;
 
@@ -47,37 +46,26 @@ namespace TLMG.Client.Communication
 
             if (!isLobbyChannelOpen && _session.HasSession)
             {
-                isLobbyChannelOpen = TryOpen();
+                void OpenChannel()
+                {
+                    _channel.Open(_createCallback());
+                }
 
-                if (!isLobbyChannelOpen)
+                void HandleTransportFailure()
                 {
                     Close();
                     _reportLinkFailure();
                 }
+
+                isLobbyChannelOpen = ConnectionSender.TrySend(OpenChannel, "abrir el canal de lobby",
+                    HandleTransportFailure);
+                if (!isLobbyChannelOpen && _channel.IsAvailable)
+                {
+                    _channel.Abort();
+                }
             }
 
             return isLobbyChannelOpen;
-        }
-
-        private bool TryOpen()
-        {
-            bool wasLobbyChannelOpened = false;
-
-            try
-            {
-                _channel.Open(_createCallback());
-                wasLobbyChannelOpened = true;
-            }
-            catch (CommunicationException communicationException)
-            {
-                _log.Error("Error de comunicación al abrir el canal de lobby.", communicationException);
-            }
-            catch (TimeoutException timeoutException)
-            {
-                _log.Error("Se agotó el tiempo al abrir el canal de lobby.", timeoutException);
-            }
-
-            return wasLobbyChannelOpened;
         }
 
         internal void Close()

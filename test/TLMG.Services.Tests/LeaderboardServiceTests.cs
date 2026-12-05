@@ -220,8 +220,9 @@ namespace TLMG.Services.Tests
         public void GetLeaderboard_WithRegisteredSession_RequestsPersonalStandings()
         {
             SessionRegistry registry = new SessionRegistry();
-            string token = registry.StartRegisteredSession(FriendsScenario.AlphaUserId,
-                FriendsScenario.AlphaNickname, out _);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(FriendsScenario.AlphaUserId, FriendsScenario.AlphaNickname),
+                out string token, out _));
             _players.Leaderboard = CreateSuccessfulLookup();
             _players.Leaderboard.PersonalRank = RequestedPersonalRank;
             _players.Leaderboard.PersonalPoints = RequestedPersonalPoints;

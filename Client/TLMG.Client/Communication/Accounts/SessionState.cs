@@ -1,4 +1,6 @@
-﻿using TLMG.Client.UsersManagerReference;
+﻿using System;
+
+using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
 {
@@ -19,20 +21,28 @@ namespace TLMG.Client.Communication
 
         public string PlayerNickname { get; private set; }
 
-        internal bool TryStart(SessionAuthentication logInResult)
+        internal bool TryStart(SessionAuthentication logInResult, Action disconnect)
         {
             bool hasSuccess = logInResult != null && logInResult.IsSuccess;
-            bool hasToken = hasSuccess && !string.IsNullOrEmpty(logInResult.SessionToken);
-
-            if (hasToken)
+            bool wasStarted = false;
+            if (hasSuccess && disconnect != null && !string.IsNullOrWhiteSpace(logInResult.SessionToken)
+                && !string.IsNullOrWhiteSpace(logInResult.Nickname) && HasValidUserId(logInResult))
             {
+                disconnect();
                 SessionToken = logInResult.SessionToken;
                 IsGuestSession = logInResult.IsGuest;
                 PlayerUserId = logInResult.UserId;
                 PlayerNickname = logInResult.Nickname;
+                wasStarted = true;
             }
 
-            return hasToken;
+            return wasStarted;
+        }
+
+        private static bool HasValidUserId(SessionAuthentication authentication)
+        {
+            return (authentication.IsGuest && authentication.UserId < NoUserId)
+                || (!authentication.IsGuest && authentication.UserId > NoUserId);
         }
 
         internal void Reset()

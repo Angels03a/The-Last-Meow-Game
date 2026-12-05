@@ -60,13 +60,45 @@ namespace TLMG.Client.Communication
             return wasPulsed;
         }
 
-        private static bool IsLinkReadyForHeartbeat(HeartbeatLink link)
+        private bool IsLinkReadyForHeartbeat(HeartbeatLink link)
         {
-            bool hasCallbackAndSender = link.Callback != null && link.Send != null;
-            bool isChannelOpened = link.Channel != null && link.Channel.State == CommunicationState.Opened;
-            bool isReady = hasCallbackAndSender && isChannelOpened;
+            bool isReady = false;
+            if (link.Callback != null && link.Send != null && link.Channel != null && link.Close != null)
+            {
+                isReady = TryReadChannelState(link.Channel, out CommunicationState state)
+                    && state == CommunicationState.Opened;
+                if (state == CommunicationState.Faulted || state == CommunicationState.Closed)
+                {
+                    CloseFailedLink(link);
+                }
+            }
 
             return isReady;
+        }
+
+        private static bool TryReadChannelState(IClientChannel channel, out CommunicationState state)
+        {
+            bool wasRead = false;
+            state = CommunicationState.Faulted;
+            try
+            {
+                state = channel.State;
+                wasRead = true;
+            }
+            catch (ObjectDisposedException disposedException)
+            {
+                _log.Warn("El canal del heartbeat ya fue liberado.", disposedException);
+            }
+            catch (CommunicationException communicationException)
+            {
+                _log.Warn("No se pudo leer el estado del canal del heartbeat.", communicationException);
+            }
+            catch (TimeoutException timeoutException)
+            {
+                _log.Warn("Se agotó el tiempo al consultar el canal del heartbeat.", timeoutException);
+            }
+
+            return wasRead;
         }
 
         private static void InitializeHeartbeatScheduleIfNeeded(IHeartbeatCallback callback, int offset, long now)
@@ -81,18 +113,20 @@ namespace TLMG.Client.Communication
         private void SendHeartbeatPacket(HeartbeatLink link, long now)
         {
             IHeartbeatCallback callback = link.Callback;
-            IClientChannel channel = link.Channel;
             NextSendAt = now + SendSpacingMilliseconds;
             callback.Heartbeat.HeartbeatDue = now + IntervalMilliseconds;
             callback.Heartbeat.PendingHeartbeat = ++callback.Heartbeat.HeartbeatSequence;
             int confirmed = callback.Heartbeat.ConfirmedHeartbeat;
             callback.Heartbeat.ConfirmedHeartbeat = NoHeartbeatSequence;
-            TimeSpan originalTimeout = channel.OperationTimeout;
+
+            void SendPacket()
+            {
+                link.Send(_session.SessionToken, callback.Heartbeat.PendingHeartbeat, confirmed);
+            }
 
             try
             {
-                channel.OperationTimeout = _heartbeatOperationTimeout;
-                link.Send(_session.SessionToken, callback.Heartbeat.PendingHeartbeat, confirmed);
+                ConnectionTimeouts.Send(link.Channel, SendPacket, _heartbeatOperationTimeout);
             }
             catch (CommunicationException communicationException)
             {
@@ -104,15 +138,16 @@ namespace TLMG.Client.Communication
             {
                 HandleHeartbeatTimeout(link, timeoutException);
             }
-            finally
+            catch (ObjectDisposedException disposedException)
             {
-                ConnectionTimeouts.RestoreIfOpened(channel, originalTimeout);
+                _log.Warn("El canal fue liberado durante el envío del heartbeat.", disposedException);
+                CloseFailedLink(link);
             }
         }
 
         private void HandleHeartbeatTimeout(HeartbeatLink link, TimeoutException timeoutException)
         {
-            if (link.Channel.State != CommunicationState.Opened)
+            if (!TryReadChannelState(link.Channel, out CommunicationState state) || state != CommunicationState.Opened)
             {
                 _log.Warn(string.Format("Se agotó el tiempo del heartbeat de {0}; se cerrará el canal.",
                     link.Send.Method.Name), timeoutException);
@@ -127,9 +162,17 @@ namespace TLMG.Client.Communication
 
         private void CloseFailedLink(HeartbeatLink link)
         {
-            link.Channel.Abort();
-            link.Close();
-            _reportLinkFailure();
+            if (_isKnownCallback(link.Callback))
+            {
+                try
+                {
+                    link.Close();
+                }
+                finally
+                {
+                    _reportLinkFailure();
+                }
+            }
         }
 
         internal bool TryAcceptEcho(IHeartbeatCallback callback, int sequence, OperationResult heartbeatResult)

@@ -5,6 +5,7 @@ using log4net;
 
 using TLMG.Contracts;
 using TLMG.Domain.Authorization;
+using TLMG.Domain.Engine;
 using TLMG.Services.Helpers;
 
 namespace TLMG.Services.Sessions
@@ -68,61 +69,65 @@ namespace TLMG.Services.Sessions
             return randomIndex;
         }
 
-        internal string StartRegisteredSession(int userId, string nickname, out SessionEnd replacedSession)
+        public bool TryStartRegisteredSession(PlayerSession newSession, out string sessionToken,
+            out SessionEnd replacedSession)
         {
-            PlayerSession newSession = PlayerSession.CreateRegistered(userId, nickname);
-            string sessionToken = StartRegisteredSession(newSession, out replacedSession);
-
-            return sessionToken;
-        }
-
-        public string StartRegisteredSession(PlayerSession newSession, out SessionEnd replacedSession)
-        {
-            int userId = newSession.UserId;
-            string sessionToken = SessionTokenHelper.GenerateSessionToken();
+            bool wasStarted = false;
+            sessionToken = null;
             replacedSession = null;
 
             lock (_sessionsLock)
             {
-                string previousToken;
-
                 DateTime nowUtc = _readUtcNow();
-                bool hasPrevious = _tokensByUserId.TryGetValue(userId, out previousToken);
-                if (hasPrevious)
+                if (HasRegisteredIdentity(newSession) && PlayerExit.IsUtc(nowUtc))
                 {
-                    PlayerSession previous = _sessionsByToken[previousToken];
-                    IReadOnlyList<MatchViewDelivery> matchViews;
-                    if (TryPreserveMatchOnReplacementInLock(previous, out replacedSession, out matchViews))
+                    string candidateToken = SessionTokenHelper.GenerateSessionToken();
+                    if (!_sessionsByToken.ContainsKey(candidateToken)
+                        && TryPrepareReplacementInLock(newSession.UserId, nowUtc, out replacedSession))
                     {
-                        replacedSession = replacedSession ?? EndSessionInLock(previous, RoomExitCause.SessionReplaced);
-                        replacedSession.MatchViews = matchViews;
+                        newSession.LastActivityUtc = nowUtc;
+                        _sessionsByToken.Add(candidateToken, newSession);
+                        _tokensByUserId[newSession.UserId] = candidateToken;
+                        sessionToken = candidateToken;
+                        wasStarted = true;
                     }
-                    else
-                    {
-                        sessionToken = null;
-                    }
-                }
-
-                if (sessionToken != null)
-                {
-                    newSession.LastActivityUtc = nowUtc;
-                    _sessionsByToken[sessionToken] = newSession;
-                    _tokensByUserId[userId] = sessionToken;
                 }
             }
 
             if (replacedSession != null)
             {
-                _log.InfoFormat("La sesión anterior del jugador {0} fue reemplazada por un nuevo inicio.", userId);
+                _log.InfoFormat("La sesión anterior del jugador {0} fue reemplazada por un nuevo inicio.",
+                    newSession.UserId);
                 LogDepartureOfEndedSession(replacedSession);
             }
 
-            if (sessionToken != null)
+            if (wasStarted)
             {
-                _log.InfoFormat("Sesión iniciada para el jugador {0}.", userId);
+                _log.InfoFormat("Sesión iniciada para el jugador {0}.", newSession.UserId);
             }
 
-            return sessionToken;
+            return wasStarted;
+        }
+
+        private bool TryPrepareReplacementInLock(int userId, DateTime nowUtc, out SessionEnd replacedSession)
+        {
+            bool canRegister = true;
+            replacedSession = null;
+            if (_tokensByUserId.TryGetValue(userId, out string previousToken))
+            {
+                bool needsGrace = _matchChannelsByUserId.ContainsKey(userId) && HasActiveParticipationInLock(userId);
+                bool canPreserve = !needsGrace || nowUtc <= DateTime.MaxValue.AddSeconds(-ReconnectGraceSeconds);
+                PlayerSession previous = _sessionsByToken[previousToken];
+                canRegister = canPreserve && TryPreserveMatchOnReplacementInLock(previous, nowUtc, out replacedSession);
+            }
+
+            return canRegister;
+        }
+
+        private static bool HasRegisteredIdentity(PlayerSession session)
+        {
+            return session != null && session.IsRegistered && session.UserId > LobbyMembershipChange.NoUserId
+                && !string.IsNullOrWhiteSpace(session.Nickname);
         }
 
         public bool TryFindSessionByToken(string sessionToken, out PlayerSession playerSession)
@@ -228,36 +233,35 @@ namespace TLMG.Services.Sessions
 
         private bool TryPreserveMatchOnReplacementInLock(
             PlayerSession previous,
-            out SessionEnd replacedSession,
-            out IReadOnlyList<MatchViewDelivery> matchViews)
+            DateTime nowUtc,
+            out SessionEnd replacedSession)
         {
             bool canReplace = true;
             replacedSession = null;
-            matchViews = _noMatchViewDeliveries;
+            IReadOnlyList<MatchViewDelivery> matchViews = _noMatchViewDeliveries;
             int userId = previous.UserId;
 
             if (TryFindMatchOfRoomMemberInLock(userId, out MatchRecord match))
             {
-                DateTime nowUtc = _readUtcNow();
                 bool hasStateChanged = ExpireMatchDeadlinesInLock(match, nowUtc);
 
                 bool isRecoverable = FindRecoverableMatchInLock(userId) != null;
                 if (isRecoverable && _matchChannelsByUserId.ContainsKey(userId))
                 {
-                    bool wasInGracePeriod = match.Disconnections.ContainsKey(userId);
+                    bool wasAwaitingReturn = IsAwaitingReturnInLock(match, userId);
                     canReplace = TryDetachMatchLinkInLock(match, userId, nowUtc);
-                    hasStateChanged |= !wasInGracePeriod && match.Disconnections.ContainsKey(userId);
+                    hasStateChanged |= !wasAwaitingReturn && IsAwaitingReturnInLock(match, userId);
+                    hasStateChanged |= EvaluateCollectiveLossInLock(match, nowUtc);
+                }
+
+                if (hasStateChanged)
+                {
+                    match.Version++;
+                    matchViews = CreateViewDeliveriesInLock(match);
                 }
 
                 if (isRecoverable && canReplace)
                 {
-
-                    if (hasStateChanged)
-                    {
-                        match.Version++;
-                        matchViews = CreateViewDeliveriesInLock(match);
-                    }
-
                     RemoveChatChannelOfUserInLock(userId);
                     DetachStartedLobbyChannelInLock(userId);
                     IReadOnlyList<IFriendsManagerCallback> recipients = FindPresenceRecipientsOfUser(userId);
@@ -270,11 +274,15 @@ namespace TLMG.Services.Sessions
                         LobbyMembershipChange.CreateRejected(LobbyChangeStatus.NotInRoom, userId),
                         FindCallbackOfChannel(friendsChannel), recipients);
                 }
-                else if (hasStateChanged)
+            }
+
+            if (canReplace)
+            {
+                if (replacedSession == null)
                 {
-                    match.Version++;
-                    matchViews = CreateViewDeliveriesInLock(match);
+                    replacedSession = EndSessionInLock(previous, RoomExitCause.SessionReplaced, nowUtc);
                 }
+                replacedSession.MatchViews = matchViews;
             }
 
             return canReplace;

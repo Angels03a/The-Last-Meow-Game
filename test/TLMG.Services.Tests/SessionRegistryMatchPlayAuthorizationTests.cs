@@ -79,8 +79,9 @@ namespace TLMG.Services.Tests
         {
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             SessionEnd replacedSession;
-            string outsiderToken = scenario.Registry.StartRegisteredSession(
-                OutsiderUserId, "Outsider", out replacedSession);
+            Assert.True(scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(OutsiderUserId, "Outsider"),
+                out string outsiderToken, out replacedSession));
             SessionChannelCaller caller = new SessionChannelCaller(outsiderToken, OutsiderChannelId);
 
             MatchDelivery delivery = scenario.Registry.SubscribeToMatch(

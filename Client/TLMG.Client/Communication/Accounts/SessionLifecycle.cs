@@ -49,20 +49,15 @@ namespace TLMG.Client.Communication
         internal bool StartRegisteredSession(SessionAuthentication operationLogInResult)
         {
             bool wasRegisterSessionStarted = false;
-            Disconnect();
 
-            if (_sessionState.TryStart(operationLogInResult))
+            if (_sessionState.TryStart(operationLogInResult, Disconnect))
             {
-                wasRegisterSessionStarted = true;
                 _matchRecovery.Request();
                 _matchRecovery.Discover(isEndNotificationRequested: false);
                 if (_sessionState.HasSession)
                 {
                     _heartbeatSupervisor.Start();
-                }
-                else
-                {
-                    wasRegisterSessionStarted = false;
+                    wasRegisterSessionStarted = true;
                 }
             }
             else

@@ -109,7 +109,9 @@ namespace TLMG.Services.Tests
         public void ChangeCardsPerPlayer_WithPlayerOutsideLobby_RejectsWithoutChangingTheRoom()
         {
             LobbyScenario scenario = new LobbyScenario();
-            string outsiderToken = scenario.Registry.StartRegisteredSession(OutsiderUserId, "Outsider", out _);
+            Assert.True(scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(OutsiderUserId, "Outsider"),
+                out string outsiderToken, out _));
             SessionChannelCaller outsiderCaller = new SessionChannelCaller(outsiderToken, "outsider");
             SessionChannelCaller creatorCaller = new SessionChannelCaller(
                 scenario.CreatorToken, LobbyReadinessHelper.CreatorChannelId);

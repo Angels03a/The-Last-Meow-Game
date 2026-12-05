@@ -19,7 +19,7 @@ namespace TLMG.Services.Sessions
         private static readonly TimeSpan _linkSilence = TimeSpan.FromSeconds(LinkSilenceSeconds);
         private static readonly TimeSpan _sessionSilence = TimeSpan.FromSeconds(SessionSilenceSeconds);
         private static readonly TimeSpan _minimumPulseInterval = TimeSpan.FromSeconds(MinimumPulseIntervalSeconds);
-        private DateTime _nextHeartbeatSweepUtc;
+        private DateTime? _lastHeartbeatSweepUtc;
 
         private void TrackLinkInLock(PlayerSession session, HeartbeatChannel channel, string channelId)
         {
@@ -37,43 +37,65 @@ namespace TLMG.Services.Sessions
             Action<int, OperationResult> echo)
         {
             List<Action> notifications = new List<Action>();
-            lock (_sessionsLock)
+            if (pulse != null && echo != null)
             {
-                DateTime nowUtc = _readUtcNow();
-                EvaluateHeartbeatDeadlinesInLock(nowUtc, notifications);
-                PlayerSession session;
-                LinkHealth link;
-
-                if (string.IsNullOrEmpty(caller.SessionToken)
-                    || !_sessionsByToken.TryGetValue(caller.SessionToken, out session))
+                bool wasEvaluated = false;
+                lock (_sessionsLock)
                 {
-                    notifications.Add(NotifyInvalidSession);
-                }
-                else if (PlayerExit.IsUtc(nowUtc) && session.Links.TryGetValue(pulse.Channel, out link))
-                {
-                    bool isCurrentCallerLink = link.ChannelId == caller.ChannelId
-                        && IsCurrentLinkInLock(session.UserId, pulse.Channel, caller.ChannelId);
-
-                    if (isCurrentCallerLink
-                        && HasValidHeartbeatSequence(link, pulse.Sequence, pulse.ConfirmedSequence)
-                        && HasValidHeartbeatTime(link, nowUtc))
+                    if (caller == null || !caller.HasSessionAndChannel
+                        || !_sessionsByToken.ContainsKey(caller.SessionToken))
                     {
-                        if (pulse.ConfirmedSequence != NoConfirmedSequence)
-                        {
-                            link.EvidenceUtc = nowUtc;
-                        }
-
-                        session.LastActivityUtc = nowUtc;
-                        link.LastPulseUtc = nowUtc;
-                        link.Sequence = pulse.Sequence;
-                        notifications.Add(NotifyAcceptedPulse);
+                        notifications.Add(NotifyInvalidSession);
                     }
+                    else
+                    {
+                        DateTime nowUtc = _readUtcNow();
+                        EvaluateHeartbeatDeadlinesInLock(nowUtc, notifications);
+                        wasEvaluated = true;
+                        if (!_sessionsByToken.TryGetValue(caller.SessionToken, out PlayerSession session))
+                        {
+                            notifications.Add(NotifyInvalidSession);
+                        }
+                        else if (TryAcceptHeartbeatInLock(session, nowUtc))
+                        {
+                            notifications.Add(NotifyAcceptedPulse);
+                        }
+                    }
+                }
+
+                if (wasEvaluated)
+                {
+                    PersistPendingMatchFinalizations();
+                    PersistPendingKickVotings();
                 }
             }
 
-            PersistPendingMatchFinalizations();
-            PersistPendingKickVotings();
             IReadOnlyList<Action> readOnlyNotifications = notifications.AsReadOnly();
+
+            bool TryAcceptHeartbeatInLock(PlayerSession session, DateTime nowUtc)
+            {
+                LinkHealth link = null;
+                bool isAccepted = PlayerExit.IsUtc(nowUtc)
+                    && session.Links.TryGetValue(pulse.Channel, out link)
+                    && link.ChannelId == caller.ChannelId
+                    && IsCurrentLinkInLock(session.UserId, pulse.Channel, caller.ChannelId)
+                    && HasValidHeartbeatSequence(link, pulse.Sequence, pulse.ConfirmedSequence)
+                    && HasValidHeartbeatTime(link, nowUtc);
+
+                if (isAccepted)
+                {
+                    if (pulse.ConfirmedSequence != NoConfirmedSequence)
+                    {
+                        link.EvidenceUtc = nowUtc;
+                    }
+
+                    session.LastActivityUtc = nowUtc;
+                    link.LastPulseUtc = nowUtc;
+                    link.Sequence = pulse.Sequence;
+                }
+
+                return isAccepted;
+            }
 
             void NotifyInvalidSession()
             {
@@ -100,17 +122,21 @@ namespace TLMG.Services.Sessions
 
         public IReadOnlyList<Action> EvaluateConnectionDeadlines(bool isEvaluationForced = true)
         {
+            List<Action> notifications = CollectConnectionDeadlineNotifications(isEvaluationForced);
+            PersistPendingMatchFinalizations();
+            PersistPendingKickVotings();
+            return notifications.AsReadOnly();
+        }
+
+        private List<Action> CollectConnectionDeadlineNotifications(bool isEvaluationForced)
+        {
             List<Action> notifications = new List<Action>();
             lock (_sessionsLock)
             {
                 EvaluateHeartbeatDeadlinesInLock(_readUtcNow(), notifications, isEvaluationForced);
             }
 
-            PersistPendingMatchFinalizations();
-            PersistPendingKickVotings();
-            IReadOnlyList<Action> readOnlyNotifications = notifications.AsReadOnly();
-
-            return readOnlyNotifications;
+            return notifications;
         }
 
         private static bool HasValidHeartbeatSequence(LinkHealth link, int sequence, int confirmedSequence)
@@ -123,7 +149,7 @@ namespace TLMG.Services.Sessions
 
         private static bool HasValidHeartbeatTime(LinkHealth link, DateTime nowUtc)
         {
-            bool hasValidTime = nowUtc < link.EvidenceUtc + _linkSilence
+            bool hasValidTime = nowUtc - link.EvidenceUtc < _linkSilence
                 && (!link.LastPulseUtc.HasValue || nowUtc - link.LastPulseUtc.Value >= _minimumPulseInterval);
 
             return hasValidTime;
@@ -154,9 +180,11 @@ namespace TLMG.Services.Sessions
         private void EvaluateHeartbeatDeadlinesInLock(
             DateTime nowUtc, List<Action> notifications, bool isEvaluationForced = false)
         {
-            if (PlayerExit.IsUtc(nowUtc) && (isEvaluationForced || nowUtc >= _nextHeartbeatSweepUtc))
+            bool isSweepDue = !_lastHeartbeatSweepUtc.HasValue
+                || nowUtc - _lastHeartbeatSweepUtc.Value >= _minimumPulseInterval;
+            if (PlayerExit.IsUtc(nowUtc) && (isEvaluationForced || isSweepDue))
             {
-                _nextHeartbeatSweepUtc = nowUtc + _minimumPulseInterval;
+                _lastHeartbeatSweepUtc = nowUtc;
                 HashSet<MatchRecord> changedMatches = new HashSet<MatchRecord>();
                 ExpireSilentLinksInLock(nowUtc, notifications, changedMatches);
                 CollectChangedMatchNotificationsInLock(nowUtc, notifications, changedMatches);
@@ -169,7 +197,7 @@ namespace TLMG.Services.Sessions
         {
             ExpiredLink[] expiredLinks = (from session in _sessionsByToken.Values
                                           from entry in session.Links
-                                          where entry.Value.EvidenceUtc + _linkSilence <= nowUtc
+                                          where nowUtc - entry.Value.EvidenceUtc >= _linkSilence
                                           orderby entry.Value.EvidenceUtc, entry.Key
                                           select new ExpiredLink(session, entry.Key, entry.Value)).ToArray();
 
@@ -193,7 +221,10 @@ namespace TLMG.Services.Sessions
                     changedMatches.Add(match);
                 }
 
-                QueueMatchFinalizationInLock(match);
+                if (!changedMatches.Contains(match))
+                {
+                    QueueMatchFinalizationInLock(match);
+                }
             }
 
             foreach (MatchRecord match in changedMatches)
@@ -211,7 +242,7 @@ namespace TLMG.Services.Sessions
                 bool hasLink = (from entry in session.Links
                                 where IsCurrentLinkInLock(session.UserId, entry.Key, entry.Value.ChannelId)
                                 select entry).Any();
-                bool hasExceededSilence = !hasLink && nowUtc >= session.LastActivityUtc + _sessionSilence;
+                bool hasExceededSilence = !hasLink && nowUtc - session.LastActivityUtc >= _sessionSilence;
 
                 if (hasExceededSilence
                     && !HasActiveParticipationInLock(session.UserId))
@@ -230,19 +261,7 @@ namespace TLMG.Services.Sessions
 
             if (expiredLink.Channel == HeartbeatChannel.Match)
             {
-                MatchChannel matchLink = _matchChannelsByUserId[userId];
-                RemoveMatchChannelOfUserInLock(userId);
-                MatchRecord match;
-                if (_matchesById.TryGetValue(matchLink.MatchId, out match))
-                {
-                    DateTime detectedUtc = expiredLink.Link.EvidenceUtc + _linkSilence;
-                    bool hasExpiredDeadlines = ExpireMatchDeadlinesInLock(match, detectedUtc);
-                    bool wasGraceOpened = OpenMatchGraceInLock(match, userId, detectedUtc);
-                    if (hasExpiredDeadlines || wasGraceOpened)
-                    {
-                        changedMatches.Add(match);
-                    }
-                }
+                ExpireMatchLinkInLock(expiredLink, changedMatches);
             }
             else if (expiredLink.Channel == HeartbeatChannel.Friends)
             {
@@ -265,6 +284,27 @@ namespace TLMG.Services.Sessions
             {
                 notifications.AddRange(SessionNotificationHelper.CreateRoomNotifications(
                     RemoveUserFromRoom(userId, RoomExitCause.LobbyChannelClosed, out _)));
+            }
+        }
+
+        private void ExpireMatchLinkInLock(ExpiredLink expiredLink, HashSet<MatchRecord> changedMatches)
+        {
+            int userId = expiredLink.Session.UserId;
+            MatchChannel matchLink = _matchChannelsByUserId[userId];
+            DateTime detectedUtc = expiredLink.Link.EvidenceUtc + _linkSilence;
+            bool hasMatch = _matchesById.TryGetValue(matchLink.MatchId, out MatchRecord match);
+            bool hasExpiredDeadlines = hasMatch && ExpireMatchDeadlinesInLock(match, detectedUtc);
+            RemoveMatchChannelOfUserInLock(userId);
+
+            if (hasMatch)
+            {
+                bool wasGraceOpened = OpenMatchGraceInLock(match, userId, detectedUtc);
+                bool hasLinkLoss = wasGraceOpened || IsAwaitingReturnInLock(match, userId);
+
+                if (hasExpiredDeadlines || hasLinkLoss)
+                {
+                    changedMatches.Add(match);
+                }
             }
         }
 

@@ -249,7 +249,7 @@ namespace TLMG.Services.Sessions
         {
             bool hasValidDeadline = match.MatchState.Phase == TLMG.Domain.Engine.RoundPhase.MatchFinished
                 || !match.Disconnections.TryGetValue(userId, out TLMG.Domain.Engine.PlayerExit exit)
-                || _readUtcNow() < exit.EffectiveAtUtc;
+                || IsWithinReconnectDeadline(match, exit, _readUtcNow());
 
             return hasValidDeadline;
         }

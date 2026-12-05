@@ -1,3 +1,5 @@
+using Xunit;
+
 using System;
 using System.Collections.Generic;
 
@@ -37,11 +39,16 @@ namespace TLMG.Services.Tests
             }
             else
             {
-                BravoToken = Registry.StartRegisteredSession(BravoUserId, BravoNickname, out SessionEnd replacedBravo);
+                Assert.True(Registry.TryStartRegisteredSession(
+                    PlayerSession.CreateRegistered(BravoUserId, BravoNickname),
+                    out string registeredToken, out SessionEnd replacedBravo));
+                BravoToken = registeredToken;
             }
 
-            CharlieToken = Registry.StartRegisteredSession(
-                CharlieUserId, CharlieNickname, out SessionEnd replacedCharlie);
+            Assert.True(Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(CharlieUserId, CharlieNickname),
+                out string charlieToken, out SessionEnd replacedCharlie));
+            CharlieToken = charlieToken;
         }
 
         internal NoBlocksRepository Blocks { get; } = new NoBlocksRepository();
@@ -72,7 +79,9 @@ namespace TLMG.Services.Tests
 
         private string StartRegisteredSession(int userId, string nickname, FriendsCallbackStub callback)
         {
-            string token = Registry.StartRegisteredSession(userId, nickname, out SessionEnd replacedSession);
+            Assert.True(Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(userId, nickname),
+                out string token, out SessionEnd replacedSession));
             Registry.SubscribeFriendsChannel(
                 new SessionChannelCaller(token, "friends" + userId),
                 callback, Array.Empty<int>());

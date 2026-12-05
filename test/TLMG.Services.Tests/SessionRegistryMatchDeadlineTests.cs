@@ -97,6 +97,7 @@ namespace TLMG.Services.Tests
             MatchDelivery delivery = scenario.Choose(scenario.UserIds[1], SafeCardSlot);
 
             MatchView punishedView = ViewOf(delivery, scenario, scenario.UserIds[0]);
+            Assert.True(delivery.IsSuccess);
             Assert.Null(delivery.ErrorKey);
             Assert.Equal(MatchPunishmentResolution.ChosenByChooser, punishedView.Challenge.PunishmentResolution);
         }
@@ -111,6 +112,7 @@ namespace TLMG.Services.Tests
             MatchDelivery delivery = scenario.Place(scenario.UserIds[0], MatchCardKind.Safe);
 
             MatchView punishedView = ViewOf(delivery, scenario, scenario.UserIds[0]);
+            Assert.True(delivery.IsSuccess);
             Assert.Null(delivery.ErrorKey);
             Assert.Equal(versionBefore + 1, punishedView.Version);
             Assert.Single(punishedView.OwnPileCards);

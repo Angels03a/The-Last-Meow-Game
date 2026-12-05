@@ -13,6 +13,7 @@ namespace TLMG.Services.Tests
         private readonly HashSet<Guid> _finished = new HashSet<Guid>();
         private int _lastGameId;
 
+        internal GameFinalizationStatus? NextFinalizationFailure { get; set; }
         internal Action<Guid> AfterRegistration { get; set; }
         internal List<Guid> Registrations { get; } = new List<Guid>();
         internal List<GameFinalization> Finalizations { get; } = new List<GameFinalization>();
@@ -21,8 +22,13 @@ namespace TLMG.Services.Tests
         internal static MatchStartCoordinator CreateCoordinator(SessionRegistry registry)
         {
             MatchHistoryStub history = new MatchHistoryStub();
-            registry.ConfigureMatchHistory(history);
-            return new MatchStartCoordinator(registry, history);
+            return history.CreateCoordinatorFor(registry);
+        }
+
+        internal MatchStartCoordinator CreateCoordinatorFor(SessionRegistry registry)
+        {
+            registry.ConfigureMatchHistory(this);
+            return new MatchStartCoordinator(registry, this);
         }
 
         public GameRegistrationResult RegisterStartedMatch(GameRegistration registration)
@@ -57,7 +63,13 @@ namespace TLMG.Services.Tests
         {
             Finalizations.Add(gameFinalization);
             GameFinalizationStatus status = GameFinalizationStatus.InvalidFinalization;
-            if (gameFinalization != null && _gameIds.ContainsKey(gameFinalization.MatchId))
+            GameFinalizationStatus? failure = NextFinalizationFailure;
+            NextFinalizationFailure = null;
+            if (failure == GameFinalizationStatus.DataFailure || failure == GameFinalizationStatus.FinalizationConflict)
+            {
+                status = failure.Value;
+            }
+            else if (gameFinalization != null && _gameIds.ContainsKey(gameFinalization.MatchId))
             {
                 status = GameFinalizationStatus.AlreadySaved;
                 if (_finished.Add(gameFinalization.MatchId))

@@ -73,8 +73,9 @@ namespace TLMG.Services.Sessions
         /// </summary>
         /// <param name="channelId">Closed or failed channel.</param>
         /// <param name="closedCallback">Original channel callback, compared by reference.</param>
+        /// <param name="notifications">Deferred notifications from the deadline sweep and channel removal.</param>
         /// <returns>True if the subscription was removed.</returns>
-        bool RemoveMatchChannel(string channelId, IMatchManagerCallback closedCallback,
-            out IReadOnlyList<MatchViewDelivery> deliveries);
+        bool SweepAndRemoveMatchChannel(string channelId, IMatchManagerCallback closedCallback,
+            out IReadOnlyList<Action> notifications);
     }
 }

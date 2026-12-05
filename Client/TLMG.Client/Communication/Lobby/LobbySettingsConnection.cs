@@ -142,8 +142,12 @@ namespace TLMG.Client.Communication
                     _channel.SendSettings(SendSettings);
                 }
 
-                ConnectionSender.TrySend(SendMatchStart,
+                bool wasSent = ConnectionSender.TrySend(SendMatchStart,
                     "solicitar el inicio autorizado de partida", _lifecycle.Close);
+                if (!wasSent && _roomState.Countdown.CountdownId == request.CountdownId)
+                {
+                    _roomState.Countdown.ResetTimerForMatchStart();
+                }
             }
         }
     }

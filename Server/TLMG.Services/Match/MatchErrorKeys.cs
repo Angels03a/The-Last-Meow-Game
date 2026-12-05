@@ -95,7 +95,8 @@ namespace TLMG.Services.Match
                 { PunishmentStatus.PlayerNotInMatch, NotInMatch },
                 { PunishmentStatus.NoPunishmentPending, NoPunishmentPending },
                 { PunishmentStatus.NotTheChooser, NotTheChooser },
-                { PunishmentStatus.CardIndexNotValid, CardIndexNotValid }
+                { PunishmentStatus.CardIndexNotValid, CardIndexNotValid },
+                { PunishmentStatus.DeadlineOutOfRange, ErrorKeys.Common.Unexpected }
             };
 
         private static readonly Dictionary<CardPlacementStatus, string> _errorKeysByPlacementStatus =

@@ -53,7 +53,10 @@ namespace TLMG.Services.Tests
         {
             NoBlocksRepository repository = new NoBlocksRepository();
             ModerationService service = new ModerationService(repository, _registry, new BlockPolicy(repository));
-            string token = _registry.StartRegisteredSession(InvalidUserId, OwnerNickname, out _);
+            Assert.False(_registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(InvalidUserId, OwnerNickname),
+                out string token, out _));
+            Assert.Null(token);
 
             OperationResult result = service.BlockPlayer(token, BlockedUserId);
 
@@ -70,7 +73,9 @@ namespace TLMG.Services.Tests
         {
             BlockRepository repository = new BlockRepository(storedAvatarKey);
             ModerationService service = new ModerationService(repository, _registry, new BlockPolicy(repository));
-            string token = _registry.StartRegisteredSession(OwnerUserId, OwnerNickname, out _);
+            Assert.True(_registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(OwnerUserId, OwnerNickname),
+                out string token, out _));
 
             BlockedPlayerList result = service.GetBlockedPlayers(token);
 

@@ -84,7 +84,7 @@ namespace TLMG.Services.Tests
             SessionChannelCaller third = new SessionChannelCaller(lobby.Authorize(Third), ThirdChannelId);
             registry.EnterRoom(second, lobby.RoomId, null);
             registry.EnterRoom(third, lobby.RoomId, null);
-            registry.TryUpdateProfile(lobby.CreatorToken, ReplacementNickname, FirstAvatarKey);
+            Assert.True(registry.TryUpdateProfile(lobby.CreatorToken, ReplacementNickname, FirstAvatarKey));
             registry.ChangeCardsPerPlayer(creator, lobby.RoomId, MatchStateScenarios.CardsPerPlayerCount);
             registry.ChangePlayerReadiness(creator, lobby.RoomId, true);
             registry.ChangePlayerReadiness(second, lobby.RoomId, true);
@@ -110,7 +110,9 @@ namespace TLMG.Services.Tests
             scenario.SubscribeAll();
             int userId = scenario.CreatorUserId;
             PlayerSession replacement = PlayerSession.CreateRegistered(userId, ReplacementNickname, FirstAvatarKey);
-            string token = scenario.Registry.StartRegisteredSession(replacement, out SessionEnd replacedSession);
+            Assert.True(scenario.Registry.TryStartRegisteredSession(
+                replacement,
+                out string token, out SessionEnd replacedSession));
             SessionChannelCaller caller = new SessionChannelCaller(token, ReplacementChannelId);
             MatchCallbackStub callback = new MatchCallbackStub();
 

@@ -18,12 +18,15 @@ namespace TLMG.Services.Tests
         public void CreateReplacedSessionNotifications_WithNonChannelCallback_AddsNothingAndDoesNotFail()
         {
             SessionRegistry registry = new SessionRegistry();
-            string token = registry.StartRegisteredSession(
-                PlayerUserId, PlayerNickname, out SessionEnd firstReplacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(PlayerUserId, PlayerNickname),
+                out string token, out SessionEnd firstReplacedSession));
             registry.SubscribeFriendsChannel(
                 new SessionChannelCaller(token, FriendsChannelId),
                 new FriendsCallbackStub(), new int[0]);
-            registry.StartRegisteredSession(PlayerUserId, PlayerNickname, out SessionEnd replacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(PlayerUserId, PlayerNickname),
+                out _, out SessionEnd replacedSession));
             IReadOnlyList<Action> notifications = null;
 
             Exception thrown = Record.Exception(

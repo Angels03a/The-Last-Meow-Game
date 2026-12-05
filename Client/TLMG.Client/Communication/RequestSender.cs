@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Configuration;
+using System.Reflection;
+using System.Runtime.ExceptionServices;
 using System.ServiceModel;
 
 using log4net;
@@ -15,7 +18,8 @@ namespace TLMG.Client.Communication
 
         private readonly Action _notifyTransportFailure;
 
-        internal RequestSender(string connectionErrorKey, string unexpectedErrorKey, Action notifyTransportFailure = null)
+        internal RequestSender(string connectionErrorKey, string unexpectedErrorKey,
+            Action notifyTransportFailure = null)
         {
             _connectionErrorKey = connectionErrorKey;
             _unexpectedErrorKey = unexpectedErrorKey;
@@ -32,15 +36,19 @@ namespace TLMG.Client.Communication
 
             try
             {
-                client = new ClientType();
-                requestResult = sendRequest(client);
+                if (sendRequest != null && TryCreateClient(out client))
+                {
+                    requestResult = sendRequest(client);
+                }
+                else
+                {
+                    requestResult = OperationResultNormalizer.CreateFailure<ResultType>(_unexpectedErrorKey);
+                }
             }
             catch (FaultException<SystemFault> systemFault)
             {
                 _log.Error(
-                    string.Format(
-                        "El servidor reportó un error de infraestructura al {0}: {1}",
-                        requestDescription, systemFault.Detail?.SystemErrorMessage),
+                    string.Format("El servidor reportó un error de infraestructura al {0}.", requestDescription),
                     systemFault);
                 requestResult = OperationResultNormalizer.CreateFailure<ResultType>(_unexpectedErrorKey);
             }
@@ -53,16 +61,20 @@ namespace TLMG.Client.Communication
             }
             catch (CommunicationException communicationException)
             {
-                _log.Error(string.Format("Error de comunicación al {0}.", requestDescription),
-                    communicationException);
-                _notifyTransportFailure?.Invoke();
-                requestResult = OperationResultNormalizer.CreateFailure<ResultType>(_connectionErrorKey);
+                requestResult = TransportFailure<ResultType>(requestDescription, communicationException);
             }
             catch (TimeoutException timeoutException)
             {
-                _log.Error(string.Format("Se agotó el tiempo al {0}.", requestDescription), timeoutException);
-                _notifyTransportFailure?.Invoke();
-                requestResult = OperationResultNormalizer.CreateFailure<ResultType>(_connectionErrorKey);
+                requestResult = TransportFailure<ResultType>(requestDescription, timeoutException);
+            }
+            catch (ObjectDisposedException disposedException)
+            {
+                requestResult = TransportFailure<ResultType>(requestDescription, disposedException);
+            }
+            catch (ConfigurationErrorsException configurationException)
+            {
+                _log.Error("No se pudo configurar el cliente WCF.", configurationException);
+                requestResult = OperationResultNormalizer.CreateFailure<ResultType>(_unexpectedErrorKey);
             }
             finally
             {
@@ -73,6 +85,42 @@ namespace TLMG.Client.Communication
                 requestDescription);
 
             return requestResult;
+        }
+
+        private static bool TryCreateClient<ClientType>(out ClientType client)
+            where ClientType : class, ICommunicationObject, new()
+        {
+            bool wasCreated = false;
+            client = null;
+            try
+            {
+                client = new ClientType();
+                wasCreated = true;
+            }
+            catch (TargetInvocationException constructionException)
+            {
+                Exception cause = constructionException.InnerException;
+                bool isConfigurationFailure = cause is ConfigurationErrorsException
+                    || (cause is InvalidOperationException && !(cause is ObjectDisposedException));
+                if (isConfigurationFailure)
+                {
+                    _log.Error("La configuración impidió crear el cliente WCF.", constructionException);
+                }
+                else
+                {
+                    ExceptionDispatchInfo.Capture(cause ?? constructionException).Throw();
+                }
+            }
+
+            return wasCreated;
+        }
+
+        private ResultType TransportFailure<ResultType>(string requestDescription, Exception exception)
+            where ResultType : OperationResult, new()
+        {
+            _log.Error(string.Format("Falló el transporte al {0}.", requestDescription), exception);
+            _notifyTransportFailure?.Invoke();
+            return OperationResultNormalizer.CreateFailure<ResultType>(_connectionErrorKey);
         }
     }
 }

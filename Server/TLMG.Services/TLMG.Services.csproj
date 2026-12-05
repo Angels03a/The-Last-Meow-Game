@@ -171,6 +171,7 @@
 		<Compile Include="Sessions\HeartbeatChannel.cs" />
 		<Compile Include="Sessions\HeartbeatPulse.cs" />
 		<Compile Include="Sessions\SessionRegistry.Matches.cs" />
+		<Compile Include="Sessions\SessionRegistry.CollectiveLoss.cs" />
 		<Compile Include="Sessions\SessionRegistry.FugitiveKitten.cs" />
 		<Compile Include="Sessions\FugitiveKittenSnapshot.cs" />
 		<Compile Include="Sessions\FugitiveKittenStatus.cs" />

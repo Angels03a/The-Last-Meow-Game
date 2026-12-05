@@ -12,6 +12,8 @@
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.ServiceModel" />
+    <Reference Include="WindowsBase" />
     <Reference Include="System.Runtime.Serialization" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
@@ -22,6 +24,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="MatchRecoveryStateTests.cs" />
+    <Compile Include="WcfResilienceTests.cs" />
     <Compile Include="InputValidatorTests.cs" />
     <Compile Include="AvatarCatalogTests.cs" />
     <Compile Include="ServerRecoveryStateTests.cs" />

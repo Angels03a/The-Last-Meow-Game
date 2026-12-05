@@ -1,8 +1,5 @@
 ﻿using System;
 using System.Diagnostics;
-using System.ServiceModel;
-
-using log4net;
 
 namespace TLMG.Client.Communication
 {
@@ -10,7 +7,6 @@ namespace TLMG.Client.Communication
     {
         private const int RecoveryAttemptLimit = 3;
         private const int NoRecoveryAttempts = 0;
-        private static readonly ILog _log = LogManager.GetLogger(typeof(FriendsSubscription));
         private readonly FriendsChannel _channel;
         private readonly FriendsState _friendsState;
         private readonly RoomInvitationConnection _invitations;
@@ -74,29 +70,27 @@ namespace TLMG.Client.Communication
 
         private void Open()
         {
-            bool wasFriendsChannelOpened = false;
-
-            try
+            void OpenAndSubscribe()
             {
                 _channel.Open(_createCallback());
                 SubscriptionUntil = _clock.ElapsedMilliseconds
                     + RecoveryCoordinator.ReplyMilliseconds;
                 ConnectionTimeouts.Send(_channel.Channel, SendSubscription);
-                wasFriendsChannelOpened = true;
-            }
-            catch (CommunicationException communicationException)
-            {
-                _log.Error("Error de comunicación al abrir el canal de amigos.", communicationException);
-            }
-            catch (TimeoutException timeoutException)
-            {
-                _log.Error("Se agotó el tiempo al abrir el canal de amigos.", timeoutException);
             }
 
-            if (!wasFriendsChannelOpened)
+            void HandleTransportFailure()
             {
                 Close();
                 _reportLinkFailure();
+            }
+
+            if (!ConnectionSender.TrySend(OpenAndSubscribe, "abrir el canal de amigos", HandleTransportFailure))
+            {
+                ClearPending();
+                if (_channel.IsAvailable)
+                {
+                    _channel.Abort();
+                }
             }
         }
 

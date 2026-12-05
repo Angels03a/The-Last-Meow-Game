@@ -69,9 +69,11 @@ namespace TLMG.Services.Friends
 
         public IReadOnlyList<Action> EndSessionByFriendsChannel(string channelId)
         {
-            SessionEnd sessionEnd;
-            _sessionRegistry.TryEndSessionByFriendsChannel(channelId, out sessionEnd);
-            IReadOnlyList<Action> notifications = SessionNotificationHelper.CreateSessionEndNotifications(sessionEnd);
+            IReadOnlyList<Action> notifications = Array.Empty<Action>();
+            if (_sessionRegistry.TryEndSessionByFriendsChannel(channelId, out SessionEnd sessionEnd))
+            {
+                notifications = SessionNotificationHelper.CreateSessionEndNotifications(sessionEnd);
+            }
 
             return notifications;
         }

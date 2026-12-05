@@ -148,6 +148,8 @@ namespace TLMG.Services.Tests
             Assert.Null(match.Winner);
             Assert.True(match.WasCancelledByDisconnections);
             Assert.True(finalization.IsAbandoned);
+            Assert.Equal(new[] { First, Second, Third }, finalization.Participants.Select(record => record.UserId)
+                .OrderBy(userId => userId));
             Assert.All(finalization.Participants, record => Assert.Null(record.Position));
             Assert.All(finalization.Participants, record => Assert.Equal(NoPoints, record.Points));
             Assert.DoesNotContain(finalization.Participants,
@@ -178,6 +180,8 @@ namespace TLMG.Services.Tests
                 match, Array.Empty<int>(), finalization));
             Assert.DoesNotContain(finalization.Participants,
                 record => record.FinalStatus == GameParticipantFinalStatus.Winner);
+            Assert.Equal(new[] { First, Second, Third }, finalization.Participants.Select(record => record.UserId)
+                .OrderBy(userId => userId));
             Assert.All(finalization.Participants, record => Assert.Null(record.Position));
             Assert.All(finalization.Participants, record => Assert.Equal(NoPoints, record.Points));
             if (winnerDisconnected)

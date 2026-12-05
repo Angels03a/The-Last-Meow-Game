@@ -51,7 +51,7 @@ namespace TLMG.Client.Communication
         internal void Abort()
         {
             FriendsManagerClient client = Detach();
-            client?.Abort();
+            ChannelCloser.Abort(client);
         }
 
         private FriendsManagerClient Detach()

@@ -48,7 +48,9 @@ namespace TLMG.Services.Tests
         public void CreateRoom_WhenAppliedWithoutRoom_ReturnsUnexpected()
         {
             SessionRegistry sessions = new SessionRegistry();
-            string token = sessions.StartRegisteredSession(1, "Creator", out _);
+            Assert.True(sessions.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(1, "Creator"),
+                out string token, out _));
             FailingLobbyRegistryStub rooms = new FailingLobbyRegistryStub
             {
                 Creation = LobbyMembershipChange.CreateApplied(1, new LobbyRoomUpdate(1, null))
@@ -83,7 +85,9 @@ namespace TLMG.Services.Tests
         public void LeaveLobby_WhenAlreadyOutsideRoom_ReturnsSuccessWithEmptyKey()
         {
             SessionRegistry registry = new SessionRegistry();
-            string token = registry.StartRegisteredSession(1, "Creator", out SessionEnd replaced);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(1, "Creator"),
+                out string token, out SessionEnd replaced));
             LobbyService service = new LobbyService(
                 registry, registry, MatchHistoryStub.CreateCoordinator(registry));
 
@@ -97,7 +101,9 @@ namespace TLMG.Services.Tests
         public void CreateRoom_WithValidSession_ReturnsSuccessWithEmptyKey()
         {
             SessionRegistry registry = new SessionRegistry();
-            string token = registry.StartRegisteredSession(1, "Creator", out SessionEnd replaced);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(1, "Creator"),
+                out string token, out SessionEnd replaced));
             LobbyService service = new LobbyService(
                 registry, registry, MatchHistoryStub.CreateCoordinator(registry));
 
@@ -263,7 +269,9 @@ namespace TLMG.Services.Tests
         public void ChangeCardsPerPlayer_WithPlayerOutsideLobby_ReturnsNotInRoomError()
         {
             LobbyScenario scenario = new LobbyScenario();
-            string outsiderToken = scenario.Registry.StartRegisteredSession(9, "Outsider", out SessionEnd replaced);
+            Assert.True(scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(9, "Outsider"),
+                out string outsiderToken, out SessionEnd replaced));
             LobbyService service = scenario.Service;
             SessionChannelCaller outsiderCaller = new SessionChannelCaller(outsiderToken, "outsider");
 
@@ -299,7 +307,9 @@ namespace TLMG.Services.Tests
         public void ChangeCardsPerPlayer_WhenRegistryFails_ThrowsInvalidOperationException()
         {
             SessionRegistry sessions = new SessionRegistry();
-            string token = sessions.StartRegisteredSession(1, "Creator", out SessionEnd replaced);
+            Assert.True(sessions.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(1, "Creator"),
+                out string token, out SessionEnd replaced));
             LobbyService service = new LobbyService(new FailingLobbyRegistryStub(), sessions,
                 MatchHistoryStub.CreateCoordinator(sessions));
             SessionChannelCaller caller = new SessionChannelCaller(token, LobbyReadinessHelper.CreatorChannelId);

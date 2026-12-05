@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Diagnostics;
-using System.ServiceModel;
 
 using log4net;
 
@@ -70,6 +69,10 @@ namespace TLMG.Client.Communication
 
                     wasSubscriptionSent = ConnectionSender.TrySend(
                         SendSubscription, "suscribirse a la partida", Close);
+                    if (!wasSubscriptionSent)
+                    {
+                        _state.ResetSubscription();
+                    }
                 }
             }
 
@@ -147,6 +150,10 @@ namespace TLMG.Client.Communication
             if (!isMatchChannelOpen)
             {
                 isMatchChannelOpen = ConnectionSender.TrySend(OpenChannel, "abrir el canal de partida", Close);
+                if (!isMatchChannelOpen && _channel.IsAvailable)
+                {
+                    _channel.Abort();
+                }
             }
 
             return isMatchChannelOpen;
@@ -174,10 +181,7 @@ namespace TLMG.Client.Communication
 
             if (isCurrentChannel)
             {
-                CommunicationState channelState = ((ICommunicationObject)channel).State;
-                _log.WarnFormat(
-                    "El canal de partida terminó sin que la aplicación lo pidiera. Estado: {0}.",
-                    channelState);
+                _log.Warn("El canal vigente de partida terminó sin que la aplicación lo pidiera.");
                 Close();
             }
             else

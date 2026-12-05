@@ -94,14 +94,11 @@ namespace TLMG.Services.Match
 
         public IReadOnlyList<Action> RemoveMatchChannel(string channelId, IMatchManagerCallback closedCallback)
         {
-            IReadOnlyList<MatchViewDelivery> deliveries;
-
-            if (_sessionRegistry.RemoveMatchChannel(channelId, closedCallback, out deliveries))
+            if (_sessionRegistry.SweepAndRemoveMatchChannel(channelId, closedCallback,
+                out IReadOnlyList<Action> notifications))
             {
                 _log.InfoFormat("Se quitó la suscripción del canal de partida {0}.", channelId);
             }
-
-            IReadOnlyList<Action> notifications = SessionNotificationHelper.CreateMatchViewNotifications(deliveries);
 
             return notifications;
         }

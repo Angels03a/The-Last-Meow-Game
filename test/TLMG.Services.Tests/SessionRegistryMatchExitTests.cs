@@ -3,6 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 
 using Xunit;
+using log4net;
+using log4net.Appender;
+using log4net.Core;
+using log4net.Repository.Hierarchy;
 
 using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
@@ -16,6 +20,7 @@ namespace TLMG.Services.Tests
 {
     public class SessionRegistryMatchExitTests
     {
+        private const int CancelledMatchPoints = 0;
         private const int MinimumPlayerCount = 3;
         private const int SecondRound = 2;
         private const int AfterOnePlacementAndExitVersion = 3;
@@ -25,6 +30,12 @@ namespace TLMG.Services.Tests
         private const int LossGapSeconds = 4;
         private const int FriendsHeartbeatCount = 9;
         private const int HeartbeatGapSeconds = 3;
+        private const int ConfirmationDelaySeconds = 7;
+        private const int MatchLinkSilenceSeconds = 9;
+        private const int InitialConfirmedSequence = 0;
+        private const int FirstPulseSequence = 1;
+        private const int SecondPulseSequence = 2;
+        private const int OneSecond = 1;
         private const int OrphanLimitSeconds = 30;
         private const int OrphanUserId = 1;
         private const int UnrelatedUserId = 90;
@@ -52,6 +63,11 @@ namespace TLMG.Services.Tests
             scenario.Clock.SetKind(DateTimeKind.Utc);
             MatchDelivery placed = scenario.Place(userId, MatchCardKind.Safe);
             Assert.True(placed.IsSuccess);
+            Assert.Equal(scenario.UserIds.Count, placed.ViewDeliveries.Count);
+            foreach (int expectedId in scenario.UserIds)
+            {
+                Assert.Single(placed.ViewDeliveries, delivery => delivery.Callback == scenario.CallbackOf(expectedId));
+            }
             Assert.All(placed.ViewDeliveries, viewDelivery => Assert.Equal(
                 version + 1, viewDelivery.MatchView.Version));
         }
@@ -81,7 +97,10 @@ namespace TLMG.Services.Tests
             Assert.NotEmpty(expired.ViewDeliveries);
             Assert.All(expired.ViewDeliveries, viewDelivery => Assert.Equal(
                 version + 1, viewDelivery.MatchView.Version));
-            Assert.Empty(scenario.Subscribe(userId).ViewDeliveries);
+            MatchDelivery repeated = scenario.Subscribe(userId);
+            Assert.False(repeated.IsSuccess);
+            Assert.Equal(MatchErrorKeys.NotInMatch, repeated.ErrorKey);
+            Assert.Empty(repeated.ViewDeliveries);
         }
 
         [Fact]
@@ -90,10 +109,15 @@ namespace TLMG.Services.Tests
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             int userId = scenario.CreatorUserId;
+            int version = scenario.ReadVersionAs(userId);
             scenario.Clock.SetKind(DateTimeKind.Unspecified);
-            Assert.Null(scenario.Registry.StartRegisteredSession(userId, "Replacement", out SessionEnd replaced));
+            Assert.False(scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(userId, "Replacement"),
+                out string rejectedToken, out SessionEnd replaced));
+            Assert.Null(rejectedToken);
             Assert.Null(replaced);
             scenario.Clock.SetKind(DateTimeKind.Utc);
+            Assert.Equal(version, scenario.ReadVersionAs(userId));
             Assert.True(scenario.Place(userId, MatchCardKind.Safe).IsSuccess);
         }
 
@@ -125,8 +149,8 @@ namespace TLMG.Services.Tests
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             int leavingUserId = scenario.UserIds[1];
             int subscribedUserId = scenario.UserIds[2];
-            scenario.Subscribe(leavingUserId);
-            scenario.Subscribe(subscribedUserId);
+            Assert.True(scenario.Subscribe(leavingUserId).IsSuccess);
+            Assert.True(scenario.Subscribe(subscribedUserId).IsSuccess);
 
             IReadOnlyList<MatchViewDelivery> deliveries = LeaveVoluntarily(scenario, leavingUserId);
 
@@ -142,6 +166,11 @@ namespace TLMG.Services.Tests
 
             IReadOnlyList<MatchViewDelivery> deliveries = LeaveVoluntarily(scenario, scenario.CreatorUserId);
 
+            Assert.Equal(scenario.UserIds.Count - 1, deliveries.Count);
+            foreach (int expectedId in scenario.UserIds.Where(id => id != scenario.CreatorUserId))
+            {
+                Assert.Single(deliveries, delivery => delivery.Callback == scenario.CallbackOf(expectedId));
+            }
             Assert.All(deliveries, viewDelivery => Assert.Equal(
                 scenario.UserIds[1], viewDelivery.MatchView.PlayerInTurnUserId));
         }
@@ -159,6 +188,8 @@ namespace TLMG.Services.Tests
             MatchView survivorView = Assert.Single(deliveries).MatchView;
             Assert.Equal(MatchRoundPhase.MatchFinished, survivorView.Phase);
             Assert.Equal(survivorUserId, survivorView.WinnerUserId);
+            Assert.NotNull(survivorView.FinalStandings);
+            Assert.Equal(scenario.UserIds.Count, survivorView.FinalStandings.Count);
             Assert.Equal(survivorUserId, survivorView.FinalStandings[0].UserId);
             Assert.All(survivorView.FinalStandings.Where(row => row.UserId != survivorUserId),
                 row => Assert.Equal(0, row.Points));
@@ -255,8 +286,10 @@ namespace TLMG.Services.Tests
             MatchDelivery recovery = scenario.Subscribe(scenario.CreatorUserId);
 
             MatchSnapshot match = scenario.Registry.FindMatchOfParticipant(scenario.MatchId, scenario.CreatorUserId);
+            Assert.False(recovery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotInMatch, recovery.ErrorKey);
             Assert.Empty(recovery.ViewDeliveries);
+            Assert.NotNull(match);
             Assert.Equal(RoundPhase.MatchFinished, match.Phase);
             AssertEveryPlayerIsRejected(scenario);
         }
@@ -273,6 +306,7 @@ namespace TLMG.Services.Tests
 
             MatchDelivery recovery = scenario.Subscribe(userId);
 
+            Assert.True(recovery.IsSuccess);
             MatchView recovered = recovery.ViewDeliveries.Single(
                 viewDelivery => viewDelivery.Callback == scenario.CallbackOf(userId))
                 .MatchView;
@@ -294,11 +328,11 @@ namespace TLMG.Services.Tests
 
             MatchDelivery recovery = scenario.Subscribe(userId);
 
+            Assert.True(recovery.IsSuccess);
             MatchView recovered = recovery.ViewDeliveries.Single(
                 viewDelivery => viewDelivery.Callback == scenario.CallbackOf(userId))
                 .MatchView;
             MatchPlayerView leader = recovered.Players.Single(player => player.UserId == userId);
-            Assert.True(recovery.IsSuccess);
             Assert.False(leader.HasLeftMatch);
             Assert.Equal(OneSuccessfulChallenge, leader.SuccessfulChallengeCount);
             Assert.NotEqual(MatchRoundPhase.MatchFinished, recovered.Phase);
@@ -309,7 +343,7 @@ namespace TLMG.Services.Tests
         {
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
-            MatchHistoryStub history = AttachRegisteredHistory(scenario);
+            MatchHistoryStub history = scenario.History;
             int leaderUserId = scenario.UserIds[0];
             int secondUserId = scenario.UserIds[1];
             int survivorUserId = scenario.UserIds[2];
@@ -340,7 +374,7 @@ namespace TLMG.Services.Tests
         {
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
-            MatchHistoryStub history = AttachRegisteredHistory(scenario);
+            MatchHistoryStub history = scenario.History;
             int survivorUserId = scenario.UserIds[2];
             ExpireGraceOf(scenario, scenario.UserIds[0], survivorUserId);
             ExpireGraceOf(scenario, scenario.UserIds[1], survivorUserId);
@@ -352,23 +386,141 @@ namespace TLMG.Services.Tests
             Assert.Equal(NoUserId, view.WinnerUserId);
             Assert.Null(view.FinalStandings);
             Assert.True(finalization.IsAbandoned);
+            Assert.Equal(scenario.UserIds.OrderBy(id => id),
+                finalization.Participants.Select(record => record.UserId).OrderBy(id => id));
             Assert.All(finalization.Participants, record => Assert.Null(record.Position));
-            Assert.All(finalization.Participants, record => Assert.Equal(0, record.Points));
+            Assert.All(finalization.Participants, record => Assert.Equal(CancelledMatchPoints, record.Points));
             Assert.DoesNotContain(finalization.Participants,
                 record => record.FinalStatus == GameParticipantFinalStatus.Winner);
+        }
+
+        [Theory]
+        [InlineData(GameFinalizationStatus.DataFailure)]
+        [InlineData(GameFinalizationStatus.FinalizationConflict)]
+        public void FinalizeMatch_AfterConfiguredFailure_SavesOnlyOnTheNextAttempt(GameFinalizationStatus failure)
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
+            MatchHistoryStub history = scenario.History;
+            GameFinalization finalization = new GameFinalization { MatchId = scenario.MatchId };
+            history.NextFinalizationFailure = failure;
+
+            Assert.Equal(failure, history.FinalizeMatch(finalization));
+            Assert.Null(history.NextFinalizationFailure);
+            Assert.Equal(GameFinalizationStatus.Saved, history.FinalizeMatch(finalization));
+            Assert.Equal(GameFinalizationStatus.AlreadySaved, history.FinalizeMatch(finalization));
+            Guid matchId = scenario.MatchId;
+            Assert.Equal(new[] { matchId, matchId, matchId }, history.Finalizations.Select(record => record.MatchId));
+        }
+
+        [Fact]
+        public void EvaluateConnectionDeadlines_AfterDataFailure_RetriesOnceAndKeepsTheSuccessfulWrite()
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
+            scenario.SubscribeAll();
+            CloseEveryMatchChannel(scenario);
+            MatchHistoryStub history = scenario.History;
+            Assert.Empty(history.Finalizations);
+            history.NextFinalizationFailure = GameFinalizationStatus.DataFailure;
+            scenario.Clock.Advance(TimeSpan.FromSeconds(GraceSeconds));
+
+            scenario.Registry.EvaluateConnectionDeadlines();
+            GameFinalization pending = Assert.Single(history.Finalizations);
+            Assert.Equal(scenario.MatchId, pending.MatchId);
+            Assert.Null(history.NextFinalizationFailure);
+
+            scenario.Registry.EvaluateConnectionDeadlines();
+            Assert.Equal(new[] { pending, pending }, history.Finalizations);
+            Assert.False(history.AbandonUnpublishedMatch(pending.MatchId));
+            scenario.Registry.EvaluateConnectionDeadlines();
+            Assert.Equal(new[] { pending, pending }, history.Finalizations);
+        }
+
+        [Fact]
+        public void EvaluateConnectionDeadlines_WithConflict_LogsOnceAndSavesTheNextMatch()
+        {
+            MatchPlayScenario first = new MatchPlayScenario(MinimumPlayerCount);
+            MatchPlayScenario second = first.CreateAnotherMatch(MinimumPlayerCount, UnrelatedUserId);
+            first.SubscribeAll();
+            second.SubscribeAll();
+            CloseEveryMatchChannel(first);
+            CloseEveryMatchChannel(second);
+            Guid[] orderedIds = { first.MatchId, second.MatchId };
+            Array.Sort(orderedIds);
+            MatchHistoryStub history = first.History;
+            Assert.Empty(history.Finalizations);
+            history.NextFinalizationFailure = GameFinalizationStatus.FinalizationConflict;
+            first.Clock.Advance(TimeSpan.FromSeconds(GraceSeconds));
+            Logger logger = (Logger)LogManager.GetLogger(
+                typeof(SessionRegistry).Assembly, typeof(SessionRegistry)).Logger;
+            MemoryAppender events = new MemoryAppender();
+            Level previousLevel = logger.Level;
+            bool wasConfigured = logger.Repository.Configured;
+            try
+            {
+                logger.AddAppender(events);
+                logger.Level = Level.Error;
+                logger.Repository.Configured = true;
+                first.Registry.EvaluateConnectionDeadlines();
+                Assert.Equal(orderedIds, history.Finalizations.Select(record => record.MatchId));
+                first.Registry.EvaluateConnectionDeadlines();
+                Assert.Equal(orderedIds, history.Finalizations.Select(record => record.MatchId));
+                LoggingEvent rejection = Assert.Single(events.GetEvents());
+                Assert.Equal(Level.Error, rejection.Level);
+                Assert.Contains(orderedIds.First().ToString(), rejection.RenderedMessage);
+                Assert.Contains(GameFinalizationStatus.FinalizationConflict.ToString(), rejection.RenderedMessage);
+                Assert.True(history.AbandonUnpublishedMatch(orderedIds.First()));
+                Assert.False(history.AbandonUnpublishedMatch(orderedIds.Last()));
+            }
+            finally
+            {
+                logger.RemoveAppender(events);
+                logger.Level = previousLevel;
+                logger.Repository.Configured = wasConfigured;
+                events.Close();
+            }
+        }
+
+        [Fact]
+        public void EvaluateConnectionDeadlines_WithInvalidFinalization_AttemptsItOnceAndSavesNextMatch()
+        {
+            MatchPlayScenario first = new MatchPlayScenario(MinimumPlayerCount);
+            MatchPlayScenario second = first.CreateAnotherMatch(MinimumPlayerCount, UnrelatedUserId);
+            first.SubscribeAll();
+            second.SubscribeAll();
+            CloseEveryMatchChannel(first);
+            CloseEveryMatchChannel(second);
+            Guid[] orderedIds = { first.MatchId, second.MatchId };
+            Array.Sort(orderedIds);
+            Guid rejectedId = orderedIds.First();
+            Guid validId = orderedIds.Last();
+            MatchHistoryStub history = first.History;
+            Assert.True(history.AbandonUnpublishedMatch(rejectedId));
+            Assert.Empty(history.Finalizations);
+            first.Clock.Advance(TimeSpan.FromSeconds(GraceSeconds));
+
+            first.Registry.EvaluateConnectionDeadlines();
+
+            Assert.Equal(orderedIds, history.Finalizations.Select(record => record.MatchId));
+            Assert.False(history.AbandonUnpublishedMatch(validId));
+
+            first.Registry.EvaluateConnectionDeadlines();
+
+            Assert.Equal(orderedIds, history.Finalizations.Select(record => record.MatchId));
         }
 
         [Fact]
         public void SubscribeToMatch_AfterFirstLinkDeadlineWithoutLinking_RejectsAndFinishesTheMatch()
         {
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
-            scenario.Subscribe(scenario.CreatorUserId);
+            Assert.True(scenario.Subscribe(scenario.CreatorUserId).IsSuccess);
             scenario.Clock.Advance(TimeSpan.FromSeconds(LateEvaluationSeconds));
 
             MatchDelivery recovery = scenario.Subscribe(scenario.UserIds[1]);
 
             MatchSnapshot match = scenario.Registry.FindMatchOfParticipant(scenario.MatchId, scenario.CreatorUserId);
+            Assert.False(recovery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotInMatch, recovery.ErrorKey);
+            Assert.NotNull(match);
             Assert.Equal(RoundPhase.MatchFinished, match.Phase);
         }
 
@@ -389,8 +541,12 @@ namespace TLMG.Services.Tests
             scenario.Registry.LeaveRoomByChannel(original.ChannelId);
 
             Assert.Equal(LobbyChangeStatus.Applied, rebind.Status);
-            Assert.Null(scenario.Place(userId, MatchCardKind.Safe).ErrorKey);
-            Assert.Null(scenario.Subscribe(userId).ErrorKey);
+            MatchDelivery placement = scenario.Place(userId, MatchCardKind.Safe);
+            Assert.True(placement.IsSuccess);
+            Assert.Null(placement.ErrorKey);
+            MatchDelivery subscription = scenario.Subscribe(userId);
+            Assert.True(subscription.IsSuccess);
+            Assert.Null(subscription.ErrorKey);
         }
 
         [Fact]
@@ -406,14 +562,19 @@ namespace TLMG.Services.Tests
             scenario.Clock.Advance(TimeSpan.FromSeconds(GraceSeconds - 1));
             MatchCallbackStub callback = new MatchCallbackStub();
 
-            string replacement = scenario.Registry.StartRegisteredSession(userId, "Replacement", out _);
+            Assert.True(scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(userId, "Replacement"),
+                out string replacement, out _));
             MatchDelivery recovered = scenario.Registry.SubscribeToMatch(
                 new SessionChannelCaller(replacement, "replacement"), scenario.MatchId, callback);
 
             Assert.False(wasLoggedOut);
             Assert.True(hasParticipation);
-            Assert.Equal(ErrorKeys.Common.InvalidSession, scenario.Subscribe(userId).ErrorKey);
+            MatchDelivery previousSubscription = scenario.Subscribe(userId);
+            Assert.False(previousSubscription.IsSuccess);
+            Assert.Equal(ErrorKeys.Common.InvalidSession, previousSubscription.ErrorKey);
             Assert.False(scenario.CloseMatchChannelOf(userId));
+            Assert.True(recovered.IsSuccess);
             Assert.Null(recovered.ErrorKey);
             Assert.Equal(round, recovered.ViewDeliveries.Single(viewDelivery => viewDelivery.Callback == callback)
                 .MatchView.RoundNumber);
@@ -434,10 +595,88 @@ namespace TLMG.Services.Tests
             int echoes = SendFriendsHeartbeats(scenario, token, friendsLink);
 
             Assert.Equal(FriendsHeartbeatCount, echoes);
-            Assert.Equal(MatchErrorKeys.NotInMatch, scenario.Subscribe(userId).ErrorKey);
+            AssertSubscriptionRejected(scenario, userId);
             Assert.True(scenario.Registry.TryFindSessionByToken(token, out _));
-            Assert.Equal(RoundPhase.MatchFinished,
-                scenario.Registry.FindMatchOfParticipant(scenario.MatchId, userId).Phase);
+            MatchSnapshot snapshot = scenario.Registry.FindMatchOfParticipant(scenario.MatchId, userId);
+            Assert.NotNull(snapshot);
+            Assert.Equal(RoundPhase.MatchFinished, snapshot.Phase);
+        }
+
+        [Fact]
+        public void SubscribeToMatch_WithNullCaller_RejectsWithInvalidSession()
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
+            MatchDelivery result = scenario.Registry.SubscribeToMatch(null, scenario.MatchId,
+                scenario.CallbackOf(scenario.CreatorUserId));
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
+            Assert.Empty(result.ViewDeliveries);
+        }
+
+        [Theory]
+        [InlineData(false, true, true)]
+        [InlineData(true, false, true)]
+        [InlineData(true, true, false)]
+        public void ProcessHeartbeat_WithMissingArgument_PreservesEvidenceAndSkipsSweep(
+            bool hasCaller, bool hasPulse, bool hasEcho)
+        {
+            MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
+            scenario.SubscribeAll();
+            SessionChannelCaller caller = scenario.MatchCallerOf(scenario.CreatorUserId);
+            Assert.True(scenario.Registry.TryFindSessionByToken(caller.SessionToken, out PlayerSession session));
+            HeartbeatPulse first = new HeartbeatPulse(
+                HeartbeatChannel.Match, FirstPulseSequence, InitialConfirmedSequence);
+            void ExpectFirstEcho(int sequence, OperationResult result)
+            {
+                Assert.Equal(FirstPulseSequence, sequence);
+                Assert.True(result.IsSuccess);
+            }
+
+            Assert.Single(scenario.Registry.ProcessHeartbeat(caller, first, ExpectFirstEcho))();
+            DateTime evidenceUtc = session.Links[HeartbeatChannel.Match].EvidenceUtc;
+            DateTime activityUtc = session.LastActivityUtc;
+            HeartbeatPulse pulse = new HeartbeatPulse(HeartbeatChannel.Match, SecondPulseSequence, FirstPulseSequence);
+            Action<int, OperationResult> echo = ExpectRejection;
+            if (!hasCaller)
+            {
+                caller = null;
+            }
+            if (!hasPulse)
+            {
+                pulse = null;
+            }
+            if (!hasEcho)
+            {
+                echo = null;
+            }
+
+            foreach (int seconds in new[] { HeartbeatGapSeconds, MatchLinkSilenceSeconds })
+            {
+                scenario.Clock.Advance(evidenceUtc.AddSeconds(seconds) - scenario.Clock.NowUtc);
+                IReadOnlyList<Action> notifications = scenario.Registry.ProcessHeartbeat(caller, pulse, echo);
+                if (hasPulse && hasEcho)
+                {
+                    Assert.Single(notifications)();
+                }
+                else
+                {
+                    Assert.Empty(notifications);
+                }
+
+                Assert.True(session.Links.TryGetValue(HeartbeatChannel.Match, out LinkHealth link));
+                Assert.Equal(evidenceUtc, link.EvidenceUtc);
+                Assert.Equal(activityUtc, session.LastActivityUtc);
+                Assert.Equal(activityUtc, link.LastPulseUtc);
+                Assert.Equal(FirstPulseSequence, link.Sequence);
+            }
+
+            void ExpectRejection(int sequence, OperationResult result)
+            {
+                Assert.Equal(SecondPulseSequence, sequence);
+                Assert.False(result.IsSuccess);
+                Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
+            }
         }
 
         [Fact]
@@ -483,7 +722,9 @@ namespace TLMG.Services.Tests
         {
             ManualUtcClock clock = new ManualUtcClock();
             SessionRegistry registry = new SessionRegistry(clock.ReadUtcNow);
-            string token = registry.StartRegisteredSession(OrphanUserId, "Orphan", out _);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(OrphanUserId, "Orphan"),
+                out string token, out _));
             clock.Advance(TimeSpan.FromSeconds(seconds));
 
             registry.EvaluateConnectionDeadlines();
@@ -492,12 +733,60 @@ namespace TLMG.Services.Tests
             Assert.Equal(isStillValid, isValid);
         }
 
+        [Theory]
+        [InlineData(OrphanLimitSeconds, false)]
+        [InlineData(OrphanLimitSeconds - OneSecond, true)]
+        public void EvaluateConnectionDeadlines_AtMaximumUtc_ExpiresOnlySessionsWhoseSilenceElapsed(
+            int elapsedSeconds, bool expectsSession)
+        {
+            ManualUtcClock clock = new ManualUtcClock();
+            DateTime maximumUtc = DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
+            TimeSpan elapsed = TimeSpan.FromSeconds(elapsedSeconds);
+            clock.Advance(maximumUtc - elapsed - clock.NowUtc);
+            SessionRegistry registry = new SessionRegistry(clock.ReadUtcNow);
+            PlayerSession session = PlayerSession.CreateRegistered(OrphanUserId, "Orphan");
+            Assert.True(registry.TryStartRegisteredSession(session, out string token, out _));
+            clock.Advance(elapsed);
+
+            registry.EvaluateConnectionDeadlines();
+            Assert.Equal(expectsSession, registry.TryFindSessionByToken(token, out _));
+        }
+
+        [Fact]
+        public void ProcessHeartbeat_AtMaximumUtc_AcknowledgesFreshEvidenceOnlyOnce()
+        {
+            ManualUtcClock clock = new ManualUtcClock();
+            clock.Advance(DateTime.MaxValue - clock.NowUtc);
+            SessionRegistry registry = new SessionRegistry(clock.ReadUtcNow);
+            PlayerSession session = PlayerSession.CreateRegistered(OrphanUserId, "Player");
+            Assert.True(registry.TryStartRegisteredSession(session, out string token, out _));
+            SessionChannelCaller caller = new SessionChannelCaller(token, "friends");
+            FriendsSubscription link = registry.SubscribeFriendsChannel(caller, new FriendsCallbackStub(),
+                Array.Empty<int>());
+            Assert.Equal(FriendsChangeStatus.Applied, link.Status);
+            HeartbeatPulse pulse = new HeartbeatPulse(
+                HeartbeatChannel.Friends, FirstPulseSequence, InitialConfirmedSequence);
+            List<int> echoes = new List<int>();
+            void RecordEcho(int sequence, OperationResult result)
+            {
+                Assert.True(result.IsSuccess);
+                echoes.Add(sequence);
+            }
+
+            Assert.Single(registry.ProcessHeartbeat(caller, pulse, RecordEcho))();
+            Assert.Empty(registry.ProcessHeartbeat(caller, pulse, RecordEcho));
+            Assert.Equal(new[] { FirstPulseSequence }, echoes);
+            Assert.Equal(clock.NowUtc, session.Links[HeartbeatChannel.Friends].EvidenceUtc);
+        }
+
         [Fact]
         public void ProcessHeartbeat_FromReplacedFriendsLink_DoesNotAcknowledgeTheNewLink()
         {
             ManualUtcClock clock = new ManualUtcClock();
             SessionRegistry registry = new SessionRegistry(clock.ReadUtcNow);
-            string token = registry.StartRegisteredSession(OrphanUserId, "Player", out _);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(OrphanUserId, "Player"),
+                out string token, out _));
             FriendsCallbackStub callback = new FriendsCallbackStub();
             List<int> echoedSequences = new List<int>();
             List<string> echoedErrors = new List<string>();
@@ -542,8 +831,11 @@ namespace TLMG.Services.Tests
             int replacedUserId = scenario.CreatorUserId;
             int previousVersion = scenario.ReadVersionAs(replacedUserId);
 
-            scenario.Registry.StartRegisteredSession(replacedUserId, "Replacement", out SessionEnd replaced);
+            Assert.True(scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(replacedUserId, "Replacement"),
+                out _, out SessionEnd replaced));
 
+            Assert.NotNull(replaced);
             Assert.Equal(MinimumPlayerCount - 1, replaced.MatchViews.Count);
             Assert.DoesNotContain(replaced.MatchViews, viewDelivery => viewDelivery.Callback == scenario.CallbackOf(
                 replacedUserId));
@@ -561,7 +853,9 @@ namespace TLMG.Services.Tests
             string previous = scenario.TokenOf(userId);
             Assert.True(scenario.CloseMatchChannelOf(userId));
             scenario.Clock.Advance(TimeSpan.FromSeconds(GraceSeconds - 1));
-            string token = scenario.Registry.StartRegisteredSession(userId, "Replacement", out _);
+            Assert.True(scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(userId, "Replacement"),
+                out string token, out _));
 
             SessionRecovery result = scenario.Registry.GetRecoveryContext(token).OperationResult;
 
@@ -583,7 +877,9 @@ namespace TLMG.Services.Tests
             string previous = scenario.TokenOf(userId);
             Assert.True(scenario.CloseMatchChannelOf(userId));
             scenario.Clock.Advance(TimeSpan.FromSeconds(seconds));
-            string token = scenario.Registry.StartRegisteredSession(userId, "Replacement", out _);
+            Assert.True(scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(userId, "Replacement"),
+                out string token, out _));
 
             SessionRecovery result = scenario.Registry.GetRecoveryContext(token).OperationResult;
 
@@ -600,27 +896,34 @@ namespace TLMG.Services.Tests
             scenario.SubscribeAll();
             int userId = scenario.CreatorUserId;
             string token = scenario.TokenOf(userId);
-            scenario.CloseMatchChannelOf(userId);
-            scenario.Clock.Advance(TimeSpan.FromSeconds(GraceSeconds - 1));
+            Assert.True(scenario.CloseMatchChannelOf(userId));
+            DateTime deadlineUtc = scenario.Clock.NowUtc.AddSeconds(GraceSeconds);
+            IEnumerable<SessionChannelCaller> observers = scenario.UserIds.Where(id => id != userId)
+                .Select(scenario.MatchCallerOf);
+            scenario.ConfirmMatchLinks(observers, TimeSpan.FromSeconds(ConfirmationDelaySeconds));
+            scenario.Clock.Advance(deadlineUtc.AddSeconds(-OneSecond) - scenario.Clock.NowUtc);
 
             ResultWithNotification<SessionRecovery> insideGrace =
                 scenario.Registry.GetRecoveryContext(token);
-            scenario.Clock.Advance(TimeSpan.FromSeconds(1));
+            scenario.Clock.Advance(TimeSpan.FromSeconds(OneSecond));
             SessionRecovery expired = scenario.Registry.GetRecoveryContext(token).OperationResult;
 
+            Assert.True(insideGrace.OperationResult.IsSuccess);
             Assert.Equal(scenario.MatchId, insideGrace.OperationResult.MatchId);
             Assert.Empty(insideGrace.Notifications);
             Assert.True(expired.IsSuccess);
             Assert.Null(expired.RoomId);
             Assert.Null(expired.MatchId);
-            Assert.Equal(MatchErrorKeys.NotInMatch, scenario.Subscribe(userId).ErrorKey);
+            AssertSubscriptionRejected(scenario, userId);
         }
 
         [Fact]
         public void GetRecoveryContext_WithSessionOutsideAnyMatch_ReturnsSuccessWithoutReferences()
         {
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
-            string unrelated = scenario.Registry.StartRegisteredSession(UnrelatedUserId, "Unrelated", out _);
+            Assert.True(scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(UnrelatedUserId, "Unrelated"),
+                out string unrelated, out _));
 
             SessionRecovery result = scenario.Registry.GetRecoveryContext(unrelated).OperationResult;
 
@@ -655,21 +958,35 @@ namespace TLMG.Services.Tests
             scenario.SubscribeAll();
             int userId = scenario.CreatorUserId;
             scenario.CloseMatchChannelOf(userId);
-            string token = scenario.Registry.StartRegisteredSession(userId, "Replacement", out _);
+            Assert.True(scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(userId, "Replacement"),
+                out string token, out _));
             SessionRecovery context = scenario.Registry.GetRecoveryContext(token).OperationResult;
+            Assert.True(context.IsSuccess);
+            Assert.Equal(scenario.RoomId, context.RoomId);
+            Assert.Equal(scenario.MatchId, context.MatchId);
+            Assert.True(context.RoomId.HasValue);
             LobbyMembershipChange room = scenario.Registry.EnterRoom(
                 new SessionChannelCaller(token, "recovered-lobby"),
                 context.RoomId.Value, scenario.LobbyCallbackOf(userId));
+            Assert.Equal(LobbyChangeStatus.Applied, room.Status);
+            Assert.NotNull(room.Room);
+            Assert.NotNull(room.Room.Start);
+            Assert.Equal(scenario.MatchId, room.Room.Start.MatchId);
             MatchCallbackStub callback = new MatchCallbackStub();
+            Assert.True(room.Room.Start.MatchId.HasValue);
 
             MatchDelivery delivery = scenario.Registry.SubscribeToMatch(
                 new SessionChannelCaller(token, "recovered-match"), room.Room.Start.MatchId.Value, callback);
 
+            Assert.True(delivery.IsSuccess);
             MatchView view = delivery.ViewDeliveries.Single(
                 viewDelivery => viewDelivery.Callback == callback).MatchView;
             Assert.Null(delivery.ErrorKey);
+            Assert.NotNull(view);
             Assert.Equal(cards, view.OwnHandCards.Count);
             Assert.Empty(view.OwnPileCards);
+            Assert.Equal(MinimumPlayerCount, view.Players.Count);
             Assert.All(view.Players, player => Assert.Empty(player.RevealedPileCards));
         }
 
@@ -696,14 +1013,22 @@ namespace TLMG.Services.Tests
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
             int userId = scenario.CreatorUserId;
-            string token = scenario.Registry.StartRegisteredSession(userId, "Replacement", out _);
+            Assert.True(scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(userId, "Replacement"),
+                out string token, out _));
             SessionRecovery context = scenario.Registry.GetRecoveryContext(token).OperationResult;
+            Assert.True(context.IsSuccess);
+            Assert.Equal(scenario.RoomId, context.RoomId);
+            Assert.Equal(scenario.MatchId, context.MatchId);
             LeaveRoomEveryPlayerExcept(scenario, userId);
+            Assert.True(context.MatchId.HasValue);
 
             MatchDelivery delivery = scenario.Registry.SubscribeToMatch(
                 new SessionChannelCaller(token, "terminal-match"), context.MatchId.Value, new MatchCallbackStub());
 
+            Assert.True(delivery.IsSuccess);
             MatchView view = Assert.Single(delivery.ViewDeliveries).MatchView;
+            Assert.NotNull(view);
             Assert.Null(delivery.ErrorKey);
             Assert.Equal(MatchRoundPhase.MatchFinished, view.Phase);
             Assert.Equal(userId, view.WinnerUserId);
@@ -713,10 +1038,14 @@ namespace TLMG.Services.Tests
         public void GetRecoveryContext_AfterLeavingALobbyOnlyRoom_ReturnsNoReferences()
         {
             SessionRegistry registry = new SessionRegistry();
-            string token = registry.StartRegisteredSession(OrphanUserId, "Player", out _);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(OrphanUserId, "Player"),
+                out string token, out _));
             registry.CreateRoom(new SessionChannelCaller(token, "initial-lobby"), new LobbyCallbackStub());
             registry.LeaveRoomByChannel("initial-lobby");
-            string replacement = registry.StartRegisteredSession(OrphanUserId, "Player", out _);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(OrphanUserId, "Player"),
+                out string replacement, out _));
 
             SessionRecovery result = registry.GetRecoveryContext(replacement).OperationResult;
 
@@ -753,7 +1082,7 @@ namespace TLMG.Services.Tests
             scenario.SubscribeAll();
             scenario.CloseMatchChannelOf(scenario.UserIds[1]);
             MatchView before = scenario.ReadViewAs(scenario.CreatorUserId);
-            scenario.Clock.Advance(TimeSpan.FromSeconds(1));
+            scenario.Clock.Advance(TimeSpan.FromSeconds(OneSecond));
 
             MatchView after = scenario.ReadViewAs(scenario.CreatorUserId);
 
@@ -777,7 +1106,9 @@ namespace TLMG.Services.Tests
             Assert.True(result.OperationResult.IsSuccess);
             Assert.Equal(lobbyCallsBefore + 1, scenario.LobbyCallbackOf(remainingUserId).CallCount);
             Assert.Equal(matchViewsBefore + 1, scenario.CallbackOf(remainingUserId).Views.Count);
-            Assert.Equal(SecondRound, scenario.CallbackOf(remainingUserId).LastView.RoundNumber);
+            MatchView newView = Assert.Single(scenario.CallbackOf(remainingUserId).Views.Skip(matchViewsBefore));
+            Assert.NotNull(newView);
+            Assert.Equal(SecondRound, newView.RoundNumber);
         }
 
         [Fact]
@@ -801,15 +1132,6 @@ namespace TLMG.Services.Tests
                 after.FinalStandings.Select(row => (row.UserId, row.Position, row.Points)));
         }
 
-        private static MatchHistoryStub AttachRegisteredHistory(MatchPlayScenario scenario)
-        {
-            MatchHistoryStub history = new MatchHistoryStub();
-            history.RegisterStartedMatch(new GameRegistration { MatchId = scenario.MatchId });
-            scenario.Registry.ConfigureMatchHistory(history);
-
-            return history;
-        }
-
         private static void ExpireGraceOf(MatchPlayScenario scenario, int disconnectedUserId, int observerUserId)
         {
             Assert.True(scenario.CloseMatchChannelOf(disconnectedUserId));
@@ -825,11 +1147,18 @@ namespace TLMG.Services.Tests
             }
         }
 
+        private static void AssertSubscriptionRejected(MatchPlayScenario scenario, int userId)
+        {
+            MatchDelivery subscription = scenario.Subscribe(userId);
+            Assert.False(subscription.IsSuccess);
+            Assert.Equal(MatchErrorKeys.NotInMatch, subscription.ErrorKey);
+        }
+
         private static void AssertEveryPlayerIsRejected(MatchPlayScenario scenario)
         {
             foreach (int userId in scenario.UserIds)
             {
-                Assert.Equal(MatchErrorKeys.NotInMatch, scenario.Subscribe(userId).ErrorKey);
+                AssertSubscriptionRejected(scenario, userId);
             }
         }
 
@@ -837,7 +1166,8 @@ namespace TLMG.Services.Tests
         {
             foreach (int userId in scenario.UserIds.Where(id => id != stayingUserId))
             {
-                scenario.Registry.LeaveRoom(scenario.TokenOf(userId), out _);
+                LobbyMembershipChange change = scenario.Registry.LeaveRoom(scenario.TokenOf(userId), out _);
+                Assert.Equal(LobbyChangeStatus.Applied, change.Status);
             }
         }
 
@@ -882,7 +1212,8 @@ namespace TLMG.Services.Tests
         private static IReadOnlyList<MatchViewDelivery> LeaveVoluntarily(MatchPlayScenario scenario, int userId)
         {
             IReadOnlyList<MatchViewDelivery> deliveries;
-            scenario.Registry.LeaveRoom(scenario.TokenOf(userId), out deliveries);
+            LobbyMembershipChange change = scenario.Registry.LeaveRoom(scenario.TokenOf(userId), out deliveries);
+            Assert.Equal(LobbyChangeStatus.Applied, change.Status);
 
             return deliveries;
         }
@@ -898,13 +1229,16 @@ namespace TLMG.Services.Tests
             }
             else if (cause == RoomExitCause.SessionEnded)
             {
-                scenario.Registry.EndSession(scenario.TokenOf(userId), out sessionEnd);
+                Assert.True(scenario.Registry.EndSession(scenario.TokenOf(userId), out sessionEnd));
+                Assert.NotNull(sessionEnd);
                 change = sessionEnd.RoomDeparture;
             }
             else
             {
-                scenario.Registry.StartRegisteredSession(
-                    userId, MatchPlayScenario.NicknamePrefix + userId, out sessionEnd);
+                Assert.True(scenario.Registry.TryStartRegisteredSession(
+                    PlayerSession.CreateRegistered(userId, MatchPlayScenario.NicknamePrefix + userId),
+                    out _, out sessionEnd));
+                Assert.NotNull(sessionEnd);
                 change = sessionEnd.RoomDeparture;
             }
 

@@ -24,6 +24,7 @@ namespace TLMG.Services.Tests
         private const int ThirdPlayerIndex = 2;
         private const int FirstCardIndex = 0;
 
+        private const int ClockStepSeconds = 1;
         private const int PulseGapSeconds = 3;
         private const int JustPastLinkSilenceMilliseconds = 3100;
         private const int ReconnectGraceSeconds = 15;
@@ -159,10 +160,10 @@ namespace TLMG.Services.Tests
             keeper.Pulse(scenario.UserIds[FirstPlayerIndex], scenario.UserIds[ThirdPlayerIndex]);
             CloseMatchChannel(scenario, SecondPlayerIndex);
             int versionAfterLoss = scenario.ReadVersionAs(scenario.UserIds[FirstPlayerIndex]);
-            keeper.PulseEverySecondPair(ReconnectGraceSeconds - 1,
+            keeper.PulseEverySecondPair(ReconnectGraceSeconds - ClockStepSeconds,
                 new[] { scenario.UserIds[FirstPlayerIndex], scenario.UserIds[ThirdPlayerIndex] });
             Assert.All(scenario.UserIds, userId => Assert.Empty(scenario.CallbackOf(userId).Views));
-            scenario.Clock.Advance(TimeSpan.FromSeconds(1));
+            scenario.Clock.Advance(TimeSpan.FromSeconds(ClockStepSeconds));
 
             IReadOnlyList<Action> notifications = scenario.Registry.EvaluateConnectionDeadlines();
             MatchLinkKeeper.RunAll(notifications);
@@ -196,6 +197,7 @@ namespace TLMG.Services.Tests
             Assert.Empty(chooserAttempt.ViewDeliveries);
 
             MatchDelivery returned = scenario.Subscribe(punishedUserId);
+            Assert.True(returned.IsSuccess);
             Assert.Null(returned.ErrorKey);
             Assert.Equal(MinimumPlayerCount, returned.ViewDeliveries.Count);
             AssertVersionOfAll(returned.ViewDeliveries, before.Version + TwoVersions);
@@ -263,6 +265,7 @@ namespace TLMG.Services.Tests
 
             MatchDelivery caught = scenario.Registry.TryCatchFugitiveKitten(scenario.MatchCallerOf(catcherUserId));
 
+            Assert.True(caught.IsSuccess);
             Assert.Null(caught.ErrorKey);
             Assert.Equal(
                 scenario.UserIds.Select(scenario.CallbackOf),
@@ -333,7 +336,9 @@ namespace TLMG.Services.Tests
             scenario.SubscribeAll();
             int userId = scenario.UserIds[FirstPlayerIndex];
             int versionBefore = scenario.ReadVersionAs(userId);
-            string newToken = scenario.Registry.StartRegisteredSession(userId, "Replacement", out SessionEnd replaced);
+            Assert.True(scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(userId, "Replacement"),
+                out string newToken, out SessionEnd replaced));
             MatchCallbackStub newCallback = new MatchCallbackStub();
             SessionChannelCaller newCaller = new SessionChannelCaller(newToken, "replacement-match");
 
@@ -373,15 +378,19 @@ namespace TLMG.Services.Tests
             Collect(versionsByCallback, repeated.ViewDeliveries);
             Collect(versionsByCallback, secondAccepted.ViewDeliveries);
 
+            Assert.True(accepted.IsSuccess);
             Assert.Null(accepted.ErrorKey);
             Assert.Equal(MinimumPlayerCount, accepted.ViewDeliveries.Count);
             Assert.Equal(MatchErrorKeys.NotYourTurn, rejected.ErrorKey);
             Assert.Empty(rejected.ViewDeliveries);
             Assert.Equal(TwoSubscribers, loss.Count);
+            Assert.True(returned.IsSuccess);
             Assert.Null(returned.ErrorKey);
             Assert.Equal(MinimumPlayerCount, returned.ViewDeliveries.Count);
+            Assert.True(repeated.IsSuccess);
             Assert.Null(repeated.ErrorKey);
             Assert.Single(repeated.ViewDeliveries);
+            Assert.True(secondAccepted.IsSuccess);
             Assert.Null(secondAccepted.ErrorKey);
             Assert.Equal(MinimumPlayerCount, versionsByCallback.Count);
             AssertNeverDecreasing(versionsByCallback);
@@ -436,6 +445,7 @@ namespace TLMG.Services.Tests
             foreach (int userId in scenario.UserIds)
             {
                 MatchDelivery subscription = scenario.Subscribe(userId);
+                Assert.True(subscription.IsSuccess);
                 Assert.Null(subscription.ErrorKey);
                 Collect(versionsByCallback, subscription.ViewDeliveries);
             }
@@ -504,7 +514,7 @@ namespace TLMG.Services.Tests
 
                 for (int second = 1; second <= seconds; second++)
                 {
-                    _scenario.Clock.Advance(TimeSpan.FromSeconds(1));
+                    _scenario.Clock.Advance(TimeSpan.FromSeconds(ClockStepSeconds));
 
                     if (second % HeartbeatPeriodSeconds == 1)
                     {

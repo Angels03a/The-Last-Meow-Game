@@ -88,23 +88,55 @@ namespace TLMG.Services.Tests
             Assert.Equal(LobbyChangeStatus.InvalidSession, wasSessionEnded.Status);
         }
 
+        [Theory]
+        [InlineData(ValidationRules.NoUserId, PlayerNickname)]
+        [InlineData(1, " ")]
+        public void TryStartRegisteredSession_WithInvalidIdentity_RejectsWithoutOutputs(int userId, string nickname)
+        {
+            SessionRegistry registry = new SessionRegistry();
+            PlayerSession invalid = PlayerSession.CreateRegistered(userId, nickname);
+
+            Assert.False(registry.TryStartRegisteredSession(invalid, out string token, out SessionEnd replaced));
+            Assert.Null(token);
+            Assert.Null(replaced);
+        }
+
+        [Fact]
+        public void TryStartRegisteredSession_WithNullSession_RejectsWithoutOutputs()
+        {
+            SessionRegistry registry = new SessionRegistry();
+            Assert.False(registry.TryStartRegisteredSession(null, out string token, out SessionEnd replaced));
+            Assert.Null(token);
+            Assert.Null(replaced);
+        }
+
         [Fact]
         public void StartSession_WithNewAccount_CreatesSession()
         {
             SessionRegistry registry = new SessionRegistry();
-            string token = registry.StartRegisteredSession(1, PlayerNickname, out SessionEnd replacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(1, PlayerNickname),
+                out string token, out SessionEnd replacedSession));
 
             bool wasSessionFound = registry.TryFindSessionByToken(token, out PlayerSession session);
 
             Assert.True(wasSessionFound);
+            Assert.Null(replacedSession);
+            Assert.False(string.IsNullOrWhiteSpace(token));
+            Assert.NotNull(session);
+            Assert.Equal(PlayerNickname, session.Nickname);
         }
 
         [Fact]
         public void StartSession_WithRepeatedAccount_InvalidatesPreviousToken()
         {
             SessionRegistry registry = new SessionRegistry();
-            string token = registry.StartRegisteredSession(1, PlayerNickname, out SessionEnd replacedSession);
-            registry.StartRegisteredSession(1, PlayerNickname, out replacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(1, PlayerNickname),
+                out string token, out SessionEnd replacedSession));
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(1, PlayerNickname),
+                out _, out replacedSession));
 
             bool wasSessionFound = registry.TryFindSessionByToken(token, out PlayerSession session);
 
@@ -115,7 +147,9 @@ namespace TLMG.Services.Tests
         public void EndSession_WithCurrentToken_RemovesSession()
         {
             SessionRegistry registry = new SessionRegistry();
-            string token = registry.StartRegisteredSession(1, PlayerNickname, out SessionEnd replacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(1, PlayerNickname),
+                out string token, out SessionEnd replacedSession));
             registry.EndSession(token, out SessionEnd endedSession);
 
             bool wasSessionFound = registry.TryFindSessionByToken(token, out PlayerSession session);
@@ -132,7 +166,9 @@ namespace TLMG.Services.Tests
             const int PlayerUserId = 1;
             SessionRegistry registry = new SessionRegistry();
             PlayerSession session = PlayerSession.CreateRegistered(PlayerUserId, PlayerNickname, storedAvatarKey);
-            string token = registry.StartRegisteredSession(session, out SessionEnd replacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                session,
+                out string token, out SessionEnd replacedSession));
             SessionChannelCaller caller = new SessionChannelCaller(token, LobbyChannelId);
 
             LobbyMembershipChange change = registry.CreateRoom(caller, null);
@@ -150,8 +186,9 @@ namespace TLMG.Services.Tests
             const string UpdatedAvatarKey = "AVATAR_ROCKET";
             const string UpdatedNickname = "Updated";
             SessionRegistry registry = new SessionRegistry();
-            string token = registry.StartRegisteredSession(
-                PlayerUserId, PlayerNickname, out SessionEnd replacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(PlayerUserId, PlayerNickname),
+                out string token, out SessionEnd replacedSession));
             SessionChannelCaller caller = new SessionChannelCaller(token, LobbyChannelId);
 
             bool wasUpdated = registry.TryUpdateProfile(token, UpdatedNickname, UpdatedAvatarKey);
@@ -173,7 +210,9 @@ namespace TLMG.Services.Tests
             const string UpdatedAvatarKey = "AVATAR_ROCKET";
             SessionRegistry registry = new SessionRegistry();
             PlayerSession session = PlayerSession.CreateRegistered(PlayerUserId, PlayerNickname);
-            registry.StartRegisteredSession(session, out SessionEnd replacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                session,
+                out _, out SessionEnd replacedSession));
 
             bool wasUpdated = registry.TryUpdateProfile(UnknownToken, UpdatedNickname, UpdatedAvatarKey);
 
@@ -198,7 +237,9 @@ namespace TLMG.Services.Tests
         public void CreateRoom_WithExistingMembership_RejectsSecondRoom()
         {
             SessionRegistry registry = new SessionRegistry();
-            string token = registry.StartRegisteredSession(1, PlayerNickname, out SessionEnd replacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(1, PlayerNickname),
+                out string token, out SessionEnd replacedSession));
             SessionChannelCaller firstCaller = new SessionChannelCaller(token, LobbyChannelId);
             SessionChannelCaller secondCaller = new SessionChannelCaller(token, SecondChannelId);
             registry.CreateRoom(firstCaller, null);
@@ -212,7 +253,9 @@ namespace TLMG.Services.Tests
         public void LeaveRoom_WithLastPlayer_DeletesRoom()
         {
             SessionRegistry registry = new SessionRegistry();
-            string token = registry.StartRegisteredSession(1, PlayerNickname, out SessionEnd replacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(1, PlayerNickname),
+                out string token, out SessionEnd replacedSession));
             SessionChannelCaller caller = new SessionChannelCaller(token, LobbyChannelId);
             registry.CreateRoom(caller, null);
 
@@ -225,7 +268,9 @@ namespace TLMG.Services.Tests
         public void LeaveRoom_WithNoMembership_ReturnsNotInRoom()
         {
             SessionRegistry registry = new SessionRegistry();
-            string token = registry.StartRegisteredSession(1, PlayerNickname, out SessionEnd replacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(1, PlayerNickname),
+                out string token, out SessionEnd replacedSession));
 
             LobbyMembershipChange change = registry.LeaveRoom(token, out _);
 
@@ -237,7 +282,9 @@ namespace TLMG.Services.Tests
         {
             SessionRegistry registry = new SessionRegistry();
             registry.ConfigureBlockPolicy(new BlockPolicy(new NoBlocksRepository()));
-            string token = registry.StartRegisteredSession(1, PlayerNickname, out SessionEnd replacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(1, PlayerNickname),
+                out string token, out SessionEnd replacedSession));
             SessionChannelCaller caller = new SessionChannelCaller(token, LobbyChannelId);
 
             LobbyMembershipChange change = registry.EnterRoom(caller, 1, null);
@@ -249,7 +296,9 @@ namespace TLMG.Services.Tests
         public void SubscribeFriendsChannel_WithNullFriendList_ThrowsNullReference()
         {
             SessionRegistry registry = new SessionRegistry();
-            string token = registry.StartRegisteredSession(1, PlayerNickname, out SessionEnd replacedSession);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(1, PlayerNickname),
+                out string token, out SessionEnd replacedSession));
 
             void SubscribeWithNullFriendIds()
             {

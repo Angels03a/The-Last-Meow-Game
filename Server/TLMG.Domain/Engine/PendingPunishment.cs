@@ -119,8 +119,16 @@ namespace TLMG.Domain.Engine
 
             if (punishmentStatus == PunishmentStatus.Resumed)
             {
-                DeadlineUtc = nowUtc + RemainingTime.Value;
-                RemainingTime = null;
+                TimeSpan remaining = RemainingTime.Value;
+                if (remaining <= DateTime.MaxValue - nowUtc)
+                {
+                    DeadlineUtc = nowUtc + remaining;
+                    RemainingTime = null;
+                }
+                else
+                {
+                    punishmentStatus = PunishmentStatus.DeadlineOutOfRange;
+                }
             }
 
             return punishmentStatus;

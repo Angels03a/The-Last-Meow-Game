@@ -251,7 +251,9 @@ namespace TLMG.Services.Tests
         public void TryLogOut_WithoutMatch_RevokesSession()
         {
             SessionRegistry registry = new SessionRegistry();
-            string token = registry.StartRegisteredSession(CreatorUserId, "Creator", out _);
+            Assert.True(registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(CreatorUserId, "Creator"),
+                out string token, out _));
 
             bool wasLoggedOut = registry.TryLogOut(token, out SessionEnd sessionEnd,
                 out bool hasActiveParticipation);
@@ -484,8 +486,9 @@ namespace TLMG.Services.Tests
         {
             MatchStartScenario start = new MatchStartScenario(MinimumPlayerCount, FourCardsPerPlayer);
             LobbyMembershipChange before = start.ArmedRoom;
-            string outsiderToken = start.Scenario.Registry.StartRegisteredSession(
-                NonParticipantUserId, "Outsider", out _);
+            Assert.True(start.Scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(NonParticipantUserId, "Outsider"),
+                out string outsiderToken, out _));
 
             LobbyMembershipChange change = start.Scenario.Registry.ChangePlayerReadiness(
                 new SessionChannelCaller(outsiderToken, "outsider"), start.Scenario.RoomId, true);
@@ -520,8 +523,9 @@ namespace TLMG.Services.Tests
         {
             MatchStartScenario start = new MatchStartScenario(MinimumPlayerCount, FourCardsPerPlayer);
             LobbyMembershipChange before = start.ArmedRoom;
-            string outsiderToken = start.Scenario.Registry.StartRegisteredSession(
-                NonParticipantUserId, "Outsider", out _);
+            Assert.True(start.Scenario.Registry.TryStartRegisteredSession(
+                PlayerSession.CreateRegistered(NonParticipantUserId, "Outsider"),
+                out string outsiderToken, out _));
             start.Clock.Advance(TimeSpan.FromSeconds(CountdownSeconds));
 
             LobbyMembershipChange change = start.Scenario.MatchStart.RequestMatchStart(

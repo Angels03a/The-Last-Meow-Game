@@ -15,25 +15,53 @@ namespace TLMG.Client.Communication
             {
                 try
                 {
-                    if (client.State == CommunicationState.Faulted)
+                    CommunicationState state = client.State;
+                    if (state == CommunicationState.Faulted)
                     {
-                        client.Abort();
+                        Abort(client);
                     }
-                    else
+                    else if (state != CommunicationState.Closed)
                     {
                         client.Close();
                     }
                 }
                 catch (CommunicationException communicationException)
                 {
-                    _log.Warn("No se pudo cerrar limpiamente un canal con el servidor.", communicationException);
-                    client.Abort();
+                    _log.Warn("No se pudo cerrar el canal con el servidor.", communicationException);
+                    Abort(client);
                 }
                 catch (TimeoutException timeoutException)
                 {
-                    _log.Warn("Se agotó el tiempo al cerrar un canal con el servidor.", timeoutException);
+                    _log.Warn("Se agotó el tiempo al cerrar el canal con el servidor.", timeoutException);
+                    Abort(client);
+                }
+                catch (ObjectDisposedException disposedException)
+                {
+                    _log.Warn("El canal ya estaba liberado al cerrarlo.", disposedException);
+                }
+            }
+        }
+
+        internal static void Abort(ICommunicationObject client)
+        {
+            try
+            {
+                if (client != null && client.State != CommunicationState.Closed)
+                {
                     client.Abort();
                 }
+            }
+            catch (CommunicationException communicationException)
+            {
+                _log.Warn("No se pudo abortar el canal con el servidor.", communicationException);
+            }
+            catch (TimeoutException timeoutException)
+            {
+                _log.Warn("No se pudo abortar el canal con el servidor.", timeoutException);
+            }
+            catch (ObjectDisposedException disposedException)
+            {
+                _log.Warn("No se pudo abortar el canal con el servidor.", disposedException);
             }
         }
     }

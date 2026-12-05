@@ -11,7 +11,7 @@ namespace TLMG.Services.Tests
     public class MatchChallengeErrorKeyTests
     {
         private const int RevealStatusCount = 10;
-        private const int PunishmentStatusCount = 15;
+        private const int PunishmentStatusCount = 16;
 
         [Theory]
         [InlineData(ChallengeRevealStatus.Revealed)]
@@ -87,6 +87,7 @@ namespace TLMG.Services.Tests
         [InlineData(PunishmentStatus.RandomIndexNotValid)]
         [InlineData(PunishmentStatus.TimeNotUtc)]
         [InlineData(PunishmentStatus.MissingRandomSelector)]
+        [InlineData(PunishmentStatus.DeadlineOutOfRange)]
         public void FindErrorKey_WithInfrastructureRejection_ReturnsUnexpectedError(PunishmentStatus status)
         {
             string errorKey = MatchErrorKeys.FindErrorKey(status);

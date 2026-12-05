@@ -71,7 +71,7 @@ namespace TLMG.Client.Communication
         internal void Abort()
         {
             LobbyManagerClient client = Detach();
-            client?.Abort();
+            ChannelCloser.Abort(client);
         }
 
         private LobbyManagerClient Detach()

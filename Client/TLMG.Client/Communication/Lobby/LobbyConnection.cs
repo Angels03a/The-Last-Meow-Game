@@ -167,9 +167,12 @@ namespace TLMG.Client.Communication
 
                 if (_lifecycle.Open())
                 {
-                    _roomState.PendingLeaveRequests++;
                     wasRequestLeaveLobbySent = ConnectionSender.TrySend(SendRoomDeparture,
                         "salir de una sala", _lifecycle.Close);
+                    if (wasRequestLeaveLobbySent)
+                    {
+                        _roomState.PendingLeaveRequests++;
+                    }
                 }
             }
 
@@ -190,11 +193,15 @@ namespace TLMG.Client.Communication
                 && _roomState.PendingLeaveRequests == LobbyRoomState.NoPendingLeaveRequests
                 && _lifecycle.Open())
             {
-                _roomState.FinishedLeaveRoomId = _roomState.CurrentRoom.RoomId;
-                _roomState.FinishedLeaveMatchId = matchId;
-                _roomState.PendingLeaveRequests++;
+                int roomId = _roomState.CurrentRoom.RoomId;
                 wasSent = ConnectionSender.TrySend(SendMatchDeparture,
                     "salir de la partida terminada", _lifecycle.Close);
+                if (wasSent)
+                {
+                    _roomState.FinishedLeaveRoomId = roomId;
+                    _roomState.FinishedLeaveMatchId = matchId;
+                    _roomState.PendingLeaveRequests++;
+                }
             }
 
             return wasSent;
