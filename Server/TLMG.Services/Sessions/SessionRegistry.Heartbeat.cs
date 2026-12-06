@@ -21,16 +21,19 @@ namespace TLMG.Services.Sessions
         private static readonly TimeSpan _minimumPulseInterval = TimeSpan.FromSeconds(MinimumPulseIntervalSeconds);
         private DateTime? _lastHeartbeatSweepUtc;
 
+
         public IReadOnlyList<Action> ProcessHeartbeat(SessionChannelCaller caller, HeartbeatPulse pulse,
             Action<int, OperationResult> echo)
         {
             List<Action> notifications = new List<Action>();
+
             if (pulse != null && echo != null)
             {
                 bool wasEvaluated = false;
+
                 lock (_sessionsLock)
                 {
-                    if (!IsKnownCallerInLock())
+                    if (!IsKnownCallerInLock(caller))
                     {
                         notifications.Add(NotifyInvalidSession);
                     }
@@ -39,11 +42,14 @@ namespace TLMG.Services.Sessions
                         DateTime nowUtc = _readUtcNow();
                         EvaluateHeartbeatDeadlinesInLock(nowUtc, notifications);
                         wasEvaluated = true;
-                        if (!_sessionsByToken.TryGetValue(caller.SessionToken, out PlayerSession session))
+
+                        HeartbeatPulseStatus pulseStatus = EvaluateHeartbeatPulseInLock(caller, pulse, nowUtc);
+
+                        if (pulseStatus == HeartbeatPulseStatus.InvalidSession)
                         {
                             notifications.Add(NotifyInvalidSession);
                         }
-                        else if (TryAcceptHeartbeatInLock(session, nowUtc))
+                        else if (pulseStatus == HeartbeatPulseStatus.Accepted)
                         {
                             notifications.Add(NotifyAcceptedPulse);
                         }
@@ -59,42 +65,6 @@ namespace TLMG.Services.Sessions
 
             IReadOnlyList<Action> readOnlyNotifications = notifications.AsReadOnly();
 
-            bool IsKnownCallerInLock()
-            {
-                return caller != null && caller.HasSessionAndChannel
-                    && _sessionsByToken.ContainsKey(caller.SessionToken);
-            }
-
-            bool TryFindOwnLinkInLock(PlayerSession session, out LinkHealth link)
-            {
-                return session.Links.TryGetValue(pulse.Channel, out link)
-                    && link.ChannelId == caller.ChannelId
-                    && IsCurrentLinkInLock(session.UserId, pulse.Channel, caller.ChannelId);
-            }
-
-            bool TryAcceptHeartbeatInLock(PlayerSession session, DateTime nowUtc)
-            {
-                LinkHealth link = null;
-                bool isAccepted = PlayerExit.IsUtc(nowUtc)
-                    && TryFindOwnLinkInLock(session, out link)
-                    && HasValidHeartbeatSequence(link, pulse.Sequence, pulse.ConfirmedSequence)
-                    && HasValidHeartbeatTime(link, nowUtc);
-
-                if (isAccepted)
-                {
-                    if (pulse.ConfirmedSequence != NoConfirmedSequence)
-                    {
-                        link.EvidenceUtc = nowUtc;
-                    }
-
-                    session.LastActivityUtc = nowUtc;
-                    link.LastPulseUtc = nowUtc;
-                    link.Sequence = pulse.Sequence;
-                }
-
-                return isAccepted;
-            }
-
             void NotifyInvalidSession()
             {
                 OperationResult heartbeatResult = new OperationResult
@@ -102,6 +72,7 @@ namespace TLMG.Services.Sessions
                     IsSuccess = false,
                     ErrorKey = ErrorKeys.Common.InvalidSession
                 };
+
                 echo(pulse.Sequence, heartbeatResult);
             }
 
@@ -112,10 +83,60 @@ namespace TLMG.Services.Sessions
                     IsSuccess = true,
                     ErrorKey = string.Empty
                 };
+
                 echo(pulse.Sequence, heartbeatResult);
             }
 
             return readOnlyNotifications;
+        }
+
+        private bool IsKnownCallerInLock(SessionChannelCaller caller)
+        {
+            return caller != null && caller.HasSessionAndChannel
+                && _sessionsByToken.ContainsKey(caller.SessionToken);
+        }
+
+        private HeartbeatPulseStatus EvaluateHeartbeatPulseInLock(
+            SessionChannelCaller caller, HeartbeatPulse pulse, DateTime nowUtc)
+        {
+            HeartbeatPulseStatus pulseStatus = HeartbeatPulseStatus.Ignored;
+
+            if (!_sessionsByToken.TryGetValue(caller.SessionToken, out PlayerSession session))
+            {
+                pulseStatus = HeartbeatPulseStatus.InvalidSession;
+            }
+            else if (PlayerExit.IsUtc(nowUtc)
+                && session.Links.TryGetValue(pulse.Channel, out LinkHealth link))
+            {
+                bool isOwnLink = link.ChannelId == caller.ChannelId
+                    && IsCurrentLinkInLock(session.UserId, pulse.Channel, caller.ChannelId);
+
+                bool hasValidPulse = isOwnLink
+                    && HasValidHeartbeatSequence(link, pulse.Sequence, pulse.ConfirmedSequence)
+                    && HasValidHeartbeatTime(link, nowUtc);
+
+                if (hasValidPulse)
+                {
+                    if (pulse.ConfirmedSequence != NoConfirmedSequence)
+                    {
+                        link.EvidenceUtc = nowUtc;
+                    }
+
+                    session.LastActivityUtc = nowUtc;
+                    link.LastPulseUtc = nowUtc;
+                    link.Sequence = pulse.Sequence;
+                    pulseStatus = HeartbeatPulseStatus.Accepted;
+                }
+            }
+
+            return pulseStatus;
+        }
+
+        private enum HeartbeatPulseStatus
+        {
+            Ignored,
+            InvalidSession,
+            Accepted
         }
 
         public IReadOnlyList<Action> EvaluateConnectionDeadlines(bool isEvaluationForced = true)
