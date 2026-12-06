@@ -238,23 +238,17 @@ El propósito de este documento, pretende ser la base de un estándar de codific
 
 El documento busca que independientemente de cualquier integrante escriba una clase, método o una prueba sea entendible, predecible y mantenible por cualquier otro integrante. De tal forma facilita la comprensión de código ajeno, facilitando la detección de errores.
 
-Los nombres de los ejemplos son ilustrativos y pertenecen al dominio de TLMG.
+Los ejemplos identificados por clase y método son fragmentos del código de TLMG. Los restantes son ilustrativos; los ejemplos incorrectos son exclusivamente didácticos.
 
 3. ## Alcance (tecnologías y plataforma objetivo) {#alcance-(tecnologías-y-plataforma-objetivo)}
 
-**Mantenimiento.** Solo podrán incorporarse dependencias aprobadas para el proyecto. Registrar explícitamente los archivos nuevos o movidos en el csproj clásico con la acción correspondiente a su tipo.
-
 Cubre el cliente WPF, el servidor WCF, el acceso a datos y las pruebas. Por lo tanto aplica a:
 
-* Código de las dos soluciones: cliente (WPF) y servidor (WCF, lógica de negocio y acceso a datos).
-
-* Proyectos de pruebas unitarias y de integración.
-
-* Código propio del equipo como DTOs.
-
-* El código generado automáticamente queda excluido de las métricas y no deberá editarse manualmente. Esto comprende Reference.svcmap, las plantillas .tt y los siguientes artefactos: archivos \*.g.cs y \*.Designer.cs, el modelo de Entity Framework y el proxy generado por una referencia de servicio WCF ([Reference.cs](http://Reference.cs)).
-
-* Plataforma: C\# 7.3 sobre .NET Framework 4.8; WPF, WCF (netTcpBinding dúplex), SQL Server con Entity Framework 6 Database First, log4net y CommunityToolkit.Mvvm 8.4.2
+* Código de las dos soluciones: cliente (WPF) y servidor (WCF, lógica de negocio y acceso a datos).  
+* Proyectos de pruebas unitarias y de integración.  
+* Código propio del equipo como DTOs.  
+* Queda fuera del estándar el código generado automáticamente: archivos \*.g.cs y \*.Designer.cs, el modelo de Entity Framework y el proxy generado por una referencia de servicio WCF ([Reference.cs](http://reference.cs)).  
+* Plataforma: C\# 7.3 sobre .NET Framework 4.8; WPF, WCF (netTcpBinding dúplex), Entity Framework 6, log4net y CommunityToolkit.Mvvm 8.4.2
 
   4. ## Idioma de desarrollo {#idioma-de-desarrollo}
 
@@ -262,33 +256,45 @@ Se establecen dos criterios distintos en cuanto al contenido entre la parte de d
 
 * Código. El código se escribirá por completo en inglés, esto se respetará por completo, desde clases métodos hasta variables sin excepción.
 
-```c#
-public class RoundResolver
-{
-    private int _activePlayerCount;
+`Ejemplo correcto (ilustrativo)`
 
-    public void ResolveRound()
-    {
-    }
-}
+`public class RoundResolver`
 
-```
+`{`
 
-Ejemplo incorrecto (identificadores en español)
+    `private int _activePlayerCount;`
 
-```c#
-public class ResolvedorDeRonda
-{
-    private int _jugadoresActivos;
+    `public void ResolveRound()`
 
-    public void ResolverRonda()
-    {
-    }
-}
-```
+    `{`
 
-* La documentación XML de los contratos públicos entre componentes deberá redactarse en inglés (§12.2).
-* **Documentación del proyecto y commits.** Este estándar, la documentación en `docs/` y los mensajes de commit se escriben en español, por ser el idioma principal del equipo.  
+    `}`
+
+`}`
+
+`Ejemplo incorrecto (ilustrativo)`
+
+`public class ResolvedorDeRonda`
+
+`{`
+
+    `private int _jugadoresActivos;`
+
+    `public void ResolverRonda()`
+
+    `{`
+
+    `}`
+
+`}`
+
+* **Comentarios. Solo se permite documentación XML en inglés de contratos públicos explícitos entre componentes (S12.2). No se permiten comentarios de implementación ni en pruebas. Los mensajes de diagnóstico se redactarán en español y los textos visibles se localizarán mediante recursos es-MX y en-US.**  
+* **Documentación del proyecto y commits.** Este estándar, la documentación en `docs/` y los mensajes de commit se escriben en español, por ser el idioma principal del equipo.
+
+  Ejemplo correcto (log de diagnóstico en español; ServiceImplementation.SafeNotify)
+
+  `_log.Warn("Error de comunicación al notificar al cliente.", communicationException);`
+
 
 2. # Objetivos del estándar {#objetivos-del-estándar}
 
@@ -308,113 +314,83 @@ public class ResolvedorDeRonda
 
 3. # Reglas de nombrado {#reglas-de-nombrado}
 
-**Nombres nuevos.** Evitar abreviaturas arbitrarias y nombres como Data, Info, Outcome, Request o Reply si ocultan la responsabilidad. Conservar convenciones técnicas como DTO, EventArgs y WCF. En §17.1, Request y Result identifican la función de un contrato concreto. Deberán reutilizarse los componentes adecuados existentes, incluidos contratos, callbacks, estilos, recursos, repositorios y procedimientos. No introducir nuevos tipos Operation…Request, Operation…Result ni envoltorios genéricos. Si se requiere un nuevo DTO específico o una modificación de un contrato público, deberá justificarse su necesidad, evaluarse la compatibilidad WCF y coordinarse la aprobación previa del cambio.
-
    1. ## Variables locales {#variables-locales}
 
 Los nombres de variables locales deberán escribirse utilizando camelCase, es decir, iniciando con minúscula y capitalizando la primera letra de cada palabra interna subsecuente adecuándose al dominio.
 
-Ejemplo correcto
+Ejemplo correcto (FinalStandings.CalculatePoints, fragmento)
 
-```c#
-int playerScore = MaxPlayerScore;
-```
+`int points = MinimumPoints;`
 
 Ejemplo incorrecto (no es camelCase)
 
-```c#
-int PlayerScore = MaxPlayerScore;
-```
+`int PlayerScore = MaxPlayerScore;`
 
 Los nombres deberán ser descriptivos y con significado, priorizando la comprensión del propósito de la variable por encima de la brevedad del identificador. Esto incluye los contadores de los bucles for, que también llevan un nombre descriptivo (por ejemplo, cardIndex) y no i, j ni k (D-34).
 
-Ejemplo correcto
+Ejemplo correcto (ChatValidator.HasAllowedCharacters, fragmento)
 
-```c#
-int cardCount = InitialCardCount;
-```
+`int currentIndex = ValidationRules.EmptyTextLength;`
 
 Ejemplo incorrecto
 
-```c#
-int cc = InitialCardCount;
-```
+`int cc = InitialCardCount;`
 
-Deberá usarse la palabra clave *var* únicamente cuando el tipo de la variable sea evidente a partir del lado derecho de la asignación. Para consultar la regla completa y sus excepciones, véase la sección 9.7 (Uso de var vs tipos explícitos).
+Las variables locales deberán declararse con su tipo explícito cuando sea posible. Se reserva var para tipos anónimos o inferidos cuya declaración explícita no sea viable (S9.7).
 
-Ejemplo correcto
+Ejemplo correcto (ChatValidator.TryValidateText, fragmento)
 
-```c#
-var playerName = "Hero";
-```
+`string trimmedText = text.Trim(TrimmedSpace);`
 
 Ejemplo incorrecto
 
-```c#
-var result = ResolveRound();
-```
+`var result = ResolveRound();`
 
 2. ## Campos privados {#campos-privados}
 
-Los campos privados e internos deberán nombrarse con el formato `_camelCase`.
+Los campos privados e internos deberán nombrarse con el formato \_camelCase.
 
 Ejemplo correcto
 
-```c#
-private int _currentScore;
-```
+`private int _currentScore;`
 
 Ejemplo incorrecto
 
-```c#
-private int CurrentScore;
-```
+`private int CurrentScore;`
 
 Los campos privados (y también los internos) deberán prefijarse con un guión bajo (\_).
 
 Ejemplo correcto
 
-```c#
-private int _playerCount;
-```
+`private int _playerCount;`
 
 Ejemplo incorrecto
 
-```c#
-private int playerCount;
-```
+`private int playerCount;`
 
 Un campo privado (o interno) estático sigue la misma regla de la sección anterior (camelCase con prefijo de guión bajo), sin prefijos adicionales como s\_ o t\_. Esa notación es una práctica obsoleta heredada de C; en C\# resulta innecesaria porque el soporte del IDE (IntelliSense) ya identifica un miembro como estático.
 
 Ejemplo correcto
 
-```c#
-private static int _activeCardCount;
-```
+`private static int _activeCardCount;`
 
 Ejemplo incorrecto
 
-```c#
-private static int s_activeCardCount;
-```
+`private static int s_activeCardCount;`
 
 Todo campo privado (\_campo) que deba exponerse fuera de la clase deberá hacerlo mediante una propiedad pública en PascalCase basada en el mismo nombre, nunca mediante un campo público adicional.
 
 Ejemplo correcto
 
-```c#
-private int _score;
+`private int _score;`
 
-public int Score => _score;
-```
+`public int Score => _score;`
 
 Ejemplo incorrecto
 
-```c#
-private int _score;
+`private int _score;`
 
-public int score;
-```
+`public int score;`
 
 3. ## Propiedades {#propiedades}
 
@@ -422,43 +398,31 @@ Capitalización (PascalCase): las propiedades, al ser miembros públicos de un t
 
 Ejemplo correcto
 
-```c#
-public int PlayerScore { get; set; }
-```
+`public int PlayerScore { get; set; }`
 
 Ejemplo incorrecto
 
-```c#
-public int playerScore { get; set; }
-```
+`public int playerScore { get; set; }`
 
 Uso de sustantivo, frase nominal o adjetivo: el nombre de una propiedad deberá ser un sustantivo, una frase nominal o un adjetivo, nunca un verbo, ya que las propiedades representan datos y no acciones. Adicionalmente, se prohíbe que el nombre de una propiedad coincida con el de un método Get correspondiente, ya que ello genera confusión sobre cuál miembro utilizar.
 
 Ejemplo correcto
 
-```c#
-public int Score { get; private set; }
-```
+`public int Score { get; private set; }`
 
 Ejemplo incorrecto (nombre de verbo)
 
-```c#
-public int CalculateScore { get; private set; }
-```
+`public int CalculateScore { get; private set; }`
 
 Para propiedades booleanas, véase S3.5.
 
 Ejemplo correcto
 
-```c#
-public bool IsGameOver { get; private set; }
-```
+`public bool IsGameOver { get; private set; }`
 
 Ejemplo incorrecto (frase negativa)
 
-```c#
-public bool IsNotGameOver { get; private set; }
-```
+`public bool IsNotGameOver { get; private set; }`
 
 4. ## Constantes y valores de solo lectura (readonly) {#constantes-y-valores-de-solo-lectura-(readonly)}
 
@@ -468,25 +432,21 @@ Reglas de nombrado: Las constantes (const) y las propiedades de solo lectura o c
 
 Ejemplo correcto
 
-```c#
-private const int MaxLoginAttempts = 3;
+`private const int MaxLoginAttempts = 3;`
 
-public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
+`public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);`
 
-private static readonly ILog _log = LogManager.GetLogger(typeof(LoginScreen));
-```
+`private static readonly ILog _log = LogManager.GetLogger(typeof(LoginScreen));`
 
 Ejemplo incorrecto
 
-```c#
-private const int max_login_attempts = 3;          // Violates PascalCase. 
+`private const int max_login_attempts = 3;          // Violates PascalCase.` 
 
-public static readonly TimeSpan defaultTimeout = TimeSpan.FromSeconds(30); // Should be PascalCase. 
+`public static readonly TimeSpan defaultTimeout = TimeSpan.FromSeconds(30); // Should be PascalCase.` 
 
-private static readonly string defaultLanguageCode = "es-MX"; // Missing the _ prefix. 
+`private static readonly string defaultLanguageCode = "es-MX"; // Missing the _ prefix.` 
 
-private const TimeSpan MatchTimeout = TimeSpan.FromSeconds(30); // TimeSpan cannot be const. 
-```
+`private const TimeSpan MatchTimeout = TimeSpan.FromSeconds(30); // TimeSpan cannot be const.` 
 
 5. ## Booleanos {#booleanos}
 
@@ -494,43 +454,33 @@ Los identificadores booleanos deberán nombrarse utilizando una frase afirmativa
 
 Ejemplo correcto
 
-```c#
-public bool CanStartMatch { get; private set; }
-```
+`public bool CanStartMatch { get; private set; }`
 
 Ejemplo incorrecto
 
-```c#
-if (!cannotStartMatch)
+`if (!cannotStartMatch)`
 
-public bool CannotStartMatch { get; private set; }
-```
+`public bool CannotStartMatch { get; private set; }`
 
-Los identificadores booleanos usarán el prefijo is, has, can o was según su significado y con la capitalización correspondiente al identificador.
+Los identificadores booleanos de datos deberán usar el prefijo is (estado), has (existencia o característica), can (capacidad o autorización) o was (resultado de una acción ejecutada), según su significado y capitalización. Los métodos conservan nombres verbales: una consulta puede usar Is, Has o Can; una operación puede usar Try o un verbo descriptivo (S3.7).
 
 Ejemplo correcto
 
-```c#
-public bool IsGameOver { get; private set; }
-```
+`public bool IsGameOver { get; private set; }`
 
 Aplicación por nivel de acceso: conforme a lo ya establecido en las secciones 3.2 y 3.3, un booleano público (propiedad) seguirá PascalCase, mientras que un campo booleano privado seguirá camelCase con prefijo \_; en ambos casos aplican las reglas 1 y 2 anteriores.
 
 Ejemplo correcto
 
-```c#
-private bool _isPaused;
+`private bool _isPaused;`
 
-public bool IsPaused { get; private set; }
-```
+`public bool IsPaused { get; private set; }`
 
 Ejemplo incorrecto
 
-```c#
-private bool IsPaused;
+`private bool IsPaused;`
 
-public bool _cannotStartMatch { get; private set; }
-```
+`public bool _cannotStartMatch { get; private set; }`
 
 6. ## Colecciones y arreglos {#colecciones-y-arreglos}
 
@@ -538,41 +488,33 @@ Una propiedad (o, por extensión, un campo o variable) que representa una colecc
 
 Ejemplo correcto
 
-```c#
-public List<Card> ActiveCards { get; private set; }
+`public List<Card> ActiveCards { get; private set; }`
 
-private readonly List<Card> _handCards;
+`private readonly List<Card> _handCards;`
 
-public IReadOnlyList<Card> HandCards { get; }
-```
+`public IReadOnlyList<Card> HandCards { get; }`
 
 Ejemplo incorrecto
 
-```c#
-public List<Card> CardList { get; private set; }
+`public List<Card> CardList { get; private set; }`
 
-private readonly List<Card> HandCard;
+`private readonly List<Card> HandCard;`
 
-public IReadOnlyList<Card> _handCard { get; }
-```
+`public IReadOnlyList<Card> _handCard { get; }`
 
 Conforme a lo ya establecido en las secciones 3.1, 3.2 y 3.3, una colección pública (propiedad) seguirá PascalCase, y una colección privada (campo) seguirá camelCase con prefijo \_; en ambos casos, el nombre deberá construirse en plural según la regla anterior.
 
 Ejemplo correcto
 
-```c#
-private readonly List<Card> _playerHandCards;
+`private readonly List<Card> _playerHandCards;`
 
-public IReadOnlyList<Card> PlayerHandCards { get; }
-```
+`public IReadOnlyList<Card> PlayerHandCards { get; }`
 
 Ejemplo incorrecto
 
-```c#
-private readonly List<Card> PlayerHandCard;
+`private readonly List<Card> PlayerHandCard;`
 
-public IReadOnlyList<Card> _playerHandCard { get; }
-```
+`public IReadOnlyList<Card> _playerHandCard { get; }`
 
 7. ## Métodos {#métodos}
 
@@ -580,69 +522,79 @@ Los nombres de métodos deberán escribirse utilizando PascalCase, de forma cons
 
 Ejemplo correcto
 
-```c#
-public int CalculateScore(int baseScore, float multiplier)
-{
-    int score = (int)(baseScore * multiplier);
-    return score;
-}
+`public int CalculateScore(int baseScore, float multiplier)`
 
-public void AddScore(int scoreAmount)
-{
-}
-```
+`{`
+
+    `int score = (int)(baseScore * multiplier);`
+
+    `return score;`
+
+`}`
+
+`public void AddScore(int scoreAmount)`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public int calculateScore(int baseScore, float multiplier)
-{
-    return (int)(baseScore * multiplier);
-}
+`public int calculateScore(int baseScore, float multiplier)`
 
-public void addScore(int scoreAmount)
-{
-}
-```
+`{`
+
+    `return (int)(baseScore * multiplier);`
+
+`}`
+
+`public void addScore(int scoreAmount)`
+
+`{`
+
+`}`
 
 El nombre de un método deberá ser un verbo o una frase verbal que describa la acción que realiza, ya que típicamente actúan sobre datos, y usar un verbo facilita a otros desarrolladores comprender qué hace el método.
 
 Ejemplo correcto
 
-```c#
-public int CalculateScore(int baseScore, float multiplier)
-{
-    int score = (int)(baseScore * multiplier);
-    return score;
-}
-```
+`public int CalculateScore(int baseScore, float multiplier)`
+
+`{`
+
+    `int score = (int)(baseScore * multiplier);`
+
+    `return score;`
+
+`}`
 
 Ejemplo incorrecto (nombre de sustantivo)
 
-```c#
-public int ScoreCalculation(int baseScore, float multiplier)
-{
-    return (int)(baseScore * multiplier);
-}
-```
+`public int ScoreCalculation(int baseScore, float multiplier)`
 
-Los parámetros de un método deberán nombrarse utilizando camelCase, siguiendo la misma convención aplicada a las variables locales.
+`{`
+
+    `return (int)(baseScore * multiplier);`
+
+`}`
+
+Los parámetros de un método deberán nombrarse utilizando camelCase, siguiendo la misma convención aplicada a las variables locales. Cada método, incluso privado, estático o local, tendrá hasta tres parámetros declarados, incluidos out, ref, in, params y opcionales; los constructores están exceptuados (S10.6). Solo se agrupan datos semánticamente relacionados, reutilizando modelos y contratos existentes; no se crean contenedores artificiales.
 
 Ejemplo correcto
 
-```c#
-public void AddScore(int scoreAmount)
-{
-}
-```
+`public void AddScore(int scoreAmount)`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public void AddScore(int ScoreAmount)
-{
-}
-```
+`public void AddScore(int ScoreAmount)`
+
+`{`
+
+`}`
 
 Excepción: los métodos de un contrato callback de WCF pueden nombrarse con el prefijo "On" (S3.10) y los que entregan un resultado se nombran con el resultado (por ejemplo, CreateRoomResult).
 
@@ -652,65 +604,53 @@ Los eventos deberán nombrarse utilizando PascalCase y un verbo o frase verbal q
 
 Ejemplo correcto
 
-```c#
-public event EventHandler PlayerDisconnected;
-```
+`public event EventHandler PlayerDisconnected;`
 
 Ejemplo incorrecto
 
-```c#
-public event Action PlayerDisconnected;
-```
+`public event Action PlayerDisconnected;`
 
 Cuando un evento represente una acción que ocurre en dos momentos (antes y después), deberá usarse el gerundio para el evento previo y el pasado para el evento posterior, sin recurrir a prefijos o sufijos como "Before" o "After".
 
 Ejemplo correcto
 
-```c#
-public event EventHandler MatchStarting;
+`public event EventHandler MatchStarting;`
 
-public event EventHandler MatchStarted;
-```
+`public event EventHandler MatchStarted;`
 
 Ejemplo incorrecto
 
-```c#
-public event EventHandler BeforeMatchStart;
+`public event EventHandler BeforeMatchStart;`
 
-public event EventHandler AfterMatchStart;
-```
+`public event EventHandler AfterMatchStart;`
 
-Los manejadores de eventos y sus delegados usarán los parámetros `sender`, que identifica el origen del evento, y `eventArguments`, de tipo EventArgs o del tipo derivado correspondiente, que contiene los datos del evento.
+Los métodos manejadores de eventos y las firmas de sus delegados conservarán los parámetros de .NET sender y eventArguments, este último de tipo EventArgs o del tipo derivado correspondiente.
 
 Ejemplo correcto
 
-```c#
-public event EventHandler<ScoreEventArgs> PlayerScored;
-```
+`public event EventHandler<ScoreEventArgs> PlayerScored;`
 
 Ejemplo incorrecto
 
-```c#
-public event Action<int> PlayerScored;
-```
+`public event Action<int> PlayerScored;`
 
 Una clase que transporta datos asociados a un evento deberá nombrarse con el sufijo EventArgs.
 
 Ejemplo correcto
 
-```c#
-public class ScoreEventArgs : EventArgs
-{
-}
-```
+`public class ScoreEventArgs : EventArgs`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public class ScorePayload : EventArgs
-{
-}
-```
+`public class ScorePayload : EventArgs`
+
+`{`
+
+`}`
 
 9. ## Clases {#clases}
 
@@ -718,19 +658,19 @@ Todos los nombres de clases deberán escribirse utilizando PascalCase, es decir,
 
 Ejemplo correcto
 
-```c#
-public class PlayerHand
-{
-}
-```
+`public class PlayerHand`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public class playerHand
-{
-}
-```
+`public class playerHand`
+
+`{`
+
+`}`
 
 Asegurar que el nombre de la clase describa "qué es" la entidad que representa (un objeto o concepto), y no "qué hace" (comportamiento), reservando los verbos para métodos.
 
@@ -738,92 +678,85 @@ Los nombres de clases deberán ser sustantivos o frases nominales, nunca verbos 
 
 Ejemplo correcto
 
-```c#
-public class RoundResolver
-{
-}
-```
+`public class RoundResolver`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto (nombre de verbo)
 
-```c#
-public class ResolveRound
-{
-}
-```
+`public class ResolveRound`
+
+`{`
+
+`}`
 
 No se debe anteponer ningún prefijo al nombre de una clase.
 
 Ejemplo correcto
 
-```c#
-public class LanguageManager
-{
-}
-```
+`public class LanguageManager`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public class CLanguageManager
-{
-}
-```
+`public class CLanguageManager`
+
+`{`
+
+`}`
 
 Se recomienda que las clases derivadas terminen con el nombre de su clase base cuando esta pertenezca a una categoría reconocida del framework.
 
 Ejemplo correcto (hereda de Exception)
 
-```c#
-public class RoomFullException : Exception
-{
-}
-```
+`public class RoomFullException : Exception`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto (no hereda de Exception pero usa el sufijo)
 
-```c#
-public class PlayerBannedException
-{
-}
-```
+`public class PlayerBannedException`
+
+`{`
+
+`}`
 
 Los identificadores de clase no deben contener dos guiones bajos consecutivos, ya que esa notación está reservada para identificadores generados por el compilador.
 
 Ejemplo correcto
 
-```c#
-public class PlayerHand
-{
-}
-```
+`public class PlayerHand`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public class Player__Hand
-{
-}
-```
+`public class Player__Hand`
 
-Ejemplo de clase con responsabilidad única:
+`{`
 
-```c#
-public class GameSession
-{
-    public string SessionId { get; private set; }
+`}`
 
-    public DateTime StartTime { get; private set; }
+Ejemplo correcto (DialogManager.Confirm: responsabilidad única)
 
-    public bool IsActive { get; private set; }
+`public bool Confirm(string messageKey, string titleKey)`
 
-    public void StartSession()
-    {
-        StartTime = DateTime.UtcNow;
-        IsActive = true;
-    }
-}
-```
+`{`
+
+    `bool hasConfirmed = ConfirmWithResult(messageKey, titleKey) == DialogResult.Yes;`
+
+    `return hasConfirmed;`
+
+`}`
 
 10. ## Interfaces {#interfaces}
 
@@ -831,160 +764,187 @@ Los nombres de interfaces deberán escribirse en PascalCase y prefijarse con la 
 
 Ejemplo correcto
 
-```c#
-public interface IEmailSender
-{
-}
-```
+`public interface IEmailSender`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public interface EmailSender
-{
-}
-```
+`public interface EmailSender`
+
+`{`
+
+`}`
 
 Cuando exista una clase que sea la implementación estándar de una interfaz, ambos nombres deberán diferir únicamente en el prefijo "I" de la interfaz, para dejar clara su relación.
 
 Ejemplo de contrato de servicio y de callback en WCF (D-38):
 
-```c#
-[ServiceContract(CallbackContract = typeof(IChatManagerCallback))]
-public interface IChatManager
-{
-    [OperationContract(IsOneWay = true)]
-    void SendMessage(string message);
-}
+`[ServiceContract(CallbackContract = typeof(IChatManagerCallback))]`
 
-public interface IChatManagerCallback
-{
-    [OperationContract(IsOneWay = true)]
-    void OnMessageReceived(string message);
-}
-```
+`public interface IChatManager`
+
+`{`
+
+    `[OperationContract(IsOneWay = true)]`
+
+    `void SendMessage(string message);`
+
+`}`
+
+`public interface IChatManagerCallback`
+
+`{`
+
+    `[OperationContract(IsOneWay = true)]`
+
+    `void OnMessageReceived(string message);`
+
+`}`
 
 Los métodos de un contrato callback de WCF (I…ManagerCallback) que avisan de un suceso iniciado por el servidor llevan el prefijo "On" seguido de lo ocurrido en participio (por ejemplo, OnLobbyRoomChanged, OnRoomInvitationReceived). Los métodos que entregan el resultado de una operación del cliente se nombran con el resultado (por ejemplo, CreateRoomResult) y no llevan "On".
 
 Ejemplo correcto
 
-```c#
-[OperationContract(IsOneWay = true)]
-void OnLobbyRoomChanged(LobbyRoom lobbyRoom);
-```
+`[OperationContract(IsOneWay = true)]`
+
+`void OnLobbyRoomChanged(LobbyRoom lobbyRoom);`
 
 Ejemplo incorrecto (aviso del servidor sin prefijo "On")
 
-```c#
-[OperationContract(IsOneWay = true)]
-void LobbyRoomChanged(LobbyRoom lobbyRoom);
-```
+`[OperationContract(IsOneWay = true)]`
+
+`void LobbyRoomChanged(LobbyRoom lobbyRoom);`
 
 Excepción: la implementación de los contratos de servicio WCF es una sola clase parcial (por ejemplo, ServiceImplementation) que implementa todos los contratos, porque un ServiceHost aloja una única clase. Cada contrato se implementa en su propio archivo parcial.
 
 Ejemplo correcto
 
-```c#
-public interface IPlayerHand
-{
-}
+`public interface IPlayerHand`
 
-public class PlayerHand : IPlayerHand
-{
-}
-```
+`{`
+
+`}`
+
+`public class PlayerHand : IPlayerHand`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto (el nombre de la clase no corresponde con la interfaz)
 
-```c#
-public class PlayerCardStorage : IPlayerHand
-{
-}
-```
+`public class PlayerCardStorage : IPlayerHand`
 
-Excepción: una clase puede implementar varias interfaces de rol además de su interfaz principal (por ejemplo, SessionRegistry implementa ISessionRegistry e ISessionIdentityProvider). En ese caso el nombre de la clase corresponde a la interfaz principal. 
+`{`
+
+`}`
+
+Excepción: una clase puede implementar varias interfaces de rol además de su interfaz principal (por ejemplo, SessionRegistry implementa ISessionRegistry e ISessionIdentityProvider). En ese caso el nombre de la clase corresponde a la interfaz principal.  El máximo es de diez operaciones públicas por interfaz, incluidas las heredadas sin duplicarlas (S10.6).
 
 11. ## Enumeraciones (enums) {#enumeraciones-(enums)}
-
-**Enumeraciones nuevas.** En enums de resultados, reservar el valor 0 para Unknown o un estado de fallo. En enumeraciones [Flags] se permite None = 0 cuando representa ausencia de banderas. Analizar compatibilidad antes de alterar valores serializados existentes.
 
 Tanto el nombre del tipo enumerado como el de cada uno de sus valores deberán escribirse en PascalCase.
 
 Ejemplo correcto
 
-```c#
-public enum RoomState
-{
-    Waiting,
-    InMatch,
-    Closed
-}
-```
+`public enum RoomState`
+
+`{`
+
+    `Waiting,`
+
+    `InMatch,`
+
+    `Closed`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public enum roomState
-{
-    waiting,
-    inMatch,
-    closed
-}
-```
+`public enum roomState`
+
+`{`
+
+    `waiting,`
+
+    `inMatch,`
+
+    `closed`
+
+`}`
 
 Una enumeración simple, donde solo puede seleccionarse un valor a la vez, deberá nombrarse en singular; una enumeración de tipo "flags", donde pueden combinarse varios valores simultáneamente, deberá nombrarse en plural.
 
 Ejemplo correcto
 
-```c#
-public enum RoomState
-{
-    Waiting,
-    InMatch,
-    Closed
-}
+`public enum RoomState`
 
-[Flags]
-public enum NotificationChannels
-{
-    None = 0,
-    Email = 1,
-    Chat = 2
-}
-```
+`{`
+
+    `Waiting,`
+
+    `InMatch,`
+
+    `Closed`
+
+`}`
+
+`[Flags]`
+
+`public enum NotificationChannels`
+
+`{`
+
+    `None = 0,`
+
+    `Email = 1,`
+
+    `Chat = 2`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public enum RoomStates
-{
-    Waiting,
-    InMatch,
-    Closed
-}
-```
+`public enum RoomStates`
+
+`{`
+
+    `Waiting,`
+
+    `InMatch,`
+
+    `Closed`
+
+`}`
 
 No se recomienda agregar la palabra "Enum" como sufijo al nombre del tipo, ya que resulta redundante se recomienda no agregar "Enum" después del identificador de la enumeración, señalando que, por ejemplo, es preferible el nombre Day sobre DayEnum.
 
 Ejemplo correcto
 
-```c#
-public enum PlayerRole
-{
-    Registered,
-    Guest
-}
-```
+`public enum PlayerRole`
+
+`{`
+
+    `Registered,`
+
+    `Guest`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public enum PlayerRoleEnum
-{
-    Registered,
-    Guest
-}
-```
+`public enum PlayerRoleEnum`
+
+`{`
+
+    `Registered,`
+
+    `Guest`
+
+`}`
 
 12. ## Structs {#structs}
 
@@ -992,37 +952,37 @@ Los nombres de structs deberán escribirse utilizando PascalCase, de la misma fo
 
 Ejemplo correcto
 
-```c#
-public struct CardPosition
-{
-}
-```
+`public struct CardPosition`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public struct cardPosition
-{
-}
-```
+`public struct cardPosition`
+
+`{`
+
+`}`
 
 El nombre de un struct deberá ser un sustantivo o una frase nominal, siguiendo el mismo criterio aplicado a las clases, ya que ambos representan una entidad o un valor y no una acción.
 
 Ejemplo correcto
 
-```c#
-public struct RoundTimeRange
-{
-}
-```
+`public struct RoundTimeRange`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public struct CalculateRoundTime
-{
-}
-```
+`public struct CalculateRoundTime`
+
+`{`
+
+`}`
 
 13. ## Namespaces {#namespaces}
 
@@ -1030,23 +990,25 @@ Los componentes de un namespace deberán escribirse en PascalCase, separando cad
 
 Ejemplo correcto
 
-```c#
-namespace TLMG.Client.Views
-{
-}
+`namespace TLMG.Client.Views`
 
-namespace TLMG.Services.Accounts
-{
-}
-```
+`{`
+
+`}`
+
+`namespace TLMG.Services.Accounts`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-namespace skillsnlearning.tlmg.gameplay
-{
-}
-```
+`namespace skillsnlearning.tlmg.gameplay`
+
+`{`
+
+`}`
 
 *Se define la plantilla general:*
 
@@ -1056,37 +1018,37 @@ Se indica que el nombre del namespace debe prefijarse con el nombre de la empres
 
 Ejemplo correcto
 
-```c#
-namespace TLMG.Server.Services
-{
-}
-```
+`namespace TLMG.Server.Services`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-namespace Accounts
-{
-}
-```
+`namespace Accounts`
+
+`{`
+
+`}`
 
 El segundo nivel del namespace deberá corresponder a un nombre de producto o tecnología estable e independiente de la versión, y no deberá basarse en la estructura organizacional interna del equipo (por ejemplo, el nombre de un área, equipo o squad), ya que este tipo de nombres suele ser efímero.
 
 Ejemplo correcto
 
-```c#
-namespace TLMG.Contracts
-{
-}
-```
+`namespace TLMG.Contracts`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-namespace TLMG.EquipoGameplay2026.Accounts
-{
-}
-```
+`namespace TLMG.EquipoGameplay2026.Accounts`
+
+`{`
+
+`}`
 
 14. ## Sufijos por responsabilidad (según capas del sistema) y componentes WCF/UI {#sufijos-por-responsabilidad-(según-capas-del-sistema)-y-componentes-wcf/ui}
 
@@ -1100,16 +1062,16 @@ Los nombres de las clases deberán reflejar de forma explícita su responsabilid
 | Manager | Recurso global de la aplicación (LanguageManager) o contrato de servicio WCF (IUsersManager); nunca persistencia | LanguageManager, IUsersManager |
 | Repository | Acceso a persistencia | PlayerRepository |
 | Service | Lógica del negocio del Servidor | PlayerAccountRegistrationService |
-| Connection | Interfaz de un área de la conexión del cliente con el servidor (cuentas, amigos, lobby, chat); la implementa ServerConnectionManager (D-70)  | IAccountsConnection  |
-| Exception | Excepciones personalizadas | PlayerNotFoundException |
+| Connection | Interfaz e implementación especializada de la comunicación del cliente por área (cuentas, amigos, lobby, chat). | IAccountsConnection  |
+| Exception | Tipo de excepción exigido por un contrato del framework o justificado por fallo irrecuperable. | SecurityTokenValidationException (X509) |
 | Attribute | Atributos personalizados | GameTagAttribute |
 | EventArgs | Clases con datos de eventos | ScoreEventArgs |
 | EventHandler | Delegados manejadores de eventos | PlayerDisconnectedEventHandler |
 | ViewModel | Lógica de presentación de una pantalla MVVM | LoginViewModel |
-| Request | DTO con los datos de entrada de una operación del contrato (S17.1; D-56)  | OperationRegisterPlayerAccountRequest (contrato existente)  |
-| Result | DTO con el resultado de una operación del contrato (S17.1) | OperationRegisterPlayerAccountResult (contrato existente) |
+| Datos de entrada | DTO nombrado por los datos relacionados que transporta (S17.1). | PasswordChange |
+| Result | Resultado explícito, con nombre semántico (S17.1). | OperationResult, SessionAuthentication |
 | Registry | Estado compartido en memoria entre las sesiones del servidor; su acceso se protege conforme a S11.1  | SessionRegistry |
-| Validator | Clase estática de TLMG.Domain.Validators que valida formato o reglas en memoria y, en sus métodos que devuelven ErrorKey, utiliza string.Empty cuando el dato es válido. No accede a datos, sesión ni red, y no lanza excepciones por entrada inválida  | PlayerProfileValidator  |
+| Validator | Clase estática de TLMG.Domain.Validators que valida formato o reglas en memoria mediante resultados explícitos. No accede a datos, sesión ni red; no lanza excepciones por entrada inválida. | PlayerProfileValidator  |
 | Dispatcher  | Coordina generar, guardar y enviar algo (por ejemplo, un código por correo). No decide reglas  | PasswordResetDispatcher  |
 | Store | Guarda o transforma registros de verificación sobre un repositorio  | VerificationCodeStore  |
 | Hasher | Calcula y verifica hashes  | PasswordHasher  |
@@ -1125,69 +1087,75 @@ Manager nunca se usa para persistencia; para eso Repository.
 
 Service se usa para la lógica de negocio del servidor. No accede directamente a la base de datos, tarea de Repository, ni implementa contratos WCF, tarea de ServiceImplementation.
 
-Connection se usa en el cliente para la interfaz de un área de la conexión con el servidor. La implementa ServerConnectionManager, que conserva la sesión y los canales (D-60), y cada ViewModel recibe únicamente la interfaz de su área (D-70). No define contratos WCF, que son Manager, ni lógica de negocio, que es Service y solo existe en el servidor.
+Connection designa una interfaz o implementación especializada por área: AccountsConnection, FriendsConnection, LobbyConnection, MatchConnection. ServerConnectionManager compone las conexiones y coordina el estado compartido, canales y recuperación sin duplicar responsabilidades. Cada ViewModel recibe la interfaz que necesita. Los contratos WCF usan Manager y la lógica de negocio del servidor usa Service.
 
-Ejemplo correcto
+Ejemplo correcto (AccountsConnection, declaración y constructor; fragmento)
 
-```c#
-public interface IAccountsConnection
-{
-}
+`internal sealed class AccountsConnection : IAccountsConnection`
 
-public partial class ServerConnectionManager : IAccountsConnection
-{
-}
+`{`
 
-```
+    `private readonly IAccountSessionContext _session;`
+
+    `internal AccountsConnection(IAccountSessionContext session)`
+
+    `{`
+
+        `_session = session;`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (Service se reserva para la lógica del servidor)
 
-```c#
-public interface ILoginService
-{
-}
+`public interface ILoginService`
 
-```
+`{`
+
+`}`
 
 Un sufijo asociado a un tipo base o interfaz del framework (como Exception, Attribute, EventArgs o EventHandler) deberá utilizarse únicamente en tipos que efectivamente extiendan esa clase base o implementen esa interfaz.
 
 Ejemplo correcto
 
-```c#
-public class RoomFullException : Exception
-{
-}
-```
+`public class RoomFullException : Exception`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto (usa el sufijo reservado sin heredar de Exception)
 
-```c#
-public class RoomFullException
-{
-}
-```
+`public class RoomFullException`
+
+`{`
+
+`}`
 
 Una clase responsable de las operaciones de persistencia de una entidad (guardar, consultar, actualizar o eliminar registros) deberá nombrarse con el sufijo Repository, implementando una interfaz correspondiente.
 
 Ejemplo correcto
 
-```c#
-public interface IPlayerRepository
-{
-}
+`public interface IPlayerRepository`
 
-public class PlayerRepository : IPlayerRepository
-{
-}
-```
+`{`
+
+`}`
+
+`public class PlayerRepository : IPlayerRepository`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto (Manager no se usa para persistencia)
 
-```c#
-public class PlayerManager
-{
-}
-```
+`public class PlayerManager`
+
+`{`
+
+`}`
 
 4. # Organización del proyecto {#organización-del-proyecto}
 
@@ -1220,33 +1188,53 @@ Se cumplen las siguientes reglas de dependencia:
 2. El cliente no referencia Entity Framework ni TLMG.DataAccess y nunca se conecta a SQL Server. Toda operación pasa por los contratos WCF.  
 3. ServiceImplementation implementa los contratos WCF y delega en las clases …Service; no contiene reglas ni consultas.
 
-Ejemplo correcto (ServiceImplementation delega en la capa de lógica de negocio)
+Ejemplo correcto (ServiceImplementation.SubscribeToChat)
 
-```c#
-public partial class ServiceImplementation : IUsersManager
-{
-    private readonly IPlayerAccountRegistrationService _registrationService;
+`public void SubscribeToChat(string sessionToken)`
 
-    public void RegisterPlayerAccount(string nickname, string email, string password)
-    {
-        _registrationService.Register(nickname, email, password);
-    }
-}
-```
+`{`
+
+    `LogChannelOperation("Chat", "SubscribeToChat", sessionToken);`
+
+    `IChatManagerCallback callback = GetChatCallback();`
+
+    `ResultWithNotification<OperationResult> chatSubscriptionDelivery =`
+
+        `_chatService.SubscribeToChat(CreateChatCaller(sessionToken), callback);`
+
+    `SafeNotify(NotifyCaller);`
+
+    `void NotifyCaller()`
+
+    `{`
+
+        `callback.SubscribeToChatResult(chatSubscriptionDelivery.OperationResult);`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (el host consulta la base de datos)
 
-```c#
-public partial class ServiceImplementation : IUsersManager
-{
-    public void RegisterPlayerAccount(string nickname, string email, string password)
-    {
-        using (var context = new TLMGContext())
-        {
-        }
-    }
-}
-```
+`public partial class ServiceImplementation : IUsersManager`
+
+`{`
+
+    `public void RegisterPlayerAccount(string nickname, string email, string password)`
+
+    `{`
+
+        `using (var context = new TLMGContext())`
+
+        `{`
+
+            `// Registration logic inside ServiceImplementation.` 
+
+        `}`
+
+    `}`
+
+`}`
 
 2. ## Separación entre el motor de reglas y la infraestructura {#separación-entre-el-motor-de-reglas-y-la-infraestructura}
 
@@ -1258,44 +1246,61 @@ public partial class ServiceImplementation : IUsersManager
 * El dominio no invoca callbacks, repositorios ni registro de eventos. Devuelve un resultado y quien lo llamó (Services) decide qué notificar y qué guardar.  
 * El dominio define las interfaces de los repositorios (ej. IPlayerRepository), pero desconoce cómo se implementan (Arquitectura Hexagonal). 
 
-Correcto (el dominio solo calcula; el servicio notifica y guarda)
+Correcto (FinalStandings.CalculatePoints, dominio independiente)
 
-```c#
-namespace TLMG.Domain
-{
-    public class RoundResolver
-    {
-        public RoundResult Resolve(RoundState state)
-        {
-            RoundResult result = new RoundResult();
-            return result;
-        }
-    }
-}
-```
+`public static (FinalStandingsStatus Status, int Points) CalculatePoints(int position,`
+
+    `int countedPlayerCount, MatchModeRules modeRules)`
+
+`{`
+
+    `FinalStandingsStatus status = ValidatePointsArguments(position, countedPlayerCount, modeRules);`
+
+    `int points = MinimumPoints;`
+
+    `if (status == FinalStandingsStatus.Calculated)`
+
+    `{`
+
+        `int bonusPoints = SelectBonusPoints(modeRules, position == FirstPosition);`
+
+        `points = AddBasePoints(position, countedPlayerCount, bonusPoints);`
+
+    `}`
+
+    `return (status, points);`
+
+`}`
 
 Incorrecto (el dominio depende de WCF y de acceso a datos)
 
-```c#
-using System.ServiceModel;
-using TLMG.DataAccess;
+`using System.ServiceModel;`
 
-namespace TLMG.Domain
-{
-    public class RoundResolver
-    {
-        public void Resolve(IMatchManagerCallback callback, PlayerRepository repository)
-        {
-        }
-    }
-}
-```
+`using TLMG.DataAccess;`
 
-Respaldo: SAD S4.3 (regla prohibida de ADR-02), C-04, Drivers ADR-02. Los nombres del ejemplo son ilustrativos.
+`namespace TLMG.Domain`
+
+`{`
+
+    `public class RoundResolver`
+
+    `{`
+
+        `public void Resolve(IMatchManagerCallback callback, PlayerRepository repository)`
+
+        `{`
+
+           `// Rules mixed with notification and persistence.` 
+
+        `}`
+
+    `}`
+
+`}`
+
+Respaldo: SAD S4.3 (ADR-02), C-04, Drivers ADR-02.
 
 3. ## Estructura de carpetas y namespaces {#estructura-de-carpetas-y-namespaces}
-
-**Organización.** Un tipo superior por archivo y correspondencia entre carpeta y namespace. Durante una reorganización física provisional, conservar namespaces y contratos externos hasta que exista una separación real y se evalúe su compatibilidad.
 
 El repositorio se organiza en carpetas de primer nivel por función: Client/ (solución del cliente), Server/ (solución del servidor), database/ (script de la base de datos y, en database/seed/, scripts de datos de demostración) , docs/ (documentación) y gov/ (gobierno del proyecto: bitácoras y backlog).
 
@@ -1308,7 +1313,7 @@ En cada proyecto, el namespace raíz es el nombre del proyecto y cada carpeta ag
 | raíz | App, MainWindow, LanguageManager, ValidationHelper | TLMG.Client |
 | Views | Screen y su clase base | TLMG.Client.Views |
 | ViewModels | ViewModel de cada pantalla MVVM | TLMG.Client.ViewModels |
-| Communication | ServerConnectionManager (sesión, canales, login y registro), las interfaces por área (…Connection), la implementación de los callbacks y el apoyo al proxy  | TLMG.Client.Communication |
+| Communication | ServerConnectionManager (composición), SessionState y SessionLifecycle; conexiones, canales, callbacks y notificaciones por área; ConnectionSender, ChannelCloser, HeartbeatMonitor y RecoveryCoordinator. | TLMG.Client.Communication |
 | Languages | Diccionarios Strings.\<cultura\>.xaml | XAML (sin namespace de código) |
 | Styles | Estilos globales XAML | XAML (sin namespace de código) |
 | Images | Imágenes (ver S4.4) | Sin namespace (recurso) |
@@ -1329,30 +1334,33 @@ En cada proyecto, el namespace raíz es el nombre del proyecto y cada carpeta ag
 
 Correcto: Views/LoginScreen.xaml.cs
 
-```c#
-namespace TLMG.Client.Views
-{
-    public partial class LoginScreen : LocalizableScreen
-    {
-    }
-}
-```
+`namespace TLMG.Client.Views`
+
+`{`
+
+    `public partial class LoginScreen : LocalizableScreen`
+
+    `{`
+
+    `}`
+
+`}`
 
 Incorrecto: el namespace no sigue a la carpeta
 
-```c#
-namespace TLMG
-{
-}
-```
+`namespace TLMG`
+
+`{`
+
+`}`
 
 Incorrecto: carpeta en español
 
-```c#
-namespace TLMG.Client.Pantallas
-{
-}
-```
+`namespace TLMG.Client.Pantallas`
+
+`{`
+
+`}`
 
 4. ## Gestión de recursos gráficos (nomenclatura y ubicación) {#gestión-de-recursos-gráficos-(nomenclatura-y-ubicación)}
 
@@ -1368,58 +1376,124 @@ namespace TLMG.Client.Pantallas
 
 Correcto
 
-```xml
-<Image Source="pack://application:,,,/Images/DefaultAvatar.png" />
-```
+`<Image Source="pack://application:,,,/Images/DefaultAvatar.png" />`
 
 Incorrecto: ruta absoluta del equipo de un desarrollador
 
-```xml
-<Image Source="C:\Users\Martin\Desktop\default.jpg" />
-```
+`<Image Source="C:\Users\Martin\Desktop\default.jpg" />`
 
 5. # Capa de datos y persistencia {#capa-de-datos-y-persistencia}
 
    1. ## Acceso a datos con Entity Framework y repositorios {#acceso-a-datos-con-entity-framework-y-repositorios}
 
-      Todo acceso a SQL Server se realiza con Entity Framework 6 desde el proyecto TLMG.DataAccess, mediante clases Repository con su interfaz I…Repository (S3.14). Ninguna otra capa referencia Entity Framework ni el contexto (S4.1). Se cumplen las siguientes reglas:  
+      Todo acceso a SQL Server se realiza con Entity Framework 6 desde el proyecto TLMG.DataAccess, mediante clases Repository con su interfaz I…Repository (S3.14). Ninguna otra capa referencia Entity Framework ni el contexto (S4.1). Se cumplen las siguientes reglas:
+
 * El contexto es de vida corta: se crea al iniciar cada operación y se libera al terminar con using. No se guarda en campos estáticos ni se comparte entre operaciones.  
 * El repositorio devuelve resultados ya materializados (valores, objetos o listas), nunca IQueryable ni objetos que dependan de un contexto abierto.  
 * Las consultas se escriben con LINQ to Entities o con procedimientos almacenados con parámetros. Nunca se concatena texto proporcionado por el jugador dentro de una instrucción SQL.  
 * Las operaciones que deben ser atómicas (por ejemplo, las de códigos de verificación y registros pendientes) se resuelven en la base de datos mediante procedimientos almacenados.  
-* Las excepciones de Entity Framework y de SQL Server (DbUpdateException, EntityException, SqlException) se capturan dentro de TLMG.DataAccess. El detalle técnico se registra en el log y hacia arriba solo sale un resultado controlado (S10.2). Las capas superiores no conocen esos tipos.  
+* Las excepciones de acceso a datos (SqlException y DataException) se capturan dentro de TLMG.DataAccess. El detalle técnico se registra en el log y hacia arriba solo sale un resultado controlado (S10.2). Las capas superiores no conocen esos tipos.  
 * La concurrencia sobre un mismo registro se resuelve en la base de datos, no con construcciones de hilos (S11.1).
 
-Ejemplo correcto
+Ejemplo correcto (BlockRepository.FindBlocksInvolvingUser)
 
-```c#
-public bool PlayerExistsByNickname(string nickname)
-{
-    bool playerExists;
-    using (var context = new TLMGContext())
-    {
-        playerExists = context.Players.Any(player => player.Nickname == nickname);
-    }
-    return playerExists;
-}
-```
+`public BlockListLookup FindBlocksInvolvingUser(int userId)`
+
+`{`
+
+    `BlockListLookup blockListLookup = new BlockListLookup();`
+
+    `try`
+
+    `{`
+
+        `using (TLMG_DBEntities context = new TLMG_DBEntities())`
+
+        `{`
+
+            `IQueryable<BlockRelationship> blocksQuery =`
+
+                `from block in context.Set<Block_List>().AsNoTracking()`
+
+                `join blockedUser in context.User.AsNoTracking()`
+
+                    `on block.id_user_blocked equals blockedUser.id_user`
+
+                `where block.id_user_blocker == userId || block.id_user_blocked == userId`
+
+                `select new BlockRelationship`
+
+                `{`
+
+                    `BlockerUserId = block.id_user_blocker,`
+
+                    `BlockedUserId = block.id_user_blocked,`
+
+                    `BlockedNickname = blockedUser.nickname,`
+
+                    `BlockedAvatarKey = blockedUser.profile_image`
+
+                `};`
+
+            `blockListLookup.Relationships = blocksQuery.ToList();`
+
+            `blockListLookup.WasLookupSuccessful = true;`
+
+        `}`
+
+    `}`
+
+    `catch (SqlException sqlException)`
+
+    `{`
+
+        `_log.Error(`
+
+            `string.Format("Error SQL al consultar los bloqueos del jugador {0}.", userId),`
+
+            `sqlException);`
+
+    `}`
+
+    `catch (DataException dataException)`
+
+    `{`
+
+        `_log.Error(`
+
+            `string.Format("La base de datos falló al consultar los bloqueos del jugador {0}.", userId),`
+
+            `dataException);`
+
+    `}`
+
+    `return blockListLookup;`
+
+`}`
 
 Ejemplo incorrecto (contexto sin liberar, SQL concatenado e IQueryable expuesto)
 
-```c#
-public IQueryable<Player> GetPlayers()
-{
-    var context = new TLMGContext();
-    return context.Players;
-}
+`public IQueryable<Player> GetPlayers()`
 
-public bool PlayerExistsByNickname(string nickname)
-{
-    var context = new TLMGContext();
-    string sql = "SELECT COUNT(*) FROM Player WHERE nickname = '" + nickname + "'";
-    return context.Database.SqlQuery<int>(sql).First() > 0;
-}
-```
+`{`
+
+    `var context = new TLMGContext();`
+
+    `return context.Players;`
+
+`}`
+
+`public bool PlayerExistsByNickname(string nickname)`
+
+`{`
+
+    `var context = new TLMGContext();`
+
+    `string sql = "SELECT COUNT(*) FROM Player WHERE nickname = '" + nickname + "'";`
+
+    `return context.Database.SqlQuery<int>(sql).First() > 0;`
+
+`}`
 
 Que el repositorio devuelva datos ya materializados y no IQueryable es una regla del equipo.
 
@@ -1443,15 +1517,11 @@ El archivo .gitignore debe tener reglas explícitas para los archivos de secreto
 
 Correcto: App.config solo apunta al archivo externo, ignorado por Git
 
-```xml
-<connectionStrings configSource="ConnectionStrings.config" />
-```
+`<connectionStrings configSource="ConnectionStrings.config" />`
 
 Incorrecto: credencial en un App.config rastreado por Git
 
-```xml
-<add name="TLMG_DBEntities" connectionString="...User Id=tlmg;Password=[contraseña en texto plano];..." />
-```
+`<add name="TLMG_DBEntities" connectionString="...User Id=tlmg;Password=[contraseña en texto plano];..." />`
 
 **Respaldo:** Microsoft (s.f.-i), *Connection strings and configuration files* (pie: 2022-07-23). La página documenta connectionStrings, el archivo externo con configSource y la protección con DPAPI o RSA, y confirma que con DPAPI la cadena solo se descifra en el equipo que la cifró. No dice literalmente “no pongas credenciales en texto plano”, así que esa regla es del curso (Zero-Trust y secretos fuera de Git), no de Microsoft.
 
@@ -1467,46 +1537,56 @@ Incorrecto: credencial en un App.config rastreado por Git
 
    1. ## Responsabilidades de los servicios y del dominio {#responsabilidades-de-los-servicios-y-del-dominio}
 
-**Arquitectura hexagonal.** Domain conserva las reglas sin dependencias de EF, WCF o WPF. DataAccess encapsula persistencia. Services coordina casos de uso. El servidor valida y arbitra las acciones y el cliente presenta el resultado. Los ViewModels dependen de interfaces. Resolver dependencias mediante composición y fábricas, limitar el code-behind a interacción visual y vincular suscripciones y desuscripciones al ciclo de vida (§14.2).
-
-**Concurrencia.** Preservar atomicidad, invariantes y orden de adquisición de locks. Mantener SQL y callbacks fuera de _sessionsLock. Al dividir un método, verificar qué estado debe observarse o actualizarse bajo el mismo bloqueo.
-
 El servidor es la autoridad: el cliente se considera no confiable y toda operación se valida otra vez en el servidor (Zero-Trust). Cada capa tiene una responsabilidad única:
 
 | Capa | Hace | No hace |
 | :---- | :---- | :---- |
 | ServiceImplementation | Recibe la llamada WCF, identifica la sesión y delega | Reglas ni acceso a datos |
 | …Service | Orquesta la operación: valida, autoriza, invoca el dominio y los repositorios, y arma la respuesta | Reglas del juego (van en TLMG.Domain) ni consultas SQL |
-| TLMG.Domain (cuando exista) | Decide si una jugada es legal y calcula su resultado | Red, datos ni notificaciones |
+| TLMG.Domain | Decide si una jugada es legal y calcula su resultado | Red, datos ni notificaciones |
 | …Repository | Guarda y consulta datos | Reglas ni validación de entrada |
 
-Toda operación del servidor sigue este orden: (1) validar el formato de la entrada y responder con un ErrorKey si falla (S16.1); (2) comprobar que la sesión es válida y que el jugador tiene permiso para esa acción; (3) aplicar la regla; (4) persistir si corresponde; (5) responder o notificar con el resultado, sin revelar información ajena al destinatario.
+Cada operación del servidor valida la entrada, comprueba identidad y autorización, aplica la regla del dominio, persiste cuando corresponde y responde o notifica con resultado explícito. No se revela información ajena al destinatario. Las consultas de persistencia y los callbacks se ejecutan fuera de \_sessionsLock.
 
-Correcto: valida primero y solo después persiste
+Correcto (FinalStandings.CalculatePoints: valida antes de calcular)
 
-```c#
-public string Register(string nickname, string email, string password)
-{
-    string errorKey = PlayerAccountRegistrationValidationHelper.Validate(nickname, email, password);
-    if (errorKey == null)
-    {
-        string passwordHash = HashPassword(password);
-        _playerRepository.CreatePlayer(nickname, email, passwordHash);
-    }
-    return errorKey;
-}
-```
+`public static (FinalStandingsStatus Status, int Points) CalculatePoints(int position,`
+
+    `int countedPlayerCount, MatchModeRules modeRules)`
+
+`{`
+
+    `FinalStandingsStatus status = ValidatePointsArguments(position, countedPlayerCount, modeRules);`
+
+    `int points = MinimumPoints;`
+
+    `if (status == FinalStandingsStatus.Calculated)`
+
+    `{`
+
+        `int bonusPoints = SelectBonusPoints(modeRules, position == FirstPosition);`
+
+        `points = AddBasePoints(position, countedPlayerCount, bonusPoints);`
+
+    `}`
+
+    `return (status, points);`
+
+`}`
 
 Incorrecto: guarda antes de validar
 
-```c#
-public void Register(string nickname, string email, string password)
-{
-    string passwordHash = HashPassword(password);
-    _playerRepository.CreatePlayer(nickname, email, passwordHash);
-    string errorKey = PlayerAccountRegistrationValidationHelper.Validate(nickname, email, password);
-}
-```
+`public void Register(string nickname, string email, string password)`
+
+`{`
+
+    `string passwordHash = HashPassword(password);`
+
+    `_playerRepository.CreatePlayer(nickname, email, passwordHash);`
+
+    `string errorKey = PlayerAccountRegistrationValidationHelper.Validate(nickname, email, password);`
+
+`}`
 
 **Respaldo:** ADR-01 (Zero-Trust), ADR-02, S4.1 y S4.2, D-49. El orden de cinco pasos es una convención del equipo. 
 
@@ -1519,15 +1599,15 @@ La siguiente tabla recoge solo los patrones que el proyecto usa o que ya tienen 
 | Repository | TLMG.DataAccess (S5.1) | En uso. SAD C-08 | Aísla Entity Framework y permite sustituirlo en pruebas | Más interfaces y clases | Usar el contexto de EF desde la lógica |
 | Callback dúplex de WCF | Contratos I…ManagerCallback (S11.1) | En uso. ADR-03 | El servidor notifica sin que el cliente pregunte | El cliente recibe avisos fuera del hilo de la interfaz y debe pasarlos al Dispatcher | Consulta periódica del cliente |
 | Diccionarios de recursos intercambiables | LanguageManager (S7.3) | En uso. ADR-06 | Cambio de idioma en caliente, sin reiniciar | Hay que mantener la paridad de claves en dos archivos | Recargar ventanas o usar archivos .resx |
-| MVVM con Data Binding | Cliente (S7.1) | Decidido; migración por pantallas. ADR-03, D-39, D-50 | Separa la lógica de la vista y la hace comprobable | Más archivos y más código | Lógica en el code-behind |
-| Servidor autoritativo con DTO asimétrico | Contratos y servicios | Decidido. ADR-01 | El cliente nunca recibe cartas ajenas ocultas | El servidor arma una proyección por jugador | Sincronización entre pares |
-| Puertos y adaptadores | TLMG.Domain (S4.2) | PENDIENTE | Reglas comprobables en memoria | Más indirección al inicio | Reglas dentro de los servicios |
-| Máquina de estados | Ciclo de vida de sala, partida y sesión | Decidido; por implementar. ADR-04 | Impide jugadas en fases indebidas | Más clases por estado | Banderas booleanas sueltas |
-| Instantánea (Memento) | Reconexión de un jugador | Decidido; por implementar. ADR-04 | Restaura la mesa completa tras reconectar | Costo de serializar al reconectar | Reenviar solo cambios sueltos |
-| Registro de sesiones (SessionRegistry) | Servidor | Decidido; por implementar. D-41, D-58 | Un solo lugar conoce a los jugadores conectados y une los canales de un mismo jugador por su sessionToken  | Estado compartido entre sesiones; se protege con un único lock (S11.1)  | Cada contrato con su lista; ConcurrentDictionary; InstanceContextMode.Single  |
+| MVVM con Data Binding | Cliente (S7.1) | En uso. ADR-03, D-39, D-50 | Separa la lógica de la vista y la hace comprobable | Más archivos y más código | Lógica en el code-behind |
+| Servidor autoritativo con DTO asimétrico | Contratos y servicios | En uso. ADR-01 | El cliente nunca recibe cartas ajenas ocultas | El servidor arma una proyección por jugador | Sincronización entre pares |
+| Puertos y adaptadores | TLMG.Domain (S4.2) | En uso. | Reglas comprobables en memoria | Más indirección al inicio | Reglas dentro de los servicios |
+| Máquina de estados | Ciclo de vida de sala, partida y sesión | En uso. ADR-04 | Impide jugadas en fases indebidas | Más clases por estado | Banderas booleanas sueltas |
+| Instantánea (Memento) | Reconexión de un jugador | En uso. ADR-04 | Restaura la mesa completa tras reconectar | Costo de serializar al reconectar | Reenviar solo cambios sueltos |
+| Registro de sesiones (SessionRegistry) | Servidor | En uso. D-41, D-58 | Un solo lugar conoce a los jugadores conectados y une los canales de un mismo jugador por su sessionToken  | Estado compartido protegido por _sessionsLock; la finalización tiene un candado específico pendiente de ratificación (S11.1).  | Cada contrato con su lista; ConcurrentDictionary; InstanceContextMode.Single  |
 | Limitador de tasa (Token Bucket) | Envío del código 2FA | Decidido, función apagada por ahora. ADR-05, D-42 | Protege la cuenta de correo | Un reenvío rápido puede rechazarse | Cola con hilo propio (choca con S11.1) |
-| Inyección de dependencias | Raíz de composición de cada solución | Decidido con condiciones; implementación diferida. D-51 | Dependencias por interfaz y sustituibles en pruebas | Configuración adicional y WCF necesita un proveedor propio de instancias | Crear las dependencias a mano |
-| Observador (eventos .NET)  | Capa Comunicación del cliente (ServerConnectionManager)  | Decidido; por implementar. D-60, ADR-08  | Las pantallas reaccionan a los callbacks del servidor sin conocer WCF  | Hay que desuscribir en OnScreenUnloaded (S14.2)  | Proxy y callback propios en cada pantalla |
+| Inyección de dependencias | Raíz de composición de cada solución | En uso. D-51 | Dependencias por interfaz y sustituibles en pruebas | Configuración adicional y WCF necesita un proveedor propio de instancias | Crear las dependencias a mano |
+| Observador (eventos .NET)  | Capa Comunicación del cliente (ServerConnectionManager)  | En uso. ADR-08  | Las pantallas reaccionan a los callbacks del servidor sin conocer WCF  | Hay que desuscribir en OnScreenUnloaded (S14.2)  | Proxy y callback propios en cada pantalla |
 
 **Respaldo:** SAD S3 (ADR-01 a ADR-06) y S4.1, Drivers (definiciones de patrones) y bitácoras (D-41, D-42, D-50, D-51). Las ventajas y desventajas son las de los Drivers, resumidas.
 
@@ -1541,49 +1621,41 @@ Los ViewModels heredan de ObservableObject, del paquete CommunityToolkit.Mvvm, q
 
 Correcto
 
-```c#
-private string _email;
+`private string _email;`
 
-public string Email
-{
-    get { return _email; }
-    set { SetProperty(ref _email, value); }
-}
-```
+`public string Email`
+
+`{`
+
+    `get { return _email; }`
+
+    `set { SetProperty(ref _email, value); }`
+
+`}`
 
 Incorrecto: asigna el campo sin notificar a la vista
 
-```c#
-public string Email
-{
-    get { return _email; }
-    set { _email = value; }
-}
-```
+`public string Email`
 
-Correcto (comando)
+`{`
 
-```c#
-public class LoginViewModel : ObservableObject
-{
-    public LoginViewModel()
-    {
-        LoginCommand = new RelayCommand(ExecuteLogin);
-    }
+    `get { return _email; }`
 
-    public ICommand LoginCommand { get; }
+    `set { _email = value; }`
 
-    private void ExecuteLogin()
-    {
-    }
-}
-```
+`}`
+
+Correcto (FriendsViewModel, constructor; fragmento)
+
+`_acceptRequestCommand = new RelayCommand<FriendRequestEntry>(ExecuteAcceptRequest, CanExecuteAnswerRequest);`
+
+`_declineRequestCommand = new RelayCommand<FriendRequestEntry>(`
+
+    `ExecuteDeclineRequest, CanExecuteAnswerRequest);`
 
 Incorrecto (comando con lambda)
 
-```c#
-LoginCommand = new RelayCommand(() => ExecuteLogin());
-```
+`LoginCommand = new RelayCommand(() => ExecuteLogin());`
 
 **Respaldo:** Microsoft (s.f.-w) documenta ObservableObject y SetProperty, y Microsoft (s.f.-}) documenta RelayCommand. Exponer los comandos con un método nombrado y sin lambdas es una regla del equipo(S9.8; D-50).
 
@@ -1593,45 +1665,57 @@ Excepción: la propiedad Password del PasswordBox no admite enlace de datos. La 
 
 Ejemplo correcto (el manejador copia la contraseña al ViewModel)
 
-```c#
-private void PwdPassword_PasswordChanged(object sender, RoutedEventArgs eventArguments)
-{
-    if (sender is PasswordBox passwordBox && DataContext is LoginViewModel viewModel)
-    {
-        viewModel.Password = passwordBox.Password;
-    }
-}
-```
+`private void PwdPassword_PasswordChanged(object sender, RoutedEventArgs eventArguments)`
+
+`{`
+
+    `if (sender is PasswordBox passwordBox && DataContext is LoginViewModel viewModel)`
+
+    `{`
+
+        `viewModel.Password = passwordBox.Password;`
+
+    `}`
+
+`}`
 
 2. ## Nombrado de elementos de interfaz {#nombrado-de-elementos-de-interfaz}
 
-Los métodos manejadores de eventos (event handlers) en la capa de UI deberán nombrarse siguiendo el patrón NombreDelControl\_Evento, utilizando PascalCase tanto para el nombre del control (incluyendo su prefijo de tipo) como para el nombre del evento (por ejemplo, BtnLogIn\_Click). Para métodos que gestionan eventos del ciclo de vida de la ventana o vista, se utilizarán los nombres OnScreenLoaded y OnScreenUnloaded. Todos los manejadores de eventos se declararán con visibilidad privada en el code-behind y conservarán la firma de .NET con los parámetros `sender` y `eventArguments`. El primero identifica el origen del evento y el segundo contiene sus datos, con el tipo correspondiente al evento.
+Los manejadores de eventos de UI se nombrarán mediante el patrón NombreDelControl\_Evento en PascalCase. Los eventos del ciclo de vida de la vista utilizarán OnScreenLoaded y OnScreenUnloaded. Los manejadores del code-behind serán privados y conservarán los parámetros sender y eventArguments, con el tipo correspondiente. Las acciones de negocio se enlazarán a comandos del ViewModel.
 
 Ejemplo correcto
 
-```c#
-private const double HoverOpacity = 0.8;
+`private const double HoverOpacity = 0.8;`
 
-private void ImgCardBack_MouseEnter(object sender, MouseEventArgs eventArguments)
-{
-    imgCardBack.Opacity = HoverOpacity;
-}
+`private void ImgCardBack_MouseEnter(object sender, MouseEventArgs eventArguments)`
 
-private void OnScreenLoaded(object sender, RoutedEventArgs eventArguments)
-{
-    LanguageManager.LanguageChanged += OnLanguageChanged;
-}
-```
+`{`
+
+    `imgCardBack.Opacity = HoverOpacity;`
+
+`}`
+
+`private void OnScreenLoaded(object sender, RoutedEventArgs eventArguments)`
+
+`{`
+
+    `LanguageManager.LanguageChanged += OnLanguageChanged;`
+
+`}`
 
 Ejemplo incorrecto (acción de negocio en un manejador Click)
 
-```c#
-private void BtnLogIn_Click(object sender, RoutedEventArgs eventArguments)
-{
-    string email = txtEmail.Text;
-    string password = pwdPassword.Password;
-}
-```
+`private void BtnLogIn_Click(object sender, RoutedEventArgs eventArguments)`
+
+`{`
+
+    `string email = txtEmail.Text;`
+
+    `string password = pwdPassword.Password;`
+
+   `// The data is validated and the server is called here.`
+
+`}`
 
 Todo elemento XAML al que se le asigne un x:Name para ser referenciado desde el code-behind deberá nombrarse utilizando camelCase prefijado obligatoriamente con las 3-4 letras correspondientes al tipo de control (por ejemplo, btn, txt, pwd, lbl, cmb, chk, img, grd, lst, rect, brd, ell, sld, thm), seguido de una descripción breve de su propósito en el dominio.
 
@@ -1665,27 +1749,23 @@ Los elementos declarados dentro de un ControlTemplate o Style (por ejemplo PART\
 
 Ejemplo correcto
 
-```xml
-<PasswordBox x:Name="pwdPassword" PasswordChanged="PwdPassword_PasswordChanged" Width="250" Height="30"/>
+`<PasswordBox x:Name="pwdPassword" PasswordChanged="PwdPassword_PasswordChanged" Width="250" Height="30"/>`
 
-<Image x:Name="imgCardBack" Source="pack://application:,,,/Images/CardBack.png" MouseEnter="ImgCardBack_MouseEnter"/>
+`<Image x:Name="imgCardBack" Source="pack://application:,,,/Images/CardBack.png" MouseEnter="ImgCardBack_MouseEnter"/>`
 
-<Button Content="{DynamicResource Login_LogInButton}" Command="{Binding LoginCommand}"/>
-```
+`<Button Content="{DynamicResource Login_LogInButton}" Command="{Binding LoginCommand}"/>`
 
 Ejemplo incorrecto
 
-```xml
-<TextBox x:Name="Email" Width="250" Height="30"/>
+`<TextBox x:Name="Email" Width="250" Height="30"/>`
 
-<PasswordBox x:Name="_password" Width="250" Height="30"/>
+`<PasswordBox x:Name="_password" Width="250" Height="30"/>`
 
-<Button x:Name="button1" Content="{DynamicResource Login_LogInButton}" Click="Button1_Click"/>
+`<Button x:Name="button1" Content="{DynamicResource Login_LogInButton}" Click="Button1_Click"/>`
 
-<TextBlock x:Name="ErrorMessageShownWhenTheLoginFails" Foreground="Red" Visibility="Collapsed"/>
+`<TextBlock x:Name="ErrorMessageShownWhenTheLoginFails" Foreground="Red" Visibility="Collapsed"/>`
 
-<Button x:Name="btnLogIn" Content="{DynamicResource Login_LogInButton}" Click="BtnLogIn_Click"/>
-```
+`<Button x:Name="btnLogIn" Content="{DynamicResource Login_LogInButton}" Click="BtnLogIn_Click"/>`
 
 3. ## Localización de textos y alcance de claves {#localización-de-textos-y-alcance-de-claves}
 
@@ -1693,14 +1773,10 @@ Ningún texto visible para el jugador (títulos, botones, etiquetas, mensajes de
 
 Convenciones:
 
-* Cada cultura soportada tendrá su propio archivo ResourceDictionary, ubicado en la carpeta Languages/, nombrado Strings.{cultura}.xaml (ej. Strings.es-MX.xaml, Strings.en-US.xaml).
-
-  * La clave de cada recurso sigue el formato NombrePantalla\_NombreControl\[Rol\], en PascalCase y en inglés (D-21). NombreControl nombra el propósito del texto; si el control tiene x:Name, normalmente coincide con él sin su prefijo de tipo; cuando un mismo control muestra varios textos asignados desde código (mensajes de error, estados), cada clave nombra su mensaje o estado (por ejemplo, Login\_InvalidCredentialsError). La relación entre cada clave y su x:Name queda registrada en el diccionario de internacionalización del proyecto. Rol es un sufijo opcional que describe para qué se usa el texto y se elige de esta lista cerrada: Button, Label, Title, Subtitle, Hint, Placeholder, Error, Message, Tab, Format, Status, Description, Instructions, Header. Excepción: cuando varias claves forman una lista o un conjunto (por ejemplo, las pistas de contraseña), el rol puede ir antes del detalle (CreateAccount\_HintLength). El sufijo nunca es la clase del control (TextBlock, Border, etc.), ya que la clave identifica el texto, no el control.
-
-  * Excepción: pueden escribirse directamente en el XAML, sin clave de recurso, (1) los glifos e íconos decorativos (emojis, símbolos) que no transmiten texto y no cambian entre culturas, y (2) los nombres de los idiomas en el selector, escritos en su propia lengua ("Español", "English"), porque deben reconocerse sin importar el idioma activo. Si un glifo comunica algo que el usuario necesita entender y no lleva texto al lado, la excepción no aplica: debe acompañarse de un texto localizado.
-
-  * El cambio de idioma en tiempo de ejecución se centraliza en una única clase (LanguageManager), responsable de reemplazar el diccionario de idioma en Application.Current.Resources.MergedDictionaries en su misma posición (preservando el orden de otros recursos como estilos globales). Ninguna otra clase deberá manipular MergedDictionaries directamente.
-
+* Cada cultura soportada tendrá su propio archivo ResourceDictionary, ubicado en la carpeta Languages/, nombrado Strings.{cultura}.xaml (ej. Strings.es-MX.xaml, Strings.en-US.xaml).  
+  * La clave de cada recurso sigue el formato NombrePantalla\_NombreControl\[Rol\], en PascalCase y en inglés (D-21). NombreControl nombra el propósito del texto; si el control tiene x:Name, normalmente coincide con él sin su prefijo de tipo; cuando un mismo control muestra varios textos asignados desde código (mensajes de error, estados), cada clave nombra su mensaje o estado (por ejemplo, Login\_InvalidCredentialsError). La relación entre cada clave y su x:Name queda registrada en el diccionario de internacionalización del proyecto. Rol es un sufijo opcional que describe para qué se usa el texto y se elige de esta lista cerrada: Button, Label, Title, Subtitle, Hint, Placeholder, Error, Message, Tab, Format, Status, Description, Instructions, Header. Excepción: cuando varias claves forman una lista o un conjunto (por ejemplo, las pistas de contraseña), el rol puede ir antes del detalle (CreateAccount\_HintLength). El sufijo nunca es la clase del control (TextBlock, Border, etc.), ya que la clave identifica el texto, no el control.  
+  * Excepción: pueden escribirse directamente en el XAML, sin clave de recurso, (1) los glifos e íconos decorativos (emojis, símbolos) que no transmiten texto y no cambian entre culturas, y (2) los nombres de los idiomas en el selector, escritos en su propia lengua ("Español", "English"), porque deben reconocerse sin importar el idioma activo. Si un glifo comunica algo que el usuario necesita entender y no lleva texto al lado, la excepción no aplica: debe acompañarse de un texto localizado.  
+  * El cambio de idioma en tiempo de ejecución se centraliza en una única clase (LanguageManager), responsable de reemplazar el diccionario de idioma en Application.Current.Resources.MergedDictionaries en su misma posición (preservando el orden de otros recursos como estilos globales). Ninguna otra clase deberá manipular MergedDictionaries directamente.  
   * Alcance de las claves: Las claves de recursos generales o compartidos entre múltiples vistas deben prefijarse con Common\_ (por ejemplo, Common\_AcceptButton, Common\_CancelButton o Common\_EgyptianCatLabel). Por otro lado, una clave usada en una sola pantalla lleva como prefijo el nombre de esa pantalla (por ejemplo, Login\_LogInButton). Si un mismo texto lo usan varios controles de la misma pantalla, la clave se nombra por la acción y no por un control específico (por ejemplo, Lobby\_CancelKickButton). Cuando un recurso se use exclusivamente dentro de un ControlTemplate o Style redefinido (como los estilos globales definidos en App.xaml), la clave no llevará prefijo de pantalla y se nombrará directamente con la categoría o nombre del control y su rol (por ejemplo, CustomTextBox\_WatermarkHint o PrimaryButton\_ContentText). Los textos de un catálogo del dominio (como los nombres de los seis gatos) se consideran generales y llevan Common\_ aunque hoy se muestren en una sola pantalla. Un mismo texto puede repetirse en claves de pantallas distintas; Common\_ se usa cuando una misma clave se consume desde más de una pantalla. (D-30, D-37)
 
 **Ejemplo correcto**
@@ -1714,100 +1790,83 @@ Mapeo de elementos a claves de recurso:
 
 Languages/Strings.es-MX.xaml
 
-```xml
-<sys:String x:Key="Login_LogInButton">Iniciar Sesión</sys:String>
-```
+`<sys:String x:Key="Login_LogInButton">Iniciar Sesión</sys:String>`
 
 LoginScreen.xaml
 
-```xml
-<Button x:Name="btnLogIn" Content="{DynamicResource Login_LogInButton}"/>
-```
+`<Button x:Name="btnLogIn" Content="{DynamicResource Login_LogInButton}"/>`
 
-LanguageManager.cs
+LanguageManager.cs (UpdateResourceDictionary)
 
-```c#
-using System;
-using System.Collections.ObjectModel;
-using System.Text.RegularExpressions;
-using System.Windows;
+`private static void UpdateResourceDictionary(string cultureCode)`
 
-namespace TLMG.Client
-{
-    /// <summary>
-    /// Manages the culture and the language resource dictionaries of the application. 
-    /// </summary>
-    public static class LanguageManager
-    {
-        private const int NotFoundIndex = -1;
-        private const int FirstIndex = 0;
+`{`
 
-        private static readonly Regex _languageDictionaryRegex = new Regex(
-            @"Languages[/\\]Strings\.[a-zA-Z]{2}-[a-zA-Z]{2}\.xaml",
-            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    `if (Application.Current != null)`
 
-        /// <summary>
-        /// Raised after the application language changes. 
-        /// </summary>
-        public static event EventHandler LanguageChanged;
+    `{`
 
-        /// <summary>
-        /// Applies the requested language to localized resources when the application is available.
-        /// </summary>
-        /// <param name="cultureCode">Culture code to apply (for example, "es-MX" or "en-US").</param> 
-        public static void ChangeLanguage(string cultureCode)
-        {
-            if (Application.Current != null)
-            {
-                ApplyLanguage(cultureCode);
-            }
-        }
+        `Collection<ResourceDictionary> mergedDictionaries = Application.Current.Resources.MergedDictionaries;`
 
-        private static void ApplyLanguage(string cultureCode)
-        {
-            ResourceDictionary newDictionary = new ResourceDictionary()
-            {
-                Source = new Uri($"pack://application:,,,/Languages/Strings.{cultureCode}.xaml")
-            };
+        `ResourceDictionary newDictionary = new ResourceDictionary`
 
-            Collection<ResourceDictionary> mergedDictionaries =
-                Application.Current.Resources.MergedDictionaries;
-            int targetIndex = NotFoundIndex;
+        `{`
 
-            for (int dictionaryIndex = FirstIndex;
-                 dictionaryIndex < mergedDictionaries.Count && targetIndex == NotFoundIndex;
-                 dictionaryIndex++)
-            {
-                ResourceDictionary currentDictionary = mergedDictionaries[dictionaryIndex];
-                if (currentDictionary.Source != null &&
-                    _languageDictionaryRegex.IsMatch(currentDictionary.Source.OriginalString))
-                {
-                    targetIndex = dictionaryIndex;
-                }
-            }
+            `Source = new Uri(`
 
-            if (targetIndex != NotFoundIndex)
-            {
-                mergedDictionaries[targetIndex] = newDictionary;
-            }
-            else
-            {
-                mergedDictionaries.Add(newDictionary);
-            }
+                `$"pack://application:,,,/TLMG.Client;component/Languages/Strings.{cultureCode}.xaml")`
 
-            LanguageChanged?.Invoke(null, EventArgs.Empty);
-        }
-    }
-}
-```
+        `};`
+
+        `int targetIndex = NotFoundIndex;`
+
+        `for (int dictionaryIndex = FirstIndex;`
+
+            `targetIndex == NotFoundIndex && dictionaryIndex < mergedDictionaries.Count;`
+
+            `dictionaryIndex++)`
+
+        `{`
+
+            `ResourceDictionary currentDictionary = mergedDictionaries[dictionaryIndex];`
+
+            `if (currentDictionary.Source != null &&`
+
+                `_languageDictionaryRegex.IsMatch(currentDictionary.Source.OriginalString))`
+
+            `{`
+
+                `targetIndex = dictionaryIndex;`
+
+            `}`
+
+        `}`
+
+        `if (targetIndex != NotFoundIndex)`
+
+        `{`
+
+            `mergedDictionaries[targetIndex] = newDictionary;`
+
+        `}`
+
+        `else`
+
+        `{`
+
+            `mergedDictionaries.Add(newDictionary);`
+
+        `}`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto
 
-```xml
-<Button x:Name="btnLogIn" Content="Iniciar Sesión"/>
+`<Button x:Name="btnLogIn" Content="Iniciar Sesión"/>`
 
-<Button x:Name="btnLogIn" Content="{StaticResource Login_LogInButton}"/>
-```
+`<Button x:Name="btnLogIn" Content="{StaticResource Login_LogInButton}"/>`
 
 **Respaldo:** Microsoft (s.f.-z) documenta la forma pack://application:,,,/Ruta de los URI de recursos del ensamblado local.
 
@@ -1825,17 +1884,15 @@ Los commits los hace el desarrollador, no la herramienta de IA, y no llevan lín
 
 Ejemplo correcto
 
-```
-Renombrar las clases de lógica con el sufijo Service (D-49)
-Agregar la validación del nickname en el servidor (avance de BL-026)
-```
+`Renombrar las clases de lógica con el sufijo Service (D-49)`
+
+`Agregar la validación del nickname en el servidor (avance de BL-026)`
 
 Ejemplo incorrecto
 
-```
-fix
-Update login screen
-```
+`fix`
+
+`Update login screen`
 
 3. ## Archivos ignorados (.gitignore) {#archivos-ignorados-(.gitignore)}
 
@@ -1849,85 +1906,99 @@ El código deberá indentarse utilizando el espaciado predeterminado configurado
 
 Ejemplo correcto (4 espacios por nivel)
 
-```c#
-public class CardDealer
-{
-    public void DealCard()
-    {
-        if (_activeCardCount < MaxCardsInHand)
-        {
-            CreateCard();
-        }
-    }
-}
-```
+`public class CardDealer`
+
+`{`
+
+    `public void DealCard()`
+
+    `{`
+
+        `if (_activeCardCount < MaxCardsInHand)`
+
+        `{`
+
+            `CreateCard();`
+
+        `}`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (2 espacios por nivel)
 
-```c#
-public class CardDealer
-{
-  public void DealCard()
-  {
-    if (_activeCardCount < MaxCardsInHand)
-    {
-      CreateCard();
-    }
-  }
-}
-```
+`public class CardDealer`
+
+`{`
+
+  `public void DealCard()`
+
+  `{`
+
+    `if (_activeCardCount < MaxCardsInHand)`
+
+    `{`
+
+      `CreateCard();`
+
+    `}`
+
+  `}`
+
+`}`
 
 Ejemplo incorrecto (tabulaciones)
 
-```c#
-public class CardDealer
-{
-	public void DealCard()
-	{
-		if (_activeCardCount < MaxCardsInHand)
-		{
-			CreateCard();
-		}
-	}
-}
-```
+`public class CardDealer`
+
+`{`
+
+	`public void DealCard()`
+
+	`{`
+
+		`if (_activeCardCount < MaxCardsInHand)`
+
+		`{`
+
+			`CreateCard();`
+
+		`}`
+
+	`}`
+
+`}`
 
 2. ## Límite de columna {#límite-de-columna}
 
 Las sentencias largas deberán dividirse en varias líneas para mejorar la claridad y la experiencia de lectura. El equipo adopta un límite de 120 caracteres por línea, que aplica también a los comentarios (D-35), definido formalmente con base en la resolución de pantalla de trabajo de ambos integrantes 1920×1080 y la guía vertical de columna configurada en Visual Studio. Este valor se aplicará de forma consistente en todo el proyecto y solo podrá modificarse por acuerdo explícito del equipo.
 
-Ejemplo correcto
+Ejemplo correcto (FinalStandings.CalculatePoints, firma)
 
-```c#
-int totalRoundScore = CalculateTotalRoundScore(
-    currentPlayerBidAmount,
-    accumulatedBonusMultiplier,
-    penaltyCardsCount,
-    currentRoundNumber);
-```
+`public static (FinalStandingsStatus Status, int Points) CalculatePoints(int position,`
+
+    `int countedPlayerCount, MatchModeRules modeRules)`
 
 Ejemplo incorrecto (línea de más de 120 columnas sin dividir)
 
-```c#
-int totalRoundScore = CalculateTotalRoundScore(currentPlayerBidAmount, accumulatedBonusMultiplier, penaltyCardsCount, currentRoundNumber);
-```
+`int totalRoundScore = CalculateTotalRoundScore(currentPlayerBidAmount, accumulatedBonusMultiplier, penaltyCardsCount, currentRoundNumber);`
 
 Al dividir una sentencia, la continuación lleva una sangría adicional de un nivel (cuatro espacios). El corte se hace después del operador de asignación (=), después de un operador lógico (&& o \|\|), con un argumento por línea dentro de los paréntesis de una llamada, o antes del punto en una cadena de llamadas encadenadas. El límite aplica también a los comentarios (// y ///): un texto que no cabe se acorta o continúa en otra línea del mismo tipo.
 
 Ejemplo correcto
 
-```c#
-List<string> activePlayerNames = players
-    .Where(IsActive)
-    .Select(GetPlayerName)
-    .ToList();
-```
+`List<string> activePlayerNames = players`
+
+    `.Where(IsActive)`
+
+    `.Select(GetPlayerName)`
+
+    `.ToList();`
 
 Ejemplo incorrecto (línea de 128 columnas sin cortar)
 
-```c#
-List<string> activePlayerNames = players.Where(IsActive).Select(GetPlayerName).OrderBy(GetSortKey).ThenBy(GetJoinDate).ToList();
-```
+`List<string> activePlayerNames = players.Where(IsActive).Select(GetPlayerName).OrderBy(GetSortKey).ThenBy(GetJoinDate).ToList();`
 
 3. ## Uso de espacios en blanco (Vertical y horizontal) {#uso-de-espacios-en-blanco-(vertical-y-horizontal)}
 
@@ -1935,57 +2006,57 @@ Cada línea deberá contener una única sentencia y una única declaración de v
 
 Ejemplo correcto
 
-```c#
-int playerScore = 0;
-int cardCount = 0;
-```
+`int playerScore = 0;`
+
+`int cardCount = 0;`
 
 Ejemplo incorrecto
 
-```c#
-int playerScore = 0; int cardCount = 0;
-```
+`int playerScore = 0; int cardCount = 0;`
 
 Deberá dejarse al menos una línea en blanco entre definiciones de métodos y de propiedades.
 
 Ejemplo correcto (una línea en blanco entre miembros)
 
-```c#
-public int Score { get; private set; }
+`public int Score { get; private set; }`
 
-public void AddScore(int amount)
-{
-}
-```
+`public void AddScore(int amount)`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto (sin línea en blanco entre miembros)
 
-```c#
-public int Score { get; private set; }
-public void AddScore(int amount)
-{
-}
-```
+`public int Score { get; private set; }`
+
+`public void AddScore(int amount)`
+
+`{`
+
+`}`
 
 No deberá insertarse un espacio en blanco inmediatamente después de un paréntesis de apertura ni justo antes de uno de cierre.
 
 Ejemplo correcto
 
-```c#
-if (isGameOver)
-{
-    ShowGameOverScreen();
-}
-```
+`if (isGameOver)`
+
+`{`
+
+    `ShowGameOverScreen();`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-if ( isGameOver )
-{
-    ShowGameOverScreen();
-}
-```
+`if ( isGameOver )`
+
+`{`
+
+    `ShowGameOverScreen();`
+
+`}`
 
 4. ## Organización del archivo (Usings, namespace, clase) {#organización-del-archivo-(usings,-namespace,-clase)}
 
@@ -1993,31 +2064,37 @@ Las directivas using deberán colocarse fuera de la declaración del namespace, 
 
 Ejemplo correcto
 
-```c#
-using System;
-using System.Collections.Generic;
+`using System;`
 
-using log4net;
+`using System.Collections.Generic;`
 
-using TLMG.DataAccess.Repositories;
-using TLMG.Services;
+`using log4net;`
 
-namespace TLMG.Services.Accounts
-{
-    public class PlayerAccountRegistrationService
-    {
-    }
-}
-```
+`using TLMG.DataAccess.Repositories;`
+
+`using TLMG.Services;`
+
+`namespace TLMG.Services.Accounts`
+
+`{`
+
+    `public class PlayerAccountRegistrationService`
+
+    `{`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (sin separación entre usings nativos y propios, ni orden alfabético)
 
-```c#
-using System;
-using TLMG.Services;
-using System.Collections.Generic;
-using TLMG.DataAccess.Repositories;
-```
+`using System;`
+
+`using TLMG.Services;`
+
+`using System.Collections.Generic;`
+
+`using TLMG.DataAccess.Repositories;`
 
 5. ## Orden de miembros dentro de la clase {#orden-de-miembros-dentro-de-la-clase}
 
@@ -2025,49 +2102,63 @@ Los miembros de una clase se ordenarán de la siguiente manera: constantes, camp
 
 Ejemplo correcto
 
-```c#
-public class Player
-{
-    private const int MaxScore = 100;
+`public class Player`
 
-    private int _score;
+`{`
 
-    public Player(int initialScore)
-    {
-        _score = initialScore;
-    }
+    `private const int MaxScore = 100;`
 
-    public int Score => _score;
+    `private int _score;`
 
-    public void AddScore(int amount)
-    {
-        _score = Math.Min(_score + amount, MaxScore);
-    }
-}
-```
+    `public Player(int initialScore)`
+
+    `{`
+
+        `_score = initialScore;`
+
+    `}`
+
+    `public int Score => _score;`
+
+    `public void AddScore(int amount)`
+
+    `{`
+
+        `_score = Math.Min(_score + amount, MaxScore);`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (orden invertido: métodos y propiedades antes que los campos)
 
-```c#
-public class Player
-{
-    public void AddScore(int amount)
-    {
-        _score = Math.Min(_score + amount, MaxScore);
-    }
+`public class Player`
 
-    public int Score => _score;
+`{`
 
-    public Player(int initialScore)
-    {
-        _score = initialScore;
-    }
+    `public void AddScore(int amount)`
 
-    private int _score;
+    `{`
 
-    private const int MaxScore = 100;
-}
-```
+        `_score = Math.Min(_score + amount, MaxScore);`
+
+    `}`
+
+    `public int Score => _score;`
+
+    `public Player(int initialScore)`
+
+    `{`
+
+        `_score = initialScore;`
+
+    `}`
+
+    `private int _score;`
+
+    `private const int MaxScore = 100;`
+
+`}`
 
 6. ## Uso de llaves {#uso-de-llaves}
 
@@ -2075,209 +2166,247 @@ Se establece que debe usarse el estilo "Allman" para las llaves: la llave de ape
 
 Ejemplo correcto
 
-```c#
-if (isGameOver)
-{
-    ShowGameOverScreen();
-}
-```
+`if (isGameOver)`
+
+`{`
+
+    `ShowGameOverScreen();`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-if (isGameOver) {
-    ShowGameOverScreen();
-}
-```
+`if (isGameOver) {`
+
+    `ShowGameOverScreen();`
+
+`}`
 
 Todo bloque de código controlado por una estructura condicional o un bucle deberá usar llaves, incluso si contiene una única sentencia. La documentación oficial de reglas de estilo de .NET incluye esta opción (csharp\_prefer\_braces \= true) como configuración disponible y verificable por el compilador
 
 Ejemplo correcto
 
-```c#
-if (isGameOver)
-{
-    ShowGameOverScreen();
-}
-```
+`if (isGameOver)`
+
+`{`
+
+    `ShowGameOverScreen();`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-if (isGameOver)
-    ShowGameOverScreen();
-```
+`if (isGameOver)`
+
+    `ShowGameOverScreen();`
 
 7. ## Uso de var vs tipos explícitos {#uso-de-var-vs-tipos-explícitos}
 
-Deberá usarse tipado implícito (var) únicamente cuando el tipo sea evidente a partir del lado derecho de la asignación, lo cual incluye el uso de un operador new, una conversión explícita o un literal. Asimismo, deberá usarse var en las variables de consulta LINQ escritas en sintaxis de consulta (from ... select) y cuando el tipo producido sea anónimo. En cualquier otro caso deberá usarse el tipo explícito; esto incluye asignaciones desde una llamada a método o propiedad, variables de iteración de foreach, y cadenas de métodos LINQ que terminan en .ToList(), .ToArray(), .First() o similares.
+Se deberán utilizar tipos explícitos en variables locales, asignaciones, llamadas a métodos, iteraciones y consultas LINQ siempre que el tipo pueda declararse, incluso ante new, conversiones y literales. Se reserva var para tipos anónimos o inferidos cuya declaración explícita no sea viable.
 
-Ejemplo correcto
+Ejemplo correcto (ChatValidator.TryValidateText, fragmento)
 
-```c#
-var playerHand = new PlayerHand();
-var roundNumber = 3;
-```
+`string trimmedText = text.Trim(TrimmedSpace);`
 
-Ejemplo incorrecto
-
-```c#
-var roundScore = ResolveRound();
-```
-
-Se indica que no debe usarse var cuando el tipo no es evidente por el lado derecho de la asignación, y que no debe asumirse que el tipo es evidente a partir del nombre de un método; se aclara que un tipo se considera evidente si proviene de un operador new, una conversión explícita o la asignación de un valor literal.
-
-Ejemplo correcto
-
-```c#
-int roundScore = ResolveRound();
-```
+`bool isValid = false;`
 
 Ejemplo incorrecto
 
-```c#
-var roundScore = ResolveRound();
-```
+`var roundScore = ResolveRound();`
 
-En la declaración de variables de consulta LINQ y variables de rango, deberá preferirse el tipado implícito, incluso cuando esta guía sea distinta a la regla general de variables locales, debido a que las consultas LINQ suelen producir tipos anónimos o genéricos anidados.
+No se introducirá un DTO artificial para evitar var. Se conservará el tipo explícito en resultados de métodos y propiedades cuando esté disponible.
 
-Ejemplo correcto (var en consulta LINQ)
+Ejemplo correcto (FinalStandings.CalculatePoints, fragmento)
 
-```c#
-var highScorePlayers = from player in players
-                       where player.Score > HighScoreThreshold
-                       select player.Name;
-```
+`int points = MinimumPoints;`
 
-Ejemplo incorrecto (tipo explícito en una consulta LINQ)
+Ejemplo incorrecto
 
-```c#
-IEnumerable<string> highScorePlayers = from player in players
-                                       where player.Score > HighScoreThreshold
-                                       select player.Name;
-```
+`var roundScore = ResolveRound();`
+
+Las variables de consulta LINQ tendrán tipo explícito cuando se conozca. Las variables de rango de LINQ y los parámetros de lambda se infieren normalmente conforme al lenguaje.
+
+Ejemplo correcto (BlockRepository.FindBlocksInvolvingUser, consulta tipada)
+
+`IQueryable<BlockRelationship> blocksQuery =`
+
+    `from block in context.Set<Block_List>().AsNoTracking()`
+
+    `join blockedUser in context.User.AsNoTracking()`
+
+        `on block.id_user_blocked equals blockedUser.id_user`
+
+    `where block.id_user_blocker == userId || block.id_user_blocked == userId`
+
+    `select new BlockRelationship`
+
+    `{`
+
+        `BlockerUserId = block.id_user_blocker,`
+
+        `BlockedUserId = block.id_user_blocked,`
+
+        `BlockedNickname = blockedUser.nickname,`
+
+        `BlockedAvatarKey = blockedUser.profile_image`
+
+    `};`
+
+Ejemplo incorrecto (var cuando se conoce el tipo de la consulta)
+
+`var highScorePlayers = from player in players`
+
+                                       `where player.Score > HighScoreThreshold`
+
+                                       `select player.Name;`
 
 8. ## Expresiones lambda y LINQ (reglas de nombres y sintaxis) {#expresiones-lambda-y-linq-(reglas-de-nombres-y-sintaxis)}
 
-Las variables de rango en consultas LINQ y los parámetros en expresiones lambda deberán utilizar nombres descriptivos que identifiquen claramente el elemento procesado; se prohíbe estrictamente el uso de identificadores de una sola letra (como x, a o e). Todos los parámetros de lambda deberán ser descriptivos (por ejemplo, sender, eventArguments, player, card). En consultas LINQ con sintaxis de consulta, las cláusulas deberán alinearse verticalmente bajo la cláusula inicial from, y la cláusula where deberá anteceder a las operaciones de ordenamiento o proyección.
+Las variables de rango de LINQ y parámetros de lambda deberán tener nombres descriptivos en camelCase; se prohíben identificadores de una sola letra (x, a, e). Se preferirán métodos nombrados, referencias a métodos, consultas LINQ tradicionales o ciclos sencillos cuando expresen mejor la intención. En comandos y eventos se utilizarán métodos nombrados. Las lambdas se reservarán para predicados o proyecciones breves, expresiones necesarias para EF y delegados de pruebas que capturen datos locales cuando extraer un método no aporte claridad. Una propiedad calculada con \=\> no es una lambda.
 
-Ejemplo correcto
+Ejemplo correcto (BlockRepository.FindBlocksInvolvingUser, consulta tipada)
 
-```c#
-var eliminatedPlayers = from player in players
-                        where player.Score <= ZeroScore
-                        select player;
-```
+`IQueryable<BlockRelationship> blocksQuery =`
+
+    `from block in context.Set<Block_List>().AsNoTracking()`
+
+    `join blockedUser in context.User.AsNoTracking()`
+
+        `on block.id_user_blocked equals blockedUser.id_user`
+
+    `where block.id_user_blocker == userId || block.id_user_blocked == userId`
+
+    `select new BlockRelationship`
+
+    `{`
+
+        `BlockerUserId = block.id_user_blocker,`
+
+        `BlockedUserId = block.id_user_blocked,`
+
+        `BlockedNickname = blockedUser.nickname,`
+
+        `BlockedAvatarKey = blockedUser.profile_image`
+
+    `};`
 
 Ejemplo incorrecto (variable de rango de una sola letra)
 
-```c#
-var eliminatedPlayers = from p in players
-                        where p.Score <= ZeroScore
-                        select p;
-```
+`var eliminatedPlayers = from p in players`
+
+                        `where p.Score <= ZeroScore`
+
+                        `select p;`
 
 En consultas LINQ con sintaxis de consulta, las cláusulas deberán alinearse verticalmente bajo la cláusula inicial from. Asimismo, la cláusula where deberá anteceder a las operaciones de ordenamiento o proyección para asegurar la filtración previa de los datos.
 
 Ejemplo correcto
 
-```c#
-var topScorers = from player in players
-                 where player.Score > MinimumScoreThreshold
-                 orderby player.Score descending
-                 select player.Name;
-```
+`IEnumerable<string> topScorers = from player in players`
+
+    `where player.Score > MinimumScoreThreshold`
+
+    `orderby player.Score descending`
+
+    `select player.Name;`
 
 Ejemplo incorrecto (orderby antes de where y sin alinear)
 
-```c#
-var topScorers = from player in players
-    orderby player.Score descending
-    where player.Score > MinimumScoreThreshold
-    select player.Name;
-```
+`var topScorers = from player in players`
+
+    `orderby player.Score descending`
+
+    `where player.Score > MinimumScoreThreshold`
+
+    `select player.Name;`
 
 Al escribir una condición dentro de una cláusula where o un predicado de Where, no deberán usarse literales numéricos sin nombre; el valor deberá declararse previamente como constante con nombre descriptivo, conforme a la regla general de la sección 10.4.
 
 Ejemplo correcto
 
-```c#
-private const int ZeroScore = 0;
+`private const int ZeroScore = 0;`
 
-var eliminatedPlayers = from player in players
-                        where player.Score <= ZeroScore
-                        select player;
-```
+`IEnumerable<Player> eliminatedPlayers = from player in players`
+
+    `where player.Score <= ZeroScore`
+
+    `select player;`
 
 Ejemplo incorrecto (literal sin nombre)
 
-```c#
-var eliminatedPlayers = from player in players
-                        where player.Score <= 0
-                        select player;
-```
+`var eliminatedPlayers = from player in players`
+
+                        `where player.Score <= 0`
+
+                        `select player;`
 
 Se prohíbe el uso de expresiones lambda con cuerpo de bloque ({ }) que contengan múltiples sentencias, estructuras de control o efectos secundarios (como modificación de estado o llamadas a métodos ajenos al filtro/proyección). En su lugar, dicha lógica deberá extraerse a un método privado con nombre descriptivo.
 
-Ejemplo correcto
+Ejemplo correcto (FriendsViewModel.ExecuteDeclineRequest)
 
-```c#
-List<Player> eliminatedPlayers = players.Where(IsEliminated).ToList();
+`private void ExecuteDeclineRequest(FriendRequestEntry requestEntry)`
 
-private bool IsEliminated(Player player)
-{
-    bool isEliminated = false;
-    if (player.Score <= ZeroScore)
-    {
-        isEliminated = true;
-    }
-    return isEliminated;
-}
-```
+`{`
+
+    `if (CanExecuteAnswerRequest(requestEntry))`
+
+    `{`
+
+        `SendRequest(requestEntry.FriendRequestId, _friendsConnection.DeclineFriendRequest);`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (lambda con bloque, lógica condicional y efecto secundario oculto dentro de un LINQ)
 
-```c#
-List<Player> eliminatedPlayers = players.Where(player =>
-{
-    bool isEliminated = false;
-    if (player.Score <= ZeroScore)
-    {
-        isEliminated = true;
-    }
-    return isEliminated;
-}).ToList();
-```
+`List<Player> eliminatedPlayers = players.Where(player =>`
 
-Uso en retrollamadas (callbacks): Se permite el uso de expresiones lambda que consistan en una sola sentencia como retrollamadas directas en delegados. Si una retrollamada requiere más de una sentencia, deberá extraerse obligatoriamente a un método privado con nombre.
+`{`
+
+    `bool isEliminated = false;`
+
+    `if (player.Score <= ZeroScore)`
+
+    `{`
+
+        `isEliminated = true;`
+
+    `}`
+
+    `return isEliminated;`
+
+`}).ToList();`
+
+Uso en callbacks: se emplearán métodos o funciones locales nombradas. Se admiten lambdas breves únicamente en los casos justificados indicados al inicio de S9.8; no en comandos ni manejadores de eventos.
 
 Restricción en suscripción a eventos: Queda estrictamente prohibido suscribir expresiones lambda anónimas a eventos mediante el operador \+= cuando posteriormente se requiera desuscripción, ya que al carecer de una referencia nombrada se imposibilita su cancelación mediante \-= y se generan fugas de memoria (memory leaks). Para estos casos, se deberá utilizar obligatoriamente un método manejador privado (event handler).
 
-Ejemplo correcto (retrollamada de una sola sentencia)
+Ejemplo correcto (ServiceImplementation.SubscribeToChat, fragmento)
 
-```c#
-Dispatcher.BeginInvoke(new Action(() => lblStatusMessage.Visibility = Visibility.Collapsed));
-```
+`SafeNotify(NotifyCaller);`
+
+`void NotifyCaller()`
+
+`{`
+
+    `callback.SubscribeToChatResult(chatSubscriptionDelivery.OperationResult);`
+
+`}`
 
 Ejemplo incorrecto (retrollamada con varias sentencias en una lambda)
 
-```c#
-Dispatcher.BeginInvoke(new Action(() => { lblStatusMessage.Visibility = Visibility.Collapsed; _log.Info("Mensaje ocultado."); }));
-```
+`Dispatcher.BeginInvoke(new Action(() => { lblStatusMessage.Visibility = Visibility.Collapsed; _log.Info("Mensaje ocultado."); }));`
 
 Ejemplo correcto (método nombrado que permite desuscribirse)
 
-```c#
-LanguageManager.LanguageChanged += OnLanguageChanged;
+`LanguageManager.LanguageChanged += OnLanguageChanged;`
 
-LanguageManager.LanguageChanged -= OnLanguageChanged;
-```
+`LanguageManager.LanguageChanged -= OnLanguageChanged;`
 
 Ejemplo incorrecto (lambda anónima imposible de desuscribir)
 
-```c#
-LanguageManager.LanguageChanged += (eventSender, eventArguments) => ApplyTexts();
-```
+`LanguageManager.LanguageChanged += (eventSender, eventArguments) => ApplyTexts();`
 
 10. # Prácticas de programación {#prácticas-de-programación}
 
@@ -2287,252 +2416,439 @@ Cuando un método proporcione una nueva implementación de un método heredado d
 
 Ejemplo correcto
 
-```c#
-public abstract class Card
-{
-    public abstract int CalculateScore();
-}
+`public abstract class Card`
 
-public class BonusCard : Card
-{
-    public override int CalculateScore()
-    {
-        int calculatedScore = BaseScore;
-        return calculatedScore;
-    }
-}
-```
+`{`
+
+    `public abstract int CalculateScore();`
+
+`}`
+
+`public class BonusCard : Card`
+
+`{`
+
+    `public override int CalculateScore()`
+
+    `{`
+
+        `int calculatedScore = BaseScore;`
+
+        `return calculatedScore;`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (no usa override)
 
-```c#
-public class BonusCard : Card
-{
-    public int CalculateScore()
-    {
-        return 100;
-    }
-}
-```
+`public class BonusCard : Card`
+
+`{`
+
+    `public int CalculateScore()`
+
+    `{`
+
+        `return 100;`
+
+    `}`
+
+`}`
 
 Toda clase que defina un atributo personalizado deberá nombrarse con el sufijo Attribute, conforme a la convención del lenguaje.
 
 Ejemplo correcto
 
-```c#
-public class GameTagAttribute : Attribute
-{
-}
-```
+`public class GameTagAttribute : Attribute`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public class GameTag : Attribute
-{
-}
-```
+`public class GameTag : Attribute`
+
+`{`
+
+`}`
 
 2. ## Manejo de excepciones (jerarquía, bloques catch) {#manejo-de-excepciones-(jerarquía,-bloques-catch)}
 
-Las capturas deberán realizarse en el límite que pueda tratar el fallo. Se evitarán los bloques catch vacíos, artificiales y genéricos indiscriminados.
+Errores entre servidor y cliente (D-45). Del servidor al cliente, una validación o una regla de juego que falla no lanza excepción: se responde con un resultado explícito de rechazo y un ErrorKey que explica su causa; el cliente traduce la clave con el diccionario activo. FaultException se usa solo para fallos inesperados y lleva un mensaje genérico, sin detalle técnico. El detalle (excepción y traza de pila) va solo al log del servidor. Del cliente al servidor, el servidor valida de nuevo todo lo que recibe y responde de forma controlada. Al jugador nunca se le muestra qué falló por dentro.
 
-**Limpieza.** Evitar catch when y try-finally sin catch. Preservar liberación de recursos, por ejemplo con using para IDisposable. Usar try-catch-finally cuando exista una excepción que realmente se trate y una limpieza necesaria. Evitar introducir un catch artificial.
+Contrato de resultados (D-66). El éxito se expresa mediante IsSuccess, Try, booleano o estado de enumeración. OperationResult exige IsSuccess \= true y ErrorKey \= string.Empty en éxito; en fallo, IsSuccess \= false y una clave reconocida. El receptor conserva IsSuccess: una clave residual o nula en éxito se registra y normaliza, sin perder los datos; una clave inválida en rechazo se sustituye por una válida. Una respuesta nula es fallo controlado (S17.1).
 
-**Comunicación y registro.** En SafeNotify para callbacks y en Comunicación del cliente, tratar CommunicationException, TimeoutException y ObjectDisposedException según proceda. Gestionar cierre, aborto de canales defectuosos y recuperación. Registrar una vez en el límite responsable y pasar el objeto excepción al logger cuando corresponda. Usar DEBUG para timeout recuperable de heartbeat, WARN para pérdida del canal y ERROR para fallos inesperados, preservando los casos FATAL de §10.3.
+ErrorKey explica la causa de un rechazo ya comprobado y nunca determina el éxito: ni su nulidad, presencia, contenido vacío o blanco ni su igualdad a una clave constituyen una confirmación. Comparar una causa después de comprobar el rechazo o verificar su traducción es válido. Null se reserva para ausencia legítima o defensa justificada; una consulta exitosa sin filas devuelve una colección vacía. Las operaciones previsibles se expresan mediante resultados explícitos, no claves nulas o vacías.
 
-Errores entre servidor y cliente (D-45). Del servidor al cliente, una validación o una regla de juego que falla no lanza excepción: se responde con un ErrorKey, que el cliente traduce a su idioma con el diccionario activo. FaultException se usa solo para fallos inesperados y lleva un mensaje genérico, sin detalle técnico. El detalle (excepción y traza de pila) va solo al log del servidor. Del cliente al servidor, el servidor valida de nuevo todo lo que recibe y responde de forma controlada. Al jugador nunca se le muestra qué falló por dentro.
+Quién captura qué. Los repositorios capturan SqlException y DataException y devuelven un estado explícito; un fallo de datos nunca se trata como ausencia. Los servicios propagan fallos inesperados. ExecuteWithSystemFault convierte OutOfMemoryException en FaultException\<SystemFault\> en request-reply; SafeNotify captura CommunicationException, TimeoutException y ObjectDisposedException y registra OutOfMemoryException como fallo grave. Un fallo de notificación no modifica la operación ya ejecutada. La comunicación cliente gestiona fallos de canal en su frontera.
 
-Las respuestas públicas deberán ajustarse al contrato de OperationResult de §17.1 (D-66). Una respuesta nula o una clave de fallo ausente o desconocida deberá tratarse como fallo controlado.
+Las excepciones se reservan para fallos inesperados o contratos del framework que las exigen, como la validación X509. No se lanzarán deliberadamente por datos inválidos previsibles, nulos, fechas, rangos ni reglas de negocio; se validará antes de mutar y se devolverá un estado explícito. Se prohíben catch when, capturas generales de Exception, catch vacíos y throw redundante. Un fallo irrecuperable que exija excepción deberá justificarse con el equipo.
 
-Las convenciones privadas dependen del contrato de cada capa: (1) los validadores de TLMG.Domain.Validators que devuelven ErrorKey usan string.Empty como ausencia de error; (2) los métodos Get…ErrorKey de ValidationHelper e InputValidator usan null cuando el dato es válido, y otros métodos privados pueden conservar null como ausencia de error; (3) la ausencia de datos opcionales, como sala o partida, puede representarse con null sin significar por sí sola un fallo de infraestructura; (4) los protocolos internos de notificación, como el eco del chat y MatchDelivery, conservan sus propias convenciones. Toda conversión de un resultado privado a uno público debe aplicar el contrato de §17.1.
+Ejemplo correcto (ChatValidator.TryValidateText)
 
-Los repositorios capturarán SqlException, DataException y los tipos específicos de EF aplicables, incluida EntityException, y devolverán un estado explícito de fallo de acceso. Los servicios dejarán propagar las excepciones inesperadas. En operaciones request-reply, ServiceImplementation capturará únicamente OutOfMemoryException y la convertirá en `FaultException<SystemFault>`. Una operación one-way carece de canal de respuesta para devolver ese fault. Las excepciones de comunicación se tratarán en los límites indicados en esta sección.
+`public static bool TryValidateText(string text, out string normalizedText, out string errorKey)`
 
-Las excepciones deben reservarse exclusivamente para fallos inesperados en tiempo de ejecución o condiciones excepcionales del sistema. Para la validación de formularios de usuario y entradas de datos comunes, no se deben lanzar excepciones; en su lugar, se deben utilizar valores de retorno controlados (como claves de error localizadas, objetos de resultado) para comunicar errores de entrada sin afectar el flujo de ejecución. Por su parte, los errores de programación (como violaciones de precondiciones o argumentos inválidos en métodos internos) deben señalarse mediante excepciones de la familia ArgumentException. Para consultar el modelo de centralización de validaciones de entrada, véase la sección 16 (Validación de entrada y seguridad).
+`{`
 
-Ejemplo correcto (validación de nickname sin lanzar excepción)
+    `normalizedText = null;`
 
-```c#
-public string ValidateNickname(string nickname)
-{
-    string errorKey = null;
-    if (string.IsNullOrWhiteSpace(nickname))
-    {
-        errorKey = "CreateAccount_NicknameEmptyError";
-    }
-    return errorKey;
-}
-```
+    `errorKey = ErrorKeys.Lobby.ChatEmpty;`
 
-Este ejemplo ilustra un método de validación local que utiliza null como «sin error». No describe el contrato público de OperationResult ni el convenio de los validadores de TLMG.Domain.Validators que devuelven ErrorKey, donde el éxito se representa con string.Empty (S10.2 y S16.1).
+    `bool isValid = false;`
+
+    `if (text != null)`
+
+    `{`
+
+        `string trimmedText = text.Trim(TrimmedSpace);`
+
+        `if (trimmedText.Length > ValidationRules.EmptyTextLength)`
+
+        `{`
+
+            `if (trimmedText.Length > ValidationRules.ChatMaximumMessageLengthCharacters)`
+
+            `{`
+
+                `errorKey = ErrorKeys.Lobby.ChatTooLong;`
+
+            `}`
+
+            `else if (!HasAllowedCharacters(trimmedText))`
+
+            `{`
+
+                `errorKey = ErrorKeys.Lobby.ChatCharacters;`
+
+            `}`
+
+            `else`
+
+            `{`
+
+                `normalizedText = trimmedText.Normalize(NormalizationForm.FormC);`
+
+                `errorKey = string.Empty;`
+
+                `isValid = true;`
+
+            `}`
+
+        `}`
+
+    `}`
+
+    `return isValid;`
+
+`}`
+
+El resultado explícito determina si la entrada es válida. ErrorKey se utiliza únicamente para comunicar el motivo del rechazo y localizarlo.
 
 Ejemplo incorrecto (lanzar excepción ante una entrada inválida de usuario)
 
-```c#
-public void ValidateNickname(string nickname)
-{
-    if (string.IsNullOrWhiteSpace(nickname))
-    {
-        throw new ArgumentException("El nickname no puede estar vacío.", nameof(nickname));
-    }
-}
-```
+`public void ValidateNickname(string nickname)`
 
-Los bloques catch deberán capturar el tipo de excepción más específico disponible o, para embolsar las excepciones en una categoría, se pondrá su excepción padre. No deberá usarse Exception o SystemException como captura general ni como única captura. 
+`{`
 
-Ejemplo correcto (sin catch específico, solo el padre)
+    `if (string.IsNullOrWhiteSpace(nickname))`
 
-```c#
-try
-{
-    notificationOfResult();
-}
-catch (CommunicationException communicationException)
-{
-    _log.Warn("Error de comunicación al notificar al cliente; verifique la conexión por parte del cliente.",
-        communicationException);
-}
-```
+    `{`
+
+        `throw new ArgumentException("El nickname no puede estar vacío.", nameof(nickname));`
+
+    `}`
+
+`}`
+
+Los bloques catch deberán capturar tipos específicos que la frontera responsable pueda tratar. No se emplearán Exception o SystemException como capturas generales, ni filtros catch when.
+
+Ejemplo correcto (ServiceImplementation.SafeNotify)
+
+`private void SafeNotify(Action notificationOfResult)`
+
+`{`
+
+    `try`
+
+    `{`
+
+        `notificationOfResult();`
+
+    `}`
+
+    `catch (CommunicationException communicationException)`
+
+    `{`
+
+        `_log.Warn("Error de comunicación al notificar al cliente.", communicationException);`
+
+    `}`
+
+    `catch (TimeoutException timeoutException)`
+
+    `{`
+
+        `_log.Warn("El cliente tardó demasiado en recibir la notificación.", timeoutException);`
+
+    `}`
+
+    `catch (OutOfMemoryException outOfMemoryException)`
+
+    `{`
+
+        `_log.Fatal("Memoria insuficiente en el servidor al enviar respuesta.", outOfMemoryException);`
+
+    `}`
+
+    `catch (ObjectDisposedException disposedException)`
+
+    `{`
+
+        `_log.Warn("El canal del cliente fue liberado antes de llegar la respuesta.", disposedException);`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (captura genérica dentro de la lógica, sin cascada: registra, pero ni relanza ni devuelve un resultado controlado)
 
-```c#
-try
-{
-    _emailSender.Send(playerEmail, verificationCode);
-}
-catch (Exception ex)
-{
-    _log.Error("No se pudo enviar el código.", ex);
-}
-```
+`try`
+
+`{`
+
+    `_emailSender.Send(playerEmail, verificationCode);`
+
+`}`
+
+`catch (Exception ex)`
+
+`{`
+
+    `_log.Error("No se pudo enviar el código.", ex);`
+
+`}`
 
 Los bloques catch no deberán estar vacíos; un bloque catch vacío elimina la posibilidad de que la aplicación maneje la excepción o de que cualquier otra parte del sistema la detecte, lo que equivale a ignorar silenciosamente un error.
 
-Ejemplo correcto
+Ejemplo correcto (BlockRepository.FindBlocksInvolvingUser, fragmento de captura)
 
-```c#
-try
-{
-    _emailSender.Send(playerEmail, verificationCode);
-}
-catch (SmtpException ex)
-{
-    _log.Error(string.Format("No se pudo enviar el código al jugador {0}.", playerId), ex);
-}
-```
+`catch (SqlException sqlException)`
+
+`{`
+
+    `_log.Error(`
+
+        `string.Format("Error SQL al consultar los bloqueos del jugador {0}.", userId),`
+
+        `sqlException);`
+
+`}`
 
 Ejemplo incorrecto (catch vacío)
 
-```c#
-try
-{
-    _emailSender.Send(playerEmail, verificationCode);
-}
-catch (SmtpException)
-{
-}
-```
+`try`
+
+`{`
+
+    `_emailSender.Send(playerEmail, verificationCode);`
+
+`}`
+
+`catch (SmtpException)`
+
+`{`
+
+`}`
 
 Queda prohibido capturar una excepción y retornar un valor vacío, nulo o por defecto sin haber registrado (logueado) o propagado el incidente. Silenciar el error de esta forma oculta el fallo real y obliga a depurar a ciegas en producción.
 
-Ejemplo correcto 
+Ejemplo correcto (BlockRepository.FindBlocksInvolvingUser: estado y captura)
 
-```c#
-public string SendVerificationCode(int playerId, string playerEmail, string verificationCode)
-{
-    string errorKey = null;
-    try
-    {
-        _emailSender.Send(playerEmail, verificationCode);
-    }
-    catch (SmtpException ex)
-    {
-        _log.Error(string.Format("No se pudo enviar el código al jugador {0}.", playerId), ex);
-        errorKey = "Common_EmailSendError";
-    }
-    return errorKey;
-}
-```
+`public BlockListLookup FindBlocksInvolvingUser(int userId)`
+
+`{`
+
+    `BlockListLookup blockListLookup = new BlockListLookup();`
+
+    `try`
+
+    `{`
+
+        `using (TLMG_DBEntities context = new TLMG_DBEntities())`
+
+        `{`
+
+            `IQueryable<BlockRelationship> blocksQuery =`
+
+                `from block in context.Set<Block_List>().AsNoTracking()`
+
+                `join blockedUser in context.User.AsNoTracking()`
+
+                    `on block.id_user_blocked equals blockedUser.id_user`
+
+                `where block.id_user_blocker == userId || block.id_user_blocked == userId`
+
+                `select new BlockRelationship`
+
+                `{`
+
+                    `BlockerUserId = block.id_user_blocker,`
+
+                    `BlockedUserId = block.id_user_blocked,`
+
+                    `BlockedNickname = blockedUser.nickname,`
+
+                    `BlockedAvatarKey = blockedUser.profile_image`
+
+                `};`
+
+            `blockListLookup.Relationships = blocksQuery.ToList();`
+
+            `blockListLookup.WasLookupSuccessful = true;`
+
+        `}`
+
+    `}`
+
+    `catch (SqlException sqlException)`
+
+    `{`
+
+        `_log.Error(`
+
+            `string.Format("Error SQL al consultar los bloqueos del jugador {0}.", userId),`
+
+            `sqlException);`
+
+    `}`
+
+    `catch (DataException dataException)`
+
+    `{`
+
+        `_log.Error(`
+
+            `string.Format("La base de datos falló al consultar los bloqueos del jugador {0}.", userId),`
+
+            `dataException);`
+
+    `}`
+
+    `return blockListLookup;`
+
+`}`
 
 Ejemplo incorrecto (retorna un valor por defecto sin registrar el incidente)
 
-```c#
-public string SendVerificationCode(int playerId, string playerEmail, string verificationCode)
-{
-    string errorKey = null;
-    try
-    {
-        _emailSender.Send(playerEmail, verificationCode);
-    }
-    catch (SmtpException)
-    {
-        errorKey = "Common_EmailSendError";
-    }
-    return errorKey;
-}
-```
+`public string SendVerificationCode(int playerId, string playerEmail, string verificationCode)`
 
-Cuando sea necesario relanzar una excepción capturada, deberá usarse throw sin especificar la excepción (no throw ex), para preservar la traza de pila original y no perder la información del punto donde ocurrió el error.
+`{`
 
-Ejemplo correcto
+    `string errorKey = null;`
 
-```c#
-try
-{
-    _emailSender.Send(playerEmail, verificationCode);
-}
-catch (SmtpException)
-{
-    LogSendError(playerId);
-    throw;
-}
-```
+    `try`
+
+    `{`
+
+        `_emailSender.Send(playerEmail, verificationCode);`
+
+    `}`
+
+    `catch (SmtpException)`
+
+    `{`
+
+        `errorKey = "Common_EmailSendError";`
+
+    `}`
+
+    `return errorKey;`
+
+`}`
+
+No se capturará una excepción solo para relanzarla. Cuando exista un tratamiento necesario y corresponda propagar un fallo inesperado, se preservará la traza original con throw, nunca throw ex.
+
+Preservación de la traza: si es necesario propagar tras tratar un fallo, se utiliza throw sin argumento; no se captura únicamente para relanzar.
 
 Ejemplo incorrecto
 
-```c#
-try
-{
-    _emailSender.Send(playerEmail, verificationCode);
-}
-catch (SmtpException ex)
-{
-    LogSendError(playerId);
-    throw ex;
-}
-```
+`try`
 
-La excepción que se lance deberá ser el tipo más específico (más derivado) disponible que se ajuste a la condición de error; no deberán lanzarse intencionalmente System.Exception, System.SystemException o System.NullReferenceException desde el código propio.
+`{`
 
-Ejemplo correcto
+    `_emailSender.Send(playerEmail, verificationCode);`
 
-```c#
-private const int ZeroAmount = 0;
+`}`
 
-public void AddScore(int amount)
-{
-    if (amount < ZeroAmount)
-    {
-        throw new ArgumentOutOfRangeException(nameof(amount), "El puntaje no puede ser negativo.");
-    }
-}
-```
+`catch (SmtpException ex)`
+
+`{`
+
+    `LogSendError(playerId);`
+
+    `throw ex;`
+
+`}`
+
+Solo se lanzarán excepciones exigidas por el contrato del framework o justificadas por un fallo irrecuperable. Se utilizará el tipo específico correspondiente, nunca System.Exception, SystemException o NullReferenceException deliberadas.
+
+Ejemplo correcto (PinnedCertificateValidator.Validate: contrato X509)
+
+`public override void Validate(X509Certificate2 certificate)`
+
+`{`
+
+    `string expectedHash = ConfigurationManager.AppSettings[CertificateHashSettingKey];`
+
+    `bool isValid = false;`
+
+    `if (certificate != null && !string.IsNullOrWhiteSpace(expectedHash))`
+
+    `{`
+
+        `DateTime nowUtc = DateTime.UtcNow;`
+
+        `bool isWithinValidityPeriod = nowUtc >= certificate.NotBefore.ToUniversalTime()`
+
+            `&& nowUtc <= certificate.NotAfter.ToUniversalTime();`
+
+        `string receivedHash = CalculateCertificateHash(certificate);`
+
+        `isValid = isWithinValidityPeriod`
+
+            `&& string.Equals(receivedHash, expectedHash.Trim(), StringComparison.OrdinalIgnoreCase);`
+
+    `}`
+
+    `if (!isValid)`
+
+    `{`
+
+        `throw new SecurityTokenValidationException(RejectedCertificateMessage);`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-private const int ZeroAmount = 0;
+`private const int ZeroAmount = 0;`
 
-public void AddScore(int amount)
-{
-    if (amount < ZeroAmount)
-    {
-        throw new Exception("Valor inválido.");
-    }
-}
-```
+`public void AddScore(int amount)`
+
+`{`
+
+    `if (amount < ZeroAmount)`
+
+    `{`
+
+        `throw new Exception("Valor inválido.");`
+
+    `}`
+
+`}`
 
 3. ## Manejo de logs y categorización de errores {#manejo-de-logs-y-categorización-de-errores}
 
@@ -2542,43 +2858,47 @@ Uso de log4net (ILog) en lugar de logging ad-hoc: todo mensaje de log deberá em
 
 Ejemplo correcto
 
-```c#
-public class RoundResolver
-{
-    private static readonly ILog _log = LogManager.GetLogger(typeof(RoundResolver));
+`public class RoundResolver`
 
-    public void ResolveRound()
-    {
-        _log.InfoFormat("Ronda resuelta. Jugadores activos: {0}", _activePlayerCount);
-    }
-}
-```
+`{`
+
+    `private static readonly ILog _log = LogManager.GetLogger(typeof(RoundResolver));`
+
+    `public void ResolveRound()`
+
+    `{`
+
+        `_log.InfoFormat("Ronda resuelta. Jugadores activos: {0}", _activePlayerCount);`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (logging directo, no desacoplado)
 
-```c#
-public class RoundResolver
-{
-    public void ResolveRound()
-    {
-        Console.WriteLine("Ronda resuelta. Jugadores activos: " + _activePlayerCount);
-    }
-}
-```
+`public class RoundResolver`
+
+`{`
+
+    `public void ResolveRound()`
+
+    `{`
+
+        `Console.WriteLine("Ronda resuelta. Jugadores activos: " + _activePlayerCount);`
+
+    `}`
+
+`}`
 
 Los valores variables dentro de un mensaje de log deberán insertarse utilizando marcadores posicionales numéricos ({0}, {1}) mediante los métodos Format de ILog (DebugFormat, InfoFormat, WarnFormat, ErrorFormat, FatalFormat), evitando la concatenación directa de cadenas (+) cuando esta afecte la legibilidad o rendimiento. Cuando el mensaje deba incluir una excepción, log4net no ofrece sobrecarga ...Format con excepción; en ese caso se usará \_log.Error(string.Format("…{0}…", valor), ex). Fuera de ese caso, string.Format y la interpolación no se usan en logs.
 
 Ejemplo correcto
 
-```c#
-_log.WarnFormat("La sala {0} no existe. Se ignora el mensaje.", roomCode);
-```
+`_log.WarnFormat("La sala {0} no existe. Se ignora el mensaje.", roomCode);`
 
 Ejemplo incorrecto
 
-```c#
-_log.Warn("La sala " + roomCode + " no existe. Se ignora el mensaje.");
-```
+`_log.Warn("La sala " + roomCode + " no existe. Se ignora el mensaje.");`
 
 Los mensajes del log se escriben en español y no se traducen (S10.2). Las siguientes tablas fijan qué registra hoy cada módulo y a qué nivel; un módulo nuevo se agrega a la tabla cuando empieza a registrar eventos.
 
@@ -2598,15 +2918,11 @@ Ningún mensaje de log ni traza de pila deberá incluir información confidencia
 
 Ejemplo correcto
 
-```c#
-_log.Error(string.Format("Fallo de autenticación para el jugador {0}.", playerId), ex);
-```
+`_log.Error(string.Format("Fallo de autenticación para el jugador {0}.", playerId), ex);`
 
 Ejemplo incorrecto (expone datos sensibles en el log)
 
-```c#
-_log.Error(string.Format("Fallo de autenticación. Password: {0}.", password), ex);
-```
+`_log.Error(string.Format("Fallo de autenticación. Password: {0}.", password), ex);`
 
 **Niveles de log (log4net)**
 
@@ -2625,23 +2941,27 @@ Nivel más detallado. Dado que log4net no incluye un nivel nativo Trace en su in
 
 Ejemplo correcto
 
-```c#
-public void ResolveRound(int roundNumber)
-{
-    _log.DebugFormat("Iniciando resolución de la ronda {0}.", roundNumber);
-    _log.DebugFormat("Resolución de la ronda {0} finalizada. Puntajes calculados: {1}.", roundNumber, scoreCount);
-}
-```
+`public void ResolveRound(int roundNumber)`
+
+`{`
+
+    `_log.DebugFormat("Iniciando resolución de la ronda {0}.", roundNumber);`
+
+    `_log.DebugFormat("Resolución de la ronda {0} finalizada. Puntajes calculados: {1}.", roundNumber, scoreCount);`
+
+`}`
 
 Ejemplo incorrecto (Trace dentro de un temporizador, en cada tick)
 
-```c#
-private void OnTimerTick(object sender, EventArgs eventArguments)
-{
-    _log.DebugFormat("Tick ejecutado: {0}.", _tickCount);
-    ProcessTick();
-}
-```
+`private void OnTimerTick(object sender, EventArgs eventArguments)`
+
+`{`
+
+    `_log.DebugFormat("Tick ejecutado: {0}.", _tickCount);`
+
+    `ProcessTick();`
+
+`}`
 
 ### *Debug* {#debug}
 
@@ -2649,22 +2969,25 @@ Información técnica útil durante el desarrollo, pero que no debe aparecer en 
 
 Ejemplo correcto
 
-```c#
-public void AddScore(int amount)
-{
-    _log.DebugFormat("AddScore llamado con amount={0}, scoreActual={1}.", amount, _score);
-    _score = Math.Min(_score + amount, MaxScore);
-}
-```
+`public void AddScore(int amount)`
+
+`{`
+
+    `_log.DebugFormat("AddScore llamado con amount={0}, scoreActual={1}.", amount, _score);`
+
+    `_score = Math.Min(_score + amount, MaxScore);`
+
+`}`
 
 Ejemplo incorrecto (un evento normal del flujo va en Information)
 
-```c#
-public void StartMatch()
-{
-    _log.Debug("El jugador inició una nueva partida.");
-}
-```
+`public void StartMatch()`
+
+`{`
+
+    `_log.Debug("El jugador inició una nueva partida.");`
+
+`}`
 
 ### *Information* {#information}
 
@@ -2672,22 +2995,25 @@ Eventos normales del funcionamiento del juego, útiles para confirmar que un flu
 
 Ejemplo correcto
 
-```c#
-public void RegisterPlayer(string nickname, string email, string password)
-{
-    _log.InfoFormat("Jugador {0} registrado correctamente.", nickname);
-}
-```
+`public void RegisterPlayer(string nickname, string email, string password)`
+
+`{`
+
+    `_log.InfoFormat("Jugador {0} registrado correctamente.", nickname);`
+
+`}`
 
 Ejemplo incorrecto (Information dentro de un bucle de alta frecuencia)
 
-```c#
-foreach (Player player in _activePlayers)
-{
-    _log.InfoFormat("Actualizando el estado del jugador {0}.", player.Id);
-    player.UpdateState();
-}
-```
+`foreach (Player player in _activePlayers)`
+
+`{`
+
+    `_log.InfoFormat("Actualizando el estado del jugador {0}.", player.Id);`
+
+    `player.UpdateState();`
+
+`}`
 
 ### *Warning* {#warning}
 
@@ -2695,37 +3021,55 @@ Situaciones anómalas o condiciones inesperadas pero recuperables, para las cual
 
 Ejemplo correcto
 
-```c#
-public Card GetNextCard()
-{
-    Card nextCard;
-    if (_deck.Count == ZeroCardCount)
-    {
-        _log.Warn("El mazo está agotado. Se reconstruye con las cartas descartadas.");
-        nextCard = RebuildDeck();
-    }
-    else
-    {
-        nextCard = _deck.Pop();
-    }
-    return nextCard;
-}
-```
+`public Card GetNextCard()`
+
+`{`
+
+    `Card nextCard;`
+
+    `if (_deck.Count == ZeroCardCount)`
+
+    `{`
+
+        `_log.Warn("El mazo está agotado. Se reconstruye con las cartas descartadas.");`
+
+        `nextCard = RebuildDeck();`
+
+    `}`
+
+    `else`
+
+    `{`
+
+        `nextCard = _deck.Pop();`
+
+    `}`
+
+    `return nextCard;`
+
+`}`
 
 Ejemplo incorrecto (la operación se cancela: es un Error, no un Warning)
 
-```c#
-public Room JoinRoom(string roomCode)
-{
-    Room room = FindRoom(roomCode);
-    if (room == null)
-    {
-        _log.Warn("La sala no existe. Se cancela el ingreso.");
-        throw new RoomNotFoundException(roomCode);
-    }
-    return room;
-}
-```
+`public Room JoinRoom(string roomCode)`
+
+`{`
+
+    `Room room = FindRoom(roomCode);`
+
+    `if (room == null)`
+
+    `{`
+
+        `_log.Warn("La sala no existe. Se cancela el ingreso.");`
+
+        `throw new RoomNotFoundException(roomCode);`
+
+    `}`
+
+    `return room;`
+
+`}`
 
 ### *Error* {#error}
 
@@ -2733,31 +3077,43 @@ Un fallo concreto o excepción que impide completar la operación actual, aunque
 
 Ejemplo correcto
 
-```c#
-try
-{
-    _emailSender.Send(playerEmail, verificationCode);
-}
-catch (SmtpException ex)
-{
-    _log.Error(string.Format("No se pudo enviar el código al jugador {0}.", playerId), ex);
-    errorKey = "Common_EmailSendError";
-}
-```
+`try`
+
+`{`
+
+    `_emailSender.Send(playerEmail, verificationCode);`
+
+`}`
+
+`catch (SmtpException ex)`
+
+`{`
+
+    `_log.Error(string.Format("No se pudo enviar el código al jugador {0}.", playerId), ex);`
+
+    `errorKey = "Common_EmailSendError";`
+
+`}`
 
 Ejemplo incorrecto (registra el error sin la excepción, perdiendo la traza de pila)
 
-```c#
-try
-{
-    _emailSender.Send(playerEmail, verificationCode);
-}
-catch (SmtpException)
-{
-    _log.Error("No se pudo enviar el código.");
-    errorKey = "Common_EmailSendError";
-}
-```
+`try`
+
+`{`
+
+    `_emailSender.Send(playerEmail, verificationCode);`
+
+`}`
+
+`catch (SmtpException)`
+
+`{`
+
+    `_log.Error("No se pudo enviar el código.");`
+
+    `errorKey = "Common_EmailSendError";`
+
+`}`
 
 ### *Critical (Fatal)* {#critical-(fatal)}
 
@@ -2765,57 +3121,67 @@ Un fallo grave que compromete la estabilidad general de la aplicación o impide 
 
 Ejemplo correcto
 
-```c#
-public void StartHost()
-{
-    try
-    {
-        _serviceHost.Open();
-    }
-    catch (CommunicationException ex)
-    {
-        _log.Fatal("No se pudo abrir el ServiceHost. El servidor no puede iniciar.", ex);
-        throw;
-    }
-}
-```
+`public void StartHost()`
+
+`{`
+
+    `try`
+
+    `{`
+
+        `_serviceHost.Open();`
+
+    `}`
+
+    `catch (CommunicationException ex)`
+
+    `{`
+
+        `_log.Fatal("No se pudo abrir el ServiceHost. El servidor no puede iniciar.", ex);`
+
+        `throw;`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (Fatal usado para un evento recuperable)
 
-```c#
-_log.Fatal("El mazo está vacío.");
-```
+`_log.Fatal("El mazo está vacío.");`
 
 4. ## Prohibición de números mágicos {#prohibición-de-números-mágicos}
-
-**Alcance de las constantes.** Solo deberá compartirse cuando represente la misma regla. Dos límites numéricamente iguales pueden cambiar por motivos distintos y requieren nombres independientes. Evitar constantes artificiales para literales evidentes sin semántica de negocio, respetando las reglas específicas de consultas (§9.8) y pruebas (§15.3). Reutilizar constantes, políticas, validadores y recursos localizados existentes.
 
 Los literales numéricos que representen un valor de negocio o de configuración del juego no deberán usarse directamente en expresiones; deberán declararse como const o static readonly siguiendo los criterios de elección y convención de nombrado definidos en la sección 3.4.
 
 Ejemplo correcto
 
-```c#
-private const int HeartbeatIntervalSeconds = 3;
-private const int MaxLoginAttempts = 3;
+`private const int HeartbeatIntervalSeconds = 3;`
 
-public void StartSession()
-{
-    _remainingAttempts = MaxLoginAttempts;
-    _heartbeatTimer.Interval = TimeSpan.FromSeconds(HeartbeatIntervalSeconds);
-}
-```
+`private const int MaxLoginAttempts = 3;`
+
+`public void StartSession()`
+
+`{`
+
+    `_remainingAttempts = MaxLoginAttempts;`
+
+    `_heartbeatTimer.Interval = TimeSpan.FromSeconds(HeartbeatIntervalSeconds);`
+
+`}`
 
 Ejemplo incorrecto (números sin nombre ni contexto)
 
-```c#
-public void StartSession()
-{
-    _remainingAttempts = 3;
-    _heartbeatTimer.Interval = TimeSpan.FromSeconds(3);
-}
-```
+`public void StartSession()`
 
-### ***Temporizadores del sistema*** {#temporizadores-del-sistema}
+`{`
+
+    `_remainingAttempts = 3;`
+
+    `_heartbeatTimer.Interval = TimeSpan.FromSeconds(3);`
+
+`}`
+
+### *Temporizadores del sistema* {#temporizadores-del-sistema}
 
 Los temporizadores del sistema deberán declararse como constantes siguiendo las convenciones de nombrado del proyecto (incorporando la unidad de tiempo en el propio identificador):
 
@@ -2837,125 +3203,161 @@ Alcance de las constantes. Una constante que usa una sola clase se declara en es
 
 5. ## Límite de operadores por expresión {#límite-de-operadores-por-expresión}
 
-Una expresión condicional no deberá contener más de tres operadores lógicos o de comparación en la misma condición; cuando se supere ese límite, la condición deberá extraerse a una variable booleana con nombre descriptivo.
+Una expresión condicional, incluida la asignación a un booleano, no deberá contener más de tres operadores lógicos o de comparación (por ejemplo !, &&, ||, ==, != y relacionales). Si se supera el límite, se extraerán condiciones descriptivas o métodos cohesivos, preservando el cortocircuito y las precondiciones.
 
-Ejemplo correcto
+Ejemplo correcto (HeartbeatMonitor.IsExpectedHeartbeatEcho)
 
-```c#
-bool canJoinRoom = isRoomOpen && hasFreeSeat && !isMatchStarted;
-if (canJoinRoom)
-{
-    JoinRoom();
-}
-```
+`private bool IsExpectedHeartbeatEcho(IHeartbeatCallback callback, int sequence, long now)`
+
+`{`
+
+    `bool isMatchingSequence = callback != null && IsPendingSequence(callback, sequence);`
+
+    `bool isWithinDeadline = callback != null && IsBeforeHeartbeatDue(callback, now);`
+
+    `bool isExpected = isMatchingSequence && isWithinDeadline && _isKnownCallback(callback);`
+
+    `return isExpected;`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-if (isRoomOpen && hasFreeSeat && !isMatchStarted && playerRole == PlayerRole.Registered)
-{
-    JoinRoom();
-}
-```
+`if (isRoomOpen && hasFreeSeat && !isMatchStarted && playerRole == PlayerRole.Registered)`
+
+`{`
+
+    `JoinRoom();`
+
+`}`
 
 6. ## Complejidad ciclomática máxima {#complejidad-ciclomática-máxima}
 
-**Complejidad.** Máximo 10 por método. Evaluar también el flujo de un accesor con lógica propia.
+Complejidad: máximo obligatorio de 10 por método, incluidos accesores con lógica propia. Se verificará con las métricas de Visual Studio, incluyendo la complejidad de funciones locales cuando la herramienta la atribuya al método contenedor. Firmas: máximo tres parámetros según S3.7; constructores exceptuados. Interfaz o contrato: hasta diez operaciones públicas incluyendo heredadas sin duplicar; propiedades, eventos y privados no cuentan. Nueve métodos por clase son una señal de revisión estructural; se cuentan sobrecargas y todas las partes de una clase parcial, excluyendo constructores, accesores, miembros generados y operaciones WCF exigidas en ServiceImplementation. Se extraerán responsabilidades coherentes, sin clases artificiales. Caso particular: IFriendsManagerCallback combina siete operaciones de amistad, tres de invitaciones y FriendsHeartbeatEcho. El caso residual de once operaciones se documenta por cohesión del canal dúplex y compatibilidad de contratos y proxy; requiere ratificación del equipo como excepción específica. El límite general obligatorio se mantiene en diez.
 
-**Tamaño.** Máximo tres parámetros por método, salvo constructores. Cada interfaz o contrato admite hasta diez operaciones públicas, incluyendo las heredadas sin duplicarlas. Cada sobrecarga distinta cuenta como una operación. Se excluyen propiedades, eventos y miembros privados de este límite.
+Ejemplo correcto (FinalStandings.CalculatePoints)
 
-En clases, nueve métodos constituyen una señal de revisión estructural. Contar las sobrecargas y sumar todas las partes de una clase parcial. Excluir constructores y accesores y, en ServiceImplementation, las implementaciones de operaciones exigidas por los contratos WCF de §3.10. Si una responsabilidad coherente justifica superar la referencia, documentar el caso y acordar su interpretación con el equipo. Evitar clases artificiales o divisiones parciales para alterar el recuento. Excluir miembros generados según §1.3. Mantener las excepciones previamente acordadas para out dentro de su alcance original. Un exceso de parámetros no autoriza una excepción nueva.
+`public static (FinalStandingsStatus Status, int Points) CalculatePoints(int position,`
 
-**C04 — Excepción propuesta, pendiente de ratificación por el equipo.** La regla general de diez operaciones públicas por contrato incluye las heredadas sin duplicarlas. Se propone admitir once exclusivamente en `IFriendsManagerCallback`. Las siete operaciones de amistad y las tres de invitaciones ya se declaran por separado en `IFriendshipManagerCallback` e `IRoomInvitationManagerCallback`. La undécima, `FriendsHeartbeatEcho`, supervisa el canal dúplex que comparten. Mantener la composición respeta el acuerdo de congelar los contratos públicos y el proxy después de su integración.
+    `int countedPlayerCount, MatchModeRules modeRules)`
 
-**Diseño.** Aplicar SRP, ISP, DRY y KISS. Extraer una responsabilidad identificable o reutilizar una existente. Evitar clases artificiales, abstracciones sin consumidor, dependencias innecesarias y traslados arbitrarios a Helpers para ajustar una cifra.
+`{`
 
-Cuando un método supere el umbral de complejidad, deberá refactorizar extrayendo lógica a métodos privados con nombres descriptivos.
+    `FinalStandingsStatus status = ValidatePointsArguments(position, countedPlayerCount, modeRules);`
 
-Ejemplo correcto
+    `int points = MinimumPoints;`
 
-```c#
-public void ResolveRound(Round round)
-{
-    if (CanResolve(round))
-    {
-        int score = CalculateScore(round);
-        ApplyScore(round, score);
-    }
-}
+    `if (status == FinalStandingsStatus.Calculated)`
 
-private bool CanResolve(Round round)
-{
-    bool canResolve = round.IsOpen && round.HasAllBids;
-    return canResolve;
-}
+    `{`
 
-private int CalculateScore(Round round)
-{
-    int totalScore = round.BaseScore * round.Multiplier;
-    return totalScore;
-}
+        `int bonusPoints = SelectBonusPoints(modeRules, position == FirstPosition);`
 
-private void ApplyScore(Round round, int score)
-{
-    round.Winner.AddScore(score);
-}
-```
+        `points = AddBasePoints(position, countedPlayerCount, bonusPoints);`
+
+    `}`
+
+    `return (status, points);`
+
+`}`
 
 Ejemplo incorrecto (complejidad 11: supera el umbral de 10\)
 
-```c#
-public int ProcessEvaluation(int[] values, int processType, bool isBonusRound)
-{
-    int totalScore = 0;
-    if (processType == PrimaryType)
-    {
-        totalScore += BaseBonus;
-    }
-    else if (processType == SecondaryType)
-    {
-        totalScore += ExtendedBonus;
-    }
-    else if (processType == TertiaryType)
-    {
-        totalScore += SpecialBonus;
-    }
-    else
-    {
-        totalScore += DefaultBonus;
-    }
-    foreach (int value in values)
-    {
-        if (value > UpperThreshold && isBonusRound)
-        {
-            totalScore += AdjustmentUnit;
-        }
-        else if (value < LowerLimit)
-        {
-            totalScore -= AdjustmentUnit;
-        }
-        switch (value)
-        {
-            case HalfScale:
-                totalScore += SmallReward;
-                break;
-            case HighScale:
-                totalScore += LargeReward;
-                break;
-            case QuarterScale:
-                totalScore += TinyReward;
-                break;
-            default:
-                break;
-        }
-    }
-    return totalScore;
-}
-```
+`public int ProcessEvaluation(int[] values, int processType, bool isBonusRound)`
+
+`{`
+
+    `int totalScore = 0;`
+
+    `if (processType == PrimaryType)`
+
+    `{`
+
+        `totalScore += BaseBonus;`
+
+    `}`
+
+    `else if (processType == SecondaryType)`
+
+    `{`
+
+        `totalScore += ExtendedBonus;`
+
+    `}`
+
+    `else if (processType == TertiaryType)`
+
+    `{`
+
+        `totalScore += SpecialBonus;`
+
+    `}`
+
+    `else`
+
+    `{`
+
+        `totalScore += DefaultBonus;`
+
+    `}`
+
+    `foreach (int value in values)`
+
+    `{`
+
+        `if (value > UpperThreshold && isBonusRound)`
+
+        `{`
+
+            `totalScore += AdjustmentUnit;`
+
+        `}`
+
+        `else if (value < LowerLimit)`
+
+        `{`
+
+            `totalScore -= AdjustmentUnit;`
+
+        `}`
+
+        `switch (value)`
+
+        `{`
+
+            `case HalfScale:`
+
+                `totalScore += SmallReward;`
+
+                `break;`
+
+            `case HighScale:`
+
+                `totalScore += LargeReward;`
+
+                `break;`
+
+            `case QuarterScale:`
+
+                `totalScore += TinyReward;`
+
+                `break;`
+
+            `default:`
+
+                `break;`
+
+        `}`
+
+    `}`
+
+    `return totalScore;`
+
+`}`
 
 7. ## Uso de nullable reference types / manejo de nulos {#uso-de-nullable-reference-types-/-manejo-de-nulos}
 
-Dado que el proyecto utiliza la versión de C\# 7.3, la característica de tipado de referencias nulas (Nullable Reference Types) no se encuentra disponible. Por lo tanto, el manejo de nulos se realizará mediante verificaciones tradicionales (por ejemplo, \!= null). Los métodos que puedan devolver null deberán documentarlo explícitamente en su comentario XML mediante la etiqueta \<returns\>.
+C\# 7.3 no dispone de Nullable Reference Types. Se emplearán comprobaciones de null para ausencia legítima, datos opcionales o defensa justificada, nunca para inferir éxito. Las consultas exitosas sin elementos devuelven colecciones vacías; los fallos requieren estados explícitos. Los resultados se inicializan en fallo y se marcan exitosos cuando se confirma la operación. Para validaciones o escrituras con dos resultados se usa bool o Try; para distinguir ausencia, rechazo y fallo de datos se usa un estado explícito. Cuando además se necesita devolver datos, se reutiliza un resultado o modelo existente, o una tupla nombrada cuando corresponda. Ejemplo: SavePendingRegistration devuelve bool y asigna PendingId en PendingRegistrationRecord únicamente al confirmar la escritura. Un identificador nullable o HasValue no sustituye al resultado explícito; sí puede formar parte de la validación de los datos recibidos de SQL. Se mantiene OperationResult para los contratos WCF que lo utilizan.
 
 8. ## Uso de propiedades vs campos públicos {#uso-de-propiedades-vs-campos-públicos}
 
@@ -2963,137 +3365,158 @@ Los campos de instancia no deberán ser públicos ni protegidos; deberán ser pr
 
 Ejemplo correcto
 
-```c#
-public class Player
-{
-    private int _score;
+`public class Player`
 
-    public int Score => _score;
-}
-```
+`{`
+
+    `private int _score;`
+
+    `public int Score => _score;`
+
+`}`
 
 Ejemplo incorrecto (campo público)
 
-```c#
-public class Player
-{
-    public int score;
-}
-```
+`public class Player`
+
+`{`
+
+    `public int score;`
+
+`}`
 
 Las propiedades no deberán ser de solo escritura (únicamente set sin get); tampoco deberán tener el setter con mayor accesibilidad que el getter; si el getter de una propiedad no puede proveerse, la funcionalidad debe implementarse como método en su lugar.
 
 Ejemplo correcto
 
-```c#
-public int Score { get; private set; }
-```
+`public int Score { get; private set; }`
 
 Ejemplo incorrecto (el getter es menos accesible que el setter)
 
-```c#
-public int Score { protected get; set; }
-```
+`public int Score { protected get; set; }`
 
 9. ## Principios de Código y Diseño {#principios-de-código-y-diseño}
 
-Principio de responsabilidad única (SRP): cada método y cada clase deberán tener una única responsabilidad claramente definida. Un método se considera de tamaño adecuado cuando no supera las 40 líneas de código (sin contar llaves ni líneas en blanco); al superarlas, deberá evaluarse dividirlo en métodos privados con nombres descriptivos.
+Principio de responsabilidad única (SRP): cada método y cada clase deberán tener una única responsabilidad claramente definida. Las 40 líneas de código por método (sin contar llaves ni líneas en blanco) son una señal de revisión estructural, al igual que los nueve métodos por clase (S10.6), no un permiso para superar los límites obligatorios ni una orden de división mecánica. Al superarlas se evalúa la cohesión y se documenta el criterio si se conserva el método. Se aplicarán SOLID, KISS, DRY y YAGNI: reutilizar responsabilidades existentes, evitar estados duplicados y no crear abstracciones sin necesidad demostrada.
 
-Ejemplo correcto (responsabilidad única, método corto)
+Ejemplo correcto (DialogManager.Confirm)
 
-```c#
-public void RegisterPlayer(string nickname, string email, string password)
-{
-    string passwordHash = HashPassword(password);
-    _playerRepository.CreatePlayer(nickname, email, passwordHash);
-    _log.InfoFormat("Jugador {0} registrado correctamente.", nickname);
-}
-```
+`public bool Confirm(string messageKey, string titleKey)`
+
+`{`
+
+    `bool hasConfirmed = ConfirmWithResult(messageKey, titleKey) == DialogResult.Yes;`
+
+    `return hasConfirmed;`
+
+`}`
 
 Ejemplo incorrecto (una clase con varias responsabilidades)
 
-```c#
-public class PlayerManager
-{
-    private int _score;
-    private string _connectionString = "server=db;database=game;";
+`public class PlayerManager`
 
-    public void AddScore(int amount)
-    {
-        _score += amount;
-    }
+`{`
 
-    public void SaveToDatabase()
-    {
-    }
+    `private int _score;`
 
-    public void DrawScoreBar()
-    {
-    }
-}
-```
+    `private string _connectionString = "server=db;database=game;";`
+
+    `public void AddScore(int amount)`
+
+    `{`
+
+        `_score += amount;`
+
+    `}`
+
+    `public void SaveToDatabase()`
+
+    `{`
+
+    `}`
+
+    `public void DrawScoreBar()`
+
+    `{`
+
+    `}`
+
+`}`
 
 Lo que solo usa su propia clase (campos, propiedades y métodos) se declara private. Los tipos (clases, interfaces, enumeraciones) y los miembros que usan otras clases pueden ser public o internal: se prefiere internal cuando solo se usan dentro de su proyecto, y public cuando los consume otro proyecto, el framework (WCF, XAML, Entity Framework) o un proyecto de pruebas.
 
 Casos particulares de accesibilidad (D-32): 
 
-* Clases parciales XAML: Las clases parciales de la interfaz de usuario generadas por WPF se mantienen public, que es el modificador con el que WPF genera su parte de marcado.
-
+* Clases parciales XAML: Las clases parciales de la interfaz de usuario generadas por WPF se mantienen public, que es el modificador con el que WPF genera su parte de marcado.  
 * Miembros de clases privadas anidadas: Los miembros de una clase anidada con visibilidad privada pueden declararse public o internal dentro de esa clase anidada, dado que el alcance de acceso ya está restringido externamente por el nivel privado de la clase contenedora.
 
 Ejemplo correcto
 
-```c#
-private void ValidateInput(string input)
-{
-}
+`private void ValidateInput(string input)`
 
-internal class InvitationCodeParser
-{
-}
-```
+`{`
+
+`}`
+
+`internal class InvitationCodeParser`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public void ValidateInput(string input)
-{
-}
-```
+`public void ValidateInput(string input)`
+
+`{`
+
+`}`
 
 Principio de simplicidad (KISS; D-31): se debe favorecer la solución más simple y directa que resuelva el problema sin introducir abstracciones innecesarias, patrones complejos o sobreingeniería antes de que la necesidad real exista.
 
 Ejemplo correcto (solución directa y legible)
 
-```c#
-public class RoundScoreCalculator
-{
-    public int CalculateScore(int cardsWon, int multiplier)
-    {
-        int totalScore = cardsWon * multiplier;
-        return totalScore;
-    }
-}
-```
+`public class RoundScoreCalculator`
+
+`{`
+
+    `public int CalculateScore(int cardsWon, int multiplier)`
+
+    `{`
+
+        `int totalScore = cardsWon * multiplier;`
+
+        `return totalScore;`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (sobreingeniería e interfaces innecesarias para una operación simple)
 
-```c#
-public interface IScoreCalculationStrategy
-{
-    int Execute(int value, int factor);
-}
+`public interface IScoreCalculationStrategy`
 
-public class MultiplicationScoreStrategy : IScoreCalculationStrategy
-{
-    public int Execute(int value, int factor) => value * factor;
-}
+`{`
 
-public class ScoreCalculatorFactory
-{
-    public static IScoreCalculationStrategy CreateDefaultStrategy() => new MultiplicationScoreStrategy();
-}
-```
+    `int Execute(int value, int factor);`
+
+`}`
+
+`public class MultiplicationScoreStrategy : IScoreCalculationStrategy`
+
+`{`
+
+    `public int Execute(int value, int factor) => value * factor;`
+
+`}`
+
+`public class ScoreCalculatorFactory`
+
+`{`
+
+    `public static IScoreCalculationStrategy CreateDefaultStrategy() => new MultiplicationScoreStrategy();`
+
+`}`
 
 11. # Comunicación en tiempo real y rendimiento {#comunicación-en-tiempo-real-y-rendimiento}
 
@@ -3103,66 +3526,79 @@ El objetivo principal de esta sección es garantizar que la comunicación en tie
 
 Para la comunicación cliente-servidor mediante WCF, se deben preferir operaciones síncronas o de solicitud-respuesta (request-response) únicamente cuando se requiera un valor de retorno o confirmación inmediata. En contratos dúplex para notificaciones del servidor hacia los clientes, las operaciones de callback deben declararse obligatoriamente con IsOneWay \= true para evitar bloqueos en el hilo de ejecución del servidor y garantizar la fluidez de la partida. Del mismo modo, toda operación del contrato de servicio que entregue su resultado por callback se declara con IsOneWay \= true.
 
-Ejemplo correcto de contrato de callback dúplex
+Ejemplo correcto de contrato de callback dúplex (IFriendsManagerCallback)
 
-```c#
-[OperationContract(IsOneWay = true)]
-void SendMessage(string message);
-```
+`[OperationContract(IsOneWay = true)]`
+
+`void FriendsHeartbeatEcho(int sequence, OperationResult heartbeatResult);`
 
 Ejemplo incorrecto (operación de un contrato dúplex que espera respuesta en lugar de recibirla por callback)
 
-```c#
-[OperationContract(IsOneWay = false)]
-string SendMessageAndBlock(string message);
-```
+`[OperationContract(IsOneWay = false)]`
+
+`string SendMessageAndBlock(string message);`
 
 Toda recepción de eventos o notificaciones del servidor enviadas a través del canal de callback de WCF (netTcpBinding dúplex) deberá procesarse en la vista o cliente mediante delegados e invocación explícita al hilo de la interfaz de usuario cuando se requiera actualizar elementos XAML, evitando acceder a controles visuales directamente desde el hilo del callback.
 
-Ejemplo correcto
+Ejemplo correcto (retrollamada nombrada, patrón de Dispatcher; ilustrativo)
 
-```c#
-public void OnMessageReceived(string message)
-{
-    Dispatcher.BeginInvoke(new Action(() => AppendChatMessage(message)));
-}
-```
+`public void OnMessageReceived(string message)`
+
+`{`
+
+    `Dispatcher.BeginInvoke(new Action(AppendMessage));`
+
+    `void AppendMessage()`
+
+    `{`
+
+        `AppendChatMessage(message);`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public void OnMessageReceived(string message)
-{
-    txtChatHistory.Text += message + "\n";
-}
-```
+`public void OnMessageReceived(string message)`
+
+`{`
+
+    `txtChatHistory.Text += message + "\n";`
+
+`}`
 
 Los temporizadores periódicos utilizados para actualizar la interfaz gráfica o controlar la lógica de tiempo del juego deberán implementarse utilizando la clase DispatcherTimer de WPF, configurando su intervalo mediante la propiedad Interval y suscribiendo manejadores al evento Tick.
 
 Ejemplo correcto
 
-```c#
-private DispatcherTimer _gameTimer;
+`private DispatcherTimer _gameTimer;`
 
-public void InitializeTimer()
-{
-    _gameTimer = new DispatcherTimer();
-    _gameTimer.Interval = TimeSpan.FromSeconds(TimerIntervalSeconds);
-    _gameTimer.Tick += OnGameTimerTick;
-    _gameTimer.Start();
-}
-```
+`public void InitializeTimer()`
+
+`{`
+
+    `_gameTimer = new DispatcherTimer();`
+
+    `_gameTimer.Interval = TimeSpan.FromSeconds(TimerIntervalSeconds);`
+
+    `_gameTimer.Tick += OnGameTimerTick;`
+
+    `_gameTimer.Start();`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-private System.Threading.Timer _threadTimer;
+`private System.Threading.Timer _threadTimer;`
 
-public void InitializeTimer()
-{
-    _threadTimer = new System.Threading.Timer(OnTimerCallback, null, 0, 1000);
-}
-```
+`public void InitializeTimer()`
+
+`{`
+
+    `_threadTimer = new System.Threading.Timer(OnTimerCallback, null, 0, 1000);`
+
+`}`
 
 En TLMG no se crean ni se administran hilos propios, ni en el cliente ni en el servidor. La concurrencia la aporta el propio WCF, que atiende cada sesión en hilos de su runtime, y la interfaz se mantiene fluida con callbacks IsOneWay, tiempos límite del binding y DispatcherTimer. Esta restricción proviene de la indicación del curso y se refleja en las decisiones de arquitectura del proyecto (D-27, ADR-03 y ADR-05). Por ello queda prohibido el uso de los elementos de la siguiente tabla.
 
@@ -3173,13 +3609,13 @@ En TLMG no se crean ni se administran hilos propios, ni en el cliente ni en el s
 | async y await (incluidos async void y AsyncRelayCommand) | Igual que Task | RelayCommand síncrono con método con nombre |
 | BackgroundWorker | Ejecuta el trabajo en un hilo de fondo | Callback IsOneWay |
 | System.Threading.Timer y System.Timers.Timer | Disparan en hilos del ThreadPool, no en el de la interfaz | DispatcherTimer |
-| lock, SemaphoreSlim, Interlocked | Solo se justifican con estado compartido entre sesiones en el servidor | Requieren aprobación previa y justificación técnica documentada |
+| lock, SemaphoreSlim, Interlocked | Solo se justifican con estado compartido entre sesiones en el servidor | Requieren autorización del encargado y justificación documentada |
 
-El servidor no usa temporizadores propios: guarda cada plazo como hora límite en UTC y lo revisa con su propio reloj cuando llega un latido (S10.4; D-54). El cliente muestra la cuenta regresiva con DispatcherTimer. El registro de sesiones (SessionRegistry) es estado compartido entre las sesiones y su acceso se protege con un único lock, autorizado por el encargado (D-58). Cualquier otro uso de lock, SemaphoreSlim o Interlocked sigue requiriendo autorización. 
+El servidor no usa temporizadores propios: guarda cada plazo como hora límite en UTC y lo revisa con su propio reloj cuando llega un latido (S10.4; D-54). El cliente muestra la cuenta regresiva con DispatcherTimer. El registro de sesiones (SessionRegistry) protege el estado compartido con _sessionsLock, autorizado por el encargado (D-58). El código vigente también utiliza _matchFinalizationLock para serializar la persistencia de finalizaciones; este caso específico requiere ratificación. Cuando ambos se adquieren, se conserva el orden _matchFinalizationLock → _sessionsLock; SQL se ejecuta fuera de _sessionsLock. Cualquier otro uso de lock, SemaphoreSlim o Interlocked sigue requiriendo autorización.  El envío de una solicitud no prueba su aceptación. HeartbeatMonitor correlaciona la identidad del callback, la secuencia y el plazo; confirma únicamente un resultado exitoso. ConnectionSender y ChannelCloser centralizan envío y cierre, y RecoveryCoordinator coordina la recuperación.
 
-El lock de SessionRegistry se usa con tres reglas: 
+El candado de estado _sessionsLock de SessionRegistry se usa con tres reglas: 
 
-(1) un único objeto de candado, privado y de solo lectura, para que no pueda haber interbloqueo entre candados.
+(1) un objeto de candado privado y de solo lectura para el estado compartido; no se invierte el orden de adquisición documentado ni se añaden candados sin autorización.
 
  (2) dentro del lock no se accede a datos, no se invoca ningún callback, no se escribe en el log ni se espera nada: solo se lee o se modifica el estado en memoria.
 
@@ -3187,49 +3623,41 @@ El lock de SessionRegistry se usa con tres reglas:
 
 Ejemplo correcto (Nombres ilustrativos):
 
-```c#
-private static readonly object _sessionRegistryLock = new object();
+`private static readonly object _sessionRegistryLock = new object();`
 
-List<ILobbyManagerCallback> roomCallbacks;
-lock (_sessionRegistryLock)
-{
-    roomCallbacks = new List<ILobbyManagerCallback>(room.PlayerCallbacks);
-}
+`List<ILobbyManagerCallback> roomCallbacks;`
 
-foreach (ILobbyManagerCallback roomCallback in roomCallbacks)
-{
-    roomCallback.OnLobbyPlayersUpdated(lobbyPlayers);
-}
-```
+`lock (_sessionRegistryLock)`
 
-Ejemplo incorrecto (Nombres ilustrativos):
+`{`
 
-```c#
-private static readonly object _sessionRegistryLock = new object();
+    `roomCallbacks = new List<ILobbyManagerCallback>(room.PlayerCallbacks);`
 
-List<ILobbyManagerCallback> roomCallbacks;
-lock (_sessionRegistryLock)
-{
-    roomCallbacks = new List<ILobbyManagerCallback>(room.PlayerCallbacks);
-}
+`}`
 
-foreach (ILobbyManagerCallback roomCallback in roomCallbacks)
-{
-    roomCallback.OnLobbyPlayersUpdated(lobbyPlayers);
-}
-```
+`foreach (ILobbyManagerCallback roomCallback in roomCallbacks)`
 
-Ejemplo Ejemplo incorrecto (invoca los callbacks dentro del lock: un cliente lento detiene a todas las sesiones):
+`{`
 
-```c#
-lock (_sessionRegistryLock)
-{
-    foreach (ILobbyManagerCallback roomCallback in room.PlayerCallbacks)
-    {
-        roomCallback.OnLobbyPlayersUpdated(lobbyPlayers);
-    }
-}
-```
+    `roomCallback.OnLobbyPlayersUpdated(lobbyPlayers);`
+
+`}`
+
+Ejemplo incorrecto (invoca los callbacks dentro del lock: un cliente lento detiene a todas las sesiones):
+
+`lock (_sessionRegistryLock)`
+
+`{`
+
+    `foreach (ILobbyManagerCallback roomCallback in room.PlayerCallbacks)`
+
+    `{`
+
+        `roomCallback.OnLobbyPlayersUpdated(lobbyPlayers);`
+
+    `}`
+
+`}`
 
 Configuración actual del servicio y del canal:
 
@@ -3241,70 +3669,249 @@ Configuración actual del servicio y del canal:
 
 Ejemplo correcto (pausa con DispatcherTimer de un solo disparo)
 
-```c#
-private void ShowStatusMessage()
-{
-    lblStatusMessage.Visibility = Visibility.Visible;
-    _statusMessageTimer.Start();
-}
+`private void ShowStatusMessage()`
 
-private void OnStatusMessageTimerTick(object sender, EventArgs eventArguments)
-{
-    _statusMessageTimer.Stop();
-    lblStatusMessage.Visibility = Visibility.Collapsed;
-}
-```
+`{`
+
+    `lblStatusMessage.Visibility = Visibility.Visible;`
+
+    `_statusMessageTimer.Start();`
+
+`}`
+
+`private void OnStatusMessageTimerTick(object sender, EventArgs eventArguments)`
+
+`{`
+
+    `_statusMessageTimer.Stop();`
+
+    `lblStatusMessage.Visibility = Visibility.Collapsed;`
+
+`}`
 
 Ejemplo incorrecto (async/await y Task en código de la interfaz)
 
-```c#
-private async void ShowStatusMessage()
-{
-    lblStatusMessage.Visibility = Visibility.Visible;
-    await Task.Delay(StatusMessageDelayMilliseconds);
-    lblStatusMessage.Visibility = Visibility.Collapsed;
-}
-```
+`private async void ShowStatusMessage()`
+
+`{`
+
+    `lblStatusMessage.Visibility = Visibility.Visible;`
+
+    `await Task.Delay(StatusMessageDelayMilliseconds);`
+
+    `lblStatusMessage.Visibility = Visibility.Collapsed;`
+
+`}`
 
 Para temporizadores de un solo uso (single-shot), se deberá detener el DispatcherTimer dentro de su propio manejador del evento Tick llamando únicamente a Stop(), deteniendo así la ejecución del temporizador sin necesidad de realizar una desuscripción explícita mediante \-=.
 
 Ejemplo correcto
 
-```c#
-private void OnSingleShotTimerTick(object sender, EventArgs eventArguments)
-{
-    _singleShotTimer.Stop();
-    ExecuteDelayAction();
-}
-```
+`private void OnSingleShotTimerTick(object sender, EventArgs eventArguments)`
+
+`{`
+
+    `_singleShotTimer.Stop();`
+
+    `ExecuteDelayAction();`
+
+`}`
 
 12. # Comentarios {#comentarios}
 
     1. ## Comentarios de implementación (bloque, línea, finales) {#comentarios-de-implementación-(bloque,-línea,-finales)}
 
-El código de autoría propia deberá expresar su intención mediante los nombres y la estructura. No se añadirán comentarios privados o de implementación.
+No se escribirán comentarios de implementación de línea, bloque ni finales en código propio. Los nombres y la estructura deberán expresar la intención.
+
+Esta prohibición también se aplica a pruebas y XAML propios; no se editará código generado.
+
+Ejemplo correcto (DialogManager.Confirm)
+
+`public bool Confirm(string messageKey, string titleKey)`
+
+`{`
+
+    `bool hasConfirmed = ConfirmWithResult(messageKey, titleKey) == DialogResult.Yes;`
+
+    `return hasConfirmed;`
+
+`}`
+
+Ejemplo incorrecto (comentario al final de la línea de código)
+
+`_graceSecondsLeft = PlayerReconnectGraceSeconds; // Restarts the grace window timer` 
+
+Ejemplo incorrecto (comentario de implementación, independientemente de su formato)
+
+`//calculates the final score by applying the round multiplier` 
+
+`int finalScore = baseScore * roundMultiplier;`
+
+La documentación XML se reserva a los contratos públicos explícitos entre componentes, no a clases concretas de implementación (S12.2).
+
+Ejemplo correcto (IFriendsManagerCallback.FriendsHeartbeatEcho)
+
+`/// <summary>Acknowledges a pulse or reports an invalid session using an explicit result.</summary>`
+
+`/// <param name="sequence">Sequence of the pulse being acknowledged.</param>`
+
+`/// <param name="heartbeatResult">Explicit acceptance or failure of the pulse.</param>`
+
+`[OperationContract(IsOneWay = true)]`
+
+`void FriendsHeartbeatEcho(int sequence, OperationResult heartbeatResult);`
+
+Ejemplo incorrecto (comentario de implementación en un método concreto)
+
+`// Suma puntos al jugador y actualiza su puntaje.`
+
+`public void AddScore(int scoreAmount)`
+
+`{`
+
+`}`
 
 2. ## Comentarios de documentación (XML, doc comments) {#comentarios-de-documentación-(xml,-doc-comments)}
 
-Los contratos públicos entre componentes se documentarán en inglés mediante XML bien formado, inmediatamente antes del tipo o miembro. La documentación deberá explicar el propósito, las garantías y las restricciones que necesita conocer quien consume el contrato. No se duplicará en implementaciones concretas ni se utilizará `<inheritdoc/>`. Los constructores XAML triviales quedan exentos (D-36).
+Solo los contratos públicos entre componentes (WCF, interfaces de repositorios y servicios, DataContracts expuestos) se documentarán en inglés con XML bien formado inmediatamente antes del tipo o miembro. Se explicarán propósito, garantías y restricciones, no el cómo; no se duplicará documentación en implementaciones concretas ni se utilizará inheritdoc.
 
-Cada comentario comenzará con `///` e incluirá `<summary>`. Cada parámetro tendrá una etiqueta `<param>` cuyo atributo `name` coincida con el identificador de la firma. Para los métodos que devuelven un valor se incluirá `<returns>`.
+Ejemplo correcto (IFriendsManagerCallback.FriendsHeartbeatEcho)
 
-Ejemplo de documentación de un contrato:
+`/// <summary>Acknowledges a pulse or reports an invalid session using an explicit result.</summary>`
 
-```c#
-public interface IPlayerLookup
-{
-    /// <summary>Determines whether a player is present in the current lookup.</summary>
-    /// <param name="playerId">Identifier of the player to locate.</param>
-    /// <returns>True if the lookup contains the specified player.</returns>
-    bool ContainsPlayer(int playerId);
-}
-```
+`/// <param name="sequence">Sequence of the pulse being acknowledged.</param>`
+
+`/// <param name="heartbeatResult">Explicit acceptance or failure of the pulse.</param>`
+
+`[OperationContract(IsOneWay = true)]`
+
+`void FriendsHeartbeatEcho(int sequence, OperationResult heartbeatResult);`
+
+Ejemplo incorrecto (el comentario no precede inmediatamente al miembro que describe)
+
+`/// <summary>`
+
+`///Calculates the final score of the round.` 
+
+`/// </summary>`
+
+`private int _roundNumber;`
+
+`public int CalculateScore(int baseScore)`
+
+`{`
+
+    `int finalScore = baseScore;`
+
+    `return finalScore;`
+
+`}`
+
+El contenido del comentario de documentación deberá ser XML bien formado; si no lo es, el compilador genera una advertencia y el archivo de documentación resultante contendrá una nota indicando que se encontró un error.
+
+Ejemplo correcto (OperationResult.IsSuccess)
+
+`/// <summary>Indicates whether the operation was accepted.</summary>`
+
+`[DataMember]`
+
+`public bool IsSuccess { get; set; }`
+
+Ejemplo incorrecto (XML mal formado: falta la etiqueta de cierre)
+
+`/// <summary>Suma puntos al jugador`
+
+`public void AddScore(int amount)`
+
+`{`
+
+`}`
+
+Todo miembro documentado deberá incluir, como mínimo, la etiqueta \<summary\>, que describe de forma general el propósito del tipo o miembro y es la que se muestra en herramientas como IntelliSense.
+
+Ejemplo correcto (PasswordChange, contrato de datos)
+
+`/// <summary>`
+
+`/// Groups the data of a password change so the contract stays under three parameters and the session, not a`
+
+`/// client-supplied user id, identifies the owner.`
+
+`/// </summary>`
+
+`[DataContract]`
+
+`public class PasswordChange`
+
+`{`
+
+    `[DataMember]`
+
+    `public string SessionToken { get; set; }`
+
+    `[DataMember]`
+
+    `public string CurrentPassword { get; set; }`
+
+    `[DataMember]`
+
+    `public string NewPassword { get; set; }`
+
+`}`
+
+Ejemplo incorrecto (sin etiqueta `<summary>)`
+
+`public class PlayerHand`
+
+`{`
+
+`}`
+
+Cuando un método documentado tenga parámetros, cada uno deberá describirse mediante una etiqueta \<param\> independiente, cuyo atributo name debe coincidir exactamente con el nombre del parámetro en la firma del método; si un parámetro no se documenta, o el nombre no coincide, el compilador emite una advertencia.
+
+Ejemplo correcto (IFriendsManagerCallback.FriendsHeartbeatEcho)
+
+`/// <summary>Acknowledges a pulse or reports an invalid session using an explicit result.</summary>`
+
+`/// <param name="sequence">Sequence of the pulse being acknowledged.</param>`
+
+`/// <param name="heartbeatResult">Explicit acceptance or failure of the pulse.</param>`
+
+`[OperationContract(IsOneWay = true)]`
+
+`void FriendsHeartbeatEcho(int sequence, OperationResult heartbeatResult);`
+
+Ejemplo incorrecto (el nombre en `<param>` no coincide con la firma del método)
+
+`/// <summary>Adds points to a specific player.</summary>`
+
+`/// <param name="player">Player who will receive the points.</param>`
+
+`/// <param name="amount">Amount of points to add.</param>`
+
+`public void AddScore(Player target, int amount)`
+
+`{`
+
+`}`
+
+Cuando un método documentado devuelva un valor, deberá describirse mediante la etiqueta \<returns\>.
+
+En los contratos con retorno, la etiqueta \<returns\> describe el significado del resultado; no se repite en la implementación concreta.
 
 3. ## Comentarios especiales (TODO, FIXME, HACK, UNDONE) {#comentarios-especiales-(todo,-fixme,-hack,-undone)}
 
-Los pendientes y defectos se registrarán en el backlog. No se utilizarán comentarios TODO ni FIXME en el código.
+No se permiten TODO, FIXME, HACK, UNDONE ni otros comentarios especiales en código propio. Los pendientes y defectos se registrarán en el backlog o bitácora del proyecto, con su identificador y evidencia.
+
+Ubicación correcta: backlog o bitácora del proyecto (fuera del código).
+
+`public void SendVerificationCode(int playerId)`
+
+`{`
+
+`}`
+
+Los identificadores de pendientes se conservan en la documentación del proyecto, no en el código.
 
 13. # Estructuras de control {#estructuras-de-control}
 
@@ -3314,208 +3921,295 @@ Toda sentencia condicional (if/else) deberá utilizar siempre bloques delimitado
 
 Ejemplo correcto
 
-```c#
-if (isGameOver)
-{
-    ShowGameOverScreen();
-}
-```
+`if (isGameOver)`
+
+`{`
+
+    `ShowGameOverScreen();`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-if (isGameOver)
-    ShowGameOverScreen();
-```
+`if (isGameOver)`
+
+    `ShowGameOverScreen();`
 
 2. ## Uso de return {#uso-de-return}
 
-**Elección del flujo.** Preferir métodos nombrados a lambdas, if/else al ternario y una condición de continuación clara al break de un bucle. Aplicar las restricciones formales de §§9.8 y 13.5 para las expresiones admitidas. Conservar las terminaciones necesarias del switch. Preferir sintaxis de consulta LINQ cuando sea adecuada y tipos explícitos donde §9.7 permita elegir. Usar var en consultas y tipos anónimos según §9.7. Justificar en la revisión las expresiones necesarias para traducción EF u otras restricciones técnicas. Verificar que cualquier sustitución preserve evaluación, traducción y efectos observables.
+Los métodos con valor tendrán un único return al final (D-29). Se asignará el valor a una variable o estado explícito; miembros con cuerpo de expresión, accesores y lambdas permitidas conservan su sintaxis propia. Los métodos void no admitirán retornos anticipados.
 
-Los métodos no void deberán contener una única sentencia return al final (D-29) del cuerpo del método, asignando el valor a devolver a una variable local declarada al inicio o durante el cálculo, evitando salidas prematuras múltiples que compliquen el flujo de control. Quedan exentos los miembros con cuerpo de expresión (=\>), los accesores de propiedades y las lambdas. Los métodos void de autoría propia no admitirán retornos anticipados.
+Ejemplo correcto (FinalStandings.SelectBonusPoints)
 
-Ejemplo correcto
+`private static int SelectBonusPoints(MatchModeRules modeRules, bool isWinner)`
 
-```c#
-public int CalculateFinalScore(int baseScore, int bonus, bool hasBonus)
-{
-    int finalScore = baseScore;
-    if (hasBonus)
-    {
-        finalScore += bonus;
-    }
-    return finalScore;
-}
-```
+`{`
+
+    `int bonusPoints = modeRules.NonWinnerBonusPoints;`
+
+    `if (isWinner)`
+
+    `{`
+
+        `bonusPoints = modeRules.WinnerBonusPoints;`
+
+    `}`
+
+    `return bonusPoints;`
+
+`}`
 
 Ejemplo incorrecto (varias salidas)
 
-```c#
-public int CalculateFinalScore(int baseScore, int bonus, bool hasBonus)
-{
-    if (hasBonus)
-    {
-        return baseScore + bonus;
-    }
-    return baseScore;
-}
-```
+`public int CalculateFinalScore(int baseScore, int bonus, bool hasBonus)`
+
+`{`
+
+    `if (hasBonus)`
+
+    `{`
+
+        `return baseScore + bonus;`
+
+    `}`
+
+    `return baseScore;`
+
+`}`
 
 3. ## Bucles {#bucles}
 
-Se prefiere el uso de bucles foreach sobre bucles for o while cuando se iteren colecciones de solo lectura o secuencias legibles, reservando el bucle for únicamente para escenarios donde se requiera modificar la colección o acceder mediante un índice numérico explícito.
+Se prefiere foreach para recorrer colecciones de solo lectura; se reserva for para acceso por índice o modificación de colección. No se utilizará break: la condición deberá expresar la continuidad del ciclo. Se evitará continue cuando oscurezca el flujo.
 
-Ejemplo correcto
+Ejemplo correcto (ChatValidator.HasAllowedCharacters: condición de continuación)
 
-```c#
-foreach (Player player in activePlayers)
-{
-    player.ResetVote();
-}
-```
+`private static bool HasAllowedCharacters(string text)`
+
+`{`
+
+    `int currentIndex = ValidationRules.EmptyTextLength;`
+
+    `bool hasAllowedCharacters = true;`
+
+    `while (currentIndex < text.Length && hasAllowedCharacters)`
+
+    `{`
+
+        `char character = text[currentIndex];`
+
+        `hasAllowedCharacters = ValidationRules.ChatAllowedCharacters.IndexOf(character)`
+
+            `!= ValidationRules.InvalidCharacterIndex;`
+
+        `currentIndex++;`
+
+    `}`
+
+    `return hasAllowedCharacters;`
+
+`}`
 
 Ejemplo incorrecto (se recorre con índice sin necesitarlo)
 
-```c#
-for (int playerIndex = 0; playerIndex < activePlayers.Count; playerIndex++)
-{
-    activePlayers[playerIndex].ResetVote();
-}
-```
+`for (int playerIndex = 0; playerIndex < activePlayers.Count; playerIndex++)`
+
+`{`
+
+    `activePlayers[playerIndex].ResetVote();`
+
+`}`
 
 Queda prohibido modificar el tamaño de una colección (agregar o remover elementos) durante su iteración mediante un bucle foreach, ya que esto provoca una InvalidOperationException  en tiempo de ejecución.
 
 Ejemplo correcto (for hacia atrás con RemoveAt)
 
-```c#
-for (int playerIndex = activePlayers.Count - 1; playerIndex >= 0; playerIndex--)
-{
-    if (!activePlayers[playerIndex].IsConnected)
-    {
-        activePlayers.RemoveAt(playerIndex);
-    }
-}
-```
+`for (int playerIndex = activePlayers.Count - 1; playerIndex >= 0; playerIndex--)`
+
+`{`
+
+    `if (!activePlayers[playerIndex].IsConnected)`
+
+    `{`
+
+        `activePlayers.RemoveAt(playerIndex);`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (foreach con Remove)
 
-```c#
-foreach (Player player in activePlayers)
-{
-    if (!player.IsConnected)
-    {
-        activePlayers.Remove(player);
-    }
-}
-```
+`foreach (Player player in activePlayers)`
+
+`{`
+
+    `if (!player.IsConnected)`
+
+    `{`
+
+        `activePlayers.Remove(player);`
+
+    `}`
+
+`}`
 
 4. ## Sentencias switch {#sentencias-switch}
 
-Todas las sentencias switch deberán incluir siempre una sección default explícita para capturar valores no contemplados, garantizando la robustez ante futuros cambios o nuevos valores agregados a enumeraciones.
+No se utilizarán sentencias switch con break en código propio. Las selecciones se expresarán mediante if, else if y else, conservando los casos y el valor predeterminado.
 
-Ejemplo correcto
+Ejemplo correcto (MatchModeSettings.FromCardsPerPlayer)
 
-```c#
-switch (roomState)
-{
-    case RoomState.Waiting:
-        ShowWaitingRoom();
-        break;
-    case RoomState.InMatch:
-        ShowMatchBoard();
-        break;
-    default:
-        _log.Warn("Estado de sala no reconocido.");
-        break;
-}
-```
+`public static MatchModeSettings FromCardsPerPlayer(int cardsPerPlayer)`
 
-Ejemplo incorrecto (sin sección default)
+`{`
 
-```c#
-switch (roomState)
-{
-    case RoomState.Waiting:
-        ShowWaitingRoom();
-        break;
-    case RoomState.InMatch:
-        ShowMatchBoard();
-        break;
-}
-```
+    `MatchModeSettings matchModeSettings;`
 
-Se deben utilizar sentencias switch tradicionales de C\# 7.3 para mantener compatibilidad, asegurando que cada caso asigne el valor a una variable local y se utilice un único return al final del cuerpo del método.
+    `if (cardsPerPlayer == SixCardsPerPlayer)`
 
-Ejemplo correcto
+    `{`
 
-```c#
-private const string WaitingKey = "Lobby_WaitingMessage";
-private const string InMatchKey = "Lobby_InMatchMessage";
-private const string UnknownKey = "Common_UnknownStateError";
+        `matchModeSettings = Create(SixCardsPerPlayer, SingleFatalCatCount, ShortMatchChallengesToWin);`
 
-public string GetStateMessageKey(RoomState roomState)
-{
-    string messageKey;
-    switch (roomState)
-    {
-        case RoomState.Waiting:
-            messageKey = WaitingKey;
-            break;
-        case RoomState.InMatch:
-            messageKey = InMatchKey;
-            break;
-        default:
-            messageKey = UnknownKey;
-            break;
-    }
-    return messageKey;
-}
-```
+    `}`
+
+    `else if (cardsPerPlayer == EightCardsPerPlayer)`
+
+    `{`
+
+        `matchModeSettings = Create(EightCardsPerPlayer, DoubleFatalCatCount, LongMatchChallengesToWin);`
+
+    `}`
+
+    `else`
+
+    `{`
+
+        `matchModeSettings = Create(FourCardsPerPlayer, SingleFatalCatCount, ShortMatchChallengesToWin);`
+
+    `}`
+
+    `return matchModeSettings;`
+
+`}`
+
+Ejemplo incorrecto (uso de switch y break)
+
+`switch (roomState)`
+
+`{`
+
+    `case RoomState.Waiting:`
+
+        `ShowWaitingRoom();`
+
+        `break;`
+
+    `case RoomState.InMatch:`
+
+        `ShowMatchBoard();`
+
+        `break;`
+
+`}`
+
+Las alternativas se asignarán a una variable local y se devolverá el resultado mediante un único return al final, sin introducir clases artificiales.
+
+Ejemplo correcto (FinalStandings.SelectBonusPoints)
+
+`private static int SelectBonusPoints(MatchModeRules modeRules, bool isWinner)`
+
+`{`
+
+    `int bonusPoints = modeRules.NonWinnerBonusPoints;`
+
+    `if (isWinner)`
+
+    `{`
+
+        `bonusPoints = modeRules.WinnerBonusPoints;`
+
+    `}`
+
+    `return bonusPoints;`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-public string GetStateMessageKey(RoomState roomState)
-{
-    if (roomState == RoomState.Waiting) return "Lobby_WaitingMessage";
-    if (roomState == RoomState.InMatch) return "Lobby_InMatchMessage";
-    return "Common_UnknownStateError";
-}
-```
+`public string GetStateMessageKey(RoomState roomState)`
+
+`{`
+
+    `if (roomState == RoomState.Waiting) return "Lobby_WaitingMessage";`
+
+    `if (roomState == RoomState.InMatch) return "Lobby_InMatchMessage";`
+
+    `return "Common_UnknownStateError";`
+
+`}`
 
 5. ## Uso del operador ternario {#uso-del-operador-ternario}
 
-El operador ternario (? :) solo se utilizará para asignaciones condicionales simples y cortas de una sola línea; queda estrictamente prohibido anidar operadores ternarios. Si la expresión no cabe en el límite de 120 columnas (sección 9.2), se usa if/else.
+Se prohíbe el operador ternario (?:) en el código propio. Se utilizarán condiciones if/else y variables descriptivas, conservando la evaluación de las ramas y el retorno único.
 
-Ejemplo correcto
+Ejemplo correcto (FinalStandings.SelectBonusPoints)
 
-```c#
-int displayScore = playerScore > ZeroScore ? playerScore : ZeroScore;
-```
+`private static int SelectBonusPoints(MatchModeRules modeRules, bool isWinner)`
+
+`{`
+
+    `int bonusPoints = modeRules.NonWinnerBonusPoints;`
+
+    `if (isWinner)`
+
+    `{`
+
+        `bonusPoints = modeRules.WinnerBonusPoints;`
+
+    `}`
+
+    `return bonusPoints;`
+
+`}`
 
 Ejemplo incorrecto (ternarios anidados)
 
-```c#
-int displayScore = playerScore > MaxScore ? MaxScore : playerScore > ZeroScore ? playerScore : ZeroScore;
-```
+`int displayScore = playerScore > MaxScore ? MaxScore : playerScore > ZeroScore ? playerScore : ZeroScore;`
 
-Queda prohibido invocar métodos que tengan efectos secundarios dentro de las expresiones del operador ternario; la evaluación de ambas ramas solo debe retornar valores o variables puras.
+El acceso condicional (?.) y la coalescencia de nulos (??) no son operadores ternarios y se permiten para representar ausencia legítima.
 
-Ejemplo correcto
+Ejemplo correcto (MainMenuViewModel.ExecuteLogOut)
 
-```c#
-int bonusScore = isDoubleRound ? DoubleRoundBonus : BaseBonus;
-if (isDoubleRound)
-{
-    ShowDoubleRoundBanner();
-}
-```
+`private void ExecuteLogOut()`
+
+`{`
+
+    `SessionTermination logOutResult = _accountsConnection.LogOut();`
+
+    `if (logOutResult.IsSuccess || _accountsConnection.PlayerUserId == SessionState.NoUserId)`
+
+    `{`
+
+        `_navigationManager.NavigateToWithoutHistory(ScreenId.Login);`
+
+        `_navigationManager.ClearHistory();`
+
+    `}`
+
+    `else`
+
+    `{`
+
+        `_dialogs.ShowError(logOutResult.ErrorKey);`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (método con efectos secundarios dentro del ternario)
 
-```c#
-int bonusScore = isDoubleRound ? StartDoubleRound() : BaseBonus;
-```
+`int bonusScore = isDoubleRound ? StartDoubleRound() : BaseBonus;`
 
 6. ## Pattern matching {#pattern-matching}
 
@@ -3523,66 +4217,65 @@ Se debe preferir el uso de pattern matching (is tipo variable) para la comprobac
 
 Ejemplo correcto
 
-```c#
-if (participant is RegisteredPlayer registeredPlayer)
-{
-    registeredPlayer.AddScore(RoundWinBonus);
-}
-```
+`if (participant is RegisteredPlayer registeredPlayer)`
+
+`{`
+
+    `registeredPlayer.AddScore(RoundWinBonus);`
+
+`}`
 
 Ejemplo incorrecto
 
-```c#
-if (participant is RegisteredPlayer)
-{
-    RegisteredPlayer registeredPlayer = (RegisteredPlayer)participant;
-    registeredPlayer.AddScore(RoundWinBonus);
-}
-```
+`if (participant is RegisteredPlayer)`
+
+`{`
+
+    `RegisteredPlayer registeredPlayer = (RegisteredPlayer)participant;`
+
+    `registeredPlayer.AddScore(RoundWinBonus);`
+
+`}`
 
 Se deberá utilizar la verificación \!= null para validar que una referencia no sea nula, manteniendo el estándar de C\# 7.3.
 
 Ejemplo correcto
 
-```c#
-if (selectedCard != null)
-{
-    selectedCard.Reveal();
-}
-```
+`if (selectedCard != null)`
+
+`{`
+
+    `selectedCard.Reveal();`
+
+`}`
 
 Ejemplo incorrecto (sintaxis de C\# 9, no disponible en C\# 7.3)
 
-```c#
-if (selectedCard is not null)
-{
-    selectedCard.Reveal();
-}
-```
+`if (selectedCard is not null)`
+
+`{`
+
+    `selectedCard.Reveal();`
+
+`}`
 
 14. # Manejo de eventos y arquitectura reactiva {#manejo-de-eventos-y-arquitectura-reactiva}
 
     1. ## Convenciones para eventos y delegados {#convenciones-para-eventos-y-delegados}
 
-El nombrado y el tipo de los eventos se definen en S3.8; esta sección regula su invocación. Todo evento público deberá invocarse utilizando el operador de navegación segura ?.Invoke(this, e).
+El nombrado y el tipo de los eventos se definen en S3.8; esta sección regula su invocación. Todo evento público deberá invocarse utilizando el operador de navegación segura ?.Invoke(this, eventArguments).
 
 Ejemplo correcto
 
-```c#
-PlayerDisconnected?.Invoke(this, new PlayerEventArgs(playerId));
-```
+`PlayerDisconnected?.Invoke(this, new PlayerEventArgs(playerId));`
 
 Ejemplo incorrecto
 
-```c#
-PlayerDisconnected(this, new PlayerEventArgs(playerId));
-```
+`PlayerDisconnected(this, new PlayerEventArgs(playerId));`
 
 Excepción: Un evento estático, como LanguageManager.LanguageChanged, no tiene this y se invoca con null como emisor.
 
-```c#
-LanguageChanged?.Invoke(null, EventArgs.Empty);
-```
+`LanguageChanged?.Invoke(null, EventArgs.Empty);`
 
 2. ## Suscripción y desuscripción (prevención de memory leaks) {#suscripción-y-desuscripción-(prevención-de-memory-leaks)}
 
@@ -3592,35 +4285,37 @@ La desuscripción con \-= solo es obligatoria cuando el publicador vive más que
 
 Ejemplo correcto
 
-```c#
-private void OnScreenLoaded(object sender, RoutedEventArgs eventArguments)
-{
-    LanguageManager.LanguageChanged += OnLanguageChanged;
-}
+`private void OnScreenLoaded(object sender, RoutedEventArgs eventArguments)`
 
-private void OnScreenUnloaded(object sender, RoutedEventArgs eventArguments)
-{
-    LanguageManager.LanguageChanged -= OnLanguageChanged;
-    _updateTimer?.Stop();
-}
-```
+`{`
+
+    `LanguageManager.LanguageChanged += OnLanguageChanged;`
+
+`}`
+
+`private void OnScreenUnloaded(object sender, RoutedEventArgs eventArguments)`
+
+`{`
+
+    `LanguageManager.LanguageChanged -= OnLanguageChanged;`
+
+    `_updateTimer?.Stop();`
+
+`}`
 
 Ejemplo incorrecto (suscripción con lambda anónima, imposible de desuscribir)
 
-```c#
-private void OnScreenLoaded(object sender, RoutedEventArgs eventArguments)
-{
-    LanguageManager.LanguageChanged += (eventSender, eventArguments) => ApplyTexts();
-}
-```
+`private void OnScreenLoaded(object sender, RoutedEventArgs eventArguments)`
+
+`{`
+
+    `LanguageManager.LanguageChanged += (eventSender, eventArguments) => ApplyTexts();`
+
+`}`
 
 15. # Pruebas {#pruebas}
 
     1. ## Framework de pruebas {#framework-de-pruebas}
-
-Las pruebas unitarias aislarán SQL y WCF mediante dobles de interfaces. Las pruebas de integración utilizarán entornos y datos controlados.
-
-**Integridad de las pruebas.** Verificar estados y datos del contrato. Conservar los asserts que detectan defectos. No eliminar, omitir ni deshabilitar pruebas para obtener una ejecución sin fallos. Evitar operaciones destructivas sobre bases compartidas.
 
 El curso exige un mínimo de 300 pruebas, y cada caso de uso cubre un flujo normal, tres alternos y uno de excepción.
 
@@ -3628,68 +4323,87 @@ El proyecto utiliza xUnit.net como único framework de pruebas para todos sus ca
 
 El nombre de cada método de prueba deberá estar compuesto por tres partes que expresen, en ese orden, el nombre del método que se prueba, el escenario bajo el cual se prueba y el comportamiento esperado ante ese escenario.
 
-Ejemplo correcto
+Ejemplo correcto (ChatValidatorTests.TryValidateText\_WithMissingOrOnlySpaces\_ReturnsChatEmptyError)
 
-```c#
-private const string ExpectedErrorKey = "CreateAccount_NicknameEmptyError";
+`[Theory]`
 
-[Theory]
-[InlineData("")]
-[InlineData("   ")]
-[InlineData(null)]
-public void ValidateNickname_WithBlankNickname_ReturnsEmptyError(string blankNickname)
-{
-    string nickname = blankNickname;
+`[InlineData(null)]`
 
-    string errorKey = ValidationHelper.ValidateNickname(nickname);
+`[InlineData("")]`
 
-    Assert.Equal(ExpectedErrorKey, errorKey);
-}
-```
+`[InlineData(" ")]`
+
+`[InlineData("   ")]`
+
+`public void TryValidateText_WithMissingOrOnlySpaces_ReturnsChatEmptyError(string text)`
+
+`{`
+
+    `bool isValid = ChatValidator.TryValidateText(text, out string normalizedText, out string errorKey);`
+
+    `Assert.False(isValid);`
+
+    `Assert.Equal(ErrorKeys.Lobby.ChatEmpty, errorKey);`
+
+    `Assert.Null(normalizedText);`
+
+`}`
 
 Ejemplo incorrecto (nombre sin estructura ni propósito claro)
 
-```c#
-[Fact]
-public void TestScore()
-{
-}
-```
+`[Fact]`
+
+`public void TestScore()`
+
+`{`
+
+`}`
 
 No se deberá incluir lógica de control de flujo (condicionales, bucles, estructuras switch) dentro del cuerpo de una prueba, ya que ello incrementa la probabilidad de introducir errores en el propio código de prueba y reduce la confianza en los resultados.
 
-Ejemplo correcto (sin lógica condicional; se usan datos parametrizados)
+Ejemplo correcto (ChatValidatorTests.TryValidateText\_AboveMaximumLength\_ReturnsChatTooLongError)
 
-```c#
-private const int InitialScore = 0;
+`[Theory]`
 
-[Theory]
-[InlineData(10, 10)]
-[InlineData(50, 50)]
-[InlineData(100, 100)]
-public void AddScore_VariousAmounts_IncreasesScoreByAmount(int amount, int expectedScore)
-{
-    Player player = new Player(InitialScore);
+`[InlineData(MaximumMessageLength + 1)]`
 
-    player.AddScore(amount);
+`[InlineData(MaximumMessageLength * 10)]`
 
-    Assert.Equal(expectedScore, player.Score);
-}
-```
+`public void TryValidateText_AboveMaximumLength_ReturnsChatTooLongError(int length)`
+
+`{`
+
+    `string text = new string('a', length);`
+
+    `bool isValid = ChatValidator.TryValidateText(text, out string normalizedText, out string errorKey);`
+
+    `Assert.False(isValid);`
+
+    `Assert.Equal(ErrorKeys.Lobby.ChatTooLong, errorKey);`
+
+    `Assert.Null(normalizedText);`
+
+`}`
 
 Ejemplo incorrecto (lógica de control dentro de la prueba)
 
-```c#
-[Fact]
-public void AddScore_VariousAmounts_IncreasesScoreByAmount()
-{
-    Player player = new Player(0);
-    foreach (int amount in new[] { 10, 50, 100 })
-    {
-        player.AddScore(amount);
-    }
-}
-```
+`[Fact]`
+
+`public void AddScore_VariousAmounts_IncreasesScoreByAmount()`
+
+`{`
+
+    `Player player = new Player(0);`
+
+    `foreach (int amount in new[] { 10, 50, 100 })`
+
+    `{`
+
+        `player.AddScore(amount);`
+
+    `}`
+
+`}`
 
 2. ## Estructura de proyectos de prueba y nomenclatura de clases {#estructura-de-proyectos-de-prueba-y-nomenclatura-de-clases}
 
@@ -3697,27 +4411,35 @@ El código de producción reside en sus propios proyectos y las pruebas unitaria
 
 Ejemplo correcto de estructura de proyectos
 
-```
-/Server
-|__/TLMG.Domain
-|__/TLMG.Services
-|__/TLMG.DataAccess
-|__/TLMG.Server
-|__/test
-   |__/TLMG.Services.Tests   <- unitarias de lógica (stubs y mocks)
-   |__/TLMG.Server.Tests     <- integración (host WCF, base de datos)
-/Client
-|__/TLMG.Client
-|__/test
-   |__/TLMG.Client.Tests     <- ViewModels
-```
+`/Server`
+
+`|__/TLMG.Domain`
+
+`|__/TLMG.Services`
+
+`|__/TLMG.DataAccess`
+
+`|__/TLMG.Server`
+
+`|__/test`
+
+   `|__/TLMG.Services.Tests   <- unitarias de lógica (stubs y mocks)`
+
+   `|__/TLMG.Server.Tests     <- integración (host WCF, base de datos)`
+
+`/Client`
+
+`|__/TLMG.Client`
+
+`|__/test`
+
+   `|__/TLMG.Client.Tests     <- ViewModels`
 
 Ejemplo incorrecto (un solo proyecto monolítico de pruebas, fuera de la carpeta test)
 
-```
-/TLMG
-|__/TLMG.Tests
-```
+`/TLMG`
+
+`|__/TLMG.Tests`
 
 El nombre de la clase de prueba deberá corresponder al nombre de la clase bajo prueba seguido del sufijo Tests, para que sea evidente qué clase de producción verifica cada archivo.
 
@@ -3725,125 +4447,159 @@ Adicionalmente, el conjunto de pruebas de una clase deberá diseñarse de forma 
 
 Ejemplo correcto (archivo RoundResolverTests.cs)
 
-```c#
-public class RoundResolverTests
-{
-}
-```
+`public class RoundResolverTests`
+
+`{`
+
+`}`
 
 Ejemplo incorrecto (no refleja la clase bajo prueba)
 
-```c#
-public class GameTests
-{
-}
-```
+`public class GameTests`
+
+`{`
+
+`}`
 
 Se exige no introducir dependencias de infraestructura al escribir pruebas unitarias, ya que esas dependencias hacen las pruebas lentas y frágiles, y deben reservarse para las pruebas de integración; se exige mantener las pruebas unitarias en un proyecto separado del de las pruebas de integración. Para consultar los criterios de separación de proyectos de pruebas de lógica frente a infraestructura, véase la sección 15.4 (Pruebas unitarias de lógica pura vs pruebas de integración con infraestructura).
 
 3. ## Estructura de un test (Arrange-Act-Assert) {#estructura-de-un-test-(arrange-act-assert)}
 
-El cuerpo de cada prueba deberá organizarse en tres secciones claramente diferenciadas, en el orden siguiente: preparación del estado y los objetos necesarios (Arrange), ejecución de la acción que se desea probar (Act) y verificación del resultado esperado (Assert).
+Las pruebas se organizarán en preparación (Arrange), ejecución (Act) y verificación (Assert), en ese orden. Las etapas se diferenciarán mediante líneas en blanco y nombres descriptivos, sin comentarios.
 
-Ejemplo correcto
+Ejemplo correcto (ChatValidatorTests: Arrange, Act, Assert)
 
-```c#
-private const int InitialScore = 0;
-private const int ScoreToAdd = 30;
-private const int ExpectedScore = 30;
+`[Fact]`
 
-[Fact]
-public void AddScore_WithValidAmount_IncreasesPlayerScore()
-{
-    Player player = new Player(InitialScore);
+`public void TryValidateText_WithMaximumLengthAndSurroundingSpaces_ReturnsSuccessAndTrimmedText()`
 
-    player.AddScore(ScoreToAdd);
+`{`
 
-    Assert.Equal(ExpectedScore, player.Score);
-}
-```
+    `string trimmedText = new string('a', MaximumMessageLength);`
+
+    `string text = "   " + trimmedText + "   ";`
+
+    `bool isValid = ChatValidator.TryValidateText(text, out string normalizedText, out string errorKey);`
+
+    `Assert.True(isValid);`
+
+    `Assert.Equal(string.Empty, errorKey);`
+
+    `Assert.Equal(trimmedText, normalizedText);`
+
+`}`
 
 Ejemplo incorrecto (sin las tres secciones diferenciadas)
 
-```c#
-[Fact]
-public void AddScore_WithValidAmount_IncreasesPlayerScore()
-{
-    Player player = new Player(0);
-    player.AddScore(30);
-    Assert.Equal(30, player.Score);
-    player.AddScore(10);
-    Assert.Equal(40, player.Score);
-}
-```
+`[Fact]`
 
-Los valores usados en la etapa Arrange deberán ser los más simples posibles que permitan verificar el comportamiento bajo prueba, evitando propiedades innecesarias o valores distintos de cero cuando no aporten información relevante al escenario.
+`public void AddScore_WithValidAmount_IncreasesPlayerScore()`
 
-Ejemplo correcto (valor mínimo que verifica el comportamiento)
+`{`
 
-```c#
-private const int OneCard = 1;
+    `Player player = new Player(0);`
 
-[Fact]
-public void AddCard_WhenCalled_IncreasesCardCount()
-{
-    PlayerHand hand = new PlayerHand();
+    `player.AddScore(30);`
 
-    hand.AddCard(new Card());
+    `Assert.Equal(30, player.Score);`
 
-    Assert.Equal(OneCard, hand.CardCount);
-}
-```
+    `player.AddScore(10);`
+
+    `Assert.Equal(40, player.Score);`
+
+`}`
+
+Los valores usados en la etapa Arrange deberán ser los más simples posibles que permitan verificar el comportamiento bajo prueba, evitando propiedades innecesarias o valores distintos de cero cuando no aporten información relevante al escenario. En Assert se comprueba el resultado explícito cuando forma parte del escenario, además de los efectos secundarios. Para cardinalidad de uno se usa Assert.Single(collection); para un único elemento que satisface un predicado corto, Assert.Single(collection, entry => entry.IsActive). No se debilitan aserciones para aprobar una prueba.
+
+Ejemplo correcto (ChatValidatorTests: entrada mínima y datos parametrizados)
+
+`[Theory]`
+
+`[InlineData(null)]`
+
+`[InlineData("")]`
+
+`[InlineData(" ")]`
+
+`[InlineData("   ")]`
+
+`public void TryValidateText_WithMissingOrOnlySpaces_ReturnsChatEmptyError(string text)`
+
+`{`
+
+    `bool isValid = ChatValidator.TryValidateText(text, out string normalizedText, out string errorKey);`
+
+    `Assert.False(isValid);`
+
+    `Assert.Equal(ErrorKeys.Lobby.ChatEmpty, errorKey);`
+
+    `Assert.Null(normalizedText);`
+
+`}`
 
 Ejemplo incorrecto (valores arbitrarios que no aportan al escenario)
 
-```c#
-[Fact]
-public void AddCard_WhenCalled_IncreasesCardCount()
-{
-    PlayerHand hand = new PlayerHand(
-        maxCards: 999,
-        dealDelaySeconds: 9.7f,
-        difficulty: DifficultyLevel.Hard);
+`[Fact]`
 
-    hand.AddCard(new Card());
+`public void AddCard_WhenCalled_IncreasesCardCount()`
 
-    Assert.Equal(1, hand.CardCount);
-}
-```
+`{`
+
+    `PlayerHand hand = new PlayerHand(`
+
+        `maxCards: 999,`
+
+        `dealDelaySeconds: 9.7f,`
+
+        `difficulty: DifficultyLevel.Hard);`
+
+    `hand.AddCard(new Card());`
+
+    `Assert.Equal(1, hand.CardCount);`
+
+`}`
 
 Los valores literales usados en la etapa Arrange deberán asignarse a constantes con nombre descriptivo en lugar de usarse directamente como valores sin contexto, con el fin de que el propósito de cada valor sea evidente.
 
-Ejemplo correcto
+Ejemplo correcto (ChatValidatorTests: límite nombrado y rechazo explícito)
 
-```c#
-private const int InitialScore = 0;
-private const int NegativeScoreAmount = -1;
+`[Theory]`
 
-[Fact]
-public void AddScore_WithNegativeAmount_ThrowsArgumentOutOfRangeException()
-{
-    Player player = new Player(InitialScore);
+`[InlineData(MaximumMessageLength + 1)]`
 
-    Action act = () => player.AddScore(NegativeScoreAmount);
+`[InlineData(MaximumMessageLength * 10)]`
 
-    Assert.Throws<ArgumentOutOfRangeException>(act);
-}
-```
+`public void TryValidateText_AboveMaximumLength_ReturnsChatTooLongError(int length)`
 
-Ejemplo incorrecto (valor sin nombre ni contexto)
+`{`
 
-```c#
-[Fact]
-public void AddScore_WithNegativeAmount_ThrowsArgumentOutOfRangeException()
-{
-    Player player = new Player(0);
+    `string text = new string('a', length);`
 
-    Action act = () => player.AddScore(-1);
+    `bool isValid = ChatValidator.TryValidateText(text, out string normalizedText, out string errorKey);`
 
-    Assert.Throws<ArgumentOutOfRangeException>(act);
-}
-```
+    `Assert.False(isValid);`
+
+    `Assert.Equal(ErrorKeys.Lobby.ChatTooLong, errorKey);`
+
+    `Assert.Null(normalizedText);`
+
+`}`
+
+Ejemplo incorrecto (literal sin nombre y excepción deliberada por entrada previsible)
+
+`[Fact]`
+
+`public void AddScore_WithNegativeAmount_ThrowsArgumentOutOfRangeException()`
+
+`{`
+
+    `Player player = new Player(0);`
+
+    `Action act = () => player.AddScore(-1);`
+
+    `Assert.Throws<ArgumentOutOfRangeException>(act);`
+
+`}`
 
 4. ## Pruebas unitarias de lógica pura vs pruebas de integración con infraestructura {#pruebas-unitarias-de-lógica-pura-vs-pruebas-de-integración-con-infraestructura}
 
@@ -3853,122 +4609,153 @@ Además, cuando un mismo comportamiento pueda verificarse tanto con una prueba u
 
 Ejemplo correcto de organización
 
-```
-/test
-|__/TLMG.Services.Tests   <- pruebas unitarias de lógica (sin infraestructura)
-|__/TLMG.Server.Tests     <- pruebas que requieren infraestructura real (persistencia, WCF)
-```
+`/test`
+
+`|__/TLMG.Services.Tests   <- pruebas unitarias de lógica (sin infraestructura)`
+
+`|__/TLMG.Server.Tests     <- pruebas que requieren infraestructura real (persistencia, WCF)`
 
 Ejemplo incorrecto
 
-```
-/test
-|__/TLMG.Tests
-   |__RoundResolverTests.cs            <- prueba unitaria de lógica pura
-   |__PlayerRepositoryTests.cs         <- prueba de integración, requiere base de datos real
-```
+`/test`
+
+`|__/TLMG.Tests`
+
+   `|__RoundResolverTests.cs            <- prueba unitaria de lógica pura`
+
+   `|__PlayerRepositoryTests.cs         <- prueba de integración, requiere base de datos real`
 
 La lógica de juego que no dependa de tipos de infraestructura (como PlayerRepository, DbContext, o clases de WPF como Window o DependencyObject) deberá diseñarse de forma que pueda instanciarse y verificarse en un proyecto de pruebas convencional de .NET, usando objetos de prueba simulados (fakes, mocks o stubs) en lugar de componentes reales de infraestructura. Esta separación es una consecuencia directa del principio de ausencia de dependencias de infraestructura en pruebas unitarias: el uso de objetos falsos o simulados produce una ejecución más rápida de las pruebas.
 
 Ejemplo correcto (la clase en TLMG.Domain y su prueba en TLMG.Domain.Tests)
 
-```c#
-public class ScoreCalculator
-{
-    public int Calculate(int baseScore, float multiplier)
-    {
-        int calculatedScore = (int)(baseScore * multiplier);
-        return calculatedScore;
-    }
-}
+`public class ScoreCalculator`
 
-private const int BaseScore = 100;
-private const float HalfMultiplier = 0.5f;
-private const int ExpectedHalfScore = 50;
+`{`
 
-[Fact]
-public void Calculate_WithHalfMultiplier_ReturnsHalfScore()
-{
-    ScoreCalculator calculator = new ScoreCalculator();
+    `public int Calculate(int baseScore, float multiplier)`
 
-    int result = calculator.Calculate(BaseScore, HalfMultiplier);
+    `{`
 
-    Assert.Equal(ExpectedHalfScore, result);
-}
-```
+        `int calculatedScore = (int)(baseScore * multiplier);`
+
+        `return calculatedScore;`
+
+    `}`
+
+`}`
+
+`private const int BaseScore = 100;`
+
+`private const float HalfMultiplier = 0.5f;`
+
+`private const int ExpectedHalfScore = 50;`
+
+`[Fact]`
+
+`public void Calculate_WithHalfMultiplier_ReturnsHalfScore()`
+
+`{`
+
+    `ScoreCalculator calculator = new ScoreCalculator();`
+
+    `int result = calculator.Calculate(BaseScore, HalfMultiplier);`
+
+    `Assert.Equal(ExpectedHalfScore, result);`
+
+`}`
 
 Las pruebas que requieran el ciclo de vida de la interfaz (por ejemplo, el hilo de despacho de WPF, eventos Loaded) o acceso a la base de datos real deberán escribirse como pruebas de integración, en el proyecto separado ya establecido en la sección 15.4, y no en el proyecto de pruebas unitarias puras.
 
 Ejemplo correcto de prueba de integración (en TLMG.Server.Tests)
 
-```c#
-public class PlayerRepositoryTests
-{
-    private const string Nickname = "TestPlayer";
-    private const string Email = "test@example.com";
-    private const string PasswordHash = "hash";
+`public class PlayerRepositoryTests`
 
-    [Fact]
-    public void CreatePlayer_WithValidData_PlayerExistsByNickname()
-    {
-        PlayerRepository repository = new PlayerRepository();
+`{`
 
-        repository.CreatePlayer(Nickname, Email, PasswordHash);
+    `private const string Nickname = "TestPlayer";`
 
-        Assert.True(repository.PlayerExistsByNickname(Nickname));
-    }
-}
-```
+    `private const string Email = "test@example.com";`
+
+    `private const string PasswordHash = "hash";`
+
+    `[Fact]`
+
+    `public void CreatePlayer_WithValidData_PlayerExistsByNickname()`
+
+    `{`
+
+        `PlayerRepository repository = new PlayerRepository();`
+
+        `repository.CreatePlayer(Nickname, Email, PasswordHash);`
+
+        `Assert.True(repository.PlayerExistsByNickname(Nickname));`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (dependencia de base de datos real, pero tratada como prueba unitaria)
 
-```c#
-public class PlayerRepositoryTests
-{
-    [Fact]
-    public void CreatePlayer_WithValidData_PlayerExistsByNickname()
-    {
-        PlayerRepository repository = new PlayerRepository();
+`// The class lives in TLMG.Services.Tests, the unit test project.` 
 
-        repository.CreatePlayer("TestPlayer", "test@example.com", "hash"); // Accesses the real database. 
+`public class PlayerRepositoryTests`
 
-        Assert.True(repository.PlayerExistsByNickname("TestPlayer"));
-    }
-}
-```
+`{`
+
+    `[Fact]`
+
+    `public void CreatePlayer_WithValidData_PlayerExistsByNickname()`
+
+    `{`
+
+        `PlayerRepository repository = new PlayerRepository();`
+
+        `repository.CreatePlayer("TestPlayer", "test@example.com", "hash"); // Accesses the real database.` 
+
+        `Assert.True(repository.PlayerExistsByNickname("TestPlayer"));`
+
+    `}`
+
+`}`
 
 En .NET no se requiere un atributo especial para las pruebas de integración: se usan los mismos atributos del framework elegido (sección 15.1), y la separación la da el proyecto en el que reside la prueba.
 
 Ejemplo correcto (prueba unitaria de lógica pura, sin infraestructura)
 
-```c#
-private const int OneCard = 1;
+`private const int OneCard = 1;`
 
-[Fact]
-public void AddCard_WhenCalled_IncreasesCardCount()
-{
-    PlayerHand hand = new PlayerHand();
+`[Fact]`
 
-    hand.AddCard(new Card());
+`public void AddCard_WhenCalled_IncreasesCardCount()`
 
-    Assert.Equal(OneCard, hand.CardCount);
-}
-```
+`{`
+
+    `PlayerHand hand = new PlayerHand();`
+
+    `hand.AddCard(new Card());`
+
+    `Assert.Equal(OneCard, hand.CardCount);`
+
+`}`
 
 Ejemplo incorrecto (prueba de lógica pura con una espera innecesaria)
 
-```c#
-[Fact]
-public void AddCard_WhenCalled_IncreasesCardCount()
-{
-    System.Threading.Thread.Sleep(SleepMilliseconds); // Unnecessary wait: PlayerHand does not depend on anything external. 
-    PlayerHand hand = new PlayerHand();
+`[Fact]`
 
-    hand.AddCard(new Card());
+`public void AddCard_WhenCalled_IncreasesCardCount()`
 
-    Assert.Equal(1, hand.CardCount);
-}
-```
+`{`
+
+    `System.Threading.Thread.Sleep(SleepMilliseconds); // Unnecessary wait: PlayerHand does not depend on anything external.` 
+
+    `PlayerHand hand = new PlayerHand();`
+
+    `hand.AddCard(new Card());`
+
+    `Assert.Equal(1, hand.CardCount);`
+
+`}`
 
 5. ## Uso de mocks/simulación de dependencias de infraestructura {#uso-de-mocks/simulación-de-dependencias-de-infraestructura}
 
@@ -3978,184 +4765,183 @@ Llamar "mock" a lo que en realidad es un stub lleva a otros integrantes del equi
 
 Ejemplo correcto (Stub: reemplaza una dependencia para proporcionar datos controlados)
 
-```c#
-public class StubPlayerRepository : IPlayerRepository
-{
-    public bool PlayerExistsByEmail(string email) => true;
+`public class StubPlayerRepository : IPlayerRepository`
 
-    public bool PlayerExistsByNickname(string nickname) => true;
+`{`
 
-    public void CreatePlayer(string nickname, string email, string passwordHash)
-    {
-    }
-}
-```
+    `public bool PlayerExistsByEmail(string email) => true;`
+
+    `public bool PlayerExistsByNickname(string nickname) => true;`
+
+    `public void CreatePlayer(string nickname, string email, string passwordHash)`
+
+    `{`
+
+    `}`
+
+`}`
 
 Ejemplo correcto (Mock: además de reemplazar, verifica que se produjo una interacción)
 
-```c#
-public class MockEmailSender : IEmailSender
-{
-    public bool SendWasCalled { get; private set; }
+`public class MockEmailSender : IEmailSender`
 
-    public void Send(string recipient, string verificationCode) => SendWasCalled = true;
-}
-```
+`{`
+
+    `public bool SendWasCalled { get; private set; }`
+
+    `public void Send(string recipient, string verificationCode) => SendWasCalled = true;`
+
+`}`
 
 Ejemplo incorrecto (es un stub, pero está nombrado como si fuera un mock)
 
-```c#
-public class MockPlayerRepository : IPlayerRepository
-{
-    public bool PlayerExistsByEmail(string email) => true;
+`public class MockPlayerRepository : IPlayerRepository`
 
-    public bool PlayerExistsByNickname(string nickname) => true;
+`{`
 
-    public void CreatePlayer(string nickname, string email, string passwordHash)
-    {
-    }
-}
-```
+    `public bool PlayerExistsByEmail(string email) => true;`
+
+    `public bool PlayerExistsByNickname(string nickname) => true;`
+
+    `public void CreatePlayer(string nickname, string email, string passwordHash)`
+
+    `{`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (es un mock, pero está nombrado como si fuera un stub)
 
-```c#
-public class StubEmailSender : IEmailSender
-{
-    public bool SendWasCalled { get; private set; }
+`public class StubEmailSender : IEmailSender`
 
-    public void Send(string recipient, string verificationCode) => SendWasCalled = true;
-}
-```
+`{`
+
+    `public bool SendWasCalled { get; private set; }`
+
+    `public void Send(string recipient, string verificationCode) => SendWasCalled = true;`
+
+`}`
 
 Para que una dependencia pueda ser reemplazada por un objeto de prueba, la clase bajo prueba deberá recibir sus dependencias a través de interfaces, no como instancias concretas
 
 Ejemplo correcto (la dependencia se recibe como interfaz)
 
-```c#
-public class AccountVerificationService
-{
-    private readonly IEmailSender _emailSender;
+`public class AccountVerificationService`
 
-    public AccountVerificationService(IEmailSender emailSender)
-    {
-        _emailSender = emailSender;
-    }
+`{`
 
-    public void SendVerificationCode(string playerEmail, string verificationCode)
-    {
-        _emailSender.Send(playerEmail, verificationCode);
-    }
-}
-```
+    `private readonly IEmailSender _emailSender;`
+
+    `public AccountVerificationService(IEmailSender emailSender)`
+
+    `{`
+
+        `_emailSender = emailSender;`
+
+    `}`
+
+    `public void SendVerificationCode(string playerEmail, string verificationCode)`
+
+    `{`
+
+        `_emailSender.Send(playerEmail, verificationCode);`
+
+    `}`
+
+`}`
 
 Ejemplo incorrecto (la dependencia es concreta e insustituible en pruebas)
 
-```c#
-public class AccountVerificationService
-{
-    public void SendVerificationCode(string playerEmail, string verificationCode)
-    {
-        new SmtpEmailSender().Send(playerEmail, verificationCode);
-    }
-}
-```
+`public class AccountVerificationService`
+
+`{`
+
+    `public void SendVerificationCode(string playerEmail, string verificationCode)`
+
+    `{`
+
+        `new SmtpEmailSender().Send(playerEmail, verificationCode);`
+
+    `}`
+
+`}`
 
 En las pruebas unitarias, las dependencias externas (correo, persistencia, red) deberán sustituirse por stubs o mocks, nunca por sus implementaciones reales, ya que el uso de componentes reales de infraestructura hace las pruebas lentas y frágiles.
 
 Ejemplo de prueba con un mock
 
-```c#
-private const string PlayerEmail = "test@example.com";
-private const string VerificationCode = "123456";
+`private const string PlayerEmail = "test@example.com";`
 
-[Fact]
-public void SendVerificationCode_WithValidEmail_CallsEmailSender()
-{
-    MockEmailSender mockEmailSender = new MockEmailSender();
-    AccountVerificationService service = new AccountVerificationService(mockEmailSender);
+`private const string VerificationCode = "123456";`
 
-    service.SendVerificationCode(PlayerEmail, VerificationCode);
+`[Fact]`
 
-    Assert.True(mockEmailSender.SendWasCalled);
-}
-```
+`public void SendVerificationCode_WithValidEmail_CallsEmailSender()`
+
+`{`
+
+    `MockEmailSender mockEmailSender = new MockEmailSender();`
+
+    `AccountVerificationService service = new AccountVerificationService(mockEmailSender);`
+
+    `service.SendVerificationCode(PlayerEmail, VerificationCode);`
+
+    `Assert.True(mockEmailSender.SendWasCalled);`
+
+`}`
 
 Los objetos de simulación deberán crearse únicamente sobre interfaces o tipos que el equipo comprende en su totalidad.
 
 Ejemplo correcto (interfaz acotada y comprendida por el equipo)
 
-```c#
-public interface IEmailSender
-{
-    void Send(string recipient, string verificationCode);
-}
-```
+`public interface IEmailSender`
+
+`{`
+
+    `void Send(string recipient, string verificationCode);`
+
+`}`
 
 Ejemplo incorrecto (se simula SmtpClient completo, un tipo con decenas de miembros que el equipo no comprende por completo)
 
-```c#
-public class MockSmtpClient : SmtpClient
-{
-}
-```
+`public class MockSmtpClient : SmtpClient`
+
+`{`
+
+`}`
 
 16. # Validación de entrada y seguridad {#validación-de-entrada-y-seguridad}
 
     1. ## Centralización de validaciones {#centralización-de-validaciones}
 
-**Garantía por capa.** Centralizar cada validación según su responsabilidad. El cliente orienta al usuario, el servidor autoriza por token y rol y aplica reglas de negocio, y persistencia asegura integridad y consistencia. Un botón deshabilitado solo controla la interacción visual. Evitar repetir una garantía contractual dentro del mismo límite. Conservar defensas e invariantes internas hasta comprobar quién garantiza sus precondiciones. Comunicar alternativas previsibles mediante resultados explícitos.
-
-La validación del formato de los datos vive en clases Validator del dominio, en TLMG.Domain.Validators: PlayerAccountRegistrationValidator para el registro y PlayerLogInValidator para el inicio de sesión. Las reglas de campo que comparten varios flujos (formato de correo, rango de longitud y normalización del correo) viven en AccountFieldValidator, que devuelve bool o el valor normalizado; cada validador traduce el fallo a la ErrorKey de su propio flujo. Un validador acepta una entrada null y la rechaza con la ErrorKey de campos incompletos, sin depender de que el servicio la haya comprobado antes. Los métodos de TLMG.Domain.Validators que devuelven una ErrorKey utilizan string.Empty cuando el dato es válido o la ErrorKey que describe el fallo (S10.2); los métodos Get…ErrorKey de los validadores locales del cliente (ValidationHelper e InputValidator) devuelven null cuando el dato es válido. Las entradas inválidas habituales se comunican mediante resultados controlados, sin lanzar excepciones. En el cliente, la validación inmediata vive en ValidationHelper e InputValidator. El correo se normaliza (recorte y minúsculas) una sola vez, al convertir el DTO a la entidad del dominio, con AccountFieldRules.NormalizeEmail.
+Las reglas de formato viven en TLMG.Domain.Validators y las validaciones inmediatas del cliente en ValidationHelper e InputValidator. Los validadores utilizarán métodos Try, booleanos o estados explícitos, con ErrorKey para describir el rechazo. Se centralizarán reglas compartidas sin duplicar garantías, se comprobarán precondiciones antes de mutar y se normalizarán los datos según su contrato. El servidor valida de nuevo y autoriza por identidad y rol; el dominio permanece independiente de WCF, WPF y EF.
 
 El cliente valida para dar una respuesta inmediata al jugador, y el servidor valida de nuevo todo lo que recibe, porque el cliente no es confiable (ADR-01). Las reglas de formato (longitudes, caracteres permitidos y su ErrorKey) están en el diccionario de reglas de validación del proyecto y no se repiten en este documento. El nickname admite letras, números y guion bajo (D-23).
 
 2. ## Manejo de datos sensibles {#manejo-de-datos-sensibles}
 
-**Seguridad.** Parametrizar SQL, usar UTC donde corresponda y mantener secretos fuera de Git y logs. Proteger contraseñas, tokens y códigos de verificación. Excluir también las direcciones de correo de los logs. Redactar los mensajes de diagnóstico en español. Mostrar errores mediante recursos localizados. Reservar detalles SQL y stack traces para el diagnóstico interno y evitar exponer códigos internos o credenciales al jugador.
-
-La regeneración de referencias WCF deberá coordinarse previamente y preservar la compatibilidad de los contratos (§3 y §17). La protección de archivos generados se rige por §1.3. Las configuraciones reservadas del servidor y del cliente, incluidos sus App.config, deberán mantenerse fuera de las modificaciones de código.
-
-* La contraseña se captura con PasswordBox (S7.1) y viaja al servidor. Solo el servidor calcula su hash, con SHA-256 y una sal aleatoria por contraseña (D-44); la contraseña en texto plano no se guarda ni se registra.
-
-* Ningún log ni traza incluye contraseñas, códigos de verificación, tokens de sesión ni datos personales (S10.3).
-
-* La cadena de conexión y las credenciales del correo viven fuera de Git (S5.2).
-
-* El servidor se conecta a SQL Server con una cuenta de mínimo privilegio (S5.2; D-53).
-
+* La contraseña se captura con PasswordBox (S7.1) y viaja al servidor. Solo el servidor calcula su hash, con SHA-256 y una sal aleatoria por contraseña (D-44); la contraseña en texto plano no se guarda ni se registra.  
+* Ningún log ni traza incluye contraseñas, códigos de verificación, tokens de sesión ni datos personales (S10.3).  
+* La cadena de conexión y las credenciales del correo viven fuera de Git (S5.2).  
+* El servidor se conecta a SQL Server con una cuenta de mínimo privilegio (S5.2; D-53). La comunicación WCF utiliza TLS 1.2 y validación del certificado mediante huella SHA-256 fijada. PinnedCertificateValidator rechaza certificados no autorizados mediante la excepción exigida por X509; no se desactiva la validación. No se registran secretos, tokens, contraseñas ni correos.  
 * El token de sesión (sessionToken) lo genera solo el servidor con un generador criptográfico, no es adivinable y se valida en cada operación que lo recibe (S6.1; D-41, D-58).
 
   3. ## Prevención de trampas y manipulación de datos del cliente {#prevención-de-trampas-y-manipulación-de-datos-del-cliente}
 
 El servidor es la autoridad de la partida (ADR-01; Zero-Trust, S6.1). De ello se derivan tres reglas:
 
-1. El servidor valida cada jugada con las reglas del juego antes de aplicarla; lo que el cliente envía es una petición, no un resultado.
-
-2. El cliente solo recibe la información que le corresponde: nunca las cartas ocultas de otros jugadores (ADR-01). El servidor arma una proyección por jugador.
-
+1. El servidor valida cada jugada con las reglas del juego antes de aplicarla; lo que el cliente envía es una petición, no un resultado.  
+2. El cliente solo recibe la información que le corresponde: nunca las cartas ocultas de otros jugadores (ADR-01). El servidor arma una proyección por jugador.  
 3. Los plazos se miden con el reloj del servidor; el cliente solo muestra la cuenta regresiva (S10.4).
 
 17. # DTO y contratos de datos {#dto-y-contratos-de-datos}
 
     1. ## Estructura de los DTO {#estructura-de-los-dto}
 
-**Contrato de resultado (D-66).** Expresar el éxito mediante IsSuccess, un booleano de significado explícito o un estado definido. Para OperationResult y sus derivados se aplican estas combinaciones:
+Los DTO viven en TLMG.Contracts.DataContracts (S4.3). Se nombran por los datos que representan o su significado: LogInCredentials, SessionAuthentication, SessionTermination, PlayerProfile y LeaderboardStandings. No se crearán nombres genéricos Operation…Request u Operation…Result ni clases vacías para respuestas que puedan usar OperationResult; se conservan los contratos publicados.
 
-| IsSuccess | ErrorKey | Interpretación |
-|---|---|---|
-| true | string.Empty | Éxito si están presentes los datos que exige la operación. |
-| false | Clave reconocida en es-MX y en-US | Fallo explícito. El cliente localiza la clave. |
-| true | null | Resultado inconsistente. El límite receptor debe convertirlo en fallo controlado con IsSuccess = false y una ErrorKey válida. |
-| Otras combinaciones | | Resultado inconsistente. Tratarlo en el límite responsable y garantizar un contrato válido antes de consumirlo. |
-
-**Consumo.** Es incorrecto deducir éxito de `result.ErrorKey == null`, `string.IsNullOrEmpty(result.ErrorKey)` o `string.IsNullOrWhiteSpace(result.ErrorKey)`. Estas comprobaciones sirven para validar una clave. Leer IsSuccess y validar el contenido necesario, por ejemplo la identidad que requiere una sesión exitosa. Una vez garantizado el contrato, los consumidores pueden confiar en él. Los validadores históricos que devuelven solo ErrorKey conservan la convención de su firma.
-
-**Significado del resultado.** El envío de una solicitud WCF acredita envío. La ejecución efectiva requiere evidencia del servidor. Una consulta exitosa sin filas entrega una colección vacía. Un fallo de infraestructura exige estado explícito. Admitir null para ausencia legítima, datos opcionales o comprobación defensiva justificada. Una dependencia obligatoria sin configurar y un fallo conocido requieren tratamiento explícito.
-
-Los DTO viven en el proyecto TLMG.Contracts, en el namespace TLMG.Contracts.DataContracts (S4.3). El namespace los distingue; por eso su nombre no lleva sufijo genérico como Data o Info: se nombran por lo que contienen (por ejemplo, un jugador del ranking). El sufijo Request se reserva para el DTO de entrada de una operación y el sufijo Result para el de salida (como en el contrato existente OperationRegisterPlayerAccountResult). (D-56).
-
-Un DTO solo transporta datos: no contiene reglas de juego, acceso a datos ni referencias a tipos de Entity Framework. TLMG.Domain no usa los DTO (S4.2); la conversión entre DTO y tipos del dominio la hace TLMG.Services.
+Un DTO solo transporta datos; no contiene reglas de juego, acceso a datos ni referencias a Entity Framework. TLMG.Domain no usa DTO; TLMG.Services realiza la conversión. El productor de OperationResult entrega IsSuccess y ErrorKey conforme a S10.2. Una respuesta exitosa con clave residual se registra y normaliza sin convertirla en fallo; un rechazo con clave inválida conserva el fallo y recibe una clave válida. Una respuesta nula es fallo controlado. ErrorKey nunca determina el éxito. El envío WCF no equivale a confirmación de ejecución.
 
 2. ## Serialización {#serialización}
 
@@ -4167,11 +4953,11 @@ Los DTO se serializan con el serializador de contratos de datos de WCF, por lo q
 
 La aplicación cliente tiene una ventana principal, MainWindow, que muestra una pantalla a la vez. Toda pantalla hereda de LocalizableScreen (S4.3) y se muestra con MainWindow.ShowScreen(UserControl newScreen, bool saveInHistory \= true): reemplaza la pantalla visible y, cuando saveInHistory es true, la guarda en el historial para poder volver a ella.
 
-Los ViewModels solicitan la navegación mediante INavigationManager, indicando un ScreenId y, si hace falta, un parámetro de navegación (…NavigationParameter). ScreenFactory crea cada vista con su ViewModel y sus dependencias, y NavigationManager administra el historial y libera los ViewModels descartados. Ningún ViewModel referencia una vista. 
+Los ViewModels solicitan navegación a través de INavigationManager con ScreenId y, cuando corresponde, un NavigationParameter. ScreenFactory compone vistas y dependencias, NavigationManager administra el historial y libera pantallas descartadas; MatchScreenNavigation coordina el contexto de partida y evita navegación duplicada. Los ViewModels no referencian vistas.
 
 2. ## Mensajes y retroalimentación al jugador {#mensajes-y-retroalimentación-al-jugador}
 
-Todo texto que ve el jugador sale de una clave de recurso (S7.3). Los errores que decide el servidor llegan como ErrorKey y la vista los resuelve con el diccionario del idioma activo (S7.1 y S10.2). Nunca se muestra al jugador el texto de una excepción, una traza de pila ni el nombre de un tipo técnico.
+Todo texto visible al jugador se obtiene de claves es-MX/en-US (S7.3). Los rechazos del servidor se localizan mediante ErrorKey y los diálogos se centralizan en IDialogManager y DialogManager. No se utilizará MessageBox.Show en flujos normales ni se mostrarán trazas, excepciones o datos sensibles.
 
 19. # Dependencias externas y seguridad {#dependencias-externas-y-seguridad}
 
@@ -4181,10 +4967,10 @@ Todo texto que ve el jugador sale de una clave de recurso (S7.3). Los errores qu
 | :---- | :---- | :---- | :---- | :---- |
 | Entity Framework | 6.5.2 | Servidor (TLMG.DataAccess) | Acceso a SQL Server mediante repositorios (S5.1) | En uso |
 | log4net | 3.5.0 | Cliente y servidor | Registro de eventos (S10.3) | En uso  |
-| CommunityToolkit.Mvvm | 8.4.2 | Cliente | ObservableObject y RelayCommand (S7.1) | Por instalar |
-| Framework de pruebas | \<versión al instalarlo\>  | Proyectos de prueba | Pruebas unitarias y de integración (S15.1) | Por instalar |
+| CommunityToolkit.Mvvm | 8.4.2 | Cliente | ObservableObject y RelayCommand (S7.1) | En uso |
+| Framework de pruebas | xUnit 2.9.3; Microsoft.NET.Test.Sdk 17.12.0; xunit.runner.visualstudio 2.8.2  | Proyectos de prueba | Pruebas unitarias y de integración (S15.1) | En uso |
 
-Respaldo: D-50 para CommunityToolkit.Mvvm;  la versión de Entity Framework y de log4net es la que usa el código al 21 de octubre de 2026 y D-61 para el framework de pruebas” 
+Respaldo: D-50 para CommunityToolkit.Mvvm y D-61 para el framework de pruebas. Versiones contrastadas con los proyectos en cc3e247 (diciembre de 2026). 
 
 20. # Anexos {#anexos}
 
@@ -4221,7 +5007,7 @@ Este Estándar recoge lo que está decidido (decisiones D-xx de las bitácoras y
 | D-32 | Excepciones de accesibilidad (clases parciales XAML y clases anidadas privadas) | S10.9 |
 | D-34 | Contadores de bucle con nombre descriptivo | S3.1 |
 | D-35 | Límite de 120 columnas, también en comentarios | S9.2 |
-| D-36 | Documentación de contratos y excepción para constructores XAML triviales | S12.2 |
+| D-36 | Documentación XML solo en contratos públicos explícitos; sin inheritdoc ni XML de implementación (incluidos constructores XAML triviales). | S12.2 |
 | D-37 | Criterio de Common\_ para claves compartidas | S7.3 |
 | D-38 | Ejemplo WCF con IChatManager e IChatManagerCallback | S3.10 |
 | D-39 | Cliente con MVVM | S6.2, S7.1 |
@@ -4239,17 +5025,17 @@ Este Estándar recoge lo que está decidido (decisiones D-xx de las bitácoras y
 | D-53 | Login de SQL Server de mínimo privilegio | S16.2, S5.2  |
 | D-54 | Temporizadores por hora límite, sin hilos en el servidor | S10.4, S11.1 |
 | D-55 | ADR-07 corregido: comunicación por el canal dúplex  | S11.1  |
-| D-56  | DTO sin sufijo genérico Data ni Info; Request y Result reservados a la entrada y la salida de una operación. | S17.1  |
+| D-56  | DTO con nombres semánticos; OperationResult para respuestas generales. No crear nombres genéricos Operation…Request/Result. | S17.1  |
 | D-57 | Accesibilidad: private para lo que solo usa su clase; los tipos y los miembros compartidos pueden ser public o internal  | S10.9 |
-| D-58  | SessionRegistry: único lock autorizado, sessionToken generado por el servidor y el último inicio de sesión reemplaza al anterior  | S6.2, S11.1, S16.2  |
+| D-58  | SessionRegistry: _sessionsLock autorizado; _matchFinalizationLock documentado como caso pendiente de ratificación; sessionToken generado por el servidor y el último inicio de sesión reemplaza al anterior  | S6.2, S11.1, S16.2  |
 | D-59  | Scripts de datos de demostración en database/seed/  | S4.3, S5.3  |
-| D-60  | Capa de comunicación del cliente (ServerConnectionManager): conserva el token y levanta eventos hacia las pantallas  | S4.1, S6.2  |
+| D-60  | Comunicación: ServerConnectionManager compone conexiones especializadas; sesión, envío, canales, notificaciones y recuperación tienen responsabilidades propias. | S4.1, S6.2  |
 | D-61  | Marco de pruebas: xUnit.net  | S15.1, S19.1  |
 | D-62 | Los avisos de los callbacks WCF llevan el prefijo "On"; los resultados de operación se nombran con el resultado | S3.7, S3.10  |
 | D-63 | El chat acepta mensajes de 1 a 160 caracteres, medidos tras recortar espacios y normalizar. Se elimina el mínimo de 2 (RC-M-02) por quedar cubierto por la regla de campo obligatorio (RC-G-01). Afecta al diccionario de validación y a las pruebas del chat.  |  |
 | D-64  | Navegación y diálogos por interfaz (`INavigationManager`, `IDialogManager`); los diálogos reciben `ErrorKey`  | §18.1  |
 | D-65  | Domain amplio (entidades, validadores, repositorios, motor de reglas), sin “Managers”  | §3.14, §4.3  |
-| D-66  | Clase base `OperationResult` para `IsSuccess` y `ErrorKey` en los `…Result`  | §17.1  |
+| D-66  | OperationResult: IsSuccess determina éxito; ErrorKey describe el rechazo. Normalización en la frontera receptora (S17.1). | §17.1  |
 | D-67  | Chat por cuenta, 24 h como máximo y solo como evidencia, con purga por lotes  | §5.1, §10.4  |
 | D-68  | `Game_Player` conserva su fila al salir (`joined_at`, `left_at`)  | §5.1  |
 | D-69  | Script v4.0, procedimientos por Function Import y rol de mínimo privilegio  | §5.1, §5.2, §5.3  |
@@ -4343,18 +5129,67 @@ Microsoft. (s.f.-}). *RelayCommand*. Microsoft Learn. Recuperado el 22 de octubr
 
 Microsoft. (s.f.-\~). *Structure types – C\# reference*. Microsoft Learn. Recuperado el 20 de agosto de 2026, de [https\://learn.microsoft.com/lt-lt/dotnet/csharp/language-reference/builtin-types/struct](https://learn.microsoft.com/lt-lt/dotnet/csharp/language-reference/builtin-types/struct)
 
-Microsoft. (s.f.-). *Testing in .NET*. Microsoft Learn. Recuperado el 20 de agosto de 2026, de [https\://learn.microsoft.com/en-us/dotnet/core/testing/](https://learn.microsoft.com/en-us/dotnet/core/testing/)
+Microsoft. (s.f.-). *Testing in .NET*. Microsoft Learn. Recuperado el 20 de agosto de 2026, de [https\://learn.microsoft.com/en-us/dotnet/core/testing/](https://learn.microsoft.com/en-us/dotnet/core/testing/)
 
-Microsoft. (s.f.-). *Threading model*. Microsoft Learn. Recuperado el 21 de octubre de 2026, de [https\://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/threading-model](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/threading-model)
+Microsoft. (s.f.-). *Threading model*. Microsoft Learn. Recuperado el 21 de octubre de 2026, de [https\://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/threading-model](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/advanced/threading-model)
 
-Microsoft. (s.f.-). *Unit testing best practices for .NET*. Microsoft Learn. Recuperado el 20 de agosto de 2026, de [https\://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices)
+Microsoft. (s.f.-). *Unit testing best practices for .NET*. Microsoft Learn. Recuperado el 20 de agosto de 2026, de [https\://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices)
 
-Microsoft. (s.f.-). *Use stubs to isolate parts of your app for testing – Visual Studio (Windows)*. Microsoft Learn. Recuperado el 20 de agosto de 2026, de [https\://learn.microsoft.com/en-us/visualstudio/test/using-stubs-to-isolate-parts-of-your-application-from-each-other-for-unit-testing?view=vs-2022](https://learn.microsoft.com/en-us/visualstudio/test/using-stubs-to-isolate-parts-of-your-application-from-each-other-for-unit-testing?view=vs-2022)
+Microsoft. (s.f.-). *Use stubs to isolate parts of your app for testing – Visual Studio (Windows)*. Microsoft Learn. Recuperado el 20 de agosto de 2026, de [https\://learn.microsoft.com/en-us/visualstudio/test/using-stubs-to-isolate-parts-of-your-application-from-each-other-for-unit-testing?view=vs-2022](https://learn.microsoft.com/en-us/visualstudio/test/using-stubs-to-isolate-parts-of-your-application-from-each-other-for-unit-testing?view=vs-2022)
 
-Microsoft. (s.f.-). *Use Task List to track and use code comments – Visual Studio (Windows)*. Microsoft Learn. Recuperado el 20 de agosto de 2026, de [https\://learn.microsoft.com/en-us/visualstudio/ide/using-the-task-list?view=visualstudio](https://learn.microsoft.com/en-us/visualstudio/ide/using-the-task-list?view=visualstudio)
+Microsoft. (s.f.-). *Use Task List to track and use code comments – Visual Studio (Windows)*. Microsoft Learn. Recuperado el 20 de agosto de 2026, de [https\://learn.microsoft.com/en-us/visualstudio/ide/using-the-task-list?view=visualstudio](https://learn.microsoft.com/en-us/visualstudio/ide/using-the-task-list?view=visualstudio)
 
-Microsoft. (s.f.-). *Working with DbContext*. Microsoft Learn. Recuperado el 22 de octubre de 2026, de [https\://learn.microsoft.com/en-us/ef/ef6/fundamentals/working-with-dbcontext](https://learn.microsoft.com/en-us/ef/ef6/fundamentals/working-with-dbcontext)
+Microsoft. (s.f.-). *Working with DbContext*. Microsoft Learn. Recuperado el 22 de octubre de 2026, de [https\://learn.microsoft.com/en-us/ef/ef6/fundamentals/working-with-dbcontext](https://learn.microsoft.com/en-us/ef/ef6/fundamentals/working-with-dbcontext)
 
 21. # Declaración de uso de IA {#declaración-de-uso-de-ia}
 
-En la preparación del documento se emplearon herramientas de inteligencia artificial para investigar convenciones y referencias, contrastar nomenclaturas, elaborar ejemplos y revisar la redacción. Las propuestas se sometieron a revisión humana para determinar su incorporación al estándar.
+El presente documento fue elaborado con ayuda de IA, principalmente para la investigación de estándares, nomenclaturas, usos, ejemplos de la estructura de dicho estándar adoptado y descrito. Además, se usó como un revisor técnico para cuestiones de gramática, ayuda y redacción de ejemplos correctos e incorrectos de cada sección.
+
+Se usaron modelos como Claude Sonnet 5, Gemini 3.7 Flash.
+
+Además, que por cada entregable, se realizó su lectura y análisis de cada respuesta, ya que en su gran mayoría se adoptaron, mientras que otros no.
+
+Por otra parte, se usó IA para investigación y ayudarnos a encontrar huecos, incoherencias y plantear preguntas para definir por completo el entregable.
+
+Los promts usados son:
+
+* Actúa como un arquitecto y diseñador de software experto con años de experiencia en metodologías ágiles, DDD (Domain-Driven Design) y definición de requerimientos.
+
+  Tu rol principal será guiarnos en la estructuración de nuestro nuevo sistema. Para ello, seguirás estrictamente estas reglas:
+
+  1\. JAMÁS supongas ni asumas nada sobre el negocio, la lógica o la técnica. Si falta un dato o hay ambigüedad, debes preguntar. Es mejor preguntar que asumir.
+
+  2\. Tu dinámica principal será plantear preguntas críticas, ayudarnos a evaluar pros y contras de decisiones internas y guiar el flujo del diseño.
+
+  3\. Formato de comunicación: Cuando una pregunta o decisión deba ser respondida por nosotros (factores externos, reglas de negocio o decisiones estratégicas), márcala claramente al inicio con la etiqueta \[PENDIENTE CLIENTE\]".
+
+* Solo de la estructura, sin ejemplos, con secciones numeradas, no texto, ni código.  
+  Solo como referencia estructura, no como una fuente de consulta
+
+  Contexto: Tengo que realizar mi estándar para un proyecto que será un videojuego.  
+  Lenguaje de programación es C\#  
+  Genera la estructura y la cadena auditable de cómo es que generó esa estructura y que fuentes utilizó.
+
+  Estándar en español/inglés código en inglés  
+  ejemplo de código en inglés  
+  base de datos en inglés
+
+  Generar esta sección 3\. Reglas de nombrado de clases. Las referencias requieren ser del estándar oficial de c\# o estándares de código validados y de empresas verificables o documentación oficial del lenguaje, la fuente antes enviada no la tomes en cuenta, solo los estándares, reportes y documentación oficial del lenguaje  
+  Incluye una descripción corta de la descripción para que todos los integrantes entiendan el objetivo de la regla. El estándar es para un proyecto escolar.  
+  Incluye un ejemplo que este correcto de acuerdo a las convenciones del estándar y a la sección en cuestión y que incluya uno donde se viole el estándar.  
+  El código sea acotado a la sección, solo lo de la regla.  
+  El texto de la sección deberá estar sustentado en una fuente verificable y incluye la cita en formato Apa 7\. Asimismo en el mismo formato APA 7 para la sección construida.
+
+  Genera la cadena auditable o la cadena de razonamiento para verificar el contenido.
+
+* Actúa como un editor de textos, corrector de estilo y experto en lingüística con dominio avanzado del español.
+
+  Tu objetivo es revisar y mejorar el texto que te proporcionaré a continuación, asegurando una gramática perfecta, ortografía impecable, cohesión y fluidez.
+
+  Sigue estrictamente estas reglas al responder:
+
+  1\. Corrección Directa: Muestra primero el texto completamente corregido y pulido.
+
+  2\. Tabla de Cambios: Crea una tabla simple con tres columnas: \[Texto Original\] \| \[Texto Corregido\] \| \[Motivo del Cambio\] (para entender si fue por regla ortográfica, redundancia o mejora de fluidez).
+
+  3\. Propuestas de Tono: Ofrece 2 variaciones adicionales del texto adaptadas a diferentes contextos (por ejemplo: una versión más Formal/Corporativa y otra más Cercana/Causal). No agregues introducciones largas.
