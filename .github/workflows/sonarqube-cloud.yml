@@ -50,7 +50,8 @@ jobs:
             "Server/TLMG.Server/TLMG.Server.csproj",
             "test/TLMG.Domain.Tests/TLMG.Domain.Tests.csproj",
             "test/TLMG.Services.Tests/TLMG.Services.Tests.csproj",
-            "Client/TLMG.Client/TLMG.Client.csproj"
+            "Client/TLMG.Client/TLMG.Client.csproj",
+            "test/TLMG.Client.Tests/TLMG.Client.Tests.csproj"
           )
           foreach ($project in $projects) {
             msbuild $project /t:Restore /p:Configuration=Debug /nr:false
