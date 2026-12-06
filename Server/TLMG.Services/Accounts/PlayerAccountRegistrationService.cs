@@ -150,11 +150,16 @@ namespace TLMG.Services.Accounts
                 if (wasHashCreated)
                 {
                     result.ErrorKey = ErrorKeys.CreateAccount.DataModel;
-                    int? pendingId = _verificationDispatcher.SavePendingRegistration(
-                        playerRegistration.Nickname, playerRegistration.Email, passwordHash);
+                    PendingRegistrationRecord pendingRegistration = new PendingRegistrationRecord
+                    {
+                        Nickname = playerRegistration.Nickname,
+                        Email = playerRegistration.Email,
+                        PasswordHash = passwordHash
+                    };
 
-                    if (pendingId.HasValue && _verificationDispatcher.SendRegistrationCode(
-                        pendingId.Value, playerRegistration.Email, cultureCode))
+                    if (_verificationDispatcher.SavePendingRegistration(pendingRegistration)
+                        && _verificationDispatcher.SendRegistrationCode(
+                            pendingRegistration.PendingId, playerRegistration.Email, cultureCode))
                     {
                         result.IsSuccess = true;
                         result.ErrorKey = string.Empty;

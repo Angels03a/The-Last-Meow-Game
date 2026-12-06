@@ -17,14 +17,15 @@ namespace TLMG.DataAccess.Repositories
         private const int HashLength = 255;
         private const int CodeTypeLength = 30;
         private const int NoFailedAttempts = 0;
+        private const int NoPendingId = 0;
         private const string SavedStatus = "Saved";
         private const string CreatedStatus = "Created";
 
         private static readonly ILog _log = LogManager.GetLogger(typeof(VerificationCodeRepository));
 
-        public int? SavePendingRegistration(PendingRegistrationRecord pendingRegistration)
+        public bool SavePendingRegistration(PendingRegistrationRecord pendingRegistration)
         {
-            int? pendingId = null;
+            bool wasSaved = false;
             const string StoredProcedureCommand =
                 "EXEC dbo.SavePendingRegistration @email, @nickname, @password_hash, @created_at_utc, @expires_at_utc";
 
@@ -58,23 +59,7 @@ namespace TLMG.DataAccess.Repositories
                             expiresAtParameter)
                         .FirstOrDefault();
 
-                    if (savePendingRegistrationResult != null
-                        && savePendingRegistrationResult.Status == SavedStatus)
-                    {
-                        pendingId = savePendingRegistrationResult.PendingId;
-                    }
-                    else
-                    {
-                        string failedStatus = null;
-
-                        if (savePendingRegistrationResult != null)
-                        {
-                            failedStatus = savePendingRegistrationResult.Status;
-                        }
-
-                        _log.WarnFormat(
-                            "dbo.SavePendingRegistration no guardó el registro. Estado: {0}.", failedStatus);
-                    }
+                    wasSaved = ConfirmPendingRegistration(pendingRegistration, savePendingRegistrationResult);
                 }
             }
             catch (SqlException sqlException)
@@ -92,7 +77,7 @@ namespace TLMG.DataAccess.Repositories
                     invalidOperationException);
             }
 
-            return pendingId;
+            return wasSaved;
         }
 
         public PlayerExistenceLookupStatus FindPendingRegistrationByEmail(
@@ -378,6 +363,38 @@ namespace TLMG.DataAccess.Repositories
             {
                 _log.Error(failureDescription, failure);
             }
+        }
+
+        private static bool ConfirmPendingRegistration(
+            PendingRegistrationRecord pendingRegistration, SavePendingRegistrationResult storedResult)
+        {
+            bool wasConfirmed = IsConfirmedPendingSave(storedResult);
+
+            if (wasConfirmed)
+            {
+                pendingRegistration.PendingId = storedResult.PendingId.Value;
+            }
+            else
+            {
+                string failedStatus = storedResult?.Status;
+
+                _log.WarnFormat("dbo.SavePendingRegistration no guardó el registro. Estado: {0}.", failedStatus);
+            }
+
+            return wasConfirmed;
+        }
+
+        private static bool IsConfirmedPendingSave(SavePendingRegistrationResult storedResult)
+        {
+            bool isConfirmed = false;
+
+            if (storedResult != null)
+            {
+                isConfirmed = storedResult.Status == SavedStatus
+                    && storedResult.PendingId.GetValueOrDefault() > NoPendingId;
+            }
+
+            return isConfirmed;
         }
 
         private class SavePendingRegistrationResult

@@ -146,15 +146,19 @@ namespace TLMG.Services.Tests
         }
 
         [Fact]
-        public void SavePendingRegistration_WithPlayerData_StoresThemWithAFifteenMinuteLifeAndReturnsTheId()
+        public void SavePendingRegistration_WhenTheWriteIsConfirmed_StoresItWithAFifteenMinuteLifeAndReturnsSuccess()
         {
             VerificationCodeStore store = CreateStore();
-            _repository.PendingIdToReturn = PendingId;
+            _repository.IsPendingSaveSuccessful = true;
+            _repository.PendingIdToAssign = PendingId;
+            PendingRegistrationRecord pendingRegistration = CreatePendingToSave();
 
-            int? pendingId = store.SavePendingRegistration("Whiskers", "whiskers@example.com", "stored-hash");
+            bool wasSaved = store.SavePendingRegistration(pendingRegistration);
 
-            Assert.Equal(PendingId, pendingId);
+            Assert.True(wasSaved);
+            Assert.Equal(PendingId, pendingRegistration.PendingId);
             PendingRegistrationRecord record = Assert.Single(_repository.SavedPendingRegistrations);
+            Assert.Same(pendingRegistration, record);
             Assert.Equal("Whiskers", record.Nickname);
             Assert.Equal("whiskers@example.com", record.Email);
             Assert.Equal("stored-hash", record.PasswordHash);
@@ -164,14 +168,18 @@ namespace TLMG.Services.Tests
         }
 
         [Fact]
-        public void SavePendingRegistration_WhenTheRepositoryReturnsNoId_ReturnsNull()
+        public void SavePendingRegistration_WhenTheWriteIsNotConfirmed_ReturnsFailureWithoutAnIdentifier()
         {
+            const int UnassignedPendingId = 0;
             VerificationCodeStore store = CreateStore();
-            _repository.PendingIdToReturn = null;
+            _repository.IsPendingSaveSuccessful = false;
+            PendingRegistrationRecord pendingRegistration = CreatePendingToSave();
 
-            int? pendingId = store.SavePendingRegistration("Whiskers", "whiskers@example.com", "stored-hash");
+            bool wasSaved = store.SavePendingRegistration(pendingRegistration);
 
-            Assert.False(pendingId.HasValue);
+            Assert.False(wasSaved);
+            Assert.Equal(UnassignedPendingId, pendingRegistration.PendingId);
+            Assert.Single(_repository.SavedPendingRegistrations);
         }
 
         [Fact]
@@ -229,6 +237,16 @@ namespace TLMG.Services.Tests
         private VerificationCodeStore CreateStore()
         {
             return new VerificationCodeStore(_repository);
+        }
+
+        private static PendingRegistrationRecord CreatePendingToSave()
+        {
+            return new PendingRegistrationRecord
+            {
+                Nickname = "Whiskers",
+                Email = "whiskers@example.com",
+                PasswordHash = "stored-hash"
+            };
         }
 
         private static PendingRegistrationRecord CreatePending(DateTime expiresAtUtc)

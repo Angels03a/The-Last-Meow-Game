@@ -255,8 +255,8 @@ namespace TLMG.Services.Tests
             MatchDelivery result = Subscribe(userId);
             Assert.True(result.IsSuccess);
             MatchCallbackStub callback = CallbackOf(userId);
-            MatchViewDelivery delivery = Assert.Single(result.ViewDeliveries.Where(
-                entry => entry.Callback == callback));
+            MatchViewDelivery delivery = Assert.Single(result.ViewDeliveries,
+                entry => entry.Callback == callback);
             Assert.NotNull(delivery.MatchView);
 
             return delivery.MatchView;

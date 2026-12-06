@@ -288,8 +288,8 @@ namespace TLMG.Services.Tests
 
             Assert.True(previousDelivery.IsSuccess);
 
-            MatchView previous = Assert.Single(previousDelivery.ViewDeliveries.Where(
-                view => view.Callback == observer)).MatchView;
+            MatchView previous = Assert.Single(previousDelivery.ViewDeliveries,
+                view => view.Callback == observer).MatchView;
 
             Assert.NotNull(previous);
 
@@ -305,8 +305,8 @@ namespace TLMG.Services.Tests
 
                 Assert.True(release.IsSuccess);
 
-                published = Assert.Single(release.ViewDeliveries.Where(
-                    view => view.Callback == observer)).MatchView;
+                published = Assert.Single(release.ViewDeliveries,
+                    view => view.Callback == observer).MatchView;
             }
             else
             {

@@ -8,9 +8,9 @@ namespace TLMG.Domain.Repositories
     public interface IVerificationCodeRepository
     {
         /// <summary>Stores a registration that awaits email verification.</summary>
-        /// <param name="pendingRegistration">Pending registration data.</param>
-        /// <returns>Identifier of the stored registration, or null when it could not be saved.</returns>
-        int? SavePendingRegistration(PendingRegistrationRecord pendingRegistration);
+        /// <param name="pendingRegistration">Pending registration data; its identifier is assigned when stored.</param>
+        /// <returns>True when the registration was confirmed as stored.</returns>
+        bool SavePendingRegistration(PendingRegistrationRecord pendingRegistration);
         /// <summary>Finds the pending registration of an email address.</summary>
         /// <param name="email">Email address of the registration.</param>
         /// <param name="record">Pending registration when it exists.</param>

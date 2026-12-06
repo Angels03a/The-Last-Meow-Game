@@ -9,7 +9,9 @@ namespace TLMG.Services.Tests
     {
         internal bool IsCodeSaveSuccessful { get; set; } = true;
 
-        internal int? PendingIdToReturn { get; set; }
+        internal bool IsPendingSaveSuccessful { get; set; }
+
+        internal int PendingIdToAssign { get; set; } = 1;
 
         internal PendingRegistrationRecord PendingRegistrationToReturn { get; set; }
         internal PlayerExistenceLookupStatus? PendingStatusToReturn { get; set; }
@@ -28,11 +30,16 @@ namespace TLMG.Services.Tests
 
         internal List<int> DeletedPendingIds { get; } = new List<int>();
 
-        public int? SavePendingRegistration(PendingRegistrationRecord pendingRegistration)
+        public bool SavePendingRegistration(PendingRegistrationRecord pendingRegistration)
         {
             SavedPendingRegistrations.Add(pendingRegistration);
 
-            return PendingIdToReturn;
+            if (IsPendingSaveSuccessful)
+            {
+                pendingRegistration.PendingId = PendingIdToAssign;
+            }
+
+            return IsPendingSaveSuccessful;
         }
 
         public PlayerExistenceLookupStatus FindPendingRegistrationByEmail(

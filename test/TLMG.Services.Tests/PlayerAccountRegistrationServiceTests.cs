@@ -41,6 +41,43 @@ namespace TLMG.Services.Tests
             Assert.Empty(_repository.CreatedPlayers);
         }
 
+        [Fact]
+        public void RequestVerificationCode_WhenThePendingWriteIsConfirmed_SavesTheCodeForTheAssignedPendingId()
+        {
+            const int AssignedPendingId = 7;
+            VerificationCodeRepositoryStub codes = new VerificationCodeRepositoryStub
+            {
+                IsPendingSaveSuccessful = true,
+                PendingIdToAssign = AssignedPendingId
+            };
+            PlayerAccountRegistrationService service = CreateServiceWithCodes(codes);
+
+            OperationResult result = service.RequestVerificationCode(CreateValidRequest(), CultureCode);
+
+            Assert.NotNull(result);
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ErrorKeys.CreateAccount.DataModel, result.ErrorKey);
+            VerificationCodeRecord savedCode = Assert.Single(codes.SavedCodes);
+            Assert.Equal(AssignedPendingId, savedCode.PendingId);
+            Assert.Equal(VerificationCodeType.Registration, savedCode.Type);
+        }
+
+        [Fact]
+        public void RequestVerificationCode_WhenThePendingWriteFails_ReturnsDataModelErrorWithoutSavingTheCode()
+        {
+            VerificationCodeRepositoryStub codes = new VerificationCodeRepositoryStub
+            {
+                IsPendingSaveSuccessful = false
+            };
+            PlayerAccountRegistrationService service = CreateServiceWithCodes(codes);
+
+            OperationResult result = service.RequestVerificationCode(CreateValidRequest(), CultureCode);
+
+            AssertRejectedWithoutWrites(result, ErrorKeys.CreateAccount.DataModel);
+            Assert.Single(codes.SavedPendingRegistrations);
+            Assert.Empty(codes.SavedCodes);
+        }
+
         [Theory]
         [InlineData(null, ErrorKeys.CreateAccount.NicknameFormat)]
         [InlineData("ab", ErrorKeys.CreateAccount.NicknameFormat)]
@@ -147,7 +184,6 @@ namespace TLMG.Services.Tests
         public void CompleteRegistration_WhenCreationIsNotConfirmed_ReturnsDataModelErrorAndKeepsThePending(
             PlayerCreationStatus creationStatus)
         {
-            const int SingleLookup = 1;
             VerificationCodeRepositoryStub codes = CreatePendingCodes();
             PlayerAccountRegistrationService service = CreateServiceWithCodes(codes);
             _repository.CreationStatus = creationStatus;
@@ -158,8 +194,8 @@ namespace TLMG.Services.Tests
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.CreateAccount.DataModel, result.ErrorKey);
             AssertSingleCreationAttempt();
-            Assert.Equal(SingleLookup, _repository.LookedUpEmails.Count);
-            Assert.Equal(SingleLookup, _repository.LookedUpNicknames.Count);
+            Assert.Single(_repository.LookedUpEmails);
+            Assert.Single(_repository.LookedUpNicknames);
             Assert.Empty(codes.DeletedPendingIds);
         }
 

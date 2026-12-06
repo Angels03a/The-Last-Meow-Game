@@ -21,9 +21,9 @@ namespace TLMG.Services.Accounts
             _codeGeneratorUtility = new VerificationCodeGenerator();
         }
 
-        public int? SavePendingRegistration(string nickname, string normalizedEmail, string passwordHash)
+        public bool SavePendingRegistration(PendingRegistrationRecord pendingRegistration)
         {
-            return _verificationCodeStore.SavePendingRegistration(nickname, normalizedEmail, passwordHash);
+            return _verificationCodeStore.SavePendingRegistration(pendingRegistration);
         }
 
         public PlayerExistenceLookupStatus FindValidPendingRegistration(

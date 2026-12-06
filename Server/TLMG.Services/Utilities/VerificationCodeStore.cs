@@ -19,21 +19,15 @@ namespace TLMG.Services.Utilities
             _verificationCodeRepository = verificationCodeRepository;
         }
 
-        public int? SavePendingRegistration(string nickname, string email, string passwordHash)
+        public bool SavePendingRegistration(PendingRegistrationRecord pendingRegistration)
         {
             DateTime nowUtc = DateTime.UtcNow;
-            PendingRegistrationRecord record = new PendingRegistrationRecord
-            {
-                Nickname = nickname,
-                Email = email,
-                PasswordHash = passwordHash,
-                CreatedAtUtc = nowUtc,
-                ExpiresAtUtc = nowUtc.AddMinutes(PendingRegistrationMinutes)
-            };
+            pendingRegistration.CreatedAtUtc = nowUtc;
+            pendingRegistration.ExpiresAtUtc = nowUtc.AddMinutes(PendingRegistrationMinutes);
 
-            int? pendingId = _verificationCodeRepository.SavePendingRegistration(record);
+            bool wasSaved = _verificationCodeRepository.SavePendingRegistration(pendingRegistration);
 
-            return pendingId;
+            return wasSaved;
         }
 
         public PlayerExistenceLookupStatus FindValidPendingRegistration(
