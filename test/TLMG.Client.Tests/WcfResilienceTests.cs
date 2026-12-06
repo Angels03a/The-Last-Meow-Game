@@ -93,7 +93,7 @@ namespace TLMG.Client.Tests
                     Assert.Equal(_temporaryTimeout, channel.OperationTimeout);
                 }
 
-                ConnectionTimeouts.Send(channel, CheckTemporaryTimeout, _temporaryTimeout);
+                Assert.True(ConnectionTimeouts.Send(channel, CheckTemporaryTimeout, _temporaryTimeout));
                 Assert.Equal(originalTimeout, channel.OperationTimeout);
 
                 Assert.Throws<InvalidOperationException>(() =>
@@ -107,7 +107,7 @@ namespace TLMG.Client.Tests
         }
 
         [Fact]
-        public void Send_WithMissingDelegate_RejectsBeforeChangingTimeout()
+        public void Send_WithMissingDelegate_ReturnsFalseWithoutChangingTimeout()
         {
             UsersManagerClient client = CreateLocalClient();
             try
@@ -115,16 +115,92 @@ namespace TLMG.Client.Tests
                 IClientChannel channel = client.InnerChannel;
                 TimeSpan originalTimeout = channel.OperationTimeout;
 
-                ArgumentNullException failure = Assert.Throws<ArgumentNullException>(() =>
-                    ConnectionTimeouts.Send(channel, null));
+                bool wasExecuted = ConnectionTimeouts.Send(channel, null);
 
-                Assert.Equal("send", failure.ParamName);
+                Assert.False(wasExecuted);
                 Assert.Equal(originalTimeout, channel.OperationTimeout);
             }
             finally
             {
                 ChannelCloser.Abort(client);
             }
+        }
+
+        [Fact]
+        public void Send_WithMissingChannelOrInvalidTimeout_ReturnsFalseWithoutRunningTheOperation()
+        {
+            UsersManagerClient client = CreateLocalClient();
+            try
+            {
+                IClientChannel channel = client.InnerChannel;
+                TimeSpan originalTimeout = channel.OperationTimeout;
+                int executionCount = 0;
+
+                void CountExecution()
+                {
+                    executionCount++;
+                }
+
+                Assert.False(ConnectionTimeouts.Send(null, CountExecution));
+                Assert.False(ConnectionTimeouts.Send(channel, CountExecution, TimeSpan.Zero));
+                Assert.Equal(0, executionCount);
+                Assert.Equal(originalTimeout, channel.OperationTimeout);
+            }
+            finally
+            {
+                ChannelCloser.Abort(client);
+            }
+        }
+
+        [Fact]
+        public void TrySendWithResult_WhenTheOperationWasNotExecuted_ReturnsFalseWithoutTransportFailure()
+        {
+            ICommunicationObject failureChannel = CreateLocalClient();
+            int failureCount = 0;
+
+            bool RejectBeforeSending()
+            {
+                return false;
+            }
+
+            void CountFailure()
+            {
+                failureCount++;
+            }
+
+            try
+            {
+                bool wasSent = ConnectionSender.TrySendWithResult(RejectBeforeSending, RequestDescription,
+                    CountFailure);
+
+                Assert.False(wasSent);
+                Assert.Equal(0, failureCount);
+                Assert.Equal(CommunicationState.Created, failureChannel.State);
+            }
+            finally
+            {
+                ChannelCloser.Abort(failureChannel);
+            }
+        }
+
+        [Fact]
+        public void TrySendWithResult_WithMissingDelegates_ReturnsFalse()
+        {
+            bool AcceptOperation()
+            {
+                return true;
+            }
+
+            int failureCount = 0;
+
+            void CountFailure()
+            {
+                failureCount++;
+            }
+
+            Assert.False(ConnectionSender.TrySendWithResult(null, RequestDescription, CountFailure));
+            Assert.False(ConnectionSender.TrySendWithResult(AcceptOperation, RequestDescription, null));
+            Assert.Equal(0, failureCount);
         }
 
         [Fact]
@@ -203,19 +279,36 @@ namespace TLMG.Client.Tests
         }
 
         [Fact]
-        public void BeginGetRecoveryContext_WithMissingCallbacks_RejectsBeforeOpening()
+        public void BeginGetRecoveryContext_WithMissingCallbacks_ReturnsFalseBeforeOpening()
         {
             RecoveryContextConnection connection = new RecoveryContextConnection(
                 new SessionState(), Dispatcher.CurrentDispatcher);
             SessionState session = new SessionState();
 
-            ArgumentNullException missingCurrency = Assert.Throws<ArgumentNullException>(() =>
-                connection.BeginGetRecoveryContext(session.SessionToken, null, null));
-            ArgumentNullException missingCompletion = Assert.Throws<ArgumentNullException>(() =>
-                connection.BeginGetRecoveryContext(session.SessionToken, () => session.HasSession, null));
+            bool wasAcceptedWithoutCallbacks = connection.BeginGetRecoveryContext(session.SessionToken, null, null);
+            bool wasAcceptedWithoutCompletion = connection.BeginGetRecoveryContext(
+                session.SessionToken, () => session.HasSession, null);
 
-            Assert.Equal("isRequestCurrent", missingCurrency.ParamName);
-            Assert.Equal("onCompleted", missingCompletion.ParamName);
+            Assert.False(wasAcceptedWithoutCallbacks);
+            Assert.False(wasAcceptedWithoutCompletion);
+        }
+
+        [Fact]
+        public void BeginGetRecoveryContext_WithObsoleteRequest_ReturnsFalseWithoutCompleting()
+        {
+            RecoveryContextConnection connection = new RecoveryContextConnection(
+                new SessionState(), Dispatcher.CurrentDispatcher);
+            bool wasCompleted = false;
+
+            void MarkCompleted(SessionRecovery context)
+            {
+                wasCompleted = true;
+            }
+
+            bool wasAccepted = connection.BeginGetRecoveryContext("candidate", () => false, MarkCompleted);
+
+            Assert.False(wasAccepted);
+            Assert.False(wasCompleted);
         }
 
         [Theory]

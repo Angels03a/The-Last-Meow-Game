@@ -14,6 +14,25 @@ namespace TLMG.Client.Communication
         {
             bool wasSent = false;
 
+            if (sendOperation != null)
+            {
+                bool ExecuteOperation()
+                {
+                    sendOperation();
+                    return true;
+                }
+
+                wasSent = TrySendWithResult(ExecuteOperation, operationDescription, onFailure);
+            }
+
+            return wasSent;
+        }
+
+        internal static bool TrySendWithResult(Func<bool> sendOperation, string operationDescription,
+            Action onFailure)
+        {
+            bool wasSent = false;
+
             if (sendOperation != null && onFailure != null)
             {
                 wasSent = Run(sendOperation, operationDescription, out bool hasTransportFailure);
@@ -26,15 +45,15 @@ namespace TLMG.Client.Communication
             return wasSent;
         }
 
-        private static bool Run(Action sendOperation, string operationDescription, out bool hasTransportFailure)
+        private static bool Run(Func<bool> sendOperation, string operationDescription,
+            out bool hasTransportFailure)
         {
             bool wasSent = false;
             hasTransportFailure = false;
 
             try
             {
-                sendOperation();
-                wasSent = true;
+                wasSent = sendOperation();
             }
             catch (FaultException faultException)
             {

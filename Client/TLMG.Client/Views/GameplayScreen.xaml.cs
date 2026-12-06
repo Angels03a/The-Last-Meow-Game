@@ -17,6 +17,7 @@ namespace TLMG.Client.Views
         private const double ContextMenuHeightPixels = 200;
 
         private readonly GameplayViewModel _viewModel;
+
         public GameplayScreen(GameplayViewModel viewModel)
         {
             InitializeComponent();

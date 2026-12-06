@@ -148,15 +148,6 @@ namespace TLMG.Services.Lobby
             return leaveLobbyResult;
         }
 
-        private static void LogMatchExit(LobbyMembershipChange change)
-        {
-            if (change.HasLeftAuthorizedMatch)
-            {
-                _log.InfoFormat("El jugador {0} salió voluntariamente de la partida de la sala {1}.",
-                    change.UserId, change.RoomId);
-            }
-        }
-
         public IReadOnlyList<Action> LeaveLobbyByChannel(string channelId)
         {
             LobbyMembershipChange change = _sessionRegistry.LeaveRoomByChannel(channelId);
@@ -172,6 +163,15 @@ namespace TLMG.Services.Lobby
             }
 
             return notifications;
+        }
+
+        private static void LogMatchExit(LobbyMembershipChange change)
+        {
+            if (change.HasLeftAuthorizedMatch)
+            {
+                _log.InfoFormat("El jugador {0} salió voluntariamente de la partida de la sala {1}.",
+                    change.UserId, change.RoomId);
+            }
         }
 
         private static string ResolveErrorKey(LobbyChangeStatus status)

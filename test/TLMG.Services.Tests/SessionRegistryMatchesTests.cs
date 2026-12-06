@@ -29,6 +29,7 @@ namespace TLMG.Services.Tests
         private const int NewcomerUserId = 4;
         private const int UnknownRoomOffset = 100;
         private const string LobbyChannelPrefix = "lobby";
+        private const int ExpectedRegistrationCount = 2;
 
         private static readonly DateTime _startUtc = new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
 
@@ -102,9 +103,9 @@ namespace TLMG.Services.Tests
             LobbyMembershipChange accepted = coordinator.RequestMatchStart(caller, roomId, countdown);
             Assert.Equal(LobbyChangeStatus.Applied, accepted.Status);
             Assert.NotEqual(cancelled, start.FindMatch(accepted, CreatorUserId).MatchId);
-            Assert.Equal(2, history.Registrations.Distinct().Count());
+            Assert.Equal(ExpectedRegistrationCount, history.Registrations.Distinct().Count());
             coordinator.RequestMatchStart(caller, roomId, countdown);
-            Assert.Equal(2, history.Registrations.Count);
+            Assert.Equal(ExpectedRegistrationCount, history.Registrations.Count);
         }
 
         [Fact]
@@ -143,7 +144,7 @@ namespace TLMG.Services.Tests
         {
             TestClock clock = new TestClock();
             LobbyScenario scenario = new LobbyScenario(new SessionRegistry(clock.ReadUtcNow));
-            MatchHistoryStub history = new MatchHistoryStub { RecoveryResult = false };
+            MatchHistoryStub history = new MatchHistoryStub { IsRecoverySuccessful = false };
             MatchStartCoordinator coordinator = history.CreateCoordinatorFor(scenario.Registry);
             LobbyCallbackStub firstGuestCallback = new LobbyCallbackStub();
             LobbyCallbackStub secondGuestCallback = new LobbyCallbackStub();
@@ -162,7 +163,7 @@ namespace TLMG.Services.Tests
             Assert.Empty(history.Registrations);
             Assert.Empty(scenario.Registry.FindCancelledMatchIds());
             Assert.Null(scenario.Registry.FindMatchOfParticipant(reserved, CreatorUserId));
-            history.RecoveryResult = true;
+            history.IsRecoverySuccessful = true;
             LobbyMembershipChange started = coordinator.RequestMatchStart(caller, scenario.RoomId, countdownId);
             Assert.Equal(reserved, Assert.Single(history.Registrations));
             Assert.Equal(reserved, AssertAppliedStart(started).MatchId);
@@ -180,7 +181,7 @@ namespace TLMG.Services.Tests
         {
             TestClock clock = new TestClock();
             LobbyScenario scenario = new LobbyScenario(new SessionRegistry(clock.ReadUtcNow));
-            MatchHistoryStub history = new MatchHistoryStub { RecoveryResult = false };
+            MatchHistoryStub history = new MatchHistoryStub { IsRecoverySuccessful = false };
             MatchStartCoordinator coordinator = history.CreateCoordinatorFor(scenario.Registry);
             LobbyCallbackStub firstGuestCallback = new LobbyCallbackStub();
             LobbyCallbackStub secondGuestCallback = new LobbyCallbackStub();

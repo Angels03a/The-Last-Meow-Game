@@ -61,9 +61,7 @@ namespace TLMG.Domain.Moderation
 
         public bool HasSameParticipants(IReadOnlyCollection<int> participantUserIds)
         {
-            bool hasSameParticipants = IsValid && participantUserIds != null
-                && participantUserIds.Count == _participantUserIds.Count
-                && _participantUserIds.SetEquals(participantUserIds);
+            bool hasSameParticipants = IsValid && participantUserIds != null && HasSameMembers(participantUserIds);
 
             return hasSameParticipants;
         }
@@ -79,10 +77,8 @@ namespace TLMG.Domain.Moderation
 
         private bool InitializeParticipants(IReadOnlyCollection<int> participantUserIds)
         {
-            bool isValid = participantUserIds != null
-                && participantUserIds.Count >= MinimumParticipants
-                && participantUserIds.Count <= ValidationRules.MaximumPlayersPerMatchCount
-                && TargetUserId != ValidationRules.NoUserId;
+            bool hasValidCount = participantUserIds != null && IsParticipantCountInRange(participantUserIds.Count);
+            bool isValid = hasValidCount && TargetUserId != ValidationRules.NoUserId;
 
             if (isValid)
             {
@@ -107,6 +103,18 @@ namespace TLMG.Domain.Moderation
             }
 
             return isValid;
+        }
+
+        private static bool IsParticipantCountInRange(int participantCount)
+        {
+            return participantCount >= MinimumParticipants
+                && participantCount <= ValidationRules.MaximumPlayersPerMatchCount;
+        }
+
+        private bool HasSameMembers(IReadOnlyCollection<int> participantUserIds)
+        {
+            return participantUserIds.Count == _participantUserIds.Count
+                && _participantUserIds.SetEquals(participantUserIds);
         }
     }
 }

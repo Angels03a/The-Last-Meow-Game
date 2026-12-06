@@ -99,13 +99,14 @@ namespace TLMG.Client.Communication
 
         internal void ApplyDiscoveredContext(SessionRecovery context, bool isIncidentOpen, long firstWindowEnd)
         {
-            bool requiresMatch = RequiresMatchRestoration(isIncidentOpen);
+            bool isMatchRequired = RequiresMatchRestoration(isIncidentOpen);
             bool isRecoveryExpired = isIncidentOpen && _clock.ElapsedMilliseconds >= firstWindowEnd;
-            if (requiresMatch && (isRecoveryExpired || (!isIncidentOpen && _state.IsExhausted)))
+            bool isExhaustedAfterIncident = !isIncidentOpen && _state.IsExhausted;
+            if (isMatchRequired && (isRecoveryExpired || isExhaustedAfterIncident))
             {
                 EndContext();
             }
-            else if (requiresMatch)
+            else if (isMatchRequired)
             {
                 RestoreAuthorizedContext(context, isIncidentOpen, firstWindowEnd);
             }
@@ -115,41 +116,13 @@ namespace TLMG.Client.Communication
             }
         }
 
-        private bool RequiresMatchRestoration(bool isIncidentOpen)
-        {
-            bool hasLocalMatch = _roomState.CurrentRoom?.MatchId.HasValue == true;
-            bool requiresMatch = IsRestorePending || (isIncidentOpen && hasLocalMatch
-                && _matchState.CurrentView?.Phase != MatchRoundPhase.MatchFinished);
-
-            return requiresMatch;
-        }
-
-        private void RestoreAuthorizedContext(SessionRecovery context, bool isIncidentOpen, long firstWindowEnd)
-        {
-            Guid? localMatchId = _roomState.CurrentRoom?.MatchId;
-            if (!context.RoomId.HasValue || !context.MatchId.HasValue
-                || (localMatchId.HasValue && localMatchId != context.MatchId))
-            {
-                EndContext();
-            }
-            else
-            {
-                if (isIncidentOpen)
-                {
-                    _matchSubscription.Close();
-                    _state.IsExhausted = false;
-                    _state.Begin(firstWindowEnd);
-                }
-                _state.Context = context;
-            }
-        }
-
         internal bool TryAbandonUnrecoveredMatch(bool isRestoring)
         {
             bool isRecoveringMatch = _state.IsPending || _state.IsExhausted;
             bool hasMatchContext = _roomState.CurrentRoom?.MatchId.HasValue == true;
             bool isMatchFinished = _matchState.CurrentView?.Phase == MatchRoundPhase.MatchFinished;
-            bool hasUnverifiedMatch = hasMatchContext && (!isRestoring || !_matchState.IsSubscribed);
+            bool isNotRestored = !isRestoring || !_matchState.IsSubscribed;
+            bool hasUnverifiedMatch = hasMatchContext && isNotRestored;
             bool canAbandon = (isRecoveringMatch || hasUnverifiedMatch) && !isMatchFinished;
 
             if (canAbandon)
@@ -158,31 +131,6 @@ namespace TLMG.Client.Communication
             }
 
             return canAbandon;
-        }
-
-        private void ApplyContext(SessionRecovery context, bool isEndNotificationRequested)
-        {
-            if (!context.RoomId.HasValue || !context.MatchId.HasValue)
-            {
-                EndContext(isEndNotificationRequested);
-            }
-            else
-            {
-                _state.Context = context;
-            }
-        }
-
-        private void EndContext(bool isEndNotificationRequested = true)
-        {
-            if (_roomState.CurrentRoom?.MatchId.HasValue == true || _state.LobbyUntil.HasValue)
-            {
-                _clearRoom();
-            }
-            _state.Cancel();
-            if (isEndNotificationRequested)
-            {
-                _state.NotifyContextEnded();
-            }
         }
 
         internal bool Advance()
@@ -210,14 +158,6 @@ namespace TLMG.Client.Communication
             return hasAdvanced;
         }
 
-        private bool IsMatchRecoveryStepInFlight()
-        {
-            bool hasPendingChannelTimeout = _state.LobbyUntil.HasValue || _matchState.SubscriptionUntil.HasValue;
-            bool isInFlight = hasPendingChannelTimeout || _roomState.EnteringRoomId.HasValue;
-
-            return isInFlight;
-        }
-
         internal bool IsLinkBound()
         {
             bool isLobbyBound = !_lobbyRecovery.NeedsRebind();
@@ -226,6 +166,78 @@ namespace TLMG.Client.Communication
             bool isBound = isLobbyBound && isMatchBound;
 
             return isBound;
+        }
+
+        private bool RequiresMatchRestoration(bool isIncidentOpen)
+        {
+            bool hasLocalMatch = _roomState.CurrentRoom?.MatchId.HasValue == true;
+            bool isOpenMatchIncident = isIncidentOpen && hasLocalMatch
+                && _matchState.CurrentView?.Phase != MatchRoundPhase.MatchFinished;
+            bool requiresMatch = IsRestorePending || isOpenMatchIncident;
+
+            return requiresMatch;
+        }
+
+        private static bool HasIncompleteContext(SessionRecovery context)
+        {
+            return !context.RoomId.HasValue || !context.MatchId.HasValue;
+        }
+
+        private static bool IsContextOfAnotherMatch(Guid? localMatchId, SessionRecovery context)
+        {
+            return localMatchId.HasValue && localMatchId != context.MatchId;
+        }
+
+        private void RestoreAuthorizedContext(SessionRecovery context, bool isIncidentOpen, long firstWindowEnd)
+        {
+            Guid? localMatchId = _roomState.CurrentRoom?.MatchId;
+            if (HasIncompleteContext(context) || IsContextOfAnotherMatch(localMatchId, context))
+            {
+                EndContext();
+            }
+            else
+            {
+                if (isIncidentOpen)
+                {
+                    _matchSubscription.Close();
+                    _state.IsExhausted = false;
+                    _state.Begin(firstWindowEnd);
+                }
+                _state.Context = context;
+            }
+        }
+
+        private void ApplyContext(SessionRecovery context, bool isEndNotificationRequested)
+        {
+            if (!context.RoomId.HasValue || !context.MatchId.HasValue)
+            {
+                EndContext(isEndNotificationRequested);
+            }
+            else
+            {
+                _state.Context = context;
+            }
+        }
+
+        private void EndContext(bool isEndNotificationRequested = true)
+        {
+            if (_roomState.CurrentRoom?.MatchId.HasValue == true || _state.LobbyUntil.HasValue)
+            {
+                _clearRoom();
+            }
+            _state.Cancel();
+            if (isEndNotificationRequested)
+            {
+                _state.NotifyContextEnded();
+            }
+        }
+
+        private bool IsMatchRecoveryStepInFlight()
+        {
+            bool hasPendingChannelTimeout = _state.LobbyUntil.HasValue || _matchState.SubscriptionUntil.HasValue;
+            bool isInFlight = hasPendingChannelTimeout || _roomState.EnteringRoomId.HasValue;
+
+            return isInFlight;
         }
     }
 }

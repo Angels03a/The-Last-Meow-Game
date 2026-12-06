@@ -133,10 +133,7 @@ namespace TLMG.Client.Communication
 
         private bool IsReadyToFinalizeExpiredRecovery()
         {
-            bool isIdleWithContext = _state.Context != null
-                && !_state.LobbyUntil.HasValue
-                && !_matchState.SubscriptionUntil.HasValue
-                && !_roomState.EnteringRoomId.HasValue;
+            bool isIdleWithContext = _state.Context != null && HasNoPendingRecoveryWork();
             bool isReady = isIdleWithContext && _matchRecovery.IsLinkBound();
 
             return isReady;
@@ -192,6 +189,16 @@ namespace TLMG.Client.Communication
             }
 
             return canAdvance;
+        }
+
+        private bool HasNoPendingRecoveryWork()
+        {
+            return HasNoLobbyOrMatchWait() && !_roomState.EnteringRoomId.HasValue;
+        }
+
+        private bool HasNoLobbyOrMatchWait()
+        {
+            return !_state.LobbyUntil.HasValue && !_matchState.SubscriptionUntil.HasValue;
         }
     }
 }

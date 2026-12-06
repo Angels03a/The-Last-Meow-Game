@@ -22,9 +22,7 @@ namespace TLMG.DataAccess.Repositories
                 currentException = currentException.InnerException;
             }
 
-            bool isUniquenessViolation = sqlException != null
-                && (sqlException.Number == UniqueIndexViolationNumber
-                    || sqlException.Number == UniqueConstraintViolationNumber);
+            bool isUniquenessViolation = sqlException != null && IsUniquenessNumber(sqlException.Number);
 
             if (isUniquenessViolation)
             {
@@ -40,6 +38,11 @@ namespace TLMG.DataAccess.Repositories
                 exception.GetType().FullName, Environment.NewLine, exception.StackTrace);
 
             return description;
+        }
+
+        private static bool IsUniquenessNumber(int errorNumber)
+        {
+            return errorNumber == UniqueIndexViolationNumber || errorNumber == UniqueConstraintViolationNumber;
         }
     }
 }

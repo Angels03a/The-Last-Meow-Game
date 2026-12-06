@@ -102,7 +102,6 @@
     <sys:String x:Key="MainMenu_LastWinLabel">LAST WIN</sys:String>
     <sys:String x:Key="MainMenu_LastWinSubtitle">2h ago</sys:String>
     <sys:String x:Key="MainMenu_WinStreakLabel">WIN STREAK</sys:String>
-    <sys:String x:Key="MainMenu_WinStreakFormat">{0} wins in a row</sys:String>
     <sys:String x:Key="MainMenu_NextRankLabel">NEXT RANK</sys:String>
     <sys:String x:Key="Options_Title">OPTIONS</sys:String>
     <sys:String x:Key="Options_BackButton">← Back</sys:String>
@@ -145,7 +144,6 @@
     <sys:String x:Key="Options_ResetButton">Reset Options to Default</sys:String>
     <sys:String x:Key="CreateAccount_MismatchError">Passwords do not match</sys:String>
     <sys:String x:Key="MainMenu_Title">THE LAST MEOW</sys:String>
-    <sys:String x:Key="MainMenu_NextRankFormat">{0} pts</sys:String>
     <sys:String x:Key="Leaderboard_Title">LEADERBOARD</sys:String>
     <sys:String x:Key="Leaderboard_BackButton">← Back</sys:String>
     <sys:String x:Key="Leaderboard_HeaderFilterAllTimeButton">All Time</sys:String>
@@ -194,7 +192,6 @@
     <sys:String x:Key="HowToPlay_FugitiveKittenDescription">appears before each match. The first player to catch it earns 1 extra life.</sys:String>
     <sys:String x:Key="HowToPlay_ExtraLife">Extra life:</sys:String>
     <sys:String x:Key="HowToPlay_ExtraLifeDescription">your first Fatal Meow Cat doesn't fail the challenge — the reveal continues; you only fail on the second.</sys:String>
-    <sys:String x:Key="CreateAccount_DuplicateDataError">An account with this email address or username already exists.</sys:String>
     <sys:String x:Key="CreateAccount_NetworkError">Network error. Please try again later.</sys:String>
     <sys:String x:Key="CreateAccount_DataModelError">The registration could not be completed right now.
         Please try again later.</sys:String>
@@ -202,7 +199,6 @@
     <sys:String x:Key="HowToPlay_CardCount6">• 6 Cards: 1 ☠️, 5 🐱</sys:String>
     <sys:String x:Key="HowToPlay_CardCount8">• 8 Cards: 2 ☠️, 6 🐱</sys:String>
     <sys:String x:Key="Leaderboard_ConnectionErrorMessage">Connection error while loading the leaderboard.</sys:String>
-    <sys:String x:Key="Leaderboard_DataModelErrorMessage">Data model error.</sys:String>
     <sys:String x:Key="Leaderboard_ErrorTitle">Error</sys:String>
     <sys:String x:Key="Login_NetworkError">Network error. Please try again later.</sys:String>
     <sys:String x:Key="Login_DataModelError">There was a problem logging in. Please try again later.</sys:String>
@@ -237,7 +233,6 @@
     <sys:String x:Key="Friends_AcceptButton">Accept</sys:String>
     <sys:String x:Key="Friends_DeclineButton">Decline</sys:String>
     <sys:String x:Key="Friends_CancelButton">Cancel</sys:String>
-    <sys:String x:Key="Friends_BlockedReason">Blocked · Harassment</sys:String>
     <sys:String x:Key="Friends_UnblockButton">Unblock</sys:String>
     <sys:String x:Key="Friends_EmptyFriends">No friends added yet.</sys:String>
     <sys:String x:Key="Friends_EmptyPending">No pending requests.</sys:String>
@@ -266,21 +261,15 @@
     <sys:String x:Key="Lobby_CardsPerPlayer">CARDS PER PLAYER:</sys:String>
     <sys:String x:Key="Lobby_InviteFriends">Invite Friends</sys:String>
     <sys:String x:Key="Lobby_LeaveLobby">Leave Lobby</sys:String>
-    <sys:String x:Key="Lobby_RoleCreator">CREATOR</sys:String>
     <sys:String x:Key="Lobby_StatusNotReady">⏳ NOT READY</sys:String>
     <sys:String x:Key="Lobby_StatusReady">✓ READY</sys:String>
     <sys:String x:Key="Lobby_Waiting">Waiting...</sys:String>
-    <sys:String x:Key="Lobby_SystemReadyMessage">Room ready — mark Ready to begin.</sys:String>
     <sys:String x:Key="Lobby_ChatPlaceholder">Type a message...</sys:String>
     <sys:String x:Key="Lobby_SendChatButton">Send</sys:String>
     <sys:String x:Key="Lobby_ConfirmKickButton">📋 Kick</sys:String>
-    <sys:String x:Key="Lobby_MenuKickVoted">📋 Kick (voted)</sys:String>
     <sys:String x:Key="Lobby_MenuReport">📄 Report Player</sys:String>
     <sys:String x:Key="Lobby_MenuBlock">🚫 Block Player</sys:String>
     <sys:String x:Key="Lobby_CancelKickButton">✕ Cancel</sys:String>
-    <sys:String x:Key="Lobby_KickModalTitle">KICK VOTE</sys:String>
-    <sys:String x:Key="Lobby_KickModalDescription">Are you sure you want to vote to kick NyanProwler?</sys:String>
-    <sys:String x:Key="Lobby_KickToastMessage">A vote to kick NyanProwler has been cast</sys:String>
     <sys:String x:Key="Lobby_LeaveConfirmTitle">Leave Lobby</sys:String>
     <sys:String x:Key="Lobby_LeaveConfirmMessage">Are you sure you want to leave the room?</sys:String>
     <sys:String x:Key="Lobby_CountdownTitle">STARTING IN</sys:String>
@@ -288,10 +277,6 @@
     <sys:String x:Key="Lobby_GameMode4Cards">4 cards (1 Fatal Cat + 3 safe)</sys:String>
     <sys:String x:Key="Lobby_GameMode6Cards">6 cards (1 Fatal Cat + 5 safe)</sys:String>
     <sys:String x:Key="Lobby_GameMode8Cards">8 cards (2 Fatal Cats + 6 safe)</sys:String>
-    <sys:String x:Key="Lobby_ChatSystemPrefix">System:</sys:String>
-    <sys:String x:Key="Lobby_SystemJoinedMessage">CatNapper9000 joined the lobby.</sys:String>
-    <sys:String x:Key="Lobby_MockChatPlayer">Ready to play!</sys:String>
-    <sys:String x:Key="Lobby_StartGameMessage">Starting game...</sys:String>
     <sys:String x:Key="Lobby_ErrorTitle">Error</sys:String>
     <sys:String x:Key="Lobby_AlreadyInRoomError">You are already in a room.</sys:String>
     <sys:String x:Key="Lobby_GuestCannotCreateRoomError">Guests cannot create rooms. Log in with your account to play with your friends.</sys:String>
@@ -328,10 +313,7 @@
     <sys:String x:Key="Gameplay_MenuCancelButton">✕ Cancel</sys:String>
     <sys:String x:Key="GameOver_HeaderLabel">GAME OVER</sys:String>
     <sys:String x:Key="GameOver_WinnerTitleFormat">{0} WON</sys:String>
-    <sys:String x:Key="GameOver_FinalScoresTitle">FINAL SCORES</sys:String>
     <sys:String x:Key="GameOver_LocalPlayerLabel">(you)</sys:String>
-    <sys:String x:Key="GameOver_RoundsWonLabel">rounds won</sys:String>
-    <sys:String x:Key="GameOver_RematchButton">🔁 Rematch</sys:String>
     <sys:String x:Key="GameOver_MainMenuButton">Main Menu</sys:String>
     <sys:String x:Key="MatchClosed_Title">MATCH CLOSED</sys:String>
     <sys:String x:Key="MatchClosed_InactivityMessageFormat">No action for {0} minutes. The match was automatically closed.</sys:String>
@@ -363,16 +345,13 @@
     <sys:String x:Key="Moderation_ReportSuccessMessage">Report submitted. Sanctions are applied automatically as reports accumulate.</sys:String>
     <sys:String x:Key="Moderation_BlockSuccessTitle">PLAYER BLOCKED</sys:String>
     <sys:String x:Key="Moderation_BlockSuccessMessageFormat">{0} has been blocked. You can unblock them at any time from your Friends list.</sys:String>
-    <sys:String x:Key="Moderation_ReturnToGameButton">Return to Game</sys:String>
     <sys:String x:Key="Lobby_NotInRoomError">You are not in this room.</sys:String>
     <sys:String x:Key="Lobby_MatchAlreadyStartedError">The match has already started.</sys:String>
     <sys:String x:Key="Lobby_MatchStartUnavailableError">The match could not start. Press Cancel and
         mark Ready again to try once more, or leave the room.</sys:String>
     <sys:String x:Key="Lobby_MarkReadyButton">Mark Ready</sys:String>
     <sys:String x:Key="Lobby_MarkNotReadyButton">Mark Not Ready</sys:String>
-    <sys:String x:Key="Lobby_CountdownSecondsFormat">{0}</sys:String>
     <sys:String x:Key="Lobby_CountdownWaitingLabel">Waiting for the server…</sys:String>
-    <sys:String x:Key="Lobby_GameplayUnavailableError">The gameplay screen is not available yet.</sys:String>
     <sys:String x:Key="Lobby_ChatEmptyError">Enter a message.</sys:String>
     <sys:String x:Key="Lobby_ChatTooLongError">The message exceeds 160 characters.</sys:String>
     <sys:String x:Key="Lobby_ChatCharactersError">The message contains unsupported characters.</sys:String>
@@ -396,7 +375,6 @@
     <sys:String x:Key="Gameplay_PhaseChallengeReadyLabel">Challenge ready</sys:String>
     <sys:String x:Key="Gameplay_PhasePunishmentPendingLabel">Punishment pending</sys:String>
     <sys:String x:Key="Gameplay_PhaseMatchFinishedLabel">Match finished</sys:String>
-    <sys:String x:Key="Gameplay_MatchUnavailableLabel">The connection to the match was lost.</sys:String>
     <sys:String x:Key="Gameplay_BetLimitsLabel">Bet limits</sys:String>
     <sys:String x:Key="Gameplay_BetLeaderLabel">Bet leader</sys:String>
     <sys:String x:Key="Match_NoBetInProgressError">There is no bet in progress.</sys:String>

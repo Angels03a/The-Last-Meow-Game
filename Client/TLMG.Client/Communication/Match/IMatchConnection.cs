@@ -13,6 +13,7 @@ namespace TLMG.Client.Communication
         event EventHandler RecoveryStateChanged;
         bool IsMatchRecoveryPending { get; }
         bool IsMatchRecoveryExhausted { get; }
+        /// <summary>Restarts the recovery of the match after its automatic attempts were exhausted.</summary>
         void RetryMatchRecovery();
 
         /// <summary>Raised for each new private view. Views with the same or an older version are ignored.</summary>
@@ -48,9 +49,11 @@ namespace TLMG.Client.Communication
         bool SubscribeToCurrentMatch();
 
         /// <summary>Sends an attempt to catch the kitten.</summary>
+        /// <returns>True if sent. False without an active subscription or if the send fails.</returns>
         bool TryCatchFugitiveKitten();
 
         /// <summary>Asks the server to check the kitten deadline.</summary>
+        /// <returns>True if sent. False without an active subscription or if the send fails.</returns>
         bool CheckFugitiveKittenDeadline();
 
         /// <summary>Requests to place a card from the hand. The server decides and responds through an event.</summary>
@@ -59,15 +62,22 @@ namespace TLMG.Client.Communication
         bool PlaceCard(MatchCardKind cardKind);
 
         /// <summary>Sends a bid for the server to check.</summary>
+        /// <param name="betValue">Number of cards the player promises to reveal.</param>
+        /// <returns>True if sent. False without an active subscription or if the send fails.</returns>
         bool PlaceBet(int betValue);
 
         /// <summary>Requests to fold in the current bidding round.</summary>
+        /// <returns>True if sent. False without an active subscription or if the send fails.</returns>
         bool WithdrawFromBet();
 
         /// <summary>Requests to reveal the top card of a pile.</summary>
+        /// <param name="pileOwnerUserId">Identifier of the player whose pile is revealed.</param>
+        /// <returns>True if sent. False without an active subscription or if the send fails.</returns>
         bool RevealCard(int pileOwnerUserId);
 
         /// <summary>Sends the position chosen for the punishment.</summary>
+        /// <param name="cardIndex">Displayed slot or hand position of the card to remove.</param>
+        /// <returns>True if sent. False without an active subscription or if the send fails.</returns>
         bool ChoosePunishmentCard(int cardIndex);
     }
 }

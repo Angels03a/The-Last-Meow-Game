@@ -132,9 +132,9 @@ namespace TLMG.Client.Communication
                 _channel.Subscribe(_session.SessionToken);
             }
 
-            void SendSubscription()
+            bool SendSubscription()
             {
-                ConnectionTimeouts.Send(_channel.Channel, Subscribe);
+                return ConnectionTimeouts.Send(_channel.Channel, Subscribe);
             }
 
             if (CanOpenRoomChat())
@@ -147,7 +147,7 @@ namespace TLMG.Client.Communication
                 if (wasOpened)
                 {
                     SubscriptionUntil = _clock.ElapsedMilliseconds + replyMilliseconds;
-                    if (!ConnectionSender.TrySend(SendSubscription, "suscribirse al chat", Close))
+                    if (!ConnectionSender.TrySendWithResult(SendSubscription, "suscribirse al chat", Close))
                     {
                         SubscriptionUntil = null;
                         _channel.Abort();

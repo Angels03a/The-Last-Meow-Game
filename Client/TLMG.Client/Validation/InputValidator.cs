@@ -210,9 +210,9 @@ namespace TLMG.Client.Validation
 
         public static bool IsValidVerificationCode(string code)
         {
-            bool isValid = !string.IsNullOrEmpty(code)
-                && code.Length == ValidationConstants.VerificationCodeLength
-                && ValidationConstants.DigitsOnlyRegex.IsMatch(code);
+            bool hasExpectedLength = !string.IsNullOrEmpty(code)
+                && code.Length == ValidationConstants.VerificationCodeLength;
+            bool isValid = hasExpectedLength && ValidationConstants.DigitsOnlyRegex.IsMatch(code);
 
             return isValid;
         }
@@ -311,8 +311,7 @@ namespace TLMG.Client.Validation
 
             foreach (char character in text)
             {
-                bool isDisallowed = char.IsSurrogate(character)
-                    || (char.IsControl(character) && character != '\r' && character != '\n');
+                bool isDisallowed = char.IsSurrogate(character) || IsNonLineBreakControl(character);
                 if (isDisallowed)
                 {
                     hasDisallowedCharacter = true;
@@ -322,5 +321,15 @@ namespace TLMG.Client.Validation
             return hasDisallowedCharacter;
         }
 
+
+        private static bool IsNonLineBreakControl(char character)
+        {
+            return char.IsControl(character) && !IsLineBreak(character);
+        }
+
+        private static bool IsLineBreak(char character)
+        {
+            return character == '\r' || character == '\n';
+        }
     }
 }

@@ -12,6 +12,11 @@ namespace TLMG.Services.Tests
 {
     public class KickVotingServiceTests
     {
+        private const int SecondUserId = 2;
+        private const int ThirdUserId = 3;
+        private const int RoomVoterCount = 3;
+        private const int MatchVoterCount = 2;
+        private const int MatchPlayerCount = 3;
 
         [Fact]
         public void VoteToKick_AfterMembershipChange_RequiresFreshVotesAndExcludesGuest()
@@ -30,10 +35,10 @@ namespace TLMG.Services.Tests
             SessionChannelCaller caller = new SessionChannelCaller(guest.SessionToken, "guest");
             LobbyCallbackStub callback = new LobbyCallbackStub();
             Assert.Equal(LobbyChangeStatus.Applied, lobby.Registry.EnterRoom(caller, lobby.RoomId, callback).Status);
-            string second = lobby.AddPlayer(2, "second", null);
+            string second = lobby.AddPlayer(SecondUserId, "second", null);
             KickVote vote = new KickVote { RoomId = lobby.RoomId, TargetUserId = guest.UserId };
             Assert.True(service.VoteToKick(lobby.CreatorToken, vote).OperationResult.IsSuccess);
-            string third = lobby.AddPlayer(3, "third", null);
+            string third = lobby.AddPlayer(ThirdUserId, "third", null);
             Assert.True(service.VoteToKick(second, vote).OperationResult.IsSuccess);
             Assert.True(service.VoteToKick(third, vote).OperationResult.IsSuccess);
             Assert.Empty(history.Records);
@@ -50,7 +55,7 @@ namespace TLMG.Services.Tests
             CompletedKickVoting record = Assert.Single(history.Records);
             Assert.Null(record.MatchId);
             Assert.True(record.Target.GuestSessionId.HasValue);
-            Assert.Equal(3, record.Voters.Count);
+            Assert.Equal(RoomVoterCount, record.Voters.Count);
             Assert.Equal(FriendsChangeStatus.CannotInvite,
                 lobby.Registry.CreateRoomInvitation(lobby.CreatorToken, guest.UserId).Status);
             Assert.False(service.VoteToKick(second, vote).OperationResult.IsSuccess);
@@ -60,23 +65,23 @@ namespace TLMG.Services.Tests
         [Fact]
         public void VoteToKick_WithTemporarilyDisconnectedVoter_RequiresTheirVoteAfterReconnect()
         {
-            MatchPlayScenario match = new MatchPlayScenario(3);
+            MatchPlayScenario match = new MatchPlayScenario(MatchPlayerCount);
             match.SubscribeAll();
             KickHistory history = new KickHistory();
             match.Registry.ConfigureKickHistory(history);
             KickVotingService service = new KickVotingService(match.Registry, match.MatchStart);
-            KickVote vote = new KickVote { RoomId = match.RoomId, TargetUserId = 3 };
-            match.CloseMatchChannelOf(2);
+            KickVote vote = new KickVote { RoomId = match.RoomId, TargetUserId = ThirdUserId };
+            match.CloseMatchChannelOf(SecondUserId);
 
             Assert.True(service.VoteToKick(match.TokenOf(1), vote).OperationResult.IsSuccess);
             Assert.Empty(history.Records);
-            match.Subscribe(2);
-            Assert.True(service.VoteToKick(match.TokenOf(2), vote).OperationResult.IsSuccess);
+            match.Subscribe(SecondUserId);
+            Assert.True(service.VoteToKick(match.TokenOf(SecondUserId), vote).OperationResult.IsSuccess);
 
             CompletedKickVoting record = Assert.Single(history.Records);
             Assert.Equal(match.MatchId, record.MatchId);
-            Assert.Equal(3, record.Target.UserId);
-            Assert.Equal(2, record.Voters.Count);
+            Assert.Equal(ThirdUserId, record.Target.UserId);
+            Assert.Equal(MatchVoterCount, record.Voters.Count);
         }
         private sealed class KickHistory : IKickVotingRepository
         {

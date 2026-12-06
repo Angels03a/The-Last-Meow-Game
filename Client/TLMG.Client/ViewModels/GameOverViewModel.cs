@@ -47,9 +47,7 @@ namespace TLMG.Client.ViewModels
                 WinnerAvatarEmoji = AvatarCatalog.FindEmoji(winner.AvatarKey);
             }
 
-            HasEndedByCollectiveAbandonment = finishedMatch != null
-                && finishedMatch.Phase == MatchRoundPhase.MatchFinished
-                && finishedMatch.WinnerUserId == NoWinnerUserId;
+            HasEndedByCollectiveAbandonment = finishedMatch != null && IsFinishedWithoutWinner(finishedMatch);
             Standings = finishedMatch?.FinalStandings;
             StandingEntries = CreateStandingEntries(Standings);
 
@@ -194,6 +192,12 @@ namespace TLMG.Client.ViewModels
         {
             _navigationManager.ClearHistory();
             _navigationManager.NavigateToWithoutHistory(ScreenId.MainMenu);
+        }
+
+        private static bool IsFinishedWithoutWinner(MatchView finishedMatch)
+        {
+            return finishedMatch.Phase == MatchRoundPhase.MatchFinished
+                && finishedMatch.WinnerUserId == NoWinnerUserId;
         }
     }
 }

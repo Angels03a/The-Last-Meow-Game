@@ -31,9 +31,7 @@ namespace TLMG.Services.Sessions
                 hasChanged = OpenCollectiveLossInLock(match, startedAtUtc);
             }
 
-            if (isUtc && match.CollectiveLossDeadlineUtc.HasValue
-                && (nowUtc >= match.CollectiveLossDeadlineUtc.Value
-                    || match.MatchState.Phase == RoundPhase.MatchFinished))
+            if (isUtc && match.CollectiveLossDeadlineUtc.HasValue && IsCollectiveLossDue(match, nowUtc))
             {
                 hasChanged |= ResolveCollectiveLossInLock(match, nowUtc);
             }
@@ -41,11 +39,16 @@ namespace TLMG.Services.Sessions
             return hasChanged;
         }
 
+        private static bool IsCollectiveLossDue(MatchRecord match, DateTime nowUtc)
+        {
+            return nowUtc >= match.CollectiveLossDeadlineUtc.Value
+                || match.MatchState.Phase == RoundPhase.MatchFinished;
+        }
+
         private static bool TryFindCollectiveLossStart(MatchRecord match, DateTime nowUtc, out DateTime startedAtUtc)
         {
             MatchPlayer[] activePlayers = match.MatchState.Players.Where(player => player.IsInPlay).ToArray();
-            bool isCandidate = match.MatchState.Phase != RoundPhase.MatchFinished
-                && match.AwaitingFirstLink.Count == EmptyCount
+            bool isCandidate = IsUnfinishedWithEstablishedLinks(match)
                 && activePlayers.Length >= MinimumCollectivePlayerCount
                 && activePlayers.All(player => HasLostEstablishedLink(match, player.PlayerId));
             bool isCollectiveLoss = false;
@@ -55,8 +58,7 @@ namespace TLMG.Services.Sessions
             {
                 PlayerExit[] losses = activePlayers.Select(player => match.Disconnections[player.PlayerId]).ToArray();
                 startedAtUtc = losses.Max(loss => loss.StartedAtUtc);
-                isCollectiveLoss = startedAtUtc <= nowUtc
-                    && startedAtUtc < losses.Min(loss => loss.EffectiveAtUtc)
+                isCollectiveLoss = IsStartBeforeEveryLoss(startedAtUtc, nowUtc, losses)
                     && startedAtUtc <= DateTime.MaxValue - _collectiveRecovery;
             }
 
@@ -191,17 +193,31 @@ namespace TLMG.Services.Sessions
 
         private bool ResumePausedPunishmentInLock(MatchRecord match, DateTime nowUtc)
         {
-            PendingPunishment pendingPunishment = match.MatchState.PendingPunishment;
             bool hasChanged = false;
 
-            if (pendingPunishment != null && pendingPunishment.RemainingTime.HasValue
-                && match.MatchState.Phase == RoundPhase.PunishmentPending
-                && match.Disconnections.Count == EmptyCount && !match.CollectiveLossDeadlineUtc.HasValue)
+            if (HasResumablePunishment(match) && HasNoOpenIncident(match))
             {
                 hasChanged = TryReleaseCompetitiveHoldInLock(match, nowUtc);
             }
 
             return hasChanged;
+        }
+
+        private static bool HasResumablePunishment(MatchRecord match)
+        {
+            return HasPunishmentWithRemainingTime(match) && match.MatchState.Phase == RoundPhase.PunishmentPending;
+        }
+
+        private static bool HasPunishmentWithRemainingTime(MatchRecord match)
+        {
+            PendingPunishment pendingPunishment = match.MatchState.PendingPunishment;
+
+            return pendingPunishment != null && pendingPunishment.RemainingTime.HasValue;
+        }
+
+        private static bool HasNoOpenIncident(MatchRecord match)
+        {
+            return match.Disconnections.Count == EmptyCount && !match.CollectiveLossDeadlineUtc.HasValue;
         }
 
         private PunishmentStatus ResumeSuspendedPunishmentInLock(MatchRecord match, DateTime nowUtc)
@@ -361,6 +377,16 @@ namespace TLMG.Services.Sessions
             bool isWithinDeadline = nowUtc < FindReconnectDeadline(match, disconnection);
 
             return isWithinDeadline;
+        }
+
+        private static bool IsUnfinishedWithEstablishedLinks(MatchRecord match)
+        {
+            return match.MatchState.Phase != RoundPhase.MatchFinished && match.AwaitingFirstLink.Count == EmptyCount;
+        }
+
+        private static bool IsStartBeforeEveryLoss(DateTime startedAtUtc, DateTime nowUtc, PlayerExit[] losses)
+        {
+            return startedAtUtc <= nowUtc && startedAtUtc < losses.Min(loss => loss.EffectiveAtUtc);
         }
     }
 }

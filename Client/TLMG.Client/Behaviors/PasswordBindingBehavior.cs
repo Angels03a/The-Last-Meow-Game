@@ -42,11 +42,11 @@ namespace TLMG.Client.Behaviors
             return isPasswordBound;
         }
 
-        public static void SetBindPassword(DependencyObject element, bool bindPassword)
+        public static void SetBindPassword(DependencyObject element, bool isPasswordBound)
         {
             if (element != null)
             {
-                element.SetValue(BindPasswordProperty, bindPassword);
+                element.SetValue(BindPasswordProperty, isPasswordBound);
             }
         }
 

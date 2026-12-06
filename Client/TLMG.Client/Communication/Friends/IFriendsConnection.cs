@@ -53,30 +53,39 @@ namespace TLMG.Client.Communication
         /// Requests the friends list for the current registered or guest session; the result arrives through
         /// FriendListReceived.
         /// </summary>
+        /// <returns>True if the request was sent; false if there is no session or the send fails.</returns>
         bool RequestFriendList();
 
         /// <summary>
         /// Invites an online friend to the room using the current registered or guest session; the result arrives
         /// through InviteFriendResultReceived.
         /// </summary>
+        /// <param name="friendUserId">Identifier of the friend to invite.</param>
+        /// <returns>True if the request was sent; false if there is no session or the send fails.</returns>
         bool InviteFriendToRoom(int friendUserId);
 
         /// <summary>
         /// Sends a friend request by nickname using a registered session; the result arrives through
         /// SendFriendRequestResultReceived.
         /// </summary>
+        /// <param name="friendNickname">Nickname of the player to befriend.</param>
+        /// <returns>True if the request was sent; false if there is no session or the send fails.</returns>
         bool SendFriendRequest(string friendNickname);
 
         /// <summary>
         /// Accepts a received request using a registered or guest session; the result arrives through
         /// AcceptFriendRequestResultReceived.
         /// </summary>
+        /// <param name="friendRequestId">Identifier of the received request.</param>
+        /// <returns>True if the request was sent; false if there is no session or the send fails.</returns>
         bool AcceptFriendRequest(int friendRequestId);
 
         /// <summary>
         /// Declines a received request using a registered or guest session; the result arrives through
         /// DeclineFriendRequestResultReceived.
         /// </summary>
+        /// <param name="friendRequestId">Identifier of the received request.</param>
+        /// <returns>True if the request was sent; false if there is no session or the send fails.</returns>
         bool DeclineFriendRequest(int friendRequestId);
     }
 }

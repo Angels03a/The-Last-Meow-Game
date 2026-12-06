@@ -576,8 +576,7 @@ namespace TLMG.Client.Views
                 horizontal = BoxX;
             }
 
-            bool isBottomRowPoint = point == BottomLeftDoorPoint || point == BottomRightDoorPoint
-                || point == BottomBoxPoint;
+            bool isBottomRowPoint = IsBottomDoorPoint(point) || point == BottomBoxPoint;
             if (isBottomRowPoint)
             {
                 vertical = BottomRowY;
@@ -615,6 +614,11 @@ namespace TLMG.Client.Views
 
             ((UIElement)pnlKitten.Children[0]).Visibility = firstPoseVisibility;
             ((UIElement)pnlKitten.Children[1]).Visibility = secondPoseVisibility;
+        }
+
+        private static bool IsBottomDoorPoint(string point)
+        {
+            return point == BottomLeftDoorPoint || point == BottomRightDoorPoint;
         }
     }
 }

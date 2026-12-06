@@ -14,8 +14,7 @@ namespace TLMG.Domain.Validators
             if (nickname != null)
             {
                 string trimmedNickname = nickname.Trim();
-                isValid = trimmedNickname.Length >= ValidationRules.NicknameMinimumLength
-                    && trimmedNickname.Length <= ValidationRules.NicknameMaximumLength
+                isValid = HasValidLength(trimmedNickname)
                     && trimmedNickname.IndexOf(EmailMarker) == ValidationRules.InvalidCharacterIndex;
 
                 if (isValid)
@@ -25,6 +24,12 @@ namespace TLMG.Domain.Validators
             }
 
             return isValid;
+        }
+
+        private static bool HasValidLength(string trimmedNickname)
+        {
+            return trimmedNickname.Length >= ValidationRules.NicknameMinimumLength
+                && trimmedNickname.Length <= ValidationRules.NicknameMaximumLength;
         }
     }
 }

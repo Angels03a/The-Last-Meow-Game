@@ -53,11 +53,15 @@ namespace TLMG.Client.Communication
 
         private static bool IsKnownErrorKey(string errorKey)
         {
-            bool isKnownErrorKey = !string.IsNullOrWhiteSpace(errorKey)
-                && Application.Current != null
+            bool isKnownErrorKey = CanLookUpResource(errorKey)
                 && Application.Current.TryFindResource(errorKey) is string;
 
             return isKnownErrorKey;
+        }
+
+        private static bool CanLookUpResource(string errorKey)
+        {
+            return !string.IsNullOrWhiteSpace(errorKey) && Application.Current != null;
         }
     }
 }

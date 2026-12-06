@@ -170,9 +170,7 @@ namespace TLMG.Client.ViewModels
 
         private bool ValidateForm()
         {
-            bool hasRequiredFields = !string.IsNullOrWhiteSpace(CurrentPassword)
-                && !string.IsNullOrWhiteSpace(NewPassword)
-                && !string.IsNullOrWhiteSpace(ConfirmNewPassword);
+            bool hasRequiredFields = HasText(CurrentPassword) && HasText(NewPassword) && HasText(ConfirmNewPassword);
             bool isPasswordStrong = InputValidator.MeetsPasswordPolicy(NewPassword);
             bool hasMatchingPasswords = InputValidator.DoPasswordsMatch(NewPassword, ConfirmNewPassword);
             bool isFormValid = false;
@@ -251,6 +249,11 @@ namespace TLMG.Client.ViewModels
             public const string CurrentPasswordIncorrect = "ChangePassword_CurrentPasswordError";
             public const string PolicyNotMet = "ChangePassword_PolicyError";
             public const string SamePassword = "ChangePassword_SamePasswordError";
+        }
+
+        private static bool HasText(string value)
+        {
+            return !string.IsNullOrWhiteSpace(value);
         }
     }
 }

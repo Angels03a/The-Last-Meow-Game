@@ -26,8 +26,8 @@ namespace TLMG.Services.Sessions
                     GameParticipantFinalStatus status = ResolveParticipantFinalStatus(
                         matchState, player, gameFinalization.IsAbandoned);
                     PlayerStanding standing = standings.FirstOrDefault(row => row.PlayerId == player.PlayerId);
-                    canBuildRecords = (gameFinalization.IsAbandoned || standing != null)
-                        && (!player.HasLeftMatch || status != GameParticipantFinalStatus.Unclassified);
+                    canBuildRecords = HasStandingOrAbandonment(gameFinalization, standing)
+                        && HasResolvedExit(player, status);
                     if (canBuildRecords)
                     {
                         records.Add(CreateParticipantRecord(player, standing, status));
@@ -48,8 +48,7 @@ namespace TLMG.Services.Sessions
         {
             FinalStandings result = FinalStandings.CalculateFromMatch(matchState, guestUserIds);
             standings = result?.Standings;
-            bool wasCalculated = result != null && result.Status == FinalStandingsStatus.Calculated
-                && standings != null;
+            bool wasCalculated = IsCalculated(result) && standings != null;
 
             return wasCalculated;
         }
@@ -125,6 +124,21 @@ namespace TLMG.Services.Sessions
             }
 
             return isKicked;
+        }
+
+        private static bool HasStandingOrAbandonment(GameFinalization gameFinalization, PlayerStanding standing)
+        {
+            return gameFinalization.IsAbandoned || standing != null;
+        }
+
+        private static bool HasResolvedExit(MatchPlayer player, GameParticipantFinalStatus status)
+        {
+            return !player.HasLeftMatch || status != GameParticipantFinalStatus.Unclassified;
+        }
+
+        private static bool IsCalculated(FinalStandings result)
+        {
+            return result != null && result.Status == FinalStandingsStatus.Calculated;
         }
     }
 }

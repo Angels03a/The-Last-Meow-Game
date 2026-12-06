@@ -31,6 +31,8 @@ namespace TLMG.Services.Tests
             MatchDelivery delivery = scenario.Registry.SubscribeToMatch(
                 caller, scenario.MatchId, scenario.CallbackOf(scenario.CreatorUserId));
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, delivery.ErrorKey);
             Assert.Empty(delivery.ViewDeliveries);
         }
@@ -45,7 +47,10 @@ namespace TLMG.Services.Tests
             MatchDelivery delivery = scenario.Registry.SubscribeToMatch(
                 caller, scenario.MatchId, scenario.CallbackOf(scenario.CreatorUserId));
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -56,7 +61,10 @@ namespace TLMG.Services.Tests
             MatchDelivery delivery = scenario.Registry.SubscribeToMatch(
                 scenario.MatchCallerOf(scenario.CreatorUserId), scenario.MatchId, null);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -71,7 +79,10 @@ namespace TLMG.Services.Tests
             MatchDelivery delivery = scenario.Registry.SubscribeToMatch(
                 stolenChannel, scenario.MatchId, scenario.CallbackOf(guestUserId));
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -99,7 +110,10 @@ namespace TLMG.Services.Tests
             MatchDelivery delivery = scenario.Registry.SubscribeToMatch(
                 scenario.MatchCallerOf(scenario.CreatorUserId), Guid.NewGuid(), new MatchCallbackStub());
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotInMatch, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -112,7 +126,10 @@ namespace TLMG.Services.Tests
                 scenario.MatchCallerOf(scenario.CreatorUserId), otherMatch.MatchId, new MatchCallbackStub());
 
             Assert.NotEqual(scenario.MatchId, otherMatch.MatchId);
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotInMatch, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -125,7 +142,10 @@ namespace TLMG.Services.Tests
             MatchDelivery delivery = scenario.Subscribe(leavingUserId);
 
             Assert.NotNull(scenario.Registry.FindMatchOfParticipant(scenario.MatchId, leavingUserId));
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotInMatch, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -137,7 +157,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Subscribe(scenario.CreatorUserId);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -147,6 +170,8 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotSubscribed, delivery.ErrorKey);
             Assert.Empty(delivery.ViewDeliveries);
         }
@@ -163,7 +188,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Registry.PlaceCard(caller, MatchCardKind.Safe);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -176,7 +204,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Registry.PlaceCard(caller, MatchCardKind.Safe);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
             Assert.Equal(MatchPlayScenario.InitialVersion, scenario.ReadVersionAs(scenario.CreatorUserId));
         }
 
@@ -190,7 +221,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Registry.PlaceCard(caller, MatchCardKind.Safe);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -202,7 +236,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotSubscribed, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -213,7 +250,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, (MatchCardKind)UndefinedCardValue);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.CardNotValid, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
             Assert.Equal(MatchPlayScenario.InitialVersion, scenario.ReadVersionAs(scenario.CreatorUserId));
         }
     }

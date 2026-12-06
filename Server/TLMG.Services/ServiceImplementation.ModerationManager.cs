@@ -70,6 +70,7 @@ namespace TLMG.Services
                 callback.ReportPlayerCompleted(completion.OperationResult);
             }
         }
+
         public void VoteToKick(string sessionToken, KickVote vote)
         {
             LogChannelOperation(ModerationChannelName, nameof(VoteToKick), sessionToken);

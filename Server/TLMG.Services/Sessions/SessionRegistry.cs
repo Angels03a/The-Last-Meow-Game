@@ -42,33 +42,6 @@ namespace TLMG.Services.Sessions
             _pickRandomIndex = PickValidatedRandomIndex;
         }
 
-        private int PickValidatedRandomIndex(int exclusiveUpperBound)
-        {
-            int randomIndex = InvalidRandomIndex;
-
-            if (exclusiveUpperBound > MinimumRandomIndex)
-            {
-                if (_randomIndexProvider != null)
-                {
-                    randomIndex = _randomIndexProvider(exclusiveUpperBound);
-                }
-
-                if (randomIndex < MinimumRandomIndex || randomIndex >= exclusiveUpperBound)
-                {
-                    _log.ErrorFormat("El generador devolvió el índice {0} fuera del rango [0, {1}). "
-                        + "Se utilizará el generador aleatorio de respaldo.", randomIndex, exclusiveUpperBound);
-                    randomIndex = _fallbackRandom.Next(exclusiveUpperBound);
-                }
-            }
-            else
-            {
-                _log.ErrorFormat("No se puede seleccionar un índice aleatorio con {0} opciones.",
-                    exclusiveUpperBound);
-            }
-
-            return randomIndex;
-        }
-
         public bool TryStartRegisteredSession(PlayerSession newSession, out string sessionToken,
             out SessionEnd replacedSession)
         {
@@ -107,27 +80,6 @@ namespace TLMG.Services.Sessions
             }
 
             return wasStarted;
-        }
-
-        private bool TryPrepareReplacementInLock(int userId, DateTime nowUtc, out SessionEnd replacedSession)
-        {
-            bool canRegister = true;
-            replacedSession = null;
-            if (_tokensByUserId.TryGetValue(userId, out string previousToken))
-            {
-                bool needsGrace = _matchChannelsByUserId.ContainsKey(userId) && HasActiveParticipationInLock(userId);
-                bool canPreserve = !needsGrace || nowUtc <= DateTime.MaxValue.AddSeconds(-ReconnectGraceSeconds);
-                PlayerSession previous = _sessionsByToken[previousToken];
-                canRegister = canPreserve && TryPreserveMatchOnReplacementInLock(previous, nowUtc, out replacedSession);
-            }
-
-            return canRegister;
-        }
-
-        private static bool HasRegisteredIdentity(PlayerSession session)
-        {
-            return session != null && session.IsRegistered && session.UserId > LobbyMembershipChange.NoUserId
-                && !string.IsNullOrWhiteSpace(session.Nickname);
         }
 
         public bool TryFindSessionByToken(string sessionToken, out PlayerSession playerSession)
@@ -313,6 +265,58 @@ namespace TLMG.Services.Sessions
             InvalidSession,
             ActiveParticipationProtected,
             Ended
+        }
+
+        private static bool HasNamedUser(PlayerSession session)
+        {
+            return session.UserId > LobbyMembershipChange.NoUserId && !string.IsNullOrWhiteSpace(session.Nickname);
+        }
+
+        private int PickValidatedRandomIndex(int exclusiveUpperBound)
+        {
+            int randomIndex = InvalidRandomIndex;
+
+            if (exclusiveUpperBound > MinimumRandomIndex)
+            {
+                if (_randomIndexProvider != null)
+                {
+                    randomIndex = _randomIndexProvider(exclusiveUpperBound);
+                }
+
+                if (randomIndex < MinimumRandomIndex || randomIndex >= exclusiveUpperBound)
+                {
+                    _log.ErrorFormat("El generador devolvió el índice {0} fuera del rango [0, {1}). "
+                        + "Se utilizará el generador aleatorio de respaldo.", randomIndex, exclusiveUpperBound);
+                    randomIndex = _fallbackRandom.Next(exclusiveUpperBound);
+                }
+            }
+            else
+            {
+                _log.ErrorFormat("No se puede seleccionar un índice aleatorio con {0} opciones.",
+                    exclusiveUpperBound);
+            }
+
+            return randomIndex;
+        }
+
+        private bool TryPrepareReplacementInLock(int userId, DateTime nowUtc, out SessionEnd replacedSession)
+        {
+            bool canRegister = true;
+            replacedSession = null;
+            if (_tokensByUserId.TryGetValue(userId, out string previousToken))
+            {
+                bool isGraceNeeded = _matchChannelsByUserId.ContainsKey(userId) && HasActiveParticipationInLock(userId);
+                bool canPreserve = !isGraceNeeded || nowUtc <= DateTime.MaxValue.AddSeconds(-ReconnectGraceSeconds);
+                PlayerSession previous = _sessionsByToken[previousToken];
+                canRegister = canPreserve && TryPreserveMatchOnReplacementInLock(previous, nowUtc, out replacedSession);
+            }
+
+            return canRegister;
+        }
+
+        private static bool HasRegisteredIdentity(PlayerSession session)
+        {
+            return session != null && session.IsRegistered && HasNamedUser(session);
         }
     }
 }

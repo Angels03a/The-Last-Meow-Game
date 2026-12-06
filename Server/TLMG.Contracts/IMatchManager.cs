@@ -21,10 +21,12 @@ namespace TLMG.Contracts
         void SubscribeToMatch(string sessionToken, Guid matchId);
 
         /// <summary>Requests an attempt to catch the kitten.</summary>
+        /// <param name="sessionToken">Current token of the registered player.</param>
         [OperationContract(IsOneWay = true)]
         void TryCatchFugitiveKitten(string sessionToken);
 
         /// <summary>Requests a check of the minigame deadline.</summary>
+        /// <param name="sessionToken">Current token of the registered player.</param>
         [OperationContract(IsOneWay = true)]
         void CheckFugitiveKittenDeadline(string sessionToken);
 
@@ -71,6 +73,10 @@ namespace TLMG.Contracts
         /// <param name="cardIndex">Slot or position of the card to remove.</param>
         [OperationContract(IsOneWay = true)]
         void ChoosePunishmentCard(string sessionToken, int cardIndex);
+        /// <summary>Sends a match link pulse that the server echoes through the callback.</summary>
+        /// <param name="sessionToken">Current token of the session.</param>
+        /// <param name="sequence">Sequence number of this pulse.</param>
+        /// <param name="confirmedSequence">Latest echo sequence received by the client, or zero when none.</param>
         [OperationContract(IsOneWay = true)]
         void MatchHeartbeat(string sessionToken, int sequence, int confirmedSequence);
     }

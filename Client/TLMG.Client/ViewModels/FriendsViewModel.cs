@@ -187,8 +187,8 @@ namespace TLMG.Client.ViewModels
 
         private bool CanExecuteInviteFriend(FriendEntry friendEntry)
         {
-            bool canInvite = _friendsConnection.HasSession && _friendsConnection.HasCurrentRoom
-                && friendEntry != null && friendEntry.CanBeInvited;
+            bool hasRoomSession = _friendsConnection.HasSession && _friendsConnection.HasCurrentRoom;
+            bool canInvite = hasRoomSession && friendEntry != null && friendEntry.CanBeInvited;
 
             return canInvite;
         }
@@ -203,8 +203,7 @@ namespace TLMG.Client.ViewModels
 
         private bool CanExecuteAddFriend()
         {
-            bool canAdd = IsRegisteredPlayer && _friendsConnection.HasRegisteredSession
-                && !string.IsNullOrWhiteSpace(NewFriendNickname) && !IsBusy;
+            bool canAdd = IsRegisteredPlayer && _friendsConnection.HasRegisteredSession && HasNicknameToAdd();
 
             return canAdd;
         }
@@ -239,8 +238,7 @@ namespace TLMG.Client.ViewModels
 
         private bool CanExecuteAnswerRequest(FriendRequestEntry requestEntry)
         {
-            bool canAnswer = _friendsConnection.HasSession && requestEntry != null
-                && requestEntry.IsIncoming && !IsBusy;
+            bool canAnswer = _friendsConnection.HasSession && IsIncomingRequest(requestEntry) && !IsBusy;
 
             return canAnswer;
         }
@@ -435,6 +433,16 @@ namespace TLMG.Client.ViewModels
             string messageFormat = LanguageManager.FindText(formatKey);
             string displayName = DisplayNameHelper.Resolve(userId, nickname);
             FriendsMessage.ShowSuccess(string.Format(messageFormat, displayName));
+        }
+
+        private bool HasNicknameToAdd()
+        {
+            return !string.IsNullOrWhiteSpace(NewFriendNickname) && !IsBusy;
+        }
+
+        private static bool IsIncomingRequest(FriendRequestEntry requestEntry)
+        {
+            return requestEntry != null && requestEntry.IsIncoming;
         }
     }
 }

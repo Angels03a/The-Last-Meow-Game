@@ -79,11 +79,11 @@ namespace TLMG.DataAccess.Repositories
             }
             catch (SqlException sqlException)
             {
-                _log.Error("Error SQL al guardar el registro pendiente.", sqlException);
+                LogPendingFailure("Error SQL al guardar el registro pendiente.", sqlException);
             }
             catch (DataException dataException)
             {
-                _log.Error("La base de datos falló al guardar el registro pendiente.", dataException);
+                LogPendingFailure("La base de datos falló al guardar el registro pendiente.", dataException);
             }
             catch (InvalidOperationException invalidOperationException)
             {
@@ -365,6 +365,19 @@ namespace TLMG.DataAccess.Repositories
             }
 
             return codeTypeText;
+        }
+
+        private static void LogPendingFailure(string failureDescription, Exception failure)
+        {
+            if (SqlErrorInspector.TryFindUniquenessErrorNumber(failure, out int errorNumber))
+            {
+                _log.WarnFormat("Una restricción de unicidad rechazó el registro pendiente: {0}",
+                    SqlErrorInspector.DescribeUniquenessViolation(failure, errorNumber));
+            }
+            else
+            {
+                _log.Error(failureDescription, failure);
+            }
         }
 
         private class SavePendingRegistrationResult

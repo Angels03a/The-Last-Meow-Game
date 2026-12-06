@@ -54,6 +54,7 @@ namespace TLMG.Client.Communication
         /// <summary>Indicates whether the server accepted the room chat subscription.</summary>
         bool IsChatSubscribed { get; }
 
+        /// <summary>Resets the chat recovery attempts so the room chat is subscribed again when possible.</summary>
         void RetryChatConnection();
 
         /// <summary>Whether the server snapshot shows an active countdown.</summary>

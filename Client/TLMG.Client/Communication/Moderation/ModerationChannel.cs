@@ -75,10 +75,30 @@ namespace TLMG.Client.Communication
                 callback, operation, result);
         }
 
+        internal void CheckTimeout()
+        {
+            if (_client != null && _confirmationDeadline.HasValue && IsConfirmationUnavailable())
+            {
+                _log.Warn("El servidor no confirmó la operación de moderación.");
+                Complete(_callback, _pendingOperation,
+                    new OperationResult { IsSuccess = false, ErrorKey = ErrorMessageHelper.UnexpectedErrorKey });
+            }
+        }
+
+        internal void Close()
+        {
+            ModerationManagerClient client = _client;
+            _client = null;
+            _callback = null;
+            _pendingOperation = ModerationOperation.None;
+            _confirmationDeadline = null;
+            ChannelCloser.Abort(client);
+        }
+
         private void Complete(ModerationCallback callback, ModerationOperation operation, OperationResult result)
         {
             bool isCurrent = callback != null && ReferenceEquals(callback, _callback)
-                && operation == _pendingOperation && operation != ModerationOperation.None;
+                && IsPendingOperation(operation);
 
             if (isCurrent)
             {
@@ -118,16 +138,6 @@ namespace TLMG.Client.Communication
             return blockedPlayers.IsSuccess && blockedPlayers.Players == null;
         }
 
-        internal void CheckTimeout()
-        {
-            if (_client != null && _confirmationDeadline.HasValue && IsConfirmationUnavailable())
-            {
-                _log.Warn("El servidor no confirmó la operación de moderación.");
-                Complete(_callback, _pendingOperation,
-                    new OperationResult { IsSuccess = false, ErrorKey = ErrorMessageHelper.UnexpectedErrorKey });
-            }
-        }
-
         private bool IsConfirmationUnavailable()
         {
             return _clock.ElapsedMilliseconds >= _confirmationDeadline.Value || IsClientClosed();
@@ -138,14 +148,9 @@ namespace TLMG.Client.Communication
             return _client.State == CommunicationState.Faulted || _client.State == CommunicationState.Closed;
         }
 
-        internal void Close()
+        private bool IsPendingOperation(ModerationOperation operation)
         {
-            ModerationManagerClient client = _client;
-            _client = null;
-            _callback = null;
-            _pendingOperation = ModerationOperation.None;
-            _confirmationDeadline = null;
-            ChannelCloser.Abort(client);
+            return operation == _pendingOperation && operation != ModerationOperation.None;
         }
     }
 }

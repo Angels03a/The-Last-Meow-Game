@@ -102,7 +102,6 @@
     <sys:String x:Key="MainMenu_LastWinLabel">ÚLTIMA VICTORIA</sys:String>
     <sys:String x:Key="MainMenu_LastWinSubtitle">hace 2h</sys:String>
     <sys:String x:Key="MainMenu_WinStreakLabel">RACHA DE VICTORIAS</sys:String>
-    <sys:String x:Key="MainMenu_WinStreakFormat">{0} victorias seguidas</sys:String>
     <sys:String x:Key="MainMenu_NextRankLabel">SIGUIENTE RANGO</sys:String>
     <sys:String x:Key="Options_Title">OPCIONES</sys:String>
     <sys:String x:Key="Options_BackButton">← Regresar</sys:String>
@@ -145,7 +144,6 @@
     <sys:String x:Key="Options_ResetButton">Restablecer Opciones por Defecto</sys:String>
     <sys:String x:Key="CreateAccount_MismatchError">Las contraseñas no coinciden</sys:String>
     <sys:String x:Key="MainMenu_Title">EL ÚLTIMO MAULLIDO</sys:String>
-    <sys:String x:Key="MainMenu_NextRankFormat">{0} pts</sys:String>
     <sys:String x:Key="Leaderboard_Title">TABLA DE POSICIONES</sys:String>
     <sys:String x:Key="Leaderboard_BackButton">← Regresar</sys:String>
     <sys:String x:Key="Leaderboard_HeaderFilterAllTimeButton">Todo el Tiempo</sys:String>
@@ -194,7 +192,6 @@
     <sys:String x:Key="HowToPlay_FugitiveKittenDescription">aparece antes de cada partida. El primero en atraparlo gana 1 vida extra.</sys:String>
     <sys:String x:Key="HowToPlay_ExtraLife">Vida extra:</sys:String>
     <sys:String x:Key="HowToPlay_ExtraLifeDescription">tu primer Gato con Maullido Fatal no falla el reto — la revelación continúa; solo fallas al segundo.</sys:String>
-    <sys:String x:Key="CreateAccount_DuplicateDataError">Ya existe una cuenta con este correo o nickname. Verifica tus datos e inténtalo de nuevo.</sys:String>
     <sys:String x:Key="CreateAccount_NetworkError">Error de red. Por favor, inténtalo de nuevo más tarde.</sys:String>
     <sys:String x:Key="CreateAccount_DataModelError">No se pudo completar el registro en este momento.
         Inténtalo de nuevo más tarde.</sys:String>
@@ -202,7 +199,6 @@
     <sys:String x:Key="HowToPlay_CardCount6">• 6 Cartas: 1 ☠️, 5 🐱</sys:String>
     <sys:String x:Key="HowToPlay_CardCount8">• 8 Cartas: 2 ☠️, 6 🐱</sys:String>
     <sys:String x:Key="Leaderboard_ConnectionErrorMessage">Error de conexión al cargar la tabla de posiciones.</sys:String>
-    <sys:String x:Key="Leaderboard_DataModelErrorMessage">Error en el modelo de datos.</sys:String>
     <sys:String x:Key="Leaderboard_ErrorTitle">Error</sys:String>
     <sys:String x:Key="Login_NetworkError">Error de red. Por favor, inténtalo de nuevo más tarde.</sys:String>
     <sys:String x:Key="Login_DataModelError">Ocurrió un problema al iniciar sesión. Intenta de nuevo más tarde.</sys:String>
@@ -237,7 +233,6 @@
     <sys:String x:Key="Friends_AcceptButton">Aceptar</sys:String>
     <sys:String x:Key="Friends_DeclineButton">Rechazar</sys:String>
     <sys:String x:Key="Friends_CancelButton">Cancelar</sys:String>
-    <sys:String x:Key="Friends_BlockedReason">Bloqueado · Acoso</sys:String>
     <sys:String x:Key="Friends_UnblockButton">Desbloquear</sys:String>
     <sys:String x:Key="Friends_EmptyFriends">Aún no tienes amigos añadidos.</sys:String>
     <sys:String x:Key="Friends_EmptyPending">No hay solicitudes pendientes.</sys:String>
@@ -266,21 +261,15 @@
     <sys:String x:Key="Lobby_CardsPerPlayer">CARTAS POR JUGADOR:</sys:String>
     <sys:String x:Key="Lobby_InviteFriends">Invitar Amigos</sys:String>
     <sys:String x:Key="Lobby_LeaveLobby">Salir de la Sala</sys:String>
-    <sys:String x:Key="Lobby_RoleCreator">CREADOR</sys:String>
     <sys:String x:Key="Lobby_StatusNotReady">⏳ NO LISTO</sys:String>
     <sys:String x:Key="Lobby_StatusReady">✓ LISTO</sys:String>
     <sys:String x:Key="Lobby_Waiting">Esperando...</sys:String>
-    <sys:String x:Key="Lobby_SystemReadyMessage">Sala lista — marquen Listo para comenzar.</sys:String>
     <sys:String x:Key="Lobby_ChatPlaceholder">Escribe un mensaje...</sys:String>
     <sys:String x:Key="Lobby_SendChatButton">Enviar</sys:String>
     <sys:String x:Key="Lobby_ConfirmKickButton">📋 Expulsar</sys:String>
-    <sys:String x:Key="Lobby_MenuKickVoted">📋 Expulsar (votado)</sys:String>
     <sys:String x:Key="Lobby_MenuReport">📄 Reportar Jugador</sys:String>
     <sys:String x:Key="Lobby_MenuBlock">🚫 Bloquear Jugador</sys:String>
     <sys:String x:Key="Lobby_CancelKickButton">✕ Cancelar</sys:String>
-    <sys:String x:Key="Lobby_KickModalTitle">VOTACIÓN DE EXPULSIÓN</sys:String>
-    <sys:String x:Key="Lobby_KickModalDescription">¿Está seguro que desea votar por la Expulsión de NyanProwler?</sys:String>
-    <sys:String x:Key="Lobby_KickToastMessage">Se sumó un voto para expulsar a NyanProwler</sys:String>
     <sys:String x:Key="Lobby_LeaveConfirmTitle">Abandonar Sala</sys:String>
     <sys:String x:Key="Lobby_LeaveConfirmMessage">¿Estás seguro que deseas abandonar la sala?</sys:String>
     <sys:String x:Key="Lobby_CountdownTitle">INICIANDO EN</sys:String>
@@ -288,10 +277,6 @@
     <sys:String x:Key="Lobby_GameMode4Cards">4 cartas (1 Gato Fatal + 3 seguras)</sys:String>
     <sys:String x:Key="Lobby_GameMode6Cards">6 cartas (1 Gato Fatal + 5 seguras)</sys:String>
     <sys:String x:Key="Lobby_GameMode8Cards">8 cartas (2 Gatos Fatales + 6 seguras)</sys:String>
-    <sys:String x:Key="Lobby_ChatSystemPrefix">Sistema:</sys:String>
-    <sys:String x:Key="Lobby_SystemJoinedMessage">CatNapper9000 se unió a la sala.</sys:String>
-    <sys:String x:Key="Lobby_MockChatPlayer">¡Listo para jugar!</sys:String>
-    <sys:String x:Key="Lobby_StartGameMessage">Iniciando partida...</sys:String>
     <sys:String x:Key="Lobby_ErrorTitle">Error</sys:String>
     <sys:String x:Key="Lobby_AlreadyInRoomError">Ya estás en una sala.</sys:String>
     <sys:String x:Key="Lobby_GuestCannotCreateRoomError">Los invitados no pueden crear salas. Inicia sesión con tu cuenta para jugar con tus amigos.</sys:String>
@@ -328,10 +313,7 @@
     <sys:String x:Key="Gameplay_MenuCancelButton">✕ Cancelar</sys:String>
     <sys:String x:Key="GameOver_HeaderLabel">FIN DE LA PARTIDA</sys:String>
     <sys:String x:Key="GameOver_WinnerTitleFormat">{0} GANÓ</sys:String>
-    <sys:String x:Key="GameOver_FinalScoresTitle">MARCADOR FINAL</sys:String>
     <sys:String x:Key="GameOver_LocalPlayerLabel">(tú)</sys:String>
-    <sys:String x:Key="GameOver_RoundsWonLabel">rondas ganadas</sys:String>
-    <sys:String x:Key="GameOver_RematchButton">🔁 Revancha</sys:String>
     <sys:String x:Key="GameOver_MainMenuButton">Menú Principal</sys:String>
     <sys:String x:Key="MatchClosed_Title">PARTIDA CERRADA</sys:String>
     <sys:String x:Key="MatchClosed_InactivityMessageFormat">Sin jugadas durante {0} minutos. La partida se cerró automáticamente.</sys:String>
@@ -363,16 +345,13 @@
     <sys:String x:Key="Moderation_ReportSuccessMessage">Reporte registrado. Las sanciones se aplican automáticamente al acumularse reportes.</sys:String>
     <sys:String x:Key="Moderation_BlockSuccessTitle">JUGADOR BLOQUEADO</sys:String>
     <sys:String x:Key="Moderation_BlockSuccessMessageFormat">{0} ha sido bloqueado. Puedes desbloquearlo en cualquier momento desde tu lista de amigos.</sys:String>
-    <sys:String x:Key="Moderation_ReturnToGameButton">Regresar a la Partida</sys:String>
     <sys:String x:Key="Lobby_NotInRoomError">No estás en esta sala.</sys:String>
     <sys:String x:Key="Lobby_MatchAlreadyStartedError">La partida ya comenzó.</sys:String>
     <sys:String x:Key="Lobby_MatchStartUnavailableError">No se pudo iniciar la partida. Pulsa Cancelar y
         marca Listo de nuevo para volver a intentarlo, o sal de la sala.</sys:String>
     <sys:String x:Key="Lobby_MarkReadyButton">Marcar Listo</sys:String>
     <sys:String x:Key="Lobby_MarkNotReadyButton">Marcar No Listo</sys:String>
-    <sys:String x:Key="Lobby_CountdownSecondsFormat">{0}</sys:String>
     <sys:String x:Key="Lobby_CountdownWaitingLabel">Esperando al servidor…</sys:String>
-    <sys:String x:Key="Lobby_GameplayUnavailableError">La pantalla de partida todavía no está disponible.</sys:String>
     <sys:String x:Key="Lobby_ChatEmptyError">Escribe un mensaje.</sys:String>
     <sys:String x:Key="Lobby_ChatTooLongError">El mensaje supera los 160 caracteres.</sys:String>
     <sys:String x:Key="Lobby_ChatCharactersError">El mensaje contiene caracteres no permitidos.</sys:String>
@@ -396,7 +375,6 @@
     <sys:String x:Key="Gameplay_PhaseChallengeReadyLabel">Reto listo</sys:String>
     <sys:String x:Key="Gameplay_PhasePunishmentPendingLabel">Castigo pendiente</sys:String>
     <sys:String x:Key="Gameplay_PhaseMatchFinishedLabel">Partida terminada</sys:String>
-    <sys:String x:Key="Gameplay_MatchUnavailableLabel">Se perdió la conexión con la partida.</sys:String>
     <sys:String x:Key="Gameplay_BetLimitsLabel">Límites de apuesta</sys:String>
     <sys:String x:Key="Gameplay_BetLeaderLabel">Líder de la apuesta</sys:String>
     <sys:String x:Key="Match_NoBetInProgressError">No hay una apuesta en curso.</sys:String>

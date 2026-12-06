@@ -100,8 +100,7 @@ namespace TLMG.Client.Communication
             catch (TargetInvocationException constructionException)
             {
                 Exception cause = constructionException.InnerException;
-                bool isConfigurationFailure = cause is ConfigurationErrorsException
-                    || (cause is InvalidOperationException && !(cause is ObjectDisposedException));
+                bool isConfigurationFailure = cause is ConfigurationErrorsException || IsClientLifecycleFailure(cause);
                 if (isConfigurationFailure)
                 {
                     _log.Error("La configuración impidió crear el cliente WCF.", constructionException);
@@ -121,6 +120,13 @@ namespace TLMG.Client.Communication
             _log.Error(string.Format("Falló el transporte al {0}.", requestDescription), exception);
             _notifyTransportFailure?.Invoke();
             return OperationResultNormalizer.CreateFailure<ResultType>(_connectionErrorKey);
+        }
+
+        private static bool IsClientLifecycleFailure(Exception cause)
+        {
+            bool isDisposedFailure = cause is ObjectDisposedException;
+
+            return cause is InvalidOperationException && !isDisposedFailure;
         }
     }
 }

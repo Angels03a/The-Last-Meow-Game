@@ -156,11 +156,15 @@ namespace TLMG.Client
             {
                 _log.Warn("Se recibió una invitación a sala inválida.");
             }
-            else if (!_isInvitationDialogOpen && ServerConnection.CanReceiveRoomInvitation
-                && !ServerConnection.IsServerRecoveryActive)
+            else if (!_isInvitationDialogOpen && CanReceiveInvitationNow())
             {
                 ShowRoomInvitation(roomInvitation);
             }
+        }
+
+        private static bool CanReceiveInvitationNow()
+        {
+            return ServerConnection.CanReceiveRoomInvitation && !ServerConnection.IsServerRecoveryActive;
         }
 
         private void ShowRoomInvitation(RoomInvitation roomInvitation)
@@ -175,8 +179,7 @@ namespace TLMG.Client
                 dialog.MessageArgument = roomInvitation.InviterNickname ?? string.Empty;
                 Models.DialogResult invitationAnswer = DialogManager.ShowDialog(dialog);
 
-                bool canAccept = invitationAnswer == Models.DialogResult.Yes && ServerConnection.HasSession
-                    && ServerConnection.SessionToken == sessionToken && ServerConnection.CanReceiveRoomInvitation;
+                bool canAccept = invitationAnswer == Models.DialogResult.Yes && CanAcceptInSession(sessionToken);
 
                 if (canAccept)
                 {
@@ -281,6 +284,12 @@ namespace TLMG.Client
             }
 
             DialogManager.ShowDialog(GameDialogFactory.CreateNotice(errorKey, ErrorTitleKey));
+        }
+
+        private static bool CanAcceptInSession(string sessionToken)
+        {
+            return ServerConnection.HasSession && ServerConnection.SessionToken == sessionToken
+                && ServerConnection.CanReceiveRoomInvitation;
         }
     }
 }

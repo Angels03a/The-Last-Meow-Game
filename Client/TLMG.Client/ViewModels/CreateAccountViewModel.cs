@@ -1,4 +1,5 @@
-﻿using System.Windows.Input;
+﻿using System.Linq;
+using System.Windows.Input;
 
 using CommunityToolkit.Mvvm.Input;
 
@@ -29,6 +30,16 @@ namespace TLMG.Client.ViewModels
 
         private const string ConfirmAbandonMessageKey = "CreateAccount_ConfirmAbandonMessage";
         private const string ConfirmAbandonTitleKey = "CreateAccount_ConfirmAbandonTitle";
+
+        private static readonly string[] _nicknameErrorKeys =
+        {
+            NicknameFormatErrorKey, NicknameOffensiveErrorKey, NicknameTakenErrorKey
+        };
+
+        private static readonly string[] _emailErrorKeys =
+        {
+            EmailCharactersErrorKey, EmailFormatErrorKey, EmailDomainErrorKey, EmailTakenErrorKey
+        };
 
         private readonly INavigationManager _navigation;
         private readonly IDialogManager _dialogs;
@@ -226,7 +237,10 @@ namespace TLMG.Client.ViewModels
             UpdateFieldError(ConfirmPasswordError, hasMatchingPasswords, MismatchErrorKey);
             UpdateFieldError(FormMessage, HasAcceptedTerms, TermsErrorKey);
 
-            return isNicknameValid && isEmailValid && isPasswordStrong && hasMatchingPasswords && HasAcceptedTerms;
+            bool hasValidIdentity = isNicknameValid && isEmailValid;
+            bool hasValidPasswords = isPasswordStrong && hasMatchingPasswords;
+
+            return hasValidIdentity && hasValidPasswords && HasAcceptedTerms;
         }
 
         private void ApplyServerError(string errorKey)
@@ -235,19 +249,11 @@ namespace TLMG.Client.ViewModels
             string resolvedErrorKey = errorKey ?? UnknownErrorKey;
             StatusMessage target = FormMessage;
 
-            bool isNicknameError = resolvedErrorKey == NicknameFormatErrorKey
-                || resolvedErrorKey == NicknameOffensiveErrorKey
-                || resolvedErrorKey == NicknameTakenErrorKey;
-            bool isEmailError = !isNicknameError && (resolvedErrorKey == EmailCharactersErrorKey
-                || resolvedErrorKey == EmailFormatErrorKey
-                || resolvedErrorKey == EmailDomainErrorKey
-                || resolvedErrorKey == EmailTakenErrorKey);
-
-            if (isNicknameError)
+            if (_nicknameErrorKeys.Contains(resolvedErrorKey))
             {
                 target = NicknameError;
             }
-            else if (isEmailError)
+            else if (_emailErrorKeys.Contains(resolvedErrorKey))
             {
                 target = EmailError;
             }

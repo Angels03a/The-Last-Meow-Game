@@ -36,16 +36,15 @@ namespace TLMG.Domain.Repositories
 
         private bool HasValidIdentifiers()
         {
-            bool hasValidIdentifiers = VotingId != Guid.Empty && RoomScopeId != Guid.Empty
-                && (!MatchId.HasValue || MatchId.Value != Guid.Empty);
+            bool hasValidIdentifiers = HasValidScopeIds() && HasValidMatchId();
 
             return hasValidIdentifiers;
         }
 
         private bool HasValidCompletionAndTarget()
         {
-            bool hasValidCompletionAndTarget = CompletedAtUtc.Kind == DateTimeKind.Utc && Target != null
-                && Target.IsValid;
+            bool hasUtcCompletionAndTarget = CompletedAtUtc.Kind == DateTimeKind.Utc && Target != null;
+            bool hasValidCompletionAndTarget = hasUtcCompletionAndTarget && Target.IsValid;
 
             return hasValidCompletionAndTarget;
         }
@@ -86,6 +85,16 @@ namespace TLMG.Domain.Repositories
             }
 
             return isValid;
+        }
+
+        private bool HasValidMatchId()
+        {
+            return !MatchId.HasValue || MatchId.Value != Guid.Empty;
+        }
+
+        private bool HasValidScopeIds()
+        {
+            return VotingId != Guid.Empty && RoomScopeId != Guid.Empty;
         }
     }
 }

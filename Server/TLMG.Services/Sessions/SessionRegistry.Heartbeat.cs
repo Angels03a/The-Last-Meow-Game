@@ -21,18 +21,6 @@ namespace TLMG.Services.Sessions
         private static readonly TimeSpan _minimumPulseInterval = TimeSpan.FromSeconds(MinimumPulseIntervalSeconds);
         private DateTime? _lastHeartbeatSweepUtc;
 
-        private void TrackLinkInLock(PlayerSession session, HeartbeatChannel channel, string channelId)
-        {
-            DateTime nowUtc = _readUtcNow();
-            session.LastActivityUtc = nowUtc;
-            LinkHealth link;
-
-            if (!session.Links.TryGetValue(channel, out link) || link.ChannelId != channelId)
-            {
-                session.Links[channel] = new LinkHealth(channelId, nowUtc);
-            }
-        }
-
         public IReadOnlyList<Action> ProcessHeartbeat(SessionChannelCaller caller, HeartbeatPulse pulse,
             Action<int, OperationResult> echo)
         {
@@ -42,8 +30,7 @@ namespace TLMG.Services.Sessions
                 bool wasEvaluated = false;
                 lock (_sessionsLock)
                 {
-                    if (caller == null || !caller.HasSessionAndChannel
-                        || !_sessionsByToken.ContainsKey(caller.SessionToken))
+                    if (!IsKnownCallerInLock())
                     {
                         notifications.Add(NotifyInvalidSession);
                     }
@@ -72,13 +59,24 @@ namespace TLMG.Services.Sessions
 
             IReadOnlyList<Action> readOnlyNotifications = notifications.AsReadOnly();
 
+            bool IsKnownCallerInLock()
+            {
+                return caller != null && caller.HasSessionAndChannel
+                    && _sessionsByToken.ContainsKey(caller.SessionToken);
+            }
+
+            bool TryFindOwnLinkInLock(PlayerSession session, out LinkHealth link)
+            {
+                return session.Links.TryGetValue(pulse.Channel, out link)
+                    && link.ChannelId == caller.ChannelId
+                    && IsCurrentLinkInLock(session.UserId, pulse.Channel, caller.ChannelId);
+            }
+
             bool TryAcceptHeartbeatInLock(PlayerSession session, DateTime nowUtc)
             {
                 LinkHealth link = null;
                 bool isAccepted = PlayerExit.IsUtc(nowUtc)
-                    && session.Links.TryGetValue(pulse.Channel, out link)
-                    && link.ChannelId == caller.ChannelId
-                    && IsCurrentLinkInLock(session.UserId, pulse.Channel, caller.ChannelId)
+                    && TryFindOwnLinkInLock(session, out link)
                     && HasValidHeartbeatSequence(link, pulse.Sequence, pulse.ConfirmedSequence)
                     && HasValidHeartbeatTime(link, nowUtc);
 
@@ -141,18 +139,25 @@ namespace TLMG.Services.Sessions
 
         private static bool HasValidHeartbeatSequence(LinkHealth link, int sequence, int confirmedSequence)
         {
-            bool hasValidSequence = sequence > link.Sequence && confirmedSequence >= NoConfirmedSequence
-                && (confirmedSequence == NoConfirmedSequence || confirmedSequence == link.Sequence);
+            bool hasValidSequence = sequence > link.Sequence && IsValidConfirmedSequence(link, confirmedSequence);
 
             return hasValidSequence;
         }
 
         private static bool HasValidHeartbeatTime(LinkHealth link, DateTime nowUtc)
         {
-            bool hasValidTime = nowUtc - link.EvidenceUtc < _linkSilence
-                && (!link.LastPulseUtc.HasValue || nowUtc - link.LastPulseUtc.Value >= _minimumPulseInterval);
+            bool isRecentEvidence = nowUtc - link.EvidenceUtc < _linkSilence;
+            bool hasValidTime = isRecentEvidence && IsPulseIntervalElapsed(link, nowUtc);
 
             return hasValidTime;
+        }
+
+        private static bool IsPulseIntervalElapsed(LinkHealth link, DateTime nowUtc)
+        {
+            bool isElapsed = !link.LastPulseUtc.HasValue
+                || nowUtc - link.LastPulseUtc.Value >= _minimumPulseInterval;
+
+            return isElapsed;
         }
 
         private bool IsCurrentLinkInLock(int userId, HeartbeatChannel channel, string channelId)
@@ -322,6 +327,28 @@ namespace TLMG.Services.Sessions
             internal HeartbeatChannel Channel { get; }
 
             internal LinkHealth Link { get; }
+        }
+
+        private static bool IsValidConfirmedSequence(LinkHealth link, int confirmedSequence)
+        {
+            return confirmedSequence >= NoConfirmedSequence && IsNoneOrCurrentConfirmation(link, confirmedSequence);
+        }
+
+        private static bool IsNoneOrCurrentConfirmation(LinkHealth link, int confirmedSequence)
+        {
+            return confirmedSequence == NoConfirmedSequence || confirmedSequence == link.Sequence;
+        }
+
+        private void TrackLinkInLock(PlayerSession session, HeartbeatChannel channel, string channelId)
+        {
+            DateTime nowUtc = _readUtcNow();
+            session.LastActivityUtc = nowUtc;
+            LinkHealth link;
+
+            if (!session.Links.TryGetValue(channel, out link) || link.ChannelId != channelId)
+            {
+                session.Links[channel] = new LinkHealth(channelId, nowUtc);
+            }
         }
     }
 }

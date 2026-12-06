@@ -25,34 +25,39 @@ namespace TLMG.Client.Communication
             _log.Debug("Apertura no bloqueante de canal WCF iniciada.");
         }
 
-        internal static void Send(IClientChannel channel, Action send)
+        internal static bool Send(IClientChannel channel, Action send)
         {
             Stopwatch elapsed = Stopwatch.StartNew();
-            Send(channel, send, _requestTimeout);
-            _log.DebugFormat("Envío WCF: {0:F2} ms.", elapsed.Elapsed.TotalMilliseconds);
+            bool wasExecuted = Send(channel, send, _requestTimeout);
+
+            if (wasExecuted)
+            {
+                _log.DebugFormat("Envío WCF: {0:F2} ms.", elapsed.Elapsed.TotalMilliseconds);
+            }
+
+            return wasExecuted;
         }
 
-        internal static void Send(IClientChannel channel, Action send, TimeSpan timeout)
+        internal static bool Send(IClientChannel channel, Action send, TimeSpan timeout)
         {
-            if (channel == null)
+            bool wasExecuted = false;
+
+            if (HasExecutableOperation(channel, send) && timeout > TimeSpan.Zero)
             {
-                throw new ArgumentNullException(nameof(channel));
-            }
-            if (send == null)
-            {
-                throw new ArgumentNullException(nameof(send));
+                TimeSpan originalTimeout = channel.OperationTimeout;
+                try
+                {
+                    channel.OperationTimeout = timeout;
+                    send();
+                    wasExecuted = true;
+                }
+                finally
+                {
+                    RestoreIfOpened(channel, originalTimeout);
+                }
             }
 
-            TimeSpan originalTimeout = channel.OperationTimeout;
-            try
-            {
-                channel.OperationTimeout = timeout;
-                send();
-            }
-            finally
-            {
-                RestoreIfOpened(channel, originalTimeout);
-            }
+            return wasExecuted;
         }
 
         private static void RestoreIfOpened(IClientChannel channel, TimeSpan originalTimeout)
@@ -76,6 +81,11 @@ namespace TLMG.Client.Communication
             {
                 _log.Warn("No se pudo restaurar el tiempo de espera del canal.", disposedException);
             }
+        }
+
+        private static bool HasExecutableOperation(IClientChannel channel, Action send)
+        {
+            return channel != null && send != null;
         }
     }
 }

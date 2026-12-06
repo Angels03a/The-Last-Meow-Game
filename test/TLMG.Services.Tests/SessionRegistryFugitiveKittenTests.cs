@@ -26,13 +26,17 @@ namespace TLMG.Services.Tests
         private const int InitialLinkWaitSeconds = 3;
         private const int ReconnectStepSeconds = 2;
         private const int ViewAgeSeconds = 3;
+        private const int SecondVersion = 2;
+        private const int ThirdVersion = 3;
+        private const int KittenWindowMilliseconds = 15000;
+        private const int RouteSegmentCount = 15;
 
         [Theory]
         [InlineData(4)]
         [InlineData(6)]
         public void Start_WithFewerThanEightCards_CreatesNoFugitiveKitten(int cardsPerPlayerCount)
         {
-            MatchPlayScenario scenario = new MatchPlayScenario(3, cardsPerPlayerCount);
+            MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, cardsPerPlayerCount);
 
             FugitiveKittenSnapshot kitten = scenario.Registry.FindFugitiveKitten(
                 scenario.MatchId, scenario.CreatorUserId);
@@ -186,8 +190,8 @@ namespace TLMG.Services.Tests
             Assert.Null(delivery.ErrorKey);
             Assert.Equal(FugitiveKittenStatus.Caught, kitten.KittenStatus);
             Assert.Equal(MatchPlayScenario.FirstUserId, kitten.WinnerUserId);
-            Assert.Equal(3, kitten.Version);
-            Assert.Equal(3, delivery.ViewDeliveries.Count);
+            Assert.Equal(ThirdVersion, kitten.Version);
+            Assert.Equal(PlayerCount, delivery.ViewDeliveries.Count);
         }
 
         [Theory]
@@ -205,7 +209,7 @@ namespace TLMG.Services.Tests
             Assert.Null(delivery.ErrorKey);
             Assert.NotEqual(FugitiveKittenStatus.Caught, kitten.KittenStatus);
             Assert.Null(kitten.WinnerUserId);
-            Assert.Equal(2, kitten.Version);
+            Assert.Equal(SecondVersion, kitten.Version);
             Assert.Empty(delivery.ViewDeliveries);
         }
 
@@ -214,15 +218,15 @@ namespace TLMG.Services.Tests
         {
             MatchPlayScenario scenario = new MatchPlayScenario(PlayerCount, CardsWithKitten);
 
-            MatchDelivery delivery = TryCatchAtServerTime(scenario, 15000);
+            MatchDelivery delivery = TryCatchAtServerTime(scenario, KittenWindowMilliseconds);
 
             FugitiveKittenSnapshot kitten = FindCreatorKitten(scenario);
             Assert.True(delivery.IsSuccess);
             Assert.Null(delivery.ErrorKey);
             Assert.NotEqual(FugitiveKittenStatus.Caught, kitten.KittenStatus);
             Assert.Null(kitten.WinnerUserId);
-            Assert.Equal(3, kitten.Version);
-            Assert.Equal(3, delivery.ViewDeliveries.Count);
+            Assert.Equal(ThirdVersion, kitten.Version);
+            Assert.Equal(PlayerCount, delivery.ViewDeliveries.Count);
         }
 
         [Fact]
@@ -239,7 +243,7 @@ namespace TLMG.Services.Tests
             FugitiveKittenSnapshot kitten = scenario.Registry.FindFugitiveKitten(
                 scenario.MatchId, scenario.CreatorUserId);
             Assert.Equal(scenario.UserIds[0], kitten.WinnerUserId);
-            Assert.Equal(3, kitten.Version);
+            Assert.Equal(ThirdVersion, kitten.Version);
             Assert.True(second.IsSuccess);
             Assert.Null(second.ErrorKey);
             Assert.Empty(second.ViewDeliveries);
@@ -256,6 +260,8 @@ namespace TLMG.Services.Tests
             scenario.Registry.TryCatchFugitiveKitten(scenario.MatchCallerOf(scenario.UserIds[1]));
 
             MatchState match = ReadMatchStateByReflection(scenario);
+            Assert.NotNull(match);
+            Assert.Equal(PlayerCount, match.Players.Count);
             Assert.True(match.Players[0].HasExtraLife);
             Assert.False(match.Players[1].HasExtraLife);
             Assert.False(match.Players[2].HasExtraLife);
@@ -274,11 +280,11 @@ namespace TLMG.Services.Tests
             MatchDelivery reveal = scenario.Reveal(userId, 1);
             MatchDelivery choice = scenario.Choose(userId, 0);
 
-            Assert.Equal(MatchErrorKeys.FugitiveKittenInProgress, placement.ErrorKey);
-            Assert.Equal(MatchErrorKeys.FugitiveKittenInProgress, bet.ErrorKey);
-            Assert.Equal(MatchErrorKeys.FugitiveKittenInProgress, withdrawal.ErrorKey);
-            Assert.Equal(MatchErrorKeys.FugitiveKittenInProgress, reveal.ErrorKey);
-            Assert.Equal(MatchErrorKeys.FugitiveKittenInProgress, choice.ErrorKey);
+            MatchDelivery[] attempts = { placement, bet, withdrawal, reveal, choice };
+            Assert.All(attempts, attempt => Assert.NotNull(attempt));
+            Assert.All(attempts, attempt => Assert.False(attempt.IsSuccess));
+            Assert.All(attempts, attempt => Assert.Equal(MatchErrorKeys.FugitiveKittenInProgress, attempt.ErrorKey));
+            Assert.All(attempts, attempt => Assert.Empty(attempt.ViewDeliveries));
         }
 
         [Fact]
@@ -315,8 +321,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery rejected = scenario.Place(scenario.UserIds[1], MatchCardKind.Safe);
 
+            Assert.NotNull(rejected);
+            Assert.False(rejected.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotYourTurn, rejected.ErrorKey);
-            Assert.Equal(3, rejected.ViewDeliveries.Count);
+            Assert.Equal(PlayerCount, rejected.ViewDeliveries.Count);
             Assert.Equal(FugitiveKittenStatus.Escaped,
                 scenario.Registry.FindFugitiveKitten(scenario.MatchId, scenario.CreatorUserId).KittenStatus);
         }
@@ -334,9 +342,10 @@ namespace TLMG.Services.Tests
 
             MatchViewDelivery ownView = Assert.Single(recovered.ViewDeliveries);
             Assert.Same(scenario.CallbackOf(scenario.CreatorUserId), ownView.Callback);
-            Assert.Equal(3, ownView.MatchView.Version);
+            Assert.Equal(ThirdVersion, ownView.MatchView.Version);
             Assert.Equal(FugitiveKittenPhase.Escaped, ownView.MatchView.FugitiveKitten.KittenPhase);
-            Assert.Equal(3, scenario.Registry.FindFugitiveKitten(scenario.MatchId, scenario.CreatorUserId).Version);
+            Assert.Equal(ThirdVersion,
+                scenario.Registry.FindFugitiveKitten(scenario.MatchId, scenario.CreatorUserId).Version);
         }
 
         [Fact]
@@ -364,10 +373,10 @@ namespace TLMG.Services.Tests
             MatchDelivery recovered = scenario.Registry.CheckFugitiveKittenDeadline(scenario.MatchCallerOf(requester));
             MatchViewDelivery view = Assert.Single(recovered.ViewDeliveries);
             Assert.Same(scenario.CallbackOf(requester), view.Callback);
-            Assert.Equal(3, view.MatchView.Version);
+            Assert.Equal(ThirdVersion, view.MatchView.Version);
             Assert.Equal(FugitiveKittenPhase.Caught, view.MatchView.FugitiveKitten.KittenPhase);
             Assert.Equal(scenario.CreatorUserId, view.MatchView.FugitiveKitten.WinnerUserId);
-            Assert.Equal(3, scenario.Registry.FindFugitiveKitten(scenario.MatchId, requester).Version);
+            Assert.Equal(ThirdVersion, scenario.Registry.FindFugitiveKitten(scenario.MatchId, requester).Version);
         }
 
         [Fact]
@@ -399,7 +408,7 @@ namespace TLMG.Services.Tests
                 Assert.Equal(caught.Version, copy.Version);
                 Assert.Equal(caught.FugitiveKitten.ServerTimeUtc, copy.FugitiveKitten.ServerTimeUtc);
                 Assert.Equal(FugitiveKittenPhase.Caught, copy.FugitiveKitten.KittenPhase);
-                Assert.Equal(15, copy.FugitiveKitten.Segments.Count);
+                Assert.Equal(RouteSegmentCount, copy.FugitiveKitten.Segments.Count);
             }
         }
 
@@ -413,9 +422,12 @@ namespace TLMG.Services.Tests
             MatchDelivery result = scenario.Registry.TryCatchFugitiveKitten(
                 MatchPlayScenario.CallerWithToken("invalid"));
 
+            Assert.NotNull(result);
+            Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, result.ErrorKey);
             Assert.Empty(result.ViewDeliveries);
-            Assert.Equal(2, scenario.Registry.FindFugitiveKitten(scenario.MatchId, scenario.CreatorUserId).Version);
+            Assert.Equal(SecondVersion,
+                scenario.Registry.FindFugitiveKitten(scenario.MatchId, scenario.CreatorUserId).Version);
         }
 
         internal static MatchState ReadMatchStateByReflection(MatchPlayScenario scenario)

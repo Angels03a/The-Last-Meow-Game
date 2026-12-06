@@ -94,9 +94,7 @@ namespace TLMG.Services.Helpers
         internal static void LogMatchLeftUntouched(LobbyMembershipChange roomDeparture)
         {
             bool hasLeftMatchUntouched = roomDeparture.HasLeftAuthorizedMatch
-                && roomDeparture.ExitCause != RoomExitCause.Voluntary
-                && roomDeparture.ExitCause != RoomExitCause.Sanctioned
-                && roomDeparture.ExitCause != RoomExitCause.VotedOut;
+                && !IsExitByDecision(roomDeparture.ExitCause);
 
             if (hasLeftMatchUntouched)
             {
@@ -148,6 +146,16 @@ namespace TLMG.Services.Helpers
             IReadOnlyList<Action> readOnlyNotifications = notifications.AsReadOnly();
 
             return readOnlyNotifications;
+        }
+
+        private static bool IsExitByDecision(RoomExitCause exitCause)
+        {
+            return IsVoluntaryOrSanctioned(exitCause) || exitCause == RoomExitCause.VotedOut;
+        }
+
+        private static bool IsVoluntaryOrSanctioned(RoomExitCause exitCause)
+        {
+            return exitCause == RoomExitCause.Voluntary || exitCause == RoomExitCause.Sanctioned;
         }
     }
 }

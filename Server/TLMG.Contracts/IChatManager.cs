@@ -21,6 +21,10 @@ namespace TLMG.Contracts
         /// <param name="chatMessageSubmission">Room, correlation identifier and text.</param>
         [OperationContract(IsOneWay = true)]
         void SendChatMessage(string sessionToken, ChatMessageSubmission chatMessageSubmission);
+        /// <summary>Sends a chat link pulse that the server echoes through the callback.</summary>
+        /// <param name="sessionToken">Current token of the session.</param>
+        /// <param name="sequence">Sequence number of this pulse.</param>
+        /// <param name="confirmedSequence">Latest echo sequence received by the client, or zero when none.</param>
         [OperationContract(IsOneWay = true)]
         void ChatHeartbeat(string sessionToken, int sequence, int confirmedSequence);
     }

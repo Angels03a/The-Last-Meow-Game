@@ -52,15 +52,22 @@ namespace TLMG.Contracts
         SessionAuthentication LogIn(LogInCredentials operationLogInRequest);
 
         /// <summary>Revokes a session when the player has no active match participation.</summary>
+        /// <param name="sessionToken">Current token of the session to revoke.</param>
+        /// <returns>Whether the session was revoked, or the error key.</returns>
         [OperationContract]
         [FaultContract(typeof(SystemFault))]
         SessionTermination LogOut(string sessionToken);
 
+        /// <summary>Checks whether the session token is still valid.</summary>
+        /// <param name="sessionToken">Token of the session to check.</param>
+        /// <returns>Success when the session is valid, otherwise the error key.</returns>
         [OperationContract]
         [FaultContract(typeof(SystemFault))]
         OperationResult CheckSession(string sessionToken);
 
         /// <summary>Retrieves recoverable session references for the authenticated account.</summary>
+        /// <param name="sessionToken">Current token of the registered player.</param>
+        /// <returns>References of the room and match to recover, or the error key.</returns>
         [OperationContract]
         [FaultContract(typeof(SystemFault))]
         SessionRecovery GetRecoveryContext(string sessionToken);

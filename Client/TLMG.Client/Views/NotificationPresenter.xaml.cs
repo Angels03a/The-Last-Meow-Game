@@ -25,10 +25,11 @@ namespace TLMG.Client.Views
             set { SetValue(NotificationProperty, value); }
         }
 
-        private static void OnNotificationChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+        private static void OnNotificationChanged(DependencyObject sender,
+            DependencyPropertyChangedEventArgs eventArguments)
         {
             NotificationPresenter presenter = (NotificationPresenter)sender;
-            GameNotification notification = args.NewValue as GameNotification;
+            GameNotification notification = eventArguments.NewValue as GameNotification;
             presenter.BeginAnimation(OpacityProperty, null);
             presenter.Opacity = 0;
             if (notification != null)

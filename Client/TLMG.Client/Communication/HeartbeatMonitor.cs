@@ -60,10 +60,31 @@ namespace TLMG.Client.Communication
             return wasPulsed;
         }
 
+        internal bool TryAcceptEcho(IHeartbeatCallback callback, int sequence, OperationResult heartbeatResult)
+        {
+            long now = _clock.ElapsedMilliseconds;
+            bool isExpected = IsExpectedHeartbeatEcho(callback, sequence, now);
+
+            if (isExpected)
+            {
+                callback.Heartbeat.PendingHeartbeat = NoHeartbeatSequence;
+
+                bool hasSuccessfulEcho = heartbeatResult != null && heartbeatResult.IsSuccess;
+
+                if (hasSuccessfulEcho)
+                {
+                    callback.Heartbeat.ConfirmedHeartbeat = sequence;
+                    callback.Heartbeat.LastHeartbeatEchoAt = now;
+                }
+            }
+
+            return isExpected;
+        }
+
         private bool IsLinkReadyForHeartbeat(HeartbeatLink link)
         {
             bool isReady = false;
-            if (link.Callback != null && link.Send != null && link.Channel != null && link.Close != null)
+            if (HasCallbackAndSend(link) && HasChannelAndClose(link))
             {
                 isReady = TryReadChannelState(link.Channel, out CommunicationState state)
                     && state == CommunicationState.Opened;
@@ -74,6 +95,16 @@ namespace TLMG.Client.Communication
             }
 
             return isReady;
+        }
+
+        private static bool HasCallbackAndSend(HeartbeatLink link)
+        {
+            return link.Callback != null && link.Send != null;
+        }
+
+        private static bool HasChannelAndClose(HeartbeatLink link)
+        {
+            return link.Channel != null && link.Close != null;
         }
 
         private static bool TryReadChannelState(IClientChannel channel, out CommunicationState state)
@@ -124,9 +155,10 @@ namespace TLMG.Client.Communication
                 link.Send(_session.SessionToken, callback.Heartbeat.PendingHeartbeat, confirmed);
             }
 
+            bool wasRejected = false;
             try
             {
-                ConnectionTimeouts.Send(link.Channel, SendPacket, _heartbeatOperationTimeout);
+                wasRejected = !ConnectionTimeouts.Send(link.Channel, SendPacket, _heartbeatOperationTimeout);
             }
             catch (CommunicationException communicationException)
             {
@@ -142,6 +174,12 @@ namespace TLMG.Client.Communication
             {
                 _log.Warn("El canal fue liberado durante el envío del heartbeat.", disposedException);
                 CloseFailedLink(link);
+            }
+
+            if (wasRejected)
+            {
+                callback.Heartbeat.PendingHeartbeat = NoHeartbeatSequence;
+                callback.Heartbeat.ConfirmedHeartbeat = confirmed;
             }
         }
 
@@ -175,36 +213,23 @@ namespace TLMG.Client.Communication
             }
         }
 
-        internal bool TryAcceptEcho(IHeartbeatCallback callback, int sequence, OperationResult heartbeatResult)
+        private bool IsExpectedHeartbeatEcho(IHeartbeatCallback callback, int sequence, long now)
         {
-            long now = _clock.ElapsedMilliseconds;
-            bool isExpected = IsExpectedHeartbeatEcho(callback, sequence, now);
-
-            if (isExpected)
-            {
-                callback.Heartbeat.PendingHeartbeat = NoHeartbeatSequence;
-
-                bool hasSuccessfulEcho = heartbeatResult != null && heartbeatResult.IsSuccess;
-
-                if (hasSuccessfulEcho)
-                {
-                    callback.Heartbeat.ConfirmedHeartbeat = sequence;
-                    callback.Heartbeat.LastHeartbeatEchoAt = now;
-                }
-            }
+            bool isMatchingSequence = callback != null && IsPendingSequence(callback, sequence);
+            bool isWithinDeadline = callback != null && IsBeforeHeartbeatDue(callback, now);
+            bool isExpected = isMatchingSequence && isWithinDeadline && _isKnownCallback(callback);
 
             return isExpected;
         }
 
-        private bool IsExpectedHeartbeatEcho(IHeartbeatCallback callback, int sequence, long now)
+        private static bool IsPendingSequence(IHeartbeatCallback callback, int sequence)
         {
-            bool isMatchingSequence = callback != null && sequence > NoHeartbeatSequence
-                && callback.Heartbeat.PendingHeartbeat == sequence;
-            bool isWithinDeadline = callback != null && callback.Heartbeat.HeartbeatDue.HasValue
-                && now < callback.Heartbeat.HeartbeatDue.Value;
-            bool isExpected = isMatchingSequence && isWithinDeadline && _isKnownCallback(callback);
+            return sequence > NoHeartbeatSequence && callback.Heartbeat.PendingHeartbeat == sequence;
+        }
 
-            return isExpected;
+        private static bool IsBeforeHeartbeatDue(IHeartbeatCallback callback, long now)
+        {
+            return callback.Heartbeat.HeartbeatDue.HasValue && now < callback.Heartbeat.HeartbeatDue.Value;
         }
     }
 }

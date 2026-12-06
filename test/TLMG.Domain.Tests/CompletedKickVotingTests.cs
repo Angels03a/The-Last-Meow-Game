@@ -18,6 +18,7 @@ namespace TLMG.Domain.Tests
         private const int SixthVoterUserId = 7;
         private const int InvalidUserId = 0;
         private const int MaximumVoterCount = 5;
+        private const int ExpectedVoterCount = 2;
 
         private static readonly Guid _votingId = new Guid("11111111-1111-1111-1111-111111111111");
         private static readonly Guid _roomScopeId = new Guid("22222222-2222-2222-2222-222222222222");
@@ -40,7 +41,7 @@ namespace TLMG.Domain.Tests
             voters.Add(CreateRegistered(SecondVoterUserId));
 
             Assert.True(voting.IsValid);
-            Assert.Equal(2, voting.Voters.Count);
+            Assert.Equal(ExpectedVoterCount, voting.Voters.Count);
             Assert.Same(voters[0], voting.Voters[0]);
             Assert.Same(voters[1], voting.Voters[1]);
             Assert.IsAssignableFrom<IReadOnlyList<KickParticipantIdentity>>(voting.Voters);

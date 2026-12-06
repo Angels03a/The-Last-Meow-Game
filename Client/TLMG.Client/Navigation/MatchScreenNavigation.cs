@@ -42,8 +42,8 @@ namespace TLMG.Client.Navigation
         internal void OnAuthorizedRoomChanged(object sender, ServerEventArgs<LobbyRoom> eventArguments)
         {
             LobbyRoom room = eventArguments?.Payload;
-            bool canNavigate = _connection.HasSession && !_connection.IsMatchRecoveryPending
-                && !_connection.IsMatchRecoveryExhausted;
+            bool isRecoveryFree = !_connection.IsMatchRecoveryPending && !_connection.IsMatchRecoveryExhausted;
+            bool canNavigate = _connection.HasSession && isRecoveryFree;
 
             if (canNavigate && IsAuthorizedMatch(room) && _enteredMatchIds.Add(room.MatchId.Value))
             {
@@ -54,10 +54,7 @@ namespace TLMG.Client.Navigation
         private static bool IsAuthorizedMatch(LobbyRoom room)
         {
             bool isAuthorized = room != null && room.MatchId.HasValue && room.InGame;
-            bool hasSupportedMode = isAuthorized
-                && (room.CardsPerPlayerCount == MatchModeSettings.FourCardsPerPlayer
-                    || room.CardsPerPlayerCount == MatchModeSettings.SixCardsPerPlayer
-                    || room.CardsPerPlayerCount == MatchModeSettings.EightCardsPerPlayer);
+            bool hasSupportedMode = isAuthorized && IsSupportedCardsPerPlayer(room.CardsPerPlayerCount);
 
             return hasSupportedMode;
         }
@@ -80,8 +77,8 @@ namespace TLMG.Client.Navigation
         internal void OnMatchRecoveryReady(object sender, ServerEventArgs<MatchView> eventArguments)
         {
             MatchView view = eventArguments?.Payload;
-            bool canRestoreMatch = _connection.HasSession && view != null
-                && _connection.CurrentRoom?.MatchId == view.MatchId && _connection.IsMatchSubscribed;
+            bool canRestoreMatch = _connection.HasSession && IsViewOfConnectionMatch(view)
+                && _connection.IsMatchSubscribed;
 
             if (canRestoreMatch)
             {
@@ -92,7 +89,7 @@ namespace TLMG.Client.Navigation
 
                 if (view.Phase == MatchRoundPhase.MatchFinished)
                 {
-                    if (!isSameMatch || !(_navigation.CurrentView is GameOverScreen))
+                    if (!IsMatchScreenDisplayed<GameOverScreen>(isSameMatch))
                     {
                         _navigation.NavigateToWithoutHistory(ScreenId.GameOver, view);
                     }
@@ -111,15 +108,20 @@ namespace TLMG.Client.Navigation
 
             if (isKittenVisible)
             {
-                if (!isSameMatch || !(_navigation.CurrentView is FugitiveKittenScreen))
+                if (!IsMatchScreenDisplayed<FugitiveKittenScreen>(isSameMatch))
                 {
                     _navigation.NavigateToWithoutHistory(ScreenId.FugitiveKitten, view.MatchId);
                 }
             }
-            else if (!isSameMatch || !(_navigation.CurrentView is GameplayScreen))
+            else if (!IsMatchScreenDisplayed<GameplayScreen>(isSameMatch))
             {
                 _navigation.NavigateToWithoutHistory(ScreenId.Gameplay);
             }
+        }
+
+        private bool IsMatchScreenDisplayed<TScreen>(bool isSameMatch)
+        {
+            return isSameMatch && _navigation.CurrentView is TScreen;
         }
 
         private bool IsSpectator(MatchView view)
@@ -137,6 +139,23 @@ namespace TLMG.Client.Navigation
             }
 
             return isSpectator;
+        }
+
+        private static bool IsSupportedCardsPerPlayer(int cardsPerPlayerCount)
+        {
+            return IsFourOrSixCards(cardsPerPlayerCount)
+                || cardsPerPlayerCount == MatchModeSettings.EightCardsPerPlayer;
+        }
+
+        private static bool IsFourOrSixCards(int cardsPerPlayerCount)
+        {
+            return cardsPerPlayerCount == MatchModeSettings.FourCardsPerPlayer
+                || cardsPerPlayerCount == MatchModeSettings.SixCardsPerPlayer;
+        }
+
+        private bool IsViewOfConnectionMatch(MatchView view)
+        {
+            return view != null && _connection.CurrentRoom?.MatchId == view.MatchId;
         }
     }
 }

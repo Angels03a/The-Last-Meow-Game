@@ -62,7 +62,7 @@ namespace TLMG.Services.Utilities
             {
                 _log.Error($"No se envió el correo porque {ConfigurationFileName} no tiene una configuración válida.");
             }
-            else if (!AccountFieldValidator.IsEmailValid(recipientEmail) || !IsValidSubject(subject) || body == null)
+            else if (!IsValidMessage(recipientEmail, subject, body))
             {
                 _log.Error("No se envió el correo porque el destinatario, el asunto o el cuerpo no son válidos.");
             }
@@ -80,10 +80,9 @@ namespace TLMG.Services.Utilities
             string smtpServer = ReadValue(rootElement, "SmtpServer");
             string senderEmail = ReadValue(rootElement, "SenderEmail");
             string appPassword = ReadValue(rootElement, "AppPassword");
-            bool hasRequiredValues = !string.IsNullOrWhiteSpace(smtpServer)
-                && AccountFieldValidator.IsEmailValid(senderEmail) && !string.IsNullOrEmpty(appPassword);
+            bool hasRequiredValues = HasRequiredValues(smtpServer, senderEmail, appPassword);
             bool hasValidPort = int.TryParse(ReadValue(rootElement, "SmtpPort"), out int port)
-                && port >= MinimumSmtpPort && port <= IPEndPoint.MaxPort;
+                && IsSmtpPortInRange(port);
 
             if (hasRequiredValues && hasValidPort)
             {
@@ -114,6 +113,24 @@ namespace TLMG.Services.Utilities
             }
 
             return value;
+        }
+
+        private static bool IsValidMessage(string recipientEmail, string subject, string body)
+        {
+            return AccountFieldValidator.IsEmailValid(recipientEmail) && IsValidSubject(subject) && body != null;
+        }
+
+        private static bool HasRequiredValues(string smtpServer, string senderEmail, string appPassword)
+        {
+            bool hasServer = !string.IsNullOrWhiteSpace(smtpServer);
+            bool hasPassword = !string.IsNullOrEmpty(appPassword);
+
+            return hasServer && hasPassword && AccountFieldValidator.IsEmailValid(senderEmail);
+        }
+
+        private static bool IsSmtpPortInRange(int port)
+        {
+            return port >= MinimumSmtpPort && port <= IPEndPoint.MaxPort;
         }
 
         private static bool IsValidSubject(string subject)

@@ -183,7 +183,11 @@ namespace TLMG.Client.Communication
                     CompleteProbe(probeGeneration, context);
                 }
 
-                _contextConnection.BeginGetRecoveryContext(sessionToken, IsProbeCurrent, OnProbeCompleted);
+                if (!_contextConnection.BeginGetRecoveryContext(sessionToken, IsProbeCurrent, OnProbeCompleted))
+                {
+                    CompleteProbe(probeGeneration, OperationResultNormalizer.CreateFailure<SessionRecovery>(
+                        RecoveryContextConnection.RecoveryConnectionErrorKey));
+                }
             }
         }
 

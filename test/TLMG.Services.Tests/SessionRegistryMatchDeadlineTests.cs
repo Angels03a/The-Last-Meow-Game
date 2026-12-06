@@ -82,6 +82,8 @@ namespace TLMG.Services.Tests
             MatchDelivery delivery = scenario.Choose(scenario.UserIds[1], SafeCardSlot);
 
             MatchView punishedView = ViewOf(delivery, scenario, scenario.UserIds[0]);
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NoPunishmentPending, delivery.ErrorKey);
             Assert.Equal(MinimumPlayerCount, delivery.ViewDeliveries.Count);
             Assert.DoesNotContain(MatchCardKind.FatalCat, punishedView.OwnHandCards);

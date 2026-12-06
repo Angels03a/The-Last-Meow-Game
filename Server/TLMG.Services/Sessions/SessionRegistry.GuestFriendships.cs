@@ -208,9 +208,7 @@ namespace TLMG.Services.Sessions
                 pendingFriendship = _guestFriendships[friendshipIndex];
             }
 
-            bool isAnswerable = pendingFriendship != null
-                && pendingFriendship.State == GuestFriendshipState.Pending
-                && pendingFriendship.ReceiverUserId == receiverUserId;
+            bool isAnswerable = pendingFriendship != null && IsPendingFor(pendingFriendship, receiverUserId);
 
             if (!isAnswerable)
             {
@@ -254,6 +252,12 @@ namespace TLMG.Services.Sessions
                     _guestFriendships.RemoveAt(friendshipIndex);
                 }
             }
+        }
+
+        private static bool IsPendingFor(GuestFriendship pendingFriendship, int receiverUserId)
+        {
+            return pendingFriendship.State == GuestFriendshipState.Pending
+                && pendingFriendship.ReceiverUserId == receiverUserId;
         }
     }
 }

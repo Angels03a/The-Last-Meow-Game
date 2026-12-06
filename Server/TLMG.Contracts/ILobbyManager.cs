@@ -51,6 +51,10 @@ namespace TLMG.Contracts
         /// <param name="matchStartConfirmation">Room and observed countdown generation; null is rejected.</param>
         [OperationContract(IsOneWay = true)]
         void RequestMatchStart(string sessionToken, MatchStartConfirmation matchStartConfirmation);
+        /// <summary>Sends a lobby link pulse that the server echoes through the callback.</summary>
+        /// <param name="sessionToken">Current token of the session.</param>
+        /// <param name="sequence">Sequence number of this pulse.</param>
+        /// <param name="confirmedSequence">Latest echo sequence received by the client, or zero when none.</param>
         [OperationContract(IsOneWay = true)]
         void LobbyHeartbeat(string sessionToken, int sequence, int confirmedSequence);
     }

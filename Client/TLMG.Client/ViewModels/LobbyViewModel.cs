@@ -95,8 +95,7 @@ namespace TLMG.Client.ViewModels
 
         public ICommand RetryChatCommand { get; }
 
-        public bool IsChatUnavailable => _lobbyConnection.HasRegisteredSession
-            && _lobbyConnection.CurrentRoom != null && !_lobbyConnection.IsChatSubscribed;
+        public bool IsChatUnavailable => HasRegisteredRoom() && !_lobbyConnection.IsChatSubscribed;
 
         public ObservableCollection<LobbyPlayerEntry> Players
         {
@@ -529,6 +528,7 @@ namespace TLMG.Client.ViewModels
         private LobbyPlayerEntry CreatePlayerEntry(int roomId, LobbyPlayer player)
         {
             bool isLocalPlayer = player.UserId == _lobbyConnection.PlayerUserId;
+            bool isOtherPlayer = player.UserId > NoUserId && !isLocalPlayer;
             LobbyPlayerEntry entry = new LobbyPlayerEntry
             {
                 RoomId = roomId,
@@ -537,7 +537,7 @@ namespace TLMG.Client.ViewModels
                 AvatarEmoji = AvatarCatalog.FindEmoji(player.AvatarKey),
                 IsLocalPlayer = isLocalPlayer,
                 IsReady = player.IsReady,
-                CanReportOrBlock = _lobbyConnection.HasRegisteredSession && player.UserId > NoUserId && !isLocalPlayer
+                CanReportOrBlock = _lobbyConnection.HasRegisteredSession && isOtherPlayer
             };
 
             return entry;
@@ -602,6 +602,11 @@ namespace TLMG.Client.ViewModels
             }
 
             RoomInformation = roomInformation;
+        }
+
+        private bool HasRegisteredRoom()
+        {
+            return _lobbyConnection.HasRegisteredSession && _lobbyConnection.CurrentRoom != null;
         }
     }
 }

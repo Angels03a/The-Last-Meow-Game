@@ -46,8 +46,9 @@ namespace TLMG.Client.Communication
         {
             get
             {
-                return _session.HasSession && _channel.IsAvailable && _roomState.CanRequestRoomEntry
-                    && !IsAcceptancePending && !_recoveryState.IsPending && !_recoveryState.IsExhausted;
+                bool isAvailable = IsChannelReadyForEntry() && !IsAcceptancePending;
+
+                return isAvailable && !IsRecoveryBlocking();
             }
         }
 
@@ -126,6 +127,16 @@ namespace TLMG.Client.Communication
             {
                 _closeFriends();
             }
+        }
+
+        private bool IsChannelReadyForEntry()
+        {
+            return _session.HasSession && _channel.IsAvailable && _roomState.CanRequestRoomEntry;
+        }
+
+        private bool IsRecoveryBlocking()
+        {
+            return _recoveryState.IsPending || _recoveryState.IsExhausted;
         }
     }
 }

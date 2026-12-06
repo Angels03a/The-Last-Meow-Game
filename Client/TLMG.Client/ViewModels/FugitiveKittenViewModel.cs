@@ -76,6 +76,7 @@ namespace TLMG.Client.ViewModels
             get => _recoveryMessage;
             private set => SetProperty(ref _recoveryMessage, value);
         }
+
         public bool IsCatchAvailable
         {
             get => _isCatchAvailable;
@@ -99,12 +100,14 @@ namespace TLMG.Client.ViewModels
                 }
             }
         }
+
         public bool IsWaiting { get => _isWaiting; private set => SetProperty(ref _isWaiting, value); }
         public bool IsAlternatePose
         {
             get => _isAlternatePose;
             private set => SetProperty(ref _isAlternatePose, value);
         }
+
         public string GlowPoint { get => _glowPoint; private set => SetProperty(ref _glowPoint, value); }
         public KittenSceneState SceneState { get => _sceneState; private set => SetProperty(ref _sceneState, value); }
         public KittenColor KittenColor { get => _kittenColor; private set => SetProperty(ref _kittenColor, value); }
@@ -113,6 +116,7 @@ namespace TLMG.Client.ViewModels
             get => _remainingSeconds;
             private set => SetProperty(ref _remainingSeconds, value);
         }
+
         public string WinnerNickname { get => _winnerNickname; private set => SetProperty(ref _winnerNickname, value); }
         public string Origin { get => _origin; private set => SetProperty(ref _origin, value); }
         public string Destination { get => _destination; private set => SetProperty(ref _destination, value); }
@@ -181,15 +185,18 @@ namespace TLMG.Client.ViewModels
             }
             UpdateRecoveryDisplay(this, EventArgs.Empty);
         }
+
         private void OnCatchResult(object sender, ServerEventArgs<OperationResult> eventArguments)
         {
             _isCatchPending = false;
             _catchCommand.NotifyCanExecuteChanged();
         }
+
         private void OnDeadlineResult(object sender, ServerEventArgs<OperationResult> eventArguments)
         {
             _isDeadlinePending = false;
         }
+
         private void ApplyView(MatchView view)
         {
             if (IsApplicableMatchView(view))
@@ -207,23 +214,22 @@ namespace TLMG.Client.ViewModels
 
         private bool IsApplicableMatchView(MatchView view)
         {
-            bool isApplicable = view != null && view.MatchId == _matchId && !_hasNavigated;
+            bool isApplicable = view != null && IsPendingNavigationOfMatch(view);
 
             return isApplicable;
         }
 
         private bool CanApplyKitten(MatchView view)
         {
-            bool canApply = view.FugitiveKitten != null && !_resultAt.HasValue
-                && !IsStaleResultDuringRecovery(view.FugitiveKitten);
+            bool canApply = view.FugitiveKitten != null && !HasResultOrStaleKitten(view);
 
             return canApply;
         }
 
         private bool IsStaleResultDuringRecovery(FugitiveKittenView kitten)
         {
-            bool isStaleResult = !IsConnected && _match.IsMatchRecoveryPending
-                && kitten.KittenPhase != FugitiveKittenPhase.InProgress;
+            bool isRecoveringOffline = !IsConnected && _match.IsMatchRecoveryPending;
+            bool isStaleResult = isRecoveringOffline && kitten.KittenPhase != FugitiveKittenPhase.InProgress;
 
             return isStaleResult;
         }
@@ -302,6 +308,7 @@ namespace TLMG.Client.ViewModels
             }
             UpdatePresentation();
         }
+
         private void UpdateRecoveryDisplay(object sender, EventArgs eventArguments)
         {
             RecoveryMessage = MatchRecoveryMessageFormatter.Describe(_match);
@@ -476,11 +483,27 @@ namespace TLMG.Client.ViewModels
             return !_isDeadlinePending && _elapsed.ElapsedMilliseconds >= _nextDeadlineCheck;
         }
 
-        private bool CanCatchKitten() => IsConnected && IsCatchAvailable && !_isCatchPending && !_resultAt.HasValue;
+        private bool CanCatchKitten() => IsConnected && IsCatchAvailable && !HasPendingOrResolvedCatch();
+
         private void ExecuteCatchKitten()
         {
             _isCatchPending = _match.TryCatchFugitiveKitten();
             _catchCommand.NotifyCanExecuteChanged();
+        }
+
+        private bool IsPendingNavigationOfMatch(MatchView view)
+        {
+            return view.MatchId == _matchId && !_hasNavigated;
+        }
+
+        private bool HasResultOrStaleKitten(MatchView view)
+        {
+            return _resultAt.HasValue || IsStaleResultDuringRecovery(view.FugitiveKitten);
+        }
+
+        private bool HasPendingOrResolvedCatch()
+        {
+            return _isCatchPending || _resultAt.HasValue;
         }
     }
 }

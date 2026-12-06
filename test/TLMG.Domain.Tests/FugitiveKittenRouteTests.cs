@@ -9,6 +9,9 @@ namespace TLMG.Domain.Tests
 {
     public class FugitiveKittenRouteTests
     {
+        private const int LastSegmentDurationMilliseconds = 900;
+        private const int CatchableSegmentCount = 7;
+
         [Fact]
         public void Route_HasApprovedContinuousSegments()
         {
@@ -23,7 +26,9 @@ namespace TLMG.Domain.Tests
                 Assert.Equal(ends[index], route.Segments[index].EndMilliseconds);
                 start = ends[index];
             }
-            Assert.Equal(900, route.Segments[14].EndMilliseconds - route.Segments[14].StartMilliseconds);
+            KittenRouteSegment lastSegment = route.Segments[14];
+            Assert.Equal(LastSegmentDurationMilliseconds,
+                lastSegment.EndMilliseconds - lastSegment.StartMilliseconds);
         }
 
         [Theory]
@@ -73,7 +78,7 @@ namespace TLMG.Domain.Tests
                 .ToArray();
 
             Assert.Equal(expectedSegments, actualSegments);
-            Assert.Equal(7, route.Segments.Count(segment => segment.IsCatchable));
+            Assert.Equal(CatchableSegmentCount, route.Segments.Count(segment => segment.IsCatchable));
             Assert.Equal(FugitiveKittenRoute.WindowMilliseconds, route.Segments.Last().EndMilliseconds);
         }
 

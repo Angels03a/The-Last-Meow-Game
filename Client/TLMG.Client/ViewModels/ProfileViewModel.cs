@@ -246,10 +246,7 @@ namespace TLMG.Client.ViewModels
         {
             bool hasStatistics = profile.TotalWins.HasValue && profile.TotalPoints.HasValue
                 && profile.TotalGamesPlayed.HasValue && profile.PersonalRank.HasValue;
-            bool isValid = hasStatistics && profile.TotalWins.Value >= InitialStatisticValue
-                && profile.TotalPoints.Value >= InitialStatisticValue
-                && profile.TotalGamesPlayed.Value >= profile.TotalWins.Value
-                && profile.PersonalRank.Value >= MinimumRank;
+            bool isValid = hasStatistics && HasValidTotals(profile) && profile.PersonalRank.Value >= MinimumRank;
 
             return isValid;
         }
@@ -356,6 +353,17 @@ namespace TLMG.Client.ViewModels
             }
 
             NicknameError.ShowError(LanguageManager.FindText(errorKey));
+        }
+
+        private static bool HasValidTotals(PlayerProfile profile)
+        {
+            return HasInitialTotals(profile) && profile.TotalGamesPlayed.Value >= profile.TotalWins.Value;
+        }
+
+        private static bool HasInitialTotals(PlayerProfile profile)
+        {
+            return profile.TotalWins.Value >= InitialStatisticValue
+                && profile.TotalPoints.Value >= InitialStatisticValue;
         }
     }
 }

@@ -20,6 +20,9 @@ namespace TLMG.Services.Tests
 
         private const int InviteStepSeconds = 1;
         private const int RenotifyIntervalSeconds = 5;
+        private const int ExpectedInvitationCount = 2;
+        private const int InviteRepetitions = 10;
+        private const int NotAFriendUserId = 99;
 
         private readonly ManualUtcClock _clock = new ManualUtcClock();
 
@@ -150,7 +153,7 @@ namespace TLMG.Services.Tests
             ResultWithNotification<OperationResult> second = Invite();
 
             Assert.True(second.OperationResult.IsSuccess);
-            Assert.Equal(2, _inviteeCallback.ReceivedInvitations.Count);
+            Assert.Equal(ExpectedInvitationCount, _inviteeCallback.ReceivedInvitations.Count);
             Assert.Equal(
                 _inviteeCallback.ReceivedInvitations[0].InvitationId,
                 _inviteeCallback.ReceivedInvitations[1].InvitationId);
@@ -159,13 +162,13 @@ namespace TLMG.Services.Tests
         [Fact]
         public void InviteFriendToRoom_RepeatedEverySecondForTenSeconds_NotifiesOnlyOncePerInterval()
         {
-            for (int second = 0; second < 10; second++)
+            for (int second = 0; second < InviteRepetitions; second++)
             {
                 Invite();
                 _clock.Advance(TimeSpan.FromSeconds(InviteStepSeconds));
             }
 
-            Assert.Equal(2, _inviteeCallback.ReceivedInvitations.Count);
+            Assert.Equal(ExpectedInvitationCount, _inviteeCallback.ReceivedInvitations.Count);
         }
 
         [Fact]
@@ -233,7 +236,8 @@ namespace TLMG.Services.Tests
         [Fact]
         public void InviteFriendToRoom_WithAPlayerWhoIsNotAFriend_RejectsWithoutNotifying()
         {
-            ResultWithNotification<OperationResult> actual = _service.InviteFriendToRoom(_inviterToken, 99);
+            ResultWithNotification<OperationResult> actual =
+                _service.InviteFriendToRoom(_inviterToken, NotAFriendUserId);
             FriendsScenario.Deliver(actual.Notifications);
 
             Assert.False(actual.OperationResult.IsSuccess);

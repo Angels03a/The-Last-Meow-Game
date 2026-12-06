@@ -145,7 +145,7 @@ namespace TLMG.Client.ViewModels
             }
         }
 
-        public bool AreDigitsEnabled
+        public bool IsDigitInputEnabled
         {
             get { return _isDigitEntryEnabled; }
             private set
@@ -248,7 +248,7 @@ namespace TLMG.Client.ViewModels
 
         private bool CanExecuteVerifyCode()
         {
-            bool canVerify = !IsBusy && AreDigitsEnabled && AreAllDigitsProvided();
+            bool canVerify = !IsBusy && IsDigitInputEnabled && AreAllDigitsProvided();
             return canVerify;
         }
 
@@ -281,7 +281,7 @@ namespace TLMG.Client.ViewModels
             ResendSecondsRemaining = CodeResendCooldownSeconds;
             FailedAttempts = InitialFailedAttempts;
             ClearMessages();
-            AreDigitsEnabled = true;
+            IsDigitInputEnabled = true;
 
             ClearDigits();
             UpdateExpirationText();
@@ -341,7 +341,7 @@ namespace TLMG.Client.ViewModels
             VerificationMessage.Hide();
             string errorText = LanguageManager.FindText(errorKey);
             FormMessage.ShowPersistentError(errorText);
-            AreDigitsEnabled = false;
+            IsDigitInputEnabled = false;
         }
 
         private void StopCountdown()
@@ -354,7 +354,7 @@ namespace TLMG.Client.ViewModels
         {
             if (SetProperty(ref digitField, newValue, propertyName))
             {
-                if (AreDigitsEnabled)
+                if (IsDigitInputEnabled)
                 {
                     FormMessage.Hide();
                 }

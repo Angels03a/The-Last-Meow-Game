@@ -25,6 +25,7 @@ namespace TLMG.Services.Tests
         private const int ThreeCardsOnTable = 3;
         private const int ExitGapSeconds = 1;
         private const int UnknownUserId = 99;
+        private const int StandingPoints = 3;
 
         [Fact]
         public void CreateMatchView_AtMatchStart_ShowsEmptyTableAndFirstPlayerTurn()
@@ -393,7 +394,7 @@ namespace TLMG.Services.Tests
         public void MatchStandingSerialization_ContainsOnlyPublicFields()
         {
             MatchStandingView standing = new MatchStandingView { UserId = First, Nickname = "Player", Position = 1,
-                Points = 3 };
+                Points = StandingPoints };
             DataContractSerializer serializer = new DataContractSerializer(typeof(MatchStandingView));
             using (MemoryStream stream = new MemoryStream())
             {

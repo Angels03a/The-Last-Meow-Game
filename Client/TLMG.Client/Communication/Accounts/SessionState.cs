@@ -25,8 +25,7 @@ namespace TLMG.Client.Communication
         {
             bool hasSuccess = logInResult != null && logInResult.IsSuccess;
             bool wasStarted = false;
-            if (hasSuccess && disconnect != null && !string.IsNullOrWhiteSpace(logInResult.SessionToken)
-                && !string.IsNullOrWhiteSpace(logInResult.Nickname) && HasValidUserId(logInResult))
+            if (hasSuccess && disconnect != null && IsUsableAuthentication(logInResult))
             {
                 disconnect();
                 SessionToken = logInResult.SessionToken;
@@ -39,18 +38,35 @@ namespace TLMG.Client.Communication
             return wasStarted;
         }
 
-        private static bool HasValidUserId(SessionAuthentication authentication)
-        {
-            return (authentication.IsGuest && authentication.UserId < NoUserId)
-                || (!authentication.IsGuest && authentication.UserId > NoUserId);
-        }
-
         internal void Reset()
         {
             SessionToken = null;
             IsGuestSession = false;
             PlayerUserId = NoUserId;
             PlayerNickname = null;
+        }
+
+        private static bool IsUsableAuthentication(SessionAuthentication authentication)
+        {
+            return HasSessionText(authentication) && HasValidUserId(authentication);
+        }
+
+        private static bool HasSessionText(SessionAuthentication authentication)
+        {
+            return !string.IsNullOrWhiteSpace(authentication.SessionToken)
+                && !string.IsNullOrWhiteSpace(authentication.Nickname);
+        }
+
+        private static bool HasValidUserId(SessionAuthentication authentication)
+        {
+            bool hasValidUserId = authentication.UserId > NoUserId;
+
+            if (authentication.IsGuest)
+            {
+                hasValidUserId = authentication.UserId < NoUserId;
+            }
+
+            return hasValidUserId;
         }
 
         void IProfileSessionContext.UpdateNickname(string nickname)

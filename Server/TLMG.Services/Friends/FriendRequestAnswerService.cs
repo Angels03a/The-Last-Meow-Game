@@ -119,8 +119,7 @@ namespace TLMG.Services.Friends
         private void ApplyDatabaseAnswer(FriendRequestAnswerContext answerContext, int friendRequestId)
         {
             FriendshipRecordLookup friendshipLookup = _friendshipRepository.FindFriendshipRecordById(friendRequestId);
-            bool wasFound = friendshipLookup != null && friendshipLookup.Status == FriendLookupStatus.Found
-                && friendshipLookup.Record != null;
+            bool wasFound = friendshipLookup != null && friendshipLookup.HasRecord;
             bool wasMissing = friendshipLookup != null && friendshipLookup.Status == FriendLookupStatus.NotFound;
 
             if (!wasFound && !wasMissing)

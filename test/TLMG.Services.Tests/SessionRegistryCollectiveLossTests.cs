@@ -251,7 +251,7 @@ namespace TLMG.Services.Tests
         [InlineData(true)]
         [InlineData(false)]
         public void CollectiveRecovery_WhenRandomSelectorFails_UsesFallbackKeepingOnlyTheRealExit(
-            bool leavesBeforeRelease)
+            bool isLeavingBeforeRelease)
         {
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
@@ -271,7 +271,7 @@ namespace TLMG.Services.Tests
             Assert.True(scenario.Registry.SubscribeToMatch(
                 observerCaller, scenario.MatchId, observer).IsSuccess);
 
-            if (leavesBeforeRelease)
+            if (isLeavingBeforeRelease)
             {
                 scenario.Registry.LeaveRoom(scenario.TokenOf(chooserId), out _);
             }
@@ -298,7 +298,7 @@ namespace TLMG.Services.Tests
 
             scenario.RandomSource.UncheckedNextIndex = int.MaxValue;
 
-            if (leavesBeforeRelease)
+            if (isLeavingBeforeRelease)
             {
                 MatchDelivery release = scenario.Registry.SubscribeToMatch(
                     lastCaller, scenario.MatchId, scenario.CallbackOf(lastId));
@@ -594,7 +594,7 @@ namespace TLMG.Services.Tests
         [InlineData(false, DateTimeKind.Unspecified)]
         [InlineData(true, DateTimeKind.Local)]
         public void RecoveredChannel_WithInvalidClock_KeepsTheSessionAndCollectiveWindow(
-            bool replaceSession, DateTimeKind invalidKind)
+            bool isSessionReplaced, DateTimeKind invalidKind)
         {
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
@@ -607,7 +607,7 @@ namespace TLMG.Services.Tests
             MoveClockTo(scenario, deadlineUtc);
             scenario.Clock.SetKind(invalidKind);
 
-            if (replaceSession)
+            if (isSessionReplaced)
             {
                 Assert.False(scenario.Registry.TryStartRegisteredSession(
                     PlayerSession.CreateRegistered(recoveredId, "Replacement"),
@@ -617,9 +617,10 @@ namespace TLMG.Services.Tests
             }
             else
             {
-                bool removed = scenario.Registry.RemoveMatchChannel(MatchPlayScenario.MatchChannelPrefix + recoveredId,
+                bool wasRemoved = scenario.Registry.RemoveMatchChannel(
+                    MatchPlayScenario.MatchChannelPrefix + recoveredId,
                     scenario.CallbackOf(recoveredId), out IReadOnlyList<MatchViewDelivery> deliveries);
-                Assert.False(removed);
+                Assert.False(wasRemoved);
                 Assert.Empty(deliveries);
             }
 

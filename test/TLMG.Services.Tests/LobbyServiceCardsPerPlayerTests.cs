@@ -25,6 +25,8 @@ namespace TLMG.Services.Tests
         private const string NotInRoomKey = "Lobby_NotInRoomError";
         private const string UnexpectedKey = "Common_UnexpectedError";
         private const string NotValidKey = "Lobby_CardsPerPlayerNotValidError";
+        private const int ExpectedRoomPlayerCount = 3;
+        private const int OutsiderUserId = 9;
 
         [Fact]
         public void LeaveLobby_WithRejectedDeparture_DeliversIndependentViewOnce()
@@ -184,7 +186,7 @@ namespace TLMG.Services.Tests
                     CreateRequest(scenario.RoomId, SixCardsPerPlayer));
 
             Assert.True(actual.OperationResult.IsSuccess);
-            Assert.Equal(3, actual.OperationResult.Room.Players.Count);
+            Assert.Equal(ExpectedRoomPlayerCount, actual.OperationResult.Room.Players.Count);
             Assert.All(actual.OperationResult.Room.Players, player => Assert.False(player.IsReady));
             Assert.False(actual.OperationResult.Room.CountdownEndsAtUtc.HasValue);
         }
@@ -270,7 +272,7 @@ namespace TLMG.Services.Tests
         {
             LobbyScenario scenario = new LobbyScenario();
             Assert.True(scenario.Registry.TryStartRegisteredSession(
-                PlayerSession.CreateRegistered(9, "Outsider"),
+                PlayerSession.CreateRegistered(OutsiderUserId, "Outsider"),
                 out string outsiderToken, out SessionEnd replaced));
             LobbyService service = scenario.Service;
             SessionChannelCaller outsiderCaller = new SessionChannelCaller(outsiderToken, "outsider");

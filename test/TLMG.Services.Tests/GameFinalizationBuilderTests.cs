@@ -164,10 +164,10 @@ namespace TLMG.Services.Tests
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public void AbandonedFinalization_WithExistingWinner_DoesNotRecordWinner(bool winnerDisconnected)
+        public void AbandonedFinalization_WithExistingWinner_DoesNotRecordWinner(bool isWinnerDisconnected)
         {
             MatchState match = MatchStateScenarios.ReachMatchFinished();
-            if (winnerDisconnected)
+            if (isWinnerDisconnected)
             {
                 match = MatchStateScenarios.ReachDisconnectionFinish(First);
             }
@@ -175,7 +175,7 @@ namespace TLMG.Services.Tests
             GameFinalization finalization = new GameFinalization { IsAbandoned = true };
 
             Assert.NotNull(match.Winner);
-            Assert.Equal(winnerDisconnected, match.Winner.HasLeftMatch);
+            Assert.Equal(isWinnerDisconnected, match.Winner.HasLeftMatch);
             Assert.True(GameFinalizationBuilder.TryPopulateParticipantRecords(
                 match, Array.Empty<int>(), finalization));
             Assert.DoesNotContain(finalization.Participants,
@@ -184,7 +184,7 @@ namespace TLMG.Services.Tests
                 .OrderBy(userId => userId));
             Assert.All(finalization.Participants, record => Assert.Null(record.Position));
             Assert.All(finalization.Participants, record => Assert.Equal(NoPoints, record.Points));
-            if (winnerDisconnected)
+            if (isWinnerDisconnected)
             {
                 Assert.Equal(GameParticipantFinalStatus.Kicked,
                     FindRecord(finalization, match.Winner.PlayerId).FinalStatus);

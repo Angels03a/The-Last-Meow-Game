@@ -25,6 +25,10 @@ namespace TLMG.Domain.Tests
         private const int TwoPlacementsBeforeThirdPlayer = 2;
         private const int ThreePlacementsUntilThirdPlayerAgain = 3;
         private const int TwoCardBet = 2;
+        private const int ThreeCardBet = 3;
+        private const int FourCardBet = 4;
+        private const int FiveCardBet = 5;
+        private const int FiveCardsOnTable = 5;
         private const int PlacementsForTwelveCardsOnTable = 12;
 
         [Fact]
@@ -34,12 +38,12 @@ namespace TLMG.Domain.Tests
             PlaceSafeCards(match, PlacementsBeforeFatalCat);
             match.PlaceCard(SecondPlayerId, CardKind.FatalCat);
 
-            BetActionStatus status = match.OpenBet(ThirdPlayerId, 2);
+            BetActionStatus status = match.OpenBet(ThirdPlayerId, TwoCardBet);
 
             Assert.Equal(BetActionStatus.Accepted, status);
-            Assert.Equal(5, match.CardsOnTable);
+            Assert.Equal(FiveCardsOnTable, match.CardsOnTable);
             Assert.Equal(RoundPhase.Betting, match.Phase);
-            Assert.Equal(2, match.CurrentBet);
+            Assert.Equal(TwoCardBet, match.CurrentBet);
             Assert.Equal(ThirdPlayerId, match.BetLeader.PlayerId);
         }
 
@@ -49,14 +53,14 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateMatch(FourCardsPerPlayer, ThreePlayers);
             PlaceSafeCards(match, PlacementsBeforeFatalCat);
             match.PlaceCard(SecondPlayerId, CardKind.FatalCat);
-            match.OpenBet(ThirdPlayerId, 2);
+            match.OpenBet(ThirdPlayerId, TwoCardBet);
 
             match.WithdrawFromBet(FirstPlayerId);
             match.WithdrawFromBet(SecondPlayerId);
 
             Assert.Equal(RoundPhase.ChallengeReady, match.Phase);
             Assert.Equal(ThirdPlayerId, match.BetLeader.PlayerId);
-            Assert.Equal(2, match.CurrentBet);
+            Assert.Equal(TwoCardBet, match.CurrentBet);
             Assert.Equal(ThirdPlayerId, match.PlayerInTurn.PlayerId);
         }
 
@@ -66,14 +70,14 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateMatch(FourCardsPerPlayer, ThreePlayers);
             PlaceSafeCards(match, PlacementsForThreeCardsOnTable);
 
-            BetActionStatus status = match.OpenBet(FirstPlayerId, 3);
+            BetActionStatus status = match.OpenBet(FirstPlayerId, ThreeCardBet);
             match.WithdrawFromBet(SecondPlayerId);
             match.WithdrawFromBet(ThirdPlayerId);
 
             Assert.Equal(BetActionStatus.Accepted, status);
             Assert.Equal(RoundPhase.ChallengeReady, match.Phase);
             Assert.Equal(FirstPlayerId, match.BetLeader.PlayerId);
-            Assert.Equal(3, match.CurrentBet);
+            Assert.Equal(ThreeCardBet, match.CurrentBet);
         }
 
         [Fact]
@@ -82,7 +86,7 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateMatch(FourCardsPerPlayer, ThreePlayers);
             PlaceSafeCards(match, PlacementsForThreeCardsOnTable);
 
-            BetActionStatus status = match.OpenBet(FirstPlayerId, 4);
+            BetActionStatus status = match.OpenBet(FirstPlayerId, FourCardBet);
 
             Assert.Equal(BetActionStatus.BetValueNotValid, status);
         }
@@ -92,9 +96,9 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateMatch(FourCardsPerPlayer, FourPlayers);
             PlaceSafeCards(match, PlacementsForEightCardsOnTable);
-            match.OpenBet(FirstPlayerId, 2);
+            match.OpenBet(FirstPlayerId, TwoCardBet);
 
-            BetActionStatus raiseStatus = match.RaiseBet(SecondPlayerId, 3);
+            BetActionStatus raiseStatus = match.RaiseBet(SecondPlayerId, ThreeCardBet);
             match.WithdrawFromBet(ThirdPlayerId);
             match.WithdrawFromBet(FourthPlayerId);
             BetActionStatus withdrawStatus = match.WithdrawFromBet(FirstPlayerId);
@@ -103,7 +107,7 @@ namespace TLMG.Domain.Tests
             Assert.Equal(BetActionStatus.Accepted, withdrawStatus);
             Assert.Equal(RoundPhase.ChallengeReady, match.Phase);
             Assert.Equal(SecondPlayerId, match.BetLeader.PlayerId);
-            Assert.Equal(3, match.CurrentBet);
+            Assert.Equal(ThreeCardBet, match.CurrentBet);
         }
 
         [Fact]
@@ -111,9 +115,9 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateMatch(FourCardsPerPlayer, FourPlayers);
             PlaceSafeCards(match, PlacementsForEightCardsOnTable);
-            match.OpenBet(FirstPlayerId, 2);
+            match.OpenBet(FirstPlayerId, TwoCardBet);
 
-            BetActionStatus status = match.RaiseBet(SecondPlayerId, 5);
+            BetActionStatus status = match.RaiseBet(SecondPlayerId, FiveCardBet);
 
             Assert.Equal(BetActionStatus.BetValueNotValid, status);
         }
@@ -123,9 +127,9 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateMatch(FourCardsPerPlayer, FourPlayers);
             PlaceSafeCards(match, PlacementsForEightCardsOnTable);
-            match.OpenBet(FirstPlayerId, 2);
+            match.OpenBet(FirstPlayerId, TwoCardBet);
 
-            BetActionStatus status = match.RaiseBet(SecondPlayerId, 4);
+            BetActionStatus status = match.RaiseBet(SecondPlayerId, FourCardBet);
 
             Assert.Equal(BetActionStatus.Accepted, status);
         }
@@ -136,8 +140,8 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateMatch(EightCardsPerPlayer, ThreePlayers);
             PlaceSafeCards(match, PlacementsForThreeCardsOnTable);
 
-            BetActionStatus aboveTableStatus = match.OpenBet(FirstPlayerId, 4);
-            BetActionStatus tableStatus = match.OpenBet(FirstPlayerId, 3);
+            BetActionStatus aboveTableStatus = match.OpenBet(FirstPlayerId, FourCardBet);
+            BetActionStatus tableStatus = match.OpenBet(FirstPlayerId, ThreeCardBet);
 
             Assert.Equal(BetActionStatus.BetValueNotValid, aboveTableStatus);
             Assert.Equal(BetActionStatus.Accepted, tableStatus);
@@ -149,8 +153,8 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateMatch(FourCardsPerPlayer, FourPlayers);
             PlaceSafeCards(match, PlacementsForTwelveCardsOnTable);
 
-            BetActionStatus aboveCapStatus = match.OpenBet(FirstPlayerId, 5);
-            BetActionStatus capStatus = match.OpenBet(FirstPlayerId, 4);
+            BetActionStatus aboveCapStatus = match.OpenBet(FirstPlayerId, FiveCardBet);
+            BetActionStatus capStatus = match.OpenBet(FirstPlayerId, FourCardBet);
 
             Assert.Equal(BetActionStatus.BetValueNotValid, aboveCapStatus);
             Assert.Equal(BetActionStatus.Accepted, capStatus);
@@ -212,10 +216,10 @@ namespace TLMG.Domain.Tests
             EmptyEveryHand(match);
             match.OpenBet(FirstPlayerId, 1);
 
-            BetActionStatus status = match.RaiseBet(SecondPlayerId, 3);
+            BetActionStatus status = match.RaiseBet(SecondPlayerId, ThreeCardBet);
 
             Assert.Equal(BetActionStatus.Accepted, status);
-            Assert.Equal(3, match.CurrentBet);
+            Assert.Equal(ThreeCardBet, match.CurrentBet);
         }
 
         [Fact]
@@ -261,7 +265,7 @@ namespace TLMG.Domain.Tests
             PlaceSafeCards(match, PlacementsForThreeCardsOnTable);
             match.OpenBet(FirstPlayerId, 1);
 
-            BetActionStatus status = match.OpenBet(SecondPlayerId, 2);
+            BetActionStatus status = match.OpenBet(SecondPlayerId, TwoCardBet);
 
             Assert.Equal(BetActionStatus.BetInProgress, status);
         }
@@ -271,7 +275,7 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateReadyChallenge();
 
-            BetActionStatus status = match.OpenBet(FirstPlayerId, 2);
+            BetActionStatus status = match.OpenBet(FirstPlayerId, TwoCardBet);
 
             Assert.Equal(BetActionStatus.BetInProgress, status);
         }
@@ -281,9 +285,9 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateMatch(FourCardsPerPlayer, ThreePlayers);
             PlaceSafeCards(match, PlacementsBeforeFatalCat);
-            match.OpenBet(SecondPlayerId, 2);
+            match.OpenBet(SecondPlayerId, TwoCardBet);
 
-            BetActionStatus status = match.RaiseBet(ThirdPlayerId, 2);
+            BetActionStatus status = match.RaiseBet(ThirdPlayerId, TwoCardBet);
 
             Assert.Equal(BetActionStatus.BetValueNotValid, status);
         }
@@ -293,12 +297,12 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateMatch(FourCardsPerPlayer, ThreePlayers);
             PlaceSafeCards(match, PlacementsBeforeFatalCat);
-            match.OpenBet(SecondPlayerId, 3);
+            match.OpenBet(SecondPlayerId, ThreeCardBet);
 
-            BetActionStatus status = match.RaiseBet(ThirdPlayerId, 2);
+            BetActionStatus status = match.RaiseBet(ThirdPlayerId, TwoCardBet);
 
             Assert.Equal(BetActionStatus.BetValueNotValid, status);
-            Assert.Equal(3, match.CurrentBet);
+            Assert.Equal(ThreeCardBet, match.CurrentBet);
             Assert.Equal(ThirdPlayerId, match.PlayerInTurn.PlayerId);
         }
 
@@ -308,7 +312,7 @@ namespace TLMG.Domain.Tests
             MatchState match = CreateMatch(FourCardsPerPlayer, ThreePlayers);
             PlaceSafeCards(match, PlacementsForThreeCardsOnTable);
 
-            BetActionStatus status = match.RaiseBet(FirstPlayerId, 2);
+            BetActionStatus status = match.RaiseBet(FirstPlayerId, TwoCardBet);
 
             Assert.Equal(BetActionStatus.NoBetInProgress, status);
         }
@@ -318,7 +322,7 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateReadyChallenge();
 
-            BetActionStatus status = match.RaiseBet(FirstPlayerId, 3);
+            BetActionStatus status = match.RaiseBet(FirstPlayerId, ThreeCardBet);
 
             Assert.Equal(BetActionStatus.NoBetInProgress, status);
         }
@@ -330,7 +334,7 @@ namespace TLMG.Domain.Tests
             PlaceSafeCards(match, PlacementsForThreeCardsOnTable);
             match.OpenBet(FirstPlayerId, 1);
 
-            BetActionStatus status = match.RaiseBet(ThirdPlayerId, 2);
+            BetActionStatus status = match.RaiseBet(ThirdPlayerId, TwoCardBet);
 
             Assert.Equal(BetActionStatus.NotPlayersTurn, status);
         }
@@ -343,7 +347,7 @@ namespace TLMG.Domain.Tests
             match.OpenBet(FirstPlayerId, 1);
             match.WithdrawFromBet(SecondPlayerId);
 
-            BetActionStatus status = match.RaiseBet(SecondPlayerId, 2);
+            BetActionStatus status = match.RaiseBet(SecondPlayerId, TwoCardBet);
 
             Assert.Equal(BetActionStatus.NotPlayersTurn, status);
         }
@@ -355,10 +359,10 @@ namespace TLMG.Domain.Tests
             PlaceSafeCards(match, PlacementsForEightCardsOnTable);
             match.OpenBet(FirstPlayerId, 1);
             match.WithdrawFromBet(SecondPlayerId);
-            match.RaiseBet(ThirdPlayerId, 2);
-            match.RaiseBet(FourthPlayerId, 3);
+            match.RaiseBet(ThirdPlayerId, TwoCardBet);
+            match.RaiseBet(FourthPlayerId, ThreeCardBet);
 
-            match.RaiseBet(FirstPlayerId, 4);
+            match.RaiseBet(FirstPlayerId, FourCardBet);
 
             Assert.Equal(ThirdPlayerId, match.PlayerInTurn.PlayerId);
         }
@@ -417,11 +421,11 @@ namespace TLMG.Domain.Tests
 
             match.OpenBet(FirstPlayerId, 1);
             AssertPlayerInTurnIsNotBetLeader(match);
-            match.RaiseBet(SecondPlayerId, 2);
+            match.RaiseBet(SecondPlayerId, TwoCardBet);
             AssertPlayerInTurnIsNotBetLeader(match);
-            match.RaiseBet(ThirdPlayerId, 3);
+            match.RaiseBet(ThirdPlayerId, ThreeCardBet);
             AssertPlayerInTurnIsNotBetLeader(match);
-            match.RaiseBet(FirstPlayerId, 4);
+            match.RaiseBet(FirstPlayerId, FourCardBet);
             AssertPlayerInTurnIsNotBetLeader(match);
             match.WithdrawFromBet(SecondPlayerId);
             AssertPlayerInTurnIsNotBetLeader(match);
@@ -429,7 +433,7 @@ namespace TLMG.Domain.Tests
 
             Assert.Equal(RoundPhase.ChallengeReady, match.Phase);
             Assert.Equal(FirstPlayerId, match.BetLeader.PlayerId);
-            Assert.Equal(4, match.CurrentBet);
+            Assert.Equal(FourCardBet, match.CurrentBet);
         }
 
         [Fact]
@@ -437,7 +441,7 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateMatch(FourCardsPerPlayer, FourPlayers);
             PlaceSafeCards(match, PlacementsForEightCardsOnTable);
-            match.OpenBet(FirstPlayerId, 2);
+            match.OpenBet(FirstPlayerId, TwoCardBet);
             match.WithdrawFromBet(SecondPlayerId);
             match.WithdrawFromBet(ThirdPlayerId);
 
@@ -445,7 +449,7 @@ namespace TLMG.Domain.Tests
 
             Assert.Equal(RoundPhase.ChallengeReady, match.Phase);
             Assert.Equal(FirstPlayerId, match.PlayerInTurn.PlayerId);
-            Assert.Equal(2, match.CurrentBet);
+            Assert.Equal(TwoCardBet, match.CurrentBet);
         }
 
         [Fact]
@@ -489,7 +493,7 @@ namespace TLMG.Domain.Tests
         {
             MatchState match = CreateMatch(FourCardsPerPlayer, ThreePlayers);
             PlaceSafeCards(match, PlacementsForThreeCardsOnTable);
-            match.OpenBet(FirstPlayerId, 2);
+            match.OpenBet(FirstPlayerId, TwoCardBet);
             match.WithdrawFromBet(SecondPlayerId);
             match.WithdrawFromBet(ThirdPlayerId);
 

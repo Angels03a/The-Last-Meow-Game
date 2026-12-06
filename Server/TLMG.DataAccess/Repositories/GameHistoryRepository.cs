@@ -17,6 +17,7 @@ namespace TLMG.DataAccess.Repositories
     {
         private const int NoGameId = 0;
         private const int MinimumRegisteredUserId = 1;
+        private const int FirstPosition = 1;
         private const string InProgressGameState = "GAME_IN_PROGRESS";
         private const string AbandonedGameState = "GAME_ABANDONED";
         private const string FinishedGameState = "GAME_FINISHED";
@@ -303,8 +304,8 @@ namespace TLMG.DataAccess.Repositories
 
         private static bool CanFinalizeGame(Game game, List<Game_Player> registeredParticipants)
         {
-            bool canFinalizeGame = game.state == InProgressGameState && !game.game_ending_date.HasValue
-                && registeredParticipants.All(HasInitialParticipantState);
+            bool isOpenGame = game.state == InProgressGameState && !game.game_ending_date.HasValue;
+            bool canFinalizeGame = isOpenGame && registeredParticipants.All(HasInitialParticipantState);
 
             return canFinalizeGame;
         }
@@ -321,8 +322,8 @@ namespace TLMG.DataAccess.Repositories
             {
                 Game_Player participant = registeredParticipants[participantIndex];
                 GameParticipantRecord participantRecord;
-                hasMatchingParticipants = participant.Player != null
-                    && matchedUserIds.Add(participant.Player.id_user)
+                bool isNewParticipant = participant.Player != null && matchedUserIds.Add(participant.Player.id_user);
+                hasMatchingParticipants = isNewParticipant
                     && participantRecordsByUserId.TryGetValue(participant.Player.id_user, out participantRecord)
                     && HasValidParticipantDates(participant, participantRecord, endedAtUtc);
             }
@@ -334,18 +335,14 @@ namespace TLMG.DataAccess.Repositories
             GameParticipantRecord participantRecord, DateTime endedAtUtc)
         {
             DateTime? leftAtUtc = NormalizeExitDate(participantRecord.LeftAtUtc);
-            bool hasValidDates = participant.joined_at <= endedAtUtc
-                && (!leftAtUtc.HasValue || leftAtUtc.Value >= participant.joined_at);
+            bool hasValidDates = participant.joined_at <= endedAtUtc && IsExitAfterJoin(participant, leftAtUtc);
 
             return hasValidDates;
         }
 
         private static bool HasInitialParticipantState(Game_Player participant)
         {
-            bool hasInitialState = !participant.final_position.HasValue
-                && participant.outcome == null
-                && participant.points_earned == ValidationRules.InitialStatisticValue
-                && !participant.left_at.HasValue;
+            bool hasInitialState = HasNoResult(participant) && HasInitialPointsWithoutExit(participant);
 
             return hasInitialState;
         }
@@ -361,10 +358,8 @@ namespace TLMG.DataAccess.Repositories
             {
                 Game_Player participant = registeredParticipants[participantIndex];
                 GameParticipantRecord participantRecord = participantRecordsByUserId[participant.Player.id_user];
-                hasSavedRecords = participant.final_position == participantRecord.Position
-                    && participant.points_earned == participantRecord.Points
-                    && participant.outcome == ConvertFinalStatusToDatabaseValue(participantRecord.FinalStatus)
-                    && participant.left_at == NormalizeExitDate(participantRecord.LeftAtUtc);
+                hasSavedRecords = HasSavedResult(participant, participantRecord)
+                    && HasSavedExit(participant, participantRecord);
             }
 
             return hasSavedRecords;
@@ -422,11 +417,7 @@ namespace TLMG.DataAccess.Repositories
 
         private static bool IsValidFinalization(GameFinalization gameFinalization)
         {
-            bool isValidFinalization = gameFinalization != null
-                && gameFinalization.MatchId != Guid.Empty
-                && gameFinalization.EndedAtUtc.Kind == DateTimeKind.Utc
-                && gameFinalization.Participants != null
-                && gameFinalization.Participants.Count <= ValidationRules.MaximumPlayersPerMatchCount;
+            bool isValidFinalization = gameFinalization != null && HasValidFinalizationContent(gameFinalization);
 
             if (isValidFinalization)
             {
@@ -462,9 +453,7 @@ namespace TLMG.DataAccess.Repositories
         private static bool IsValidParticipantRecord(GameParticipantRecord participantRecord,
             GameFinalization gameFinalization)
         {
-            bool isValidRecord = participantRecord != null
-                && participantRecord.UserId >= MinimumRegisteredUserId
-                && participantRecord.Points >= ValidationRules.InitialStatisticValue
+            bool isValidRecord = participantRecord != null && HasValidUserAndPoints(participantRecord)
                 && Enum.IsDefined(typeof(GameParticipantFinalStatus), participantRecord.FinalStatus);
 
             if (isValidRecord)
@@ -505,11 +494,9 @@ namespace TLMG.DataAccess.Repositories
 
             if (isAbandoned)
             {
-                hasValidPosition = !participantRecord.Position.HasValue
-                    && participantRecord.Points == ValidationRules.InitialStatisticValue
-                    && (participantRecord.FinalStatus == GameParticipantFinalStatus.Unclassified
-                        || participantRecord.FinalStatus == GameParticipantFinalStatus.Abandoned
-                        || participantRecord.FinalStatus == GameParticipantFinalStatus.Kicked);
+                bool hasInitialValues = !participantRecord.Position.HasValue
+                    && participantRecord.Points == ValidationRules.InitialStatisticValue;
+                hasValidPosition = hasInitialValues && IsUnrankedFinalStatus(participantRecord.FinalStatus);
             }
             else
             {
@@ -521,12 +508,9 @@ namespace TLMG.DataAccess.Repositories
 
         private static bool HasRankedPosition(GameParticipantRecord participantRecord)
         {
-            const int FirstPosition = 1;
             bool isWinner = participantRecord.FinalStatus == GameParticipantFinalStatus.Winner;
             bool hasRankedPosition = participantRecord.Position.HasValue
-                && participantRecord.Position.Value >= FirstPosition
-                && participantRecord.Position.Value <= ValidationRules.MaximumPlayersPerMatchCount
-                && isWinner == (participantRecord.Position.Value == FirstPosition)
+                && IsRankedPosition(participantRecord.Position.Value, isWinner)
                 && participantRecord.FinalStatus != GameParticipantFinalStatus.Unclassified;
 
             return hasRankedPosition;
@@ -608,10 +592,8 @@ namespace TLMG.DataAccess.Repositories
         private static bool HasMatchingRegistration(Game existingGame,
             GameRegistration gameRegistration, string gameModeText)
         {
-            bool hasMatchingRegistration = existingGame.state == InProgressGameState
-                && existingGame.mode == gameModeText
-                && existingGame.lobby_open_date == TruncateToDatabasePrecision(gameRegistration.LobbyOpenedAtUtc)
-                && existingGame.game_start_date == TruncateToDatabasePrecision(gameRegistration.StartedAtUtc);
+            bool hasMatchingRegistration = HasMatchingGameHeader(existingGame, gameModeText)
+                && HasMatchingRegistrationDates(existingGame, gameRegistration);
 
             return hasMatchingRegistration;
         }
@@ -734,13 +716,7 @@ namespace TLMG.DataAccess.Repositories
 
         private static bool IsValidRegistration(GameRegistration gameRegistration)
         {
-            bool isValidRegistration = gameRegistration != null
-                && gameRegistration.MatchId != Guid.Empty
-                && gameRegistration.LobbyOpenedAtUtc.Kind == DateTimeKind.Utc
-                && gameRegistration.StartedAtUtc.Kind == DateTimeKind.Utc
-                && gameRegistration.LobbyOpenedAtUtc <= gameRegistration.StartedAtUtc
-                && gameRegistration.RegisteredUserIds != null
-                && gameRegistration.RegisteredUserIds.Count <= ValidationRules.MaximumPlayersPerMatchCount;
+            bool isValidRegistration = gameRegistration != null && HasValidRegistrationContent(gameRegistration);
 
             if (isValidRegistration)
             {
@@ -791,6 +767,113 @@ namespace TLMG.DataAccess.Repositories
             }
 
             return isValidMode;
+        }
+
+        private static bool HasValidFinalizationContent(GameFinalization gameFinalization)
+        {
+            return gameFinalization.MatchId != Guid.Empty && HasValidFinalizationEnd(gameFinalization);
+        }
+
+        private static bool HasValidFinalizationEnd(GameFinalization gameFinalization)
+        {
+            return gameFinalization.EndedAtUtc.Kind == DateTimeKind.Utc
+                && HasValidFinalizationParticipants(gameFinalization);
+        }
+
+        private static bool HasValidFinalizationParticipants(GameFinalization gameFinalization)
+        {
+            return gameFinalization.Participants != null
+                && gameFinalization.Participants.Count <= ValidationRules.MaximumPlayersPerMatchCount;
+        }
+
+        private static bool IsUnrankedFinalStatus(GameParticipantFinalStatus finalStatus)
+        {
+            return IsUnclassifiedOrAbandoned(finalStatus) || finalStatus == GameParticipantFinalStatus.Kicked;
+        }
+
+        private static bool IsUnclassifiedOrAbandoned(GameParticipantFinalStatus finalStatus)
+        {
+            return finalStatus == GameParticipantFinalStatus.Unclassified
+                || finalStatus == GameParticipantFinalStatus.Abandoned;
+        }
+
+        private static bool IsPositionInRange(int position)
+        {
+            return position >= FirstPosition && position <= ValidationRules.MaximumPlayersPerMatchCount;
+        }
+
+        private static bool HasValidRegistrationContent(GameRegistration gameRegistration)
+        {
+            return gameRegistration.MatchId != Guid.Empty && HasValidRegistrationTimes(gameRegistration)
+                && HasValidRegisteredUsers(gameRegistration);
+        }
+
+        private static bool HasValidRegistrationTimes(GameRegistration gameRegistration)
+        {
+            return HasUtcRegistrationTimes(gameRegistration)
+                && gameRegistration.LobbyOpenedAtUtc <= gameRegistration.StartedAtUtc;
+        }
+
+        private static bool HasUtcRegistrationTimes(GameRegistration gameRegistration)
+        {
+            return gameRegistration.LobbyOpenedAtUtc.Kind == DateTimeKind.Utc
+                && gameRegistration.StartedAtUtc.Kind == DateTimeKind.Utc;
+        }
+
+        private static bool HasValidRegisteredUsers(GameRegistration gameRegistration)
+        {
+            return gameRegistration.RegisteredUserIds != null
+                && gameRegistration.RegisteredUserIds.Count <= ValidationRules.MaximumPlayersPerMatchCount;
+        }
+
+        private static bool HasNoResult(Game_Player participant)
+        {
+            return !participant.final_position.HasValue && participant.outcome == null;
+        }
+
+        private static bool HasInitialPointsWithoutExit(Game_Player participant)
+        {
+            return participant.points_earned == ValidationRules.InitialStatisticValue
+                && !participant.left_at.HasValue;
+        }
+
+        private static bool HasSavedResult(Game_Player participant, GameParticipantRecord participantRecord)
+        {
+            return participant.final_position == participantRecord.Position
+                && participant.points_earned == participantRecord.Points;
+        }
+
+        private static bool HasSavedExit(Game_Player participant, GameParticipantRecord participantRecord)
+        {
+            return participant.outcome == ConvertFinalStatusToDatabaseValue(participantRecord.FinalStatus)
+                && participant.left_at == NormalizeExitDate(participantRecord.LeftAtUtc);
+        }
+
+        private static bool HasMatchingGameHeader(Game existingGame, string gameModeText)
+        {
+            return existingGame.state == InProgressGameState && existingGame.mode == gameModeText;
+        }
+
+        private static bool HasMatchingRegistrationDates(Game existingGame, GameRegistration gameRegistration)
+        {
+            return existingGame.lobby_open_date == TruncateToDatabasePrecision(gameRegistration.LobbyOpenedAtUtc)
+                && existingGame.game_start_date == TruncateToDatabasePrecision(gameRegistration.StartedAtUtc);
+        }
+
+        private static bool HasValidUserAndPoints(GameParticipantRecord participantRecord)
+        {
+            return participantRecord.UserId >= MinimumRegisteredUserId
+                && participantRecord.Points >= ValidationRules.InitialStatisticValue;
+        }
+
+        private static bool IsExitAfterJoin(Game_Player participant, DateTime? leftAtUtc)
+        {
+            return !leftAtUtc.HasValue || leftAtUtc.Value >= participant.joined_at;
+        }
+
+        private static bool IsRankedPosition(int position, bool isWinner)
+        {
+            return IsPositionInRange(position) && isWinner == (position == FirstPosition);
         }
     }
 }

@@ -20,6 +20,9 @@ namespace TLMG.Client.Navigation
         bool Confirm(string messageKey, string titleKey);
 
         /// <summary>Shows a custom confirmation dialog and records the selected response.</summary>
+        /// <param name="messageKey">Message resource key.</param>
+        /// <param name="titleKey">Title resource key.</param>
+        /// <returns>The response selected by the player.</returns>
         DialogResult ConfirmWithResult(string messageKey, string titleKey);
     }
 }

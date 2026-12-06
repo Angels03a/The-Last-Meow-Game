@@ -153,10 +153,7 @@ namespace TLMG.DataAccess.Repositories
             Player currentPlayer = (from player in activePlayers
                                     where player.id_user == userId
                                     select player).FirstOrDefault();
-            bool hasStatistics = currentPlayer != null
-                && currentPlayer.total_points >= ValidationRules.InitialStatisticValue
-                && currentPlayer.total_wins >= ValidationRules.InitialStatisticValue
-                && currentPlayer.total_games_played >= currentPlayer.total_wins;
+            bool hasStatistics = currentPlayer != null && HasValidPlayerStatistics(currentPlayer);
 
             if (hasStatistics)
             {
@@ -219,6 +216,17 @@ namespace TLMG.DataAccess.Repositories
             PlayerProfileLookup emptyLookup = new PlayerProfileLookup { Status = status };
 
             return emptyLookup;
+        }
+
+        private static bool HasValidPlayerStatistics(Player currentPlayer)
+        {
+            return HasInitialTotals(currentPlayer) && currentPlayer.total_games_played >= currentPlayer.total_wins;
+        }
+
+        private static bool HasInitialTotals(Player currentPlayer)
+        {
+            return currentPlayer.total_points >= ValidationRules.InitialStatisticValue
+                && currentPlayer.total_wins >= ValidationRules.InitialStatisticValue;
         }
     }
 }

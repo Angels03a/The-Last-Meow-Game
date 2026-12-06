@@ -16,6 +16,7 @@ namespace TLMG.Services.Tests
         private const string SyntheticEmail = "player@example.test";
         private const string PlayerNickname = "Player";
         private const string CultureCode = "es-MX";
+        private const int PendingRegistrationMinutes = 5;
 
         private readonly PlayerRepositoryStub _repository = new PlayerRepositoryStub
         {
@@ -462,7 +463,7 @@ namespace TLMG.Services.Tests
                 PendingRegistrationToReturn = new PendingRegistrationRecord
                 {
                     PendingId = 1, Email = SyntheticEmail, Nickname = PlayerNickname,
-                    PasswordHash = "stored-hash", ExpiresAtUtc = DateTime.UtcNow.AddMinutes(5)
+                    PasswordHash = "stored-hash", ExpiresAtUtc = DateTime.UtcNow.AddMinutes(PendingRegistrationMinutes)
                 }
             };
         }

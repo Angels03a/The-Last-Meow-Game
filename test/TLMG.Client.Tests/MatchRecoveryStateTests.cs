@@ -9,6 +9,7 @@ namespace TLMG.Client.Tests
     {
         private const long FirstDeadline = 1000L;
         private const long SecondDeadline = 2000L;
+        private const int ExpectedChangeCount = 4;
         private readonly object _sender = new object();
         private int _changedCount;
         private int _endedCount;
@@ -141,10 +142,10 @@ namespace TLMG.Client.Tests
             Assert.True(state.IsPending);
             Assert.False(state.IsExhausted);
             Assert.Equal(SecondDeadline, state.Until);
-            Assert.Equal(4, _changedCount);
+            Assert.Equal(ExpectedChangeCount, _changedCount);
         }
 
-        private void OnChanged(object sender, EventArgs args)
+        private void OnChanged(object sender, EventArgs eventArguments)
         {
             _changedCount++;
             _lastSender = sender;
@@ -156,7 +157,7 @@ namespace TLMG.Client.Tests
             _lastSender = sender;
         }
 
-        private void OnContextEnded(object sender, EventArgs args)
+        private void OnContextEnded(object sender, EventArgs eventArguments)
         {
             _endedCount++;
             _lastSender = sender;

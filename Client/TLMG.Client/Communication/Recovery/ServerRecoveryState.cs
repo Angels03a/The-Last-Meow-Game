@@ -41,8 +41,7 @@ namespace TLMG.Client.Communication
         {
             get
             {
-                return Phase == ServerRecoveryPhase.Verifying || Phase == ServerRecoveryPhase.Recovering
-                    || Phase == ServerRecoveryPhase.AwaitingDecision;
+                return Phase == ServerRecoveryPhase.Verifying || IsRecoveringOrAwaitingDecision();
             }
         }
 
@@ -50,8 +49,7 @@ namespace TLMG.Client.Communication
         {
             get
             {
-                return Phase == ServerRecoveryPhase.Recovering || Phase == ServerRecoveryPhase.AwaitingDecision
-                    || Phase == ServerRecoveryPhase.Restoring;
+                return IsRecoveringOrAwaitingDecision() || Phase == ServerRecoveryPhase.Restoring;
             }
         }
 
@@ -83,7 +81,7 @@ namespace TLMG.Client.Communication
         internal bool TryBeginProbe(long now, out int probeGeneration)
         {
             bool isProbingPhase = Phase == ServerRecoveryPhase.Verifying || Phase == ServerRecoveryPhase.Recovering;
-            bool isProbeDue = !IsProbeInFlight && now >= _nextProbeAt && now < WindowEndsAt;
+            bool isProbeDue = !IsProbeInFlight && IsWithinProbeSchedule(now);
             bool canProbe = isProbingPhase && isProbeDue;
 
             if (canProbe)
@@ -123,7 +121,8 @@ namespace TLMG.Client.Communication
                 MarkUnreachable();
             }
 
-            bool isAccepted = isSameProbe && isWithinProbeDeadline && IsHoldingCommunication && now < DeadlineAt;
+            bool isInsideProbeWindow = isSameProbe && isWithinProbeDeadline;
+            bool isAccepted = isInsideProbeWindow && IsHoldingCommunication && now < DeadlineAt;
 
             return isAccepted;
         }
@@ -198,9 +197,7 @@ namespace TLMG.Client.Communication
 
         internal bool HasFirstWindowElapsed(long now)
         {
-            bool hasElapsed = (Phase == ServerRecoveryPhase.Recovering || Phase == ServerRecoveryPhase.Restoring)
-                && Window == FirstWindow
-                && now >= WindowEndsAt && now < DeadlineAt;
+            bool hasElapsed = IsRecoveringOrRestoring() && Window == FirstWindow && IsBetweenWindowAndDeadline(now);
 
             return hasElapsed;
         }
@@ -215,7 +212,7 @@ namespace TLMG.Client.Communication
                 IsProbeInFlight = false;
                 ChangePhase(ServerRecoveryPhase.Exhausted);
             }
-            else if (IsActive && Phase != ServerRecoveryPhase.AwaitingDecision && now >= WindowEndsAt)
+            else if (IsActive && IsDecisionWindowDue(now))
             {
                 ChangePhase(ServerRecoveryPhase.AwaitingDecision);
             }
@@ -354,6 +351,31 @@ namespace TLMG.Client.Communication
         {
             Phase = phase;
             Changed?.Invoke(_eventSender, EventArgs.Empty);
+        }
+
+        private bool IsDecisionWindowDue(long now)
+        {
+            return Phase != ServerRecoveryPhase.AwaitingDecision && now >= WindowEndsAt;
+        }
+
+        private bool IsRecoveringOrRestoring()
+        {
+            return Phase == ServerRecoveryPhase.Recovering || Phase == ServerRecoveryPhase.Restoring;
+        }
+
+        private bool IsBetweenWindowAndDeadline(long now)
+        {
+            return now >= WindowEndsAt && now < DeadlineAt;
+        }
+
+        private bool IsRecoveringOrAwaitingDecision()
+        {
+            return Phase == ServerRecoveryPhase.Recovering || Phase == ServerRecoveryPhase.AwaitingDecision;
+        }
+
+        private bool IsWithinProbeSchedule(long now)
+        {
+            return now >= _nextProbeAt && now < WindowEndsAt;
         }
     }
 }

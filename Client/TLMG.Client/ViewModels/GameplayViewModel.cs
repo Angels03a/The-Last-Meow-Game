@@ -111,8 +111,7 @@ namespace TLMG.Client.ViewModels
         public ICommand DecreaseBetCommand => _decreaseBetCommand;
         public ICommand SendChatCommand => _sendChatCommand;
         public ICommand RetryChatCommand { get; }
-        public bool IsChatUnavailable => _lobbyConnection.HasRegisteredSession
-            && _lobbyConnection.CurrentRoom != null && !_lobbyConnection.IsChatSubscribed;
+        public bool IsChatUnavailable => HasRegisteredRoom() && !_lobbyConnection.IsChatSubscribed;
         public ICommand ExitCommand { get; }
         public ICommand OpenModerationCommand { get { return _openModerationCommand; } }
 
@@ -358,10 +357,7 @@ namespace TLMG.Client.ViewModels
 
         private bool IsNewMatchView(MatchView currentMatchView)
         {
-            bool isNewMatchView = IsCurrentMatch(currentMatchView)
-                && (_previousMatchView == null
-                    || _previousMatchView.MatchId != currentMatchView.MatchId
-                    || currentMatchView.Version > _previousMatchView.Version);
+            bool isNewMatchView = IsCurrentMatch(currentMatchView) && IsNewerThanPreviousView(currentMatchView);
 
             return isNewMatchView;
         }
@@ -437,7 +433,9 @@ namespace TLMG.Client.ViewModels
                 int previousRevealedCardCount =
                     MatchBoardMapper.CountRevealedCards(previousMatchView.Challenge);
 
-                hasChallengeFinished = wasChallengeInProgress && hasFinalChallengeStatus
+                bool hasFinishedInProgressChallenge = wasChallengeInProgress && hasFinalChallengeStatus;
+
+                hasChallengeFinished = hasFinishedInProgressChallenge
                     && IsSameChallenge(currentMatchView, previousMatchView)
                     && currentRevealedCardCount > previousRevealedCardCount;
             }
@@ -448,10 +446,8 @@ namespace TLMG.Client.ViewModels
         private static bool IsSameChallenge(MatchView currentMatchView, MatchView previousMatchView)
         {
             bool isSameChallenge = currentMatchView.MatchId == previousMatchView.MatchId
-                && currentMatchView.Challenge.BettorUserId == previousMatchView.Challenge.BettorUserId
-                && currentMatchView.Challenge.PromisedCount == previousMatchView.Challenge.PromisedCount
-                && currentMatchView.RoundNumber >= previousMatchView.RoundNumber
-                && currentMatchView.RoundNumber <= previousMatchView.RoundNumber + NextRoundOffset;
+                && IsSameBet(currentMatchView, previousMatchView)
+                && IsSameOrNextRound(currentMatchView, previousMatchView);
 
             return isSameChallenge;
         }
@@ -459,8 +455,8 @@ namespace TLMG.Client.ViewModels
         private bool IsCurrentMatch(MatchView matchView)
         {
             LobbyRoom currentRoom = _lobbyConnection.CurrentRoom;
-            bool isCurrentMatch = matchView != null && currentRoom != null
-                && currentRoom.MatchId.HasValue && matchView.MatchId == currentRoom.MatchId.Value;
+            bool hasRoomAndView = matchView != null && currentRoom != null;
+            bool isCurrentMatch = hasRoomAndView && HasMatchId(currentRoom, matchView);
 
             return isCurrentMatch;
         }
@@ -539,7 +535,7 @@ namespace TLMG.Client.ViewModels
         private bool CanExecutePlaceBet()
         {
             bool canPlaceBet = _isActive && _matchConnection.CanSendGameplayAction && Board.CanPlaceBet
-                && BidAmount >= Board.MinimumBetValue && BidAmount <= Board.MaximumBetValue;
+                && IsBidAmountInRange();
 
             return canPlaceBet;
         }
@@ -604,7 +600,7 @@ namespace TLMG.Client.ViewModels
 
         private bool CanExecuteRevealCard(MatchPlayerEntry pileOwner)
         {
-            bool canRevealCard = _isActive && pileOwner != null && pileOwner.PileCardCount > EmptyPileCardCount
+            bool canRevealCard = _isActive && HasRevealablePile(pileOwner)
                 && _matchConnection.CanSendGameplayAction && Board.CanRevealCard;
 
             return canRevealCard;
@@ -621,7 +617,8 @@ namespace TLMG.Client.ViewModels
 
         private bool CanChoosePunishment(HandCardEntry card)
         {
-            bool canChoosePunishment = _isActive && card != null && _matchConnection.CanSendGameplayAction
+            bool isActiveWithCard = _isActive && card != null;
+            bool canChoosePunishment = isActiveWithCard && _matchConnection.CanSendGameplayAction
                 && Board.CanChoosePunishment;
 
             return canChoosePunishment;
@@ -647,7 +644,8 @@ namespace TLMG.Client.ViewModels
 
         private bool CanExecutePlaceCard(HandCardEntry handCard)
         {
-            bool canPlaceCard = _isActive && handCard != null && Board.CanPlaceCards
+            bool isActiveWithCard = _isActive && handCard != null;
+            bool canPlaceCard = isActiveWithCard && Board.CanPlaceCards
                 && _matchConnection.CanSendGameplayAction;
 
             return canPlaceCard;
@@ -731,5 +729,48 @@ namespace TLMG.Client.ViewModels
             _moderationNavigation.Open(roomId, targetUserId, mode);
         }
 
+
+        private bool IsNewerThanPreviousView(MatchView currentMatchView)
+        {
+            return _previousMatchView == null || IsDifferentMatchOrNewer(currentMatchView);
+        }
+
+        private bool IsDifferentMatchOrNewer(MatchView currentMatchView)
+        {
+            return _previousMatchView.MatchId != currentMatchView.MatchId
+                || currentMatchView.Version > _previousMatchView.Version;
+        }
+
+        private static bool HasMatchId(LobbyRoom currentRoom, MatchView matchView)
+        {
+            return currentRoom.MatchId.HasValue && matchView.MatchId == currentRoom.MatchId.Value;
+        }
+
+        private bool IsBidAmountInRange()
+        {
+            return BidAmount >= Board.MinimumBetValue && BidAmount <= Board.MaximumBetValue;
+        }
+
+        private static bool HasRevealablePile(MatchPlayerEntry pileOwner)
+        {
+            return pileOwner != null && pileOwner.PileCardCount > EmptyPileCardCount;
+        }
+
+        private static bool IsSameBet(MatchView currentMatchView, MatchView previousMatchView)
+        {
+            return currentMatchView.Challenge.BettorUserId == previousMatchView.Challenge.BettorUserId
+                && currentMatchView.Challenge.PromisedCount == previousMatchView.Challenge.PromisedCount;
+        }
+
+        private static bool IsSameOrNextRound(MatchView currentMatchView, MatchView previousMatchView)
+        {
+            return currentMatchView.RoundNumber >= previousMatchView.RoundNumber
+                && currentMatchView.RoundNumber <= previousMatchView.RoundNumber + NextRoundOffset;
+        }
+
+        private bool HasRegisteredRoom()
+        {
+            return _lobbyConnection.HasRegisteredSession && _lobbyConnection.CurrentRoom != null;
+        }
     }
 }

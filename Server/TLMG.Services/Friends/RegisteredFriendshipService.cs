@@ -98,8 +98,7 @@ namespace TLMG.Services.Friends
             FriendshipRecordLookup friendshipLookup = _friendshipRepository.FindFriendshipRecord(
                 senderSession.UserId, friendCandidate.UserId);
             bool wasMissing = friendshipLookup != null && friendshipLookup.Status == FriendLookupStatus.NotFound;
-            bool wasFound = friendshipLookup != null && friendshipLookup.Status == FriendLookupStatus.Found
-                && friendshipLookup.Record != null;
+            bool wasFound = friendshipLookup != null && friendshipLookup.HasRecord;
 
             if (!wasMissing && !wasFound)
             {

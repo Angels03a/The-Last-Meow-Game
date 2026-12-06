@@ -121,38 +121,6 @@ namespace TLMG.Client.Communication
             return wasCreateRoomSent;
         }
 
-        internal bool EnterLobby(int roomId)
-        {
-            void SendRoomEntry()
-            {
-                _channel.EnterLobby(_session.SessionToken, roomId);
-            }
-
-            bool wasRequestEnterLobbySent = false;
-
-            bool canRequestEntry = _session.HasSession && roomId > NoRoomId && _roomState.CanRequestRoomEntry;
-
-            if (canRequestEntry)
-            {
-                bool hasPendingTransition = _invitations.IsAcceptancePending || _recoveryState.LobbyUntil.HasValue;
-
-                if (!hasPendingTransition && _lifecycle.Open())
-                {
-                    wasRequestEnterLobbySent = ConnectionSender.TrySend(SendRoomEntry,
-                        "entrar a una sala", _lifecycle.Close);
-
-                    if (wasRequestEnterLobbySent)
-                    {
-                        _roomState.EnteringRoomId = roomId;
-                        _roomState.RoomEntryUntil =
-                            _clock.ElapsedMilliseconds + RoomOperationConfirmationMilliseconds;
-                    }
-                }
-            }
-
-            return wasRequestEnterLobbySent;
-        }
-
         public bool LeaveLobby()
         {
             void SendRoomDeparture()
@@ -231,6 +199,38 @@ namespace TLMG.Client.Communication
         public void RetryChatConnection()
         {
             _chat.Retry();
+        }
+
+        internal bool EnterLobby(int roomId)
+        {
+            void SendRoomEntry()
+            {
+                _channel.EnterLobby(_session.SessionToken, roomId);
+            }
+
+            bool wasRequestEnterLobbySent = false;
+
+            bool canRequestEntry = _session.HasSession && roomId > NoRoomId && _roomState.CanRequestRoomEntry;
+
+            if (canRequestEntry)
+            {
+                bool hasPendingTransition = _invitations.IsAcceptancePending || _recoveryState.LobbyUntil.HasValue;
+
+                if (!hasPendingTransition && _lifecycle.Open())
+                {
+                    wasRequestEnterLobbySent = ConnectionSender.TrySend(SendRoomEntry,
+                        "entrar a una sala", _lifecycle.Close);
+
+                    if (wasRequestEnterLobbySent)
+                    {
+                        _roomState.EnteringRoomId = roomId;
+                        _roomState.RoomEntryUntil =
+                            _clock.ElapsedMilliseconds + RoomOperationConfirmationMilliseconds;
+                    }
+                }
+            }
+
+            return wasRequestEnterLobbySent;
         }
     }
 }

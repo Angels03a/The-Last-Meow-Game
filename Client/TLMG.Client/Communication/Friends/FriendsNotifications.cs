@@ -59,8 +59,7 @@ namespace TLMG.Client.Communication
 
         internal void NotifyFriendPresenceChanged(Friend friend)
         {
-            bool isGuestGoneOffline = friend != null && friend.UserId < SessionState.NoUserId
-                && !friend.IsOnline;
+            bool isGuestGoneOffline = friend != null && IsOfflineGuest(friend);
 
             if (isGuestGoneOffline)
             {
@@ -149,6 +148,11 @@ namespace TLMG.Client.Communication
             InviteFriendResultReceived?.Invoke(
                 _eventSender,
                 new ServerEventArgs<OperationResult>(operationInviteFriendToRoomResult));
+        }
+
+        private static bool IsOfflineGuest(Friend friend)
+        {
+            return friend.UserId < SessionState.NoUserId && !friend.IsOnline;
         }
     }
 }

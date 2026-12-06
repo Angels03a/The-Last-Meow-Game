@@ -33,37 +33,37 @@
                     <TextBox x:Name="txtDigit1"
                              Style="{StaticResource VerificationDigitStyle}"
                              Text="{Binding Digit1, UpdateSourceTrigger=PropertyChanged}"
-                             IsEnabled="{Binding AreDigitsEnabled}"
+                             IsEnabled="{Binding IsDigitInputEnabled}"
                              TextChanged="DigitBox_TextChanged"
                              PreviewKeyDown="DigitBox_PreviewKeyDown" />
                     <TextBox x:Name="txtDigit2"
                              Style="{StaticResource VerificationDigitStyle}"
                              Text="{Binding Digit2, UpdateSourceTrigger=PropertyChanged}"
-                             IsEnabled="{Binding AreDigitsEnabled}"
+                             IsEnabled="{Binding IsDigitInputEnabled}"
                              TextChanged="DigitBox_TextChanged"
                              PreviewKeyDown="DigitBox_PreviewKeyDown" />
                     <TextBox x:Name="txtDigit3"
                              Style="{StaticResource VerificationDigitStyle}"
                              Text="{Binding Digit3, UpdateSourceTrigger=PropertyChanged}"
-                             IsEnabled="{Binding AreDigitsEnabled}"
+                             IsEnabled="{Binding IsDigitInputEnabled}"
                              TextChanged="DigitBox_TextChanged"
                              PreviewKeyDown="DigitBox_PreviewKeyDown" />
                     <TextBox x:Name="txtDigit4"
                              Style="{StaticResource VerificationDigitStyle}"
                              Text="{Binding Digit4, UpdateSourceTrigger=PropertyChanged}"
-                             IsEnabled="{Binding AreDigitsEnabled}"
+                             IsEnabled="{Binding IsDigitInputEnabled}"
                              TextChanged="DigitBox_TextChanged"
                              PreviewKeyDown="DigitBox_PreviewKeyDown" />
                     <TextBox x:Name="txtDigit5"
                              Style="{StaticResource VerificationDigitStyle}"
                              Text="{Binding Digit5, UpdateSourceTrigger=PropertyChanged}"
-                             IsEnabled="{Binding AreDigitsEnabled}"
+                             IsEnabled="{Binding IsDigitInputEnabled}"
                              TextChanged="DigitBox_TextChanged"
                              PreviewKeyDown="DigitBox_PreviewKeyDown" />
                     <TextBox x:Name="txtDigit6"
                              Style="{StaticResource VerificationDigitStyle}"
                              Text="{Binding Digit6, UpdateSourceTrigger=PropertyChanged}"
-                             IsEnabled="{Binding AreDigitsEnabled}"
+                             IsEnabled="{Binding IsDigitInputEnabled}"
                              TextChanged="DigitBox_TextChanged"
                              PreviewKeyDown="DigitBox_PreviewKeyDown" />
                 </StackPanel>

@@ -20,10 +20,10 @@ namespace TLMG.Domain.Repositories
         {
             get
             {
-                bool isRegistered = UserId.HasValue && UserId.Value > ValidationRules.NoUserId
-                    && !GuestSessionId.HasValue;
-                bool isGuest = !UserId.HasValue && GuestSessionId.HasValue
-                    && GuestSessionId.Value != Guid.Empty;
+                bool hasRegisteredId = UserId.HasValue && UserId.Value > ValidationRules.NoUserId;
+                bool hasGuestId = GuestSessionId.HasValue && GuestSessionId.Value != Guid.Empty;
+                bool isRegistered = hasRegisteredId && !GuestSessionId.HasValue;
+                bool isGuest = hasGuestId && !UserId.HasValue;
                 bool isValid = isRegistered || isGuest;
 
                 return isValid;

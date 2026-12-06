@@ -18,6 +18,9 @@ namespace TLMG.Services.Tests
         private const string SecondChannelId = "second";
         private const string SeventhChannelId = "seventh";
         private const string FriendsChannelId = "friends";
+        private const int SecondUserId = 2;
+        private const int SeventhUserId = 7;
+        private const int ExpectedRoomPlayerCount = 2;
 
         [Theory]
         [InlineData(null)]
@@ -313,19 +316,19 @@ namespace TLMG.Services.Tests
         public void EnterRoom_WithAuthorization_AddsPlayer()
         {
             LobbyScenario lobby = new LobbyScenario();
-            string token = lobby.Authorize(2);
+            string token = lobby.Authorize(SecondUserId);
             SessionChannelCaller caller = new SessionChannelCaller(token, GuestChannelId);
 
             LobbyMembershipChange change = lobby.Registry.EnterRoom(caller, lobby.RoomId, null);
 
-            Assert.Equal(2, change.Room.Players.Count);
+            Assert.Equal(ExpectedRoomPlayerCount, change.Room.Players.Count);
         }
 
         [Fact]
         public void EnterRoom_AfterAuthorizationConsumed_RejectsReentry()
         {
             LobbyScenario lobby = new LobbyScenario();
-            string token = lobby.Authorize(2);
+            string token = lobby.Authorize(SecondUserId);
             SessionChannelCaller caller = new SessionChannelCaller(token, GuestChannelId);
             lobby.Registry.EnterRoom(caller, lobby.RoomId, null);
             lobby.Registry.LeaveRoom(token, out _);
@@ -339,7 +342,7 @@ namespace TLMG.Services.Tests
         public void EnterRoom_WithSixPlayers_RejectsSeventh()
         {
             LobbyScenario lobby = new LobbyScenario();
-            string token = lobby.Authorize(7);
+            string token = lobby.Authorize(SeventhUserId);
             SessionChannelCaller caller = new SessionChannelCaller(token, SeventhChannelId);
             lobby.FillRoom();
 
@@ -352,7 +355,7 @@ namespace TLMG.Services.Tests
         public void LeaveRoom_WhenCreatorLeaves_KeepsOtherPlayer()
         {
             LobbyScenario lobby = new LobbyScenario();
-            string token = lobby.Authorize(2);
+            string token = lobby.Authorize(SecondUserId);
             SessionChannelCaller caller = new SessionChannelCaller(token, GuestChannelId);
             lobby.Registry.EnterRoom(caller, lobby.RoomId, null);
 

@@ -75,11 +75,12 @@ namespace TLMG.Client.Communication
 
         public TimeSpan CurrentMatchViewAge { get { return _state.ViewAge; } }
 
-        public bool CanSendGameplayAction => IsMatchSubscribed
-            && !IsMatchRecoveryPending
-            && !IsMatchRecoveryExhausted
-            && CurrentMatchView != null
-            && _roomState.CurrentRoom?.MatchId == CurrentMatchView.MatchId;
+        public bool CanSendGameplayAction => IsMatchSubscribed && !IsMatchRecoveryBlocked && IsViewOfCurrentRoom;
+
+        private bool IsMatchRecoveryBlocked => IsMatchRecoveryPending || IsMatchRecoveryExhausted;
+
+        private bool IsViewOfCurrentRoom =>
+            CurrentMatchView != null && _roomState.CurrentRoom?.MatchId == CurrentMatchView.MatchId;
 
         public void RetryMatchRecovery()
         {

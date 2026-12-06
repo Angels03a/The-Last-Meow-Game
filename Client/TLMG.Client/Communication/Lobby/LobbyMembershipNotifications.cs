@@ -130,9 +130,7 @@ namespace TLMG.Client.Communication
 
         private void CompleteFinishedMatchLeave(OperationResult operationLeaveLobbyResult)
         {
-            bool isSameRoom = _roomState.CurrentRoom != null
-                && _roomState.CurrentRoom.RoomId == _roomState.FinishedLeaveRoomId.Value
-                && _roomState.CurrentRoom.MatchId == _roomState.FinishedLeaveMatchId;
+            bool isSameRoom = _roomState.CurrentRoom != null && IsFinishedLeaveTarget();
             _roomState.FinishedLeaveRoomId = null;
             _roomState.FinishedLeaveMatchId = null;
             if (operationLeaveLobbyResult.IsSuccess && isSameRoom)
@@ -147,6 +145,12 @@ namespace TLMG.Client.Communication
 
             FinishedMatchLeaveResultReceived?.Invoke(
                 _eventSender, new ServerEventArgs<OperationResult>(operationLeaveLobbyResult));
+        }
+
+        private bool IsFinishedLeaveTarget()
+        {
+            return _roomState.CurrentRoom.RoomId == _roomState.FinishedLeaveRoomId.Value
+                && _roomState.CurrentRoom.MatchId == _roomState.FinishedLeaveMatchId;
         }
     }
 }

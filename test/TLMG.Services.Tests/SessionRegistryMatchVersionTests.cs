@@ -71,6 +71,8 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Choose(scenario.UserIds[SecondPlayerIndex], FirstCardIndex);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NoPunishmentPending, delivery.ErrorKey);
             Assert.Equal(MinimumPlayerCount, delivery.ViewDeliveries.Count);
             AssertVersionOfAll(delivery.ViewDeliveries, versionBefore + OneVersion);
@@ -362,6 +364,8 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Place(scenario.UserIds[FirstPlayerIndex], MatchCardKind.Safe);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.FugitiveKittenInProgress, delivery.ErrorKey);
             Assert.Empty(delivery.ViewDeliveries);
             Assert.Equal(versionBefore, KittenVersion(scenario));

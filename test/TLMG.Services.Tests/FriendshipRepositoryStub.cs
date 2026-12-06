@@ -146,8 +146,7 @@ namespace TLMG.Services.Tests
             else
             {
                 StoredFriendship row = Rows.Find(candidate =>
-                    (candidate.SenderUserId == userId && candidate.ReceiverUserId == otherUserId)
-                    || (candidate.SenderUserId == otherUserId && candidate.ReceiverUserId == userId));
+                    IsDirection(candidate, userId, otherUserId) || IsDirection(candidate, otherUserId, userId));
 
                 lookup = CreateRecordLookup(row);
             }
@@ -303,6 +302,11 @@ namespace TLMG.Services.Tests
             internal int ReceiverUserId { get; set; }
 
             internal FriendshipState State { get; set; }
+        }
+
+        private static bool IsDirection(StoredFriendship candidate, int senderUserId, int receiverUserId)
+        {
+            return candidate.SenderUserId == senderUserId && candidate.ReceiverUserId == receiverUserId;
         }
     }
 }

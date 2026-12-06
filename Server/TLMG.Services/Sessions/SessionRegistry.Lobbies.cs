@@ -247,7 +247,8 @@ namespace TLMG.Services.Sessions
 
         private bool HasValidLobbyReconnectDeadline(MatchRecord match, int userId)
         {
-            bool hasValidDeadline = match.MatchState.Phase == TLMG.Domain.Engine.RoundPhase.MatchFinished
+            bool isMatchFinished = match.MatchState.Phase == TLMG.Domain.Engine.RoundPhase.MatchFinished;
+            bool hasValidDeadline = isMatchFinished
                 || !match.Disconnections.TryGetValue(userId, out TLMG.Domain.Engine.PlayerExit exit)
                 || IsWithinReconnectDeadline(match, exit, _readUtcNow());
 
@@ -380,8 +381,9 @@ namespace TLMG.Services.Sessions
 
         private static bool IsImmediateMatchExit(RoomExitCause exitCause)
         {
-            bool isImmediate = exitCause == RoomExitCause.Voluntary || exitCause == RoomExitCause.Sanctioned
-                || exitCause == RoomExitCause.VotedOut;
+            bool isOwnOrSanctionedExit = exitCause == RoomExitCause.Voluntary
+                || exitCause == RoomExitCause.Sanctioned;
+            bool isImmediate = isOwnOrSanctionedExit || exitCause == RoomExitCause.VotedOut;
 
             return isImmediate;
         }

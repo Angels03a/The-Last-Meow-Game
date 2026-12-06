@@ -11,6 +11,8 @@ namespace TLMG.Services.Tests
 {
     public class FriendsServiceSendRequestTests
     {
+        private const int ExpectedNotificationCount = 2;
+
         [Fact]
         public void SendFriendRequest_WithExistingNickname_CreatesPendingRequestAndNotifiesOnlyTheReceiver()
         {
@@ -220,7 +222,7 @@ namespace TLMG.Services.Tests
             Assert.Equal(FriendsScenario.BravoNickname, actual.OperationResult.NewFriend.Nickname);
             Assert.True(actual.OperationResult.NewFriend.IsOnline);
             Assert.Equal(FriendshipState.Accepted, scenario.Repository.Find(friendshipId).State);
-            Assert.Equal(2, actual.Notifications.Count);
+            Assert.Equal(ExpectedNotificationCount, actual.Notifications.Count);
             Friend addedForAlpha = Assert.Single(scenario.AlphaCallback.AddedFriends);
             Assert.Equal(FriendsScenario.BravoUserId, addedForAlpha.UserId);
             Assert.Equal(FriendsScenario.BravoNickname, addedForAlpha.Nickname);

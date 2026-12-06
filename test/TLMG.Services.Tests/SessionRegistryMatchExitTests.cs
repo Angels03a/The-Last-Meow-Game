@@ -706,8 +706,9 @@ namespace TLMG.Services.Tests
                 caller, new HeartbeatPulse(HeartbeatChannel.Match, 1, 0), RecordEcho);
             IReadOnlyList<Action> duplicate = scenario.Registry.ProcessHeartbeat(
                 caller, new HeartbeatPulse(HeartbeatChannel.Match, 1, 0), RecordEcho);
-            IReadOnlyList<Action> tooFrequent = scenario.Registry.ProcessHeartbeat(
-                caller, new HeartbeatPulse(HeartbeatChannel.Match, 2, 1), RecordEcho);
+            HeartbeatPulse secondPulse = new HeartbeatPulse(HeartbeatChannel.Match, SecondPulseSequence,
+                FirstPulseSequence);
+            IReadOnlyList<Action> tooFrequent = scenario.Registry.ProcessHeartbeat(caller, secondPulse, RecordEcho);
             RunNotifications(first.Concat(duplicate).Concat(tooFrequent));
 
             Assert.Single(first);
@@ -744,7 +745,7 @@ namespace TLMG.Services.Tests
         [InlineData(OrphanLimitSeconds, false)]
         [InlineData(OrphanLimitSeconds - OneSecond, true)]
         public void EvaluateConnectionDeadlines_AtMaximumUtc_ExpiresOnlySessionsWhoseSilenceElapsed(
-            int elapsedSeconds, bool expectsSession)
+            int elapsedSeconds, bool isSessionExpected)
         {
             ManualUtcClock clock = new ManualUtcClock();
             DateTime maximumUtc = DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
@@ -756,7 +757,7 @@ namespace TLMG.Services.Tests
             clock.Advance(elapsed);
 
             registry.EvaluateConnectionDeadlines();
-            Assert.Equal(expectsSession, registry.TryFindSessionByToken(token, out _));
+            Assert.Equal(isSessionExpected, registry.TryFindSessionByToken(token, out _));
         }
 
         [Fact]
@@ -813,10 +814,10 @@ namespace TLMG.Services.Tests
 
             IReadOnlyList<Action> fromReplaced = registry.ProcessHeartbeat(
                 new SessionChannelCaller(token, "previous"),
-                new HeartbeatPulse(HeartbeatChannel.Friends, 2, 1), RecordEcho);
+                new HeartbeatPulse(HeartbeatChannel.Friends, SecondPulseSequence, FirstPulseSequence), RecordEcho);
             IReadOnlyList<Action> outOfSequence = registry.ProcessHeartbeat(
                 new SessionChannelCaller(token, "current"),
-                new HeartbeatPulse(HeartbeatChannel.Friends, 2, 1), RecordEcho);
+                new HeartbeatPulse(HeartbeatChannel.Friends, SecondPulseSequence, FirstPulseSequence), RecordEcho);
             IReadOnlyList<Action> fromCurrent = registry.ProcessHeartbeat(
                 new SessionChannelCaller(token, "current"),
                 new HeartbeatPulse(HeartbeatChannel.Friends, 1, 0), RecordEcho);

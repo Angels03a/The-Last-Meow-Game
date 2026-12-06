@@ -218,7 +218,10 @@ namespace TLMG.Services.Tests
 
             OperationResult result = service.UpdateProfile(CreateRequest(ValidToken, "ab", "AVATAR_UNKNOWN"));
 
+            Assert.NotNull(result);
+            Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Profile.NicknameFormat, result.ErrorKey);
+            AssertNothingWrittenOrChecked();
         }
 
         [Theory]
@@ -243,7 +246,10 @@ namespace TLMG.Services.Tests
 
             OperationResult result = service.UpdateProfile(CreateRequest("unknown-token", "ab", AvatarKey));
 
+            Assert.NotNull(result);
+            Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Profile.NicknameFormat, result.ErrorKey);
+            AssertNothingWrittenOrChecked();
         }
 
         [Fact]

@@ -22,6 +22,10 @@ namespace TLMG.Services.Tests
         private const int UnknownRoomOffset = 100;
         private const string CreatorNickname = "Creator";
         private const string ChatText = "Hello, cats";
+        private const int ExpectedSavedMessageCount = 2;
+        private const int LonelyUserId = 9;
+        private const int MaximumChatLength = 160;
+        private const int ChatLengthAboveMaximum = MaximumChatLength + 1;
         private static readonly Guid _clientMessageId = new Guid("11111111-2222-3333-4444-555555555555");
 
         private readonly ManualUtcClock _clock = new ManualUtcClock();
@@ -59,10 +63,12 @@ namespace TLMG.Services.Tests
             ResultWithNotification<ChatMessageRejection> onTime =
                 service.SendChatMessage(caller, CreateRequest(_lobby.RoomId, ChatText));
 
+            Assert.NotNull(early);
+            Assert.False(early.IsSuccess);
             Assert.Equal(ErrorKeys.Lobby.ChatRateLimit, early.ErrorKey);
             Assert.Null(onTime.OperationResult);
             ExecuteDeferredActions(onTime);
-            Assert.Equal(2, _repository.SavedRecords.Count);
+            Assert.Equal(ExpectedSavedMessageCount, _repository.SavedRecords.Count);
         }
 
         [Fact]
@@ -96,7 +102,7 @@ namespace TLMG.Services.Tests
         {
             ChatService service = CreateService();
             Assert.True(_lobby.Registry.TryStartRegisteredSession(
-                PlayerSession.CreateRegistered(9, "Lonely"),
+                PlayerSession.CreateRegistered(LonelyUserId, "Lonely"),
                 out string lonelyToken, out SessionEnd replaced));
 
             ResultWithNotification<OperationResult> result =
@@ -228,7 +234,7 @@ namespace TLMG.Services.Tests
         {
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
-            string tooLongText = new string('a', 161);
+            string tooLongText = new string('a', ChatLengthAboveMaximum);
 
             ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, tooLongText));
@@ -241,7 +247,7 @@ namespace TLMG.Services.Tests
         {
             ChatService service = CreateService();
             SubscribeRoomToChat(service);
-            string maximumText = new string('a', 160);
+            string maximumText = new string('a', MaximumChatLength);
 
             ResultWithNotification<ChatMessageRejection> result = service.SendChatMessage(
                 ChatCallerOf(CreatorUserId), CreateRequest(_lobby.RoomId, maximumText));
@@ -320,6 +326,8 @@ namespace TLMG.Services.Tests
             ExecuteDeferredActions(rejected);
             ExecuteDeferredActions(accepted);
 
+            Assert.NotNull(rejected.OperationResult);
+            Assert.False(rejected.OperationResult.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, rejected.OperationResult.ErrorKey);
             Assert.Empty(_creatorCallback.ReceivedMessages);
             Assert.Single(replacementCallback.ReceivedMessages);
@@ -361,7 +369,7 @@ namespace TLMG.Services.Tests
             ExecuteDeferredActions(second);
 
             Assert.Null(second.OperationResult);
-            Assert.Equal(2, _repository.SavedRecords.Count);
+            Assert.Equal(ExpectedSavedMessageCount, _repository.SavedRecords.Count);
             Assert.Equal(FirstGuestUserId, _repository.SavedRecords[1].UserId);
             Assert.Equal("Meow", _secondGuestCallback.ReceivedMessages[1].Text);
         }

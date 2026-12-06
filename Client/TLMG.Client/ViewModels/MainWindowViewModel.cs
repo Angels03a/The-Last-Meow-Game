@@ -98,8 +98,9 @@ namespace TLMG.Client.ViewModels
         {
             ServerRecoveryPhase phase = _connection.ServerRecoveryPhase;
             bool isDecisionPending = phase == ServerRecoveryPhase.AwaitingDecision;
-            bool isRecoveryVisible = isDecisionPending || phase == ServerRecoveryPhase.Recovering
+            bool isRunningRecovery = phase == ServerRecoveryPhase.Recovering
                 || phase == ServerRecoveryPhase.Restoring;
+            bool isRecoveryVisible = isDecisionPending || isRunningRecovery;
             IsServerRecoveryVisible = isRecoveryVisible;
             IsServerRecoveryDecisionVisible = isDecisionPending;
             IsServerRecoveryStopVisible = isRecoveryVisible && !isDecisionPending;

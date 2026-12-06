@@ -45,8 +45,7 @@ namespace TLMG.Domain.Authorization
             int parsedNumber = NoGuestNumber;
             bool isGuestNickname = numberText != null
                 && int.TryParse(numberText, NumberStyles.None, CultureInfo.InvariantCulture, out parsedNumber)
-                && parsedNumber >= MinimumGuestNumber
-                && parsedNumber <= MaximumGuestNumber;
+                && IsGuestNumberInRange(parsedNumber);
 
             guestNumber = NoGuestNumber;
 
@@ -73,6 +72,11 @@ namespace TLMG.Domain.Authorization
             }
 
             return numberText;
+        }
+
+        private static bool IsGuestNumberInRange(int guestNumber)
+        {
+            return guestNumber >= MinimumGuestNumber && guestNumber <= MaximumGuestNumber;
         }
     }
 }

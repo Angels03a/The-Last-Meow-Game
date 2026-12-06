@@ -246,11 +246,6 @@ namespace TLMG.Client.Communication
             remove { _recoveryState.Changed -= value; }
         }
 
-        internal void RequestServerVerification()
-        {
-            _serverRecovery.RequestVerification();
-        }
-
         internal event EventHandler ServerRecoveryChanged
         {
             add { _serverRecoveryState.Changed += value; }
@@ -374,28 +369,9 @@ namespace TLMG.Client.Communication
             return wasSent;
         }
 
-        internal static ResultType NormalizeOperationResult<ResultType>(ResultType result)
-            where ResultType : OperationResult, new()
-        {
-            ResultType normalizedResult = OperationResultNormalizer.Normalize(
-                result, ErrorMessageHelper.UnexpectedErrorKey);
-
-            return normalizedResult;
-        }
-
         public void RetryMatchRecovery()
         {
             _matchRecovery.Retry();
-        }
-
-        internal void ContinueServerRecovery()
-        {
-            _serverRecovery.Continue();
-        }
-
-        internal void StopServerRecovery()
-        {
-            _serverRecovery.Stop();
         }
 
         public SessionRecovery GetRecoveryContext()
@@ -415,6 +391,30 @@ namespace TLMG.Client.Communication
         public void RetryChatConnection()
         {
             _chatConnection.Retry();
+        }
+
+        internal void RequestServerVerification()
+        {
+            _serverRecovery.RequestVerification();
+        }
+
+        internal static ResultType NormalizeOperationResult<ResultType>(ResultType result)
+            where ResultType : OperationResult, new()
+        {
+            ResultType normalizedResult = OperationResultNormalizer.Normalize(
+                result, ErrorMessageHelper.UnexpectedErrorKey);
+
+            return normalizedResult;
+        }
+
+        internal void ContinueServerRecovery()
+        {
+            _serverRecovery.Continue();
+        }
+
+        internal void StopServerRecovery()
+        {
+            _serverRecovery.Stop();
         }
     }
 }

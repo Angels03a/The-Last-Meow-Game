@@ -52,12 +52,12 @@ namespace TLMG.Client.Communication
                     _channel.EnterLobby(_session.SessionToken, roomId);
                 }
 
-                void SendRebind()
+                bool SendRebind()
                 {
-                    ConnectionTimeouts.Send(_channel.Channel, EnterRoom);
+                    return ConnectionTimeouts.Send(_channel.Channel, EnterRoom);
                 }
 
-                if (!ConnectionSender.TrySend(SendRebind, "revincular la sala", _closeLobby))
+                if (!ConnectionSender.TrySendWithResult(SendRebind, "revincular la sala", _closeLobby))
                 {
                     _state.LobbyUntil = null;
                 }
@@ -93,7 +93,8 @@ namespace TLMG.Client.Communication
         private bool IsMatchingRecoveryLobbyResult(LobbyRoomTransition result)
         {
             bool isMatchingResult = false;
-            bool hasValidRoomResult = result != null && result.IsSuccess && result.Room != null;
+            bool isSuccessfulResult = result != null && result.IsSuccess;
+            bool hasValidRoomResult = isSuccessfulResult && result.Room != null;
 
             if (hasValidRoomResult && _state.Context != null)
             {

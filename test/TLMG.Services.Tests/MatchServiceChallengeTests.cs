@@ -40,6 +40,8 @@ namespace TLMG.Services.Tests
             ResultWithNotification<OperationResult> result =
                 service.RevealCard(scenario.MatchCallerOf(scenario.UserIds[1]), scenario.UserIds[1]);
 
+            Assert.NotNull(result.OperationResult);
+            Assert.False(result.OperationResult.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotTheBettor, result.OperationResult.ErrorKey);
             Assert.Empty(result.Notifications);
         }

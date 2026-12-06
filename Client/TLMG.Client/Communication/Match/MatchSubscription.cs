@@ -62,12 +62,12 @@ namespace TLMG.Client.Communication
                         _channel.Operations.SubscribeToMatch(_session.SessionToken, matchId);
                     }
 
-                    void SendSubscription()
+                    bool SendSubscription()
                     {
-                        ConnectionTimeouts.Send(_channel.Channel, SendMatchSubscription);
+                        return ConnectionTimeouts.Send(_channel.Channel, SendMatchSubscription);
                     }
 
-                    wasSubscriptionSent = ConnectionSender.TrySend(
+                    wasSubscriptionSent = ConnectionSender.TrySendWithResult(
                         SendSubscription, "suscribirse a la partida", Close);
                     if (!wasSubscriptionSent)
                     {
@@ -101,7 +101,7 @@ namespace TLMG.Client.Communication
         internal void NotifyMatchViewReceived(MatchCallback callback, MatchView matchView)
         {
             bool isForCurrentMatch = _channel.IsCurrentCallback(callback) && matchView != null
-                && _roomState.CurrentRoom != null && _roomState.CurrentRoom.MatchId == matchView.MatchId;
+                && IsMatchOfCurrentRoom(matchView);
 
             if (isForCurrentMatch)
             {
@@ -114,6 +114,39 @@ namespace TLMG.Client.Communication
                     ConfirmMatchLink(callback);
                 }
             }
+        }
+
+        internal void Close()
+        {
+            bool wasChannelAvailable = _channel.IsAvailable;
+            _state.ResetSubscription();
+            _channel.Abort();
+
+            if (wasChannelAvailable)
+            {
+                if (_roomState.CurrentRoom?.MatchId.HasValue == true)
+                {
+                    _requestRecovery();
+                }
+                MatchAvailabilityChanged?.Invoke(_eventSender, EventArgs.Empty);
+            }
+        }
+
+        internal bool CloseIfCurrent(object channel)
+        {
+            bool isCurrentChannel = _channel.Channel != null && ReferenceEquals(channel, _channel.Channel);
+
+            if (isCurrentChannel)
+            {
+                _log.Warn("El canal vigente de partida terminó sin que la aplicación lo pidiera.");
+                Close();
+            }
+            else
+            {
+                _log.Debug("Se ignoró el cierre de un canal de partida que ya no está vigente.");
+            }
+
+            return isCurrentChannel;
         }
 
         private void ConfirmMatchLink(MatchCallback callback)
@@ -159,37 +192,9 @@ namespace TLMG.Client.Communication
             return isMatchChannelOpen;
         }
 
-        internal void Close()
+        private bool IsMatchOfCurrentRoom(MatchView matchView)
         {
-            bool wasChannelAvailable = _channel.IsAvailable;
-            _state.ResetSubscription();
-            _channel.Abort();
-
-            if (wasChannelAvailable)
-            {
-                if (_roomState.CurrentRoom?.MatchId.HasValue == true)
-                {
-                    _requestRecovery();
-                }
-                MatchAvailabilityChanged?.Invoke(_eventSender, EventArgs.Empty);
-            }
-        }
-
-        internal bool CloseIfCurrent(object channel)
-        {
-            bool isCurrentChannel = _channel.Channel != null && ReferenceEquals(channel, _channel.Channel);
-
-            if (isCurrentChannel)
-            {
-                _log.Warn("El canal vigente de partida terminó sin que la aplicación lo pidiera.");
-                Close();
-            }
-            else
-            {
-                _log.Debug("Se ignoró el cierre de un canal de partida que ya no está vigente.");
-            }
-
-            return isCurrentChannel;
+            return _roomState.CurrentRoom != null && _roomState.CurrentRoom.MatchId == matchView.MatchId;
         }
     }
 }

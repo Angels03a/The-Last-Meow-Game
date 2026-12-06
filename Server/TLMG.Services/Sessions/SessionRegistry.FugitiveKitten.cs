@@ -20,6 +20,32 @@ namespace TLMG.Services.Sessions
             return RunFugitiveKittenOperation(caller, CheckKittenDeadlineInLock);
         }
 
+        internal FugitiveKittenSnapshot FindFugitiveKitten(Guid matchId, int userId)
+        {
+            FugitiveKittenSnapshot snapshot = null;
+            lock (_sessionsLock)
+            {
+                MatchRecord match;
+                if (_matchesById.TryGetValue(matchId, out match) && match.ParticipantUserIds.Contains(userId)
+                    && match.Kitten != null)
+                {
+                    FugitiveKittenState kitten = match.Kitten;
+                    snapshot = new FugitiveKittenSnapshot
+                    {
+                        StartedAtUtc = kitten.StartedAtUtc,
+                        PausedAtUtc = kitten.PausedAtUtc,
+                        ExpiresAtUtc = kitten.ExpiresAtUtc,
+                        Route = kitten.Route,
+                        Color = kitten.Color,
+                        KittenStatus = kitten.Outcome,
+                        WinnerUserId = kitten.WinnerUserId,
+                        Version = match.Version
+                    };
+                }
+            }
+            return snapshot;
+        }
+
         private MatchDelivery RunFugitiveKittenOperation(SessionChannelCaller caller,
             Func<MatchRecord, int, DateTime, MatchDelivery> operation)
         {
@@ -53,7 +79,7 @@ namespace TLMG.Services.Sessions
         {
             bool hasStateChanged = ExpireMatchDeadlinesInLock(match, nowUtc);
             FugitiveKittenState kitten = match.Kitten;
-            bool isAvailable = kitten != null && !kitten.IsResolved && !kitten.PausedAtUtc.HasValue;
+            bool isAvailable = kitten != null && IsActiveKitten(kitten);
             bool wasRejected = false;
             if (isAvailable && match.MatchState.Phase != RoundPhase.MatchFinished
                 && kitten.Route.CanCatchAt(nowUtc - kitten.StartedAtUtc))
@@ -158,32 +184,6 @@ namespace TLMG.Services.Sessions
             return view;
         }
 
-        internal FugitiveKittenSnapshot FindFugitiveKitten(Guid matchId, int userId)
-        {
-            FugitiveKittenSnapshot snapshot = null;
-            lock (_sessionsLock)
-            {
-                MatchRecord match;
-                if (_matchesById.TryGetValue(matchId, out match) && match.ParticipantUserIds.Contains(userId)
-                    && match.Kitten != null)
-                {
-                    FugitiveKittenState kitten = match.Kitten;
-                    snapshot = new FugitiveKittenSnapshot
-                    {
-                        StartedAtUtc = kitten.StartedAtUtc,
-                        PausedAtUtc = kitten.PausedAtUtc,
-                        ExpiresAtUtc = kitten.ExpiresAtUtc,
-                        Route = kitten.Route,
-                        Color = kitten.Color,
-                        KittenStatus = kitten.Outcome,
-                        WinnerUserId = kitten.WinnerUserId,
-                        Version = match.Version
-                    };
-                }
-            }
-            return snapshot;
-        }
-
         private sealed class FugitiveKittenState
         {
             internal FugitiveKittenState(DateTime startedAtUtc)
@@ -242,6 +242,11 @@ namespace TLMG.Services.Sessions
                 WinnerUserId = userId;
                 Outcome = FugitiveKittenStatus.Caught;
             }
+        }
+
+        private static bool IsActiveKitten(FugitiveKittenState kitten)
+        {
+            return !kitten.IsResolved && !kitten.PausedAtUtc.HasValue;
         }
     }
 }

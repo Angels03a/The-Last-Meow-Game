@@ -6,8 +6,7 @@ namespace TLMG.Domain.Validators
     {
         public static bool TryValidateCardsPerPlayerCount(int cardsPerPlayerCount, out string errorKey)
         {
-            bool isSupported = cardsPerPlayerCount == ValidationRules.FourCardsPerPlayerCount
-                || cardsPerPlayerCount == ValidationRules.SixCardsPerPlayerCount
+            bool isSupported = IsFourOrSixCards(cardsPerPlayerCount)
                 || cardsPerPlayerCount == ValidationRules.EightCardsPerPlayerCount;
             errorKey = string.Empty;
 
@@ -17,6 +16,12 @@ namespace TLMG.Domain.Validators
             }
 
             return isSupported;
+        }
+
+        private static bool IsFourOrSixCards(int cardsPerPlayerCount)
+        {
+            return cardsPerPlayerCount == ValidationRules.FourCardsPerPlayerCount
+                || cardsPerPlayerCount == ValidationRules.SixCardsPerPlayerCount;
         }
     }
 }

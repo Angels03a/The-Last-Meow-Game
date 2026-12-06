@@ -15,6 +15,8 @@ namespace TLMG.Services.Tests
         private const int RequestedPersonalRank = 2;
         private const int RequestedPersonalPoints = 15;
         private const int RequestedPlayerLimit = 100;
+        private const int ExpectedPlayerCount = 3;
+        private const int ExpectedReceivedPlayerCount = 2;
 
         private readonly PlayerRepositoryStub _players = new PlayerRepositoryStub();
 
@@ -31,7 +33,7 @@ namespace TLMG.Services.Tests
 
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
-            Assert.Equal(3, result.Players.Count);
+            Assert.Equal(ExpectedPlayerCount, result.Players.Count);
             AssertPlayer(result.Players[0], CreateWhiskers());
             AssertPlayer(result.Players[1], CreateMittens());
             AssertPlayer(result.Players[2], CreateFelix());
@@ -184,7 +186,7 @@ namespace TLMG.Services.Tests
 
             service.GetLeaderboard(string.Empty);
 
-            Assert.Equal(2, receivedPlayers.Count);
+            Assert.Equal(ExpectedReceivedPlayerCount, receivedPlayers.Count);
             AssertRankedPlayer(receivedPlayers[0], CreateWhiskers());
             AssertRankedPlayer(receivedPlayers[1], CreateMittens());
         }

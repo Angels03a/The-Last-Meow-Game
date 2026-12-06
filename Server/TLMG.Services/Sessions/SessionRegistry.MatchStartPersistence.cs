@@ -108,8 +108,10 @@ namespace TLMG.Services.Sessions
 
         private static bool CanStartMatchClock(DateTime nowUtc)
         {
-            return PlayerExit.IsUtc(nowUtc)
-                && nowUtc <= DateTime.MaxValue.AddSeconds(-FirstMatchLinkSeconds - ReconnectGraceSeconds)
+            bool isBeforeLinkWindowLimit =
+                nowUtc <= DateTime.MaxValue.AddSeconds(-FirstMatchLinkSeconds - ReconnectGraceSeconds);
+
+            return PlayerExit.IsUtc(nowUtc) && isBeforeLinkWindowLimit
                 && nowUtc <= DateTime.MaxValue.AddMilliseconds(-FugitiveKittenRoute.WindowMilliseconds);
         }
 
@@ -161,8 +163,8 @@ namespace TLMG.Services.Sessions
             if (isComplete)
             {
                 LobbyMembershipChange membership = preparation.LobbyMembershipChange;
-                isComplete = membership != null && membership.Status == LobbyChangeStatus.Applied
-                    && membership.Room != null;
+                bool isApplied = membership != null && membership.Status == LobbyChangeStatus.Applied;
+                isComplete = isApplied && membership.Room != null;
             }
 
             return isComplete;

@@ -133,10 +133,8 @@ namespace TLMG.Domain.Engine
         {
             match = null;
             int[] playerIds = playerIdsInJoinOrder?.ToArray();
-            bool isValid = modeRules != null && playerIds != null
-                && playerIds.Length >= ValidationRules.MinimumPlayersPerMatchCount
-                && playerIds.Length <= ValidationRules.MaximumPlayersPerMatchCount
-                && new HashSet<int>(playerIds).Count == playerIds.Length;
+            bool isValid = HasModeAndPlayers(modeRules, playerIds) && HasValidPlayerCount(playerIds)
+                && HasUniquePlayers(playerIds);
 
             if (isValid)
             {
@@ -197,6 +195,22 @@ namespace TLMG.Domain.Engine
             }
 
             return player;
+        }
+
+        private static bool HasModeAndPlayers(MatchModeRules modeRules, int[] playerIds)
+        {
+            return modeRules != null && playerIds != null;
+        }
+
+        private static bool HasValidPlayerCount(int[] playerIds)
+        {
+            return playerIds.Length >= ValidationRules.MinimumPlayersPerMatchCount
+                && playerIds.Length <= ValidationRules.MaximumPlayersPerMatchCount;
+        }
+
+        private static bool HasUniquePlayers(int[] playerIds)
+        {
+            return new HashSet<int>(playerIds).Count == playerIds.Length;
         }
     }
 }

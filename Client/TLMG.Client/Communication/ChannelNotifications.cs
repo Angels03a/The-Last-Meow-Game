@@ -49,22 +49,6 @@ namespace TLMG.Client.Communication
             RunOnInterface(DeliverCurrentNotification);
         }
 
-        private void RunIfCurrentCallback(IHeartbeatCallback callback, Action notification)
-        {
-            bool isCurrentCallback = callback != null
-                && (ReferenceEquals(callback, _friendsChannel.Callback)
-                    || ReferenceEquals(callback, _lobbyChannel.Callback));
-
-            if (isCurrentCallback)
-            {
-                notification();
-            }
-            else
-            {
-                _log.Debug("Se ignoró un aviso de un canal con el servidor que ya no está vigente.");
-            }
-        }
-
         internal void OnMatchChannelEnded(object sender, EventArgs eventArguments)
         {
             void CloseEndedChannel()
@@ -117,6 +101,22 @@ namespace TLMG.Client.Communication
             bool wasCurrentChannel = isChatChannel || isCurrentChannel;
 
             return wasCurrentChannel;
+        }
+
+        private void RunIfCurrentCallback(IHeartbeatCallback callback, Action notification)
+        {
+            bool isCurrentCallback = callback != null
+                && (ReferenceEquals(callback, _friendsChannel.Callback)
+                    || ReferenceEquals(callback, _lobbyChannel.Callback));
+
+            if (isCurrentCallback)
+            {
+                notification();
+            }
+            else
+            {
+                _log.Debug("Se ignoró un aviso de un canal con el servidor que ya no está vigente.");
+            }
         }
     }
 }

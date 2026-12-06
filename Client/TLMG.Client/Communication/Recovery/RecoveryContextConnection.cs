@@ -57,20 +57,24 @@ namespace TLMG.Client.Communication
             return context;
         }
 
-        internal void BeginGetRecoveryContext(string sessionToken, Func<bool> isRequestCurrent,
+        internal bool BeginGetRecoveryContext(string sessionToken, Func<bool> isRequestCurrent,
+            Action<SessionRecovery> onCompleted)
+        {
+            bool wasAccepted = isRequestCurrent != null && onCompleted != null && isRequestCurrent();
+
+            if (wasAccepted)
+            {
+                BeginRequest(sessionToken, isRequestCurrent, onCompleted);
+            }
+
+            return wasAccepted;
+        }
+
+        private void BeginRequest(string sessionToken, Func<bool> isRequestCurrent,
             Action<SessionRecovery> onCompleted)
         {
             UsersManagerClient usersClient = null;
             ICommunicationObject communication = null;
-
-            if (isRequestCurrent == null)
-            {
-                throw new ArgumentNullException(nameof(isRequestCurrent));
-            }
-            if (onCompleted == null)
-            {
-                throw new ArgumentNullException(nameof(onCompleted));
-            }
 
             void CompleteOnInterface(IAsyncResult openResult)
             {
@@ -84,8 +88,12 @@ namespace TLMG.Client.Communication
 
                 if (isRequestCurrent())
                 {
-                    SessionRecovery context = RunAndRelease(EndOpenAndRequest,
-                        () => ChannelCloser.Abort(communication));
+                    void AbortCommunication()
+                    {
+                        ChannelCloser.Abort(communication);
+                    }
+
+                    SessionRecovery context = RunAndRelease(EndOpenAndRequest, AbortCommunication);
                     if (isRequestCurrent())
                     {
                         onCompleted(context);
@@ -122,18 +130,15 @@ namespace TLMG.Client.Communication
                 _interfaceDispatcher.BeginInvoke(new Action(CompleteStartFailure));
             }
 
-            if (isRequestCurrent())
+            if (string.IsNullOrWhiteSpace(sessionToken))
             {
-                if (string.IsNullOrWhiteSpace(sessionToken))
-                {
-                    PostFailure(OperationResultNormalizer.CreateFailure<SessionRecovery>(
-                        SessionState.InvalidSessionErrorKey));
-                }
-                else if (!TryRun(BeginOpen, out SessionRecovery startFailure))
-                {
-                    ChannelCloser.Abort(communication);
-                    PostFailure(Normalize(startFailure));
-                }
+                PostFailure(OperationResultNormalizer.CreateFailure<SessionRecovery>(
+                    SessionState.InvalidSessionErrorKey));
+            }
+            else if (!TryRun(BeginOpen, out SessionRecovery startFailure))
+            {
+                ChannelCloser.Abort(communication);
+                PostFailure(Normalize(startFailure));
             }
         }
 
@@ -165,7 +170,10 @@ namespace TLMG.Client.Communication
                 context = usersClient.GetRecoveryContext(sessionToken);
             }
 
-            ConnectionTimeouts.Send(usersClient.InnerChannel, RequestRecoveryContext);
+            if (!ConnectionTimeouts.Send(usersClient.InnerChannel, RequestRecoveryContext))
+            {
+                context = OperationResultNormalizer.CreateFailure<SessionRecovery>(RecoveryConnectionErrorKey);
+            }
 
             return context;
         }

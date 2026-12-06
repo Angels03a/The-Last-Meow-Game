@@ -85,7 +85,9 @@ namespace TLMG.Domain.Engine
                 for (int segmentIndex = 0; !canCatch && segmentIndex < _segments.Count; segmentIndex++)
                 {
                     KittenRouteSegment segment = _segments[segmentIndex];
-                    canCatch = segment.IsCatchable && elapsedMilliseconds >= segment.StartMilliseconds
+                    bool isCatchableAfterStart = segment.IsCatchable
+                        && elapsedMilliseconds >= segment.StartMilliseconds;
+                    canCatch = isCatchableAfterStart
                         && elapsedMilliseconds <= segment.EndMilliseconds + CatchToleranceMilliseconds;
                 }
             }

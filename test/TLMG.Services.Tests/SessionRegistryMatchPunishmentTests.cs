@@ -43,6 +43,7 @@ namespace TLMG.Services.Tests
         private const int OneMillisecond = 1;
         private const int NoPoints = 0;
         private const string ReturnChannelSuffix = "-return";
+        private const int BlindPunishmentBet = 2;
 
         private static readonly TimeSpan _punishmentLimit =
             TimeSpan.FromSeconds(ValidationRules.PunishmentChoiceSeconds);
@@ -763,7 +764,7 @@ namespace TLMG.Services.Tests
         {
             MatchPlayScenario scenario = new MatchPlayScenario(MinimumPlayerCount);
             scenario.SubscribeAll();
-            scenario.ReachChallengeReady(MatchCardKind.FatalCat, 2);
+            scenario.ReachChallengeReady(MatchCardKind.FatalCat, BlindPunishmentBet);
             scenario.Reveal(scenario.UserIds[0], scenario.UserIds[0]);
 
             foreach (int shuffleIndex in shuffleIndexes)
@@ -780,7 +781,7 @@ namespace TLMG.Services.Tests
         {
             for (int roundNumber = 0; roundNumber < RoundsBeforeSingleLife; roundNumber++)
             {
-                scenario.ReachChallengeReady(MatchCardKind.FatalCat, 2);
+                scenario.ReachChallengeReady(MatchCardKind.FatalCat, BlindPunishmentBet);
                 scenario.Reveal(scenario.UserIds[0], scenario.UserIds[0]);
                 scenario.Reveal(scenario.UserIds[0], scenario.UserIds[1]);
                 scenario.Choose(scenario.UserIds[1], 0);

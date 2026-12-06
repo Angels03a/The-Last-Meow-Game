@@ -25,6 +25,7 @@ namespace TLMG.Services.Tests
         private const string ReplacementChatChannelId = "chat-replacement";
         private const string UnknownToken = "unknown-token";
         private const string ChatText = "hello";
+        private const int ExpectedRecipientCount = 2;
 
         [Fact]
         public void SubscribeToChat_WithRoomMember_AcceptsAndRegistersTheChannel()
@@ -205,7 +206,7 @@ namespace TLMG.Services.Tests
             Assert.True(result.IsSuccess);
             Assert.Equal(string.Empty, result.ErrorKey);
             Assert.Equal(scenario.UserIds[FirstPlayerIndex], delivery.Sender.UserId);
-            Assert.Equal(2, delivery.Recipients.Count);
+            Assert.Equal(ExpectedRecipientCount, delivery.Recipients.Count);
             Assert.Contains(senderCallback, delivery.Recipients);
             Assert.Contains(otherCallback, delivery.Recipients);
         }

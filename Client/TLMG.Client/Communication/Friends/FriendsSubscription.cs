@@ -68,32 +68,6 @@ namespace TLMG.Client.Communication
             }
         }
 
-        private void Open()
-        {
-            void OpenAndSubscribe()
-            {
-                _channel.Open(_createCallback());
-                SubscriptionUntil = _clock.ElapsedMilliseconds
-                    + RecoveryCoordinator.ReplyMilliseconds;
-                ConnectionTimeouts.Send(_channel.Channel, SendSubscription);
-            }
-
-            void HandleTransportFailure()
-            {
-                Close();
-                _reportLinkFailure();
-            }
-
-            if (!ConnectionSender.TrySend(OpenAndSubscribe, "abrir el canal de amigos", HandleTransportFailure))
-            {
-                ClearPending();
-                if (_channel.IsAvailable)
-                {
-                    _channel.Abort();
-                }
-            }
-        }
-
         internal void Close()
         {
             bool wasAcceptancePending = _invitations.ClearAcceptance();
@@ -107,6 +81,34 @@ namespace TLMG.Client.Communication
         internal void SendSubscription()
         {
             _channel.Client.SubscribeToFriends(_session.SessionToken);
+        }
+
+        private void Open()
+        {
+            bool OpenAndSubscribe()
+            {
+                _channel.Open(_createCallback());
+                SubscriptionUntil = _clock.ElapsedMilliseconds
+                    + RecoveryCoordinator.ReplyMilliseconds;
+
+                return ConnectionTimeouts.Send(_channel.Channel, SendSubscription);
+            }
+
+            void HandleTransportFailure()
+            {
+                Close();
+                _reportLinkFailure();
+            }
+
+            if (!ConnectionSender.TrySendWithResult(OpenAndSubscribe, "abrir el canal de amigos",
+                HandleTransportFailure))
+            {
+                ClearPending();
+                if (_channel.IsAvailable)
+                {
+                    _channel.Abort();
+                }
+            }
         }
     }
 }

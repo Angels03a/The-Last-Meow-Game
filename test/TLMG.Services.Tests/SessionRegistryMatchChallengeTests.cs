@@ -58,7 +58,7 @@ namespace TLMG.Services.Tests
                 MatchChallengeStatus.Succeeded, viewDelivery.MatchView.Challenge.ChallengeStatus));
             Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.False(viewDelivery.MatchView.CanPlaceCard));
             Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(
-                3, viewDelivery.MatchView.FinalStandings.Count));
+                MinimumPlayerCount, viewDelivery.MatchView.FinalStandings.Count));
             Assert.All(delivery.ViewDeliveries, viewDelivery => Assert.Equal(scenario.UserIds[0],
                 viewDelivery.MatchView.FinalStandings[0].UserId));
         }
@@ -109,7 +109,15 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Reveal(scenario.UserIds[0], scenario.UserIds[1]);
 
-            MatchView view = delivery.ViewDeliveries[2].MatchView;
+            Assert.NotNull(delivery);
+            Assert.True(delivery.IsSuccess);
+            Assert.Equal(MinimumPlayerCount, delivery.ViewDeliveries.Count);
+            MatchViewDelivery recipient = delivery.ViewDeliveries.Single(
+                entry => entry.Callback == scenario.CallbackOf(scenario.UserIds[2]));
+            MatchView view = recipient.MatchView;
+            Assert.NotNull(view);
+            Assert.NotNull(view.Punishment);
+            Assert.NotNull(view.Challenge);
             Assert.Equal(MatchRoundPhase.PunishmentPending, view.Phase);
             Assert.Equal(scenario.UserIds[1], view.Punishment.ChooserUserId);
             Assert.Equal(scenario.UserIds[0], view.Punishment.PunishedUserId);
@@ -143,6 +151,8 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Reveal(scenario.UserIds[1], scenario.UserIds[1]);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotTheBettor, delivery.ErrorKey);
             Assert.Empty(delivery.ViewDeliveries);
             Assert.Equal(versionBefore, scenario.ReadVersionAs(scenario.UserIds[0]));
@@ -156,7 +166,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Reveal(scenario.UserIds[0], scenario.UserIds[1]);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.OwnPileFirst, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -168,7 +181,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Reveal(scenario.UserIds[0], scenario.UserIds[0]);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.PileEmpty, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -180,7 +196,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Reveal(scenario.UserIds[0], UnknownUserId);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.PileOwnerNotInMatch, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -190,7 +209,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Reveal(scenario.UserIds[0], scenario.UserIds[0]);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NoChallenge, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]

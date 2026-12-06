@@ -127,8 +127,7 @@ namespace TLMG.Client.ViewModels
 
         private void Unblock(BlockedPlayerEntry player)
         {
-            bool canUnblock = _isActive && _friendsConnection.HasRegisteredSession && !IsBusy
-                && HasLoaded && player != null && player.UserId > NoUserId && _players.Contains(player);
+            bool canUnblock = CanUseBlockedList() && !IsBusy && IsListedPlayer(player);
 
             if (canUnblock)
             {
@@ -231,6 +230,21 @@ namespace TLMG.Client.ViewModels
             }
 
             return isValid;
+        }
+
+        private bool CanUseBlockedList()
+        {
+            return _isActive && _friendsConnection.HasRegisteredSession && HasLoaded;
+        }
+
+        private bool IsListedPlayer(BlockedPlayerEntry player)
+        {
+            return IsIdentifiedPlayer(player) && _players.Contains(player);
+        }
+
+        private static bool IsIdentifiedPlayer(BlockedPlayerEntry player)
+        {
+            return player != null && player.UserId > NoUserId;
         }
     }
 }

@@ -15,8 +15,9 @@ namespace TLMG.Domain.Engine
         private const int SingleLeaderCount = 1;
         private const int MinimumCancelledExitCount = 1;
 
-        public bool HasEndedByCollectiveAbandonment => Phase == RoundPhase.MatchFinished && Winner == null
-            && !WasCancelledByDisconnections;
+        public bool HasEndedByCollectiveAbandonment => Phase == RoundPhase.MatchFinished && HasNoWinnerOrCancellation;
+
+        private bool HasNoWinnerOrCancellation => Winner == null && !WasCancelledByDisconnections;
 
         public bool WasCancelledByDisconnections { get; private set; }
 
@@ -114,12 +115,22 @@ namespace TLMG.Domain.Engine
         {
             PlayerExitStatus status = PlayerExitStatus.RoundRestarted;
 
-            if (exits == null || exits.Count < MinimumCancelledExitCount || exits.Values.Any(exit => exit == null))
+            if (!HasEnoughExits(exits) || HasMissingExit(exits))
             {
                 status = PlayerExitStatus.InvalidExit;
             }
 
             return status;
+        }
+
+        private static bool HasEnoughExits(IReadOnlyDictionary<int, PlayerExit> exits)
+        {
+            return exits != null && exits.Count >= MinimumCancelledExitCount;
+        }
+
+        private static bool HasMissingExit(IReadOnlyDictionary<int, PlayerExit> exits)
+        {
+            return exits.Values.Any(exit => exit == null);
         }
 
         private static PlayerExitStatus ValidateSimultaneousExitArguments(IReadOnlyDictionary<int, PlayerExit> exits,
@@ -337,9 +348,7 @@ namespace TLMG.Domain.Engine
 
         private bool IsActiveChooserOnly(MatchPlayer leavingPlayer)
         {
-            bool isChooserOnly = Phase == RoundPhase.PunishmentPending
-                && leavingPlayer.PlayerId == PendingPunishment.ChooserPlayerId
-                && leavingPlayer.PlayerId != PendingPunishment.PunishedPlayerId;
+            bool isChooserOnly = Phase == RoundPhase.PunishmentPending && IsChooserWithoutPunishment(leavingPlayer);
             bool isActiveChooserOnly = isChooserOnly && !PendingPunishment.IsSuspended;
 
             return isActiveChooserOnly;
@@ -410,6 +419,12 @@ namespace TLMG.Domain.Engine
             MatchPlayer participant = _players.FirstOrDefault(player => player.PlayerId == playerId);
 
             return participant;
+        }
+
+        private bool IsChooserWithoutPunishment(MatchPlayer leavingPlayer)
+        {
+            return leavingPlayer.PlayerId == PendingPunishment.ChooserPlayerId
+                && leavingPlayer.PlayerId != PendingPunishment.PunishedPlayerId;
         }
     }
 }

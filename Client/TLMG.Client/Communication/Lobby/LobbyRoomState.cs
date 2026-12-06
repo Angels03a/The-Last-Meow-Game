@@ -38,8 +38,7 @@ namespace TLMG.Client.Communication
         {
             get
             {
-                bool canRequest = CurrentRoom == null && !IsRoomCreationPending
-                    && PendingLeaveRequests == NoPendingLeaveRequests && !EnteringRoomId.HasValue;
+                bool canRequest = CurrentRoom == null && !HasPendingRoomActivity();
 
                 return canRequest;
             }
@@ -54,8 +53,7 @@ namespace TLMG.Client.Communication
 
         internal bool IsCurrentRoom(LobbyRoom lobbyRoom)
         {
-            bool isCurrentRoom = CurrentRoom != null && lobbyRoom != null
-                && CurrentRoom.RoomId == lobbyRoom.RoomId;
+            bool isCurrentRoom = CurrentRoom != null && HasSameRoomId(lobbyRoom);
 
             return isCurrentRoom;
         }
@@ -83,18 +81,6 @@ namespace TLMG.Client.Communication
             CurrentRoom = null;
         }
 
-        private bool IsNewerSnapshot(LobbyRoom lobbyRoom)
-        {
-            bool isNewer = lobbyRoom != null;
-
-            if (IsCurrentRoom(lobbyRoom))
-            {
-                isNewer = lobbyRoom.Version > CurrentRoom.Version;
-            }
-
-            return isNewer;
-        }
-
         internal void NotifyRoomChanged(LobbyRoom lobbyRoom)
         {
             bool isCurrentRoom = IsCurrentRoom(lobbyRoom);
@@ -108,6 +94,33 @@ namespace TLMG.Client.Communication
             {
                 _log.Debug("Se ignoró el aviso de una sala que no es la sala actual del jugador.");
             }
+        }
+
+        private bool IsNewerSnapshot(LobbyRoom lobbyRoom)
+        {
+            bool isNewer = lobbyRoom != null;
+
+            if (IsCurrentRoom(lobbyRoom))
+            {
+                isNewer = lobbyRoom.Version > CurrentRoom.Version;
+            }
+
+            return isNewer;
+        }
+
+        private bool HasPendingRoomActivity()
+        {
+            return IsRoomCreationPending || HasPendingRoomMovement();
+        }
+
+        private bool HasPendingRoomMovement()
+        {
+            return PendingLeaveRequests != NoPendingLeaveRequests || EnteringRoomId.HasValue;
+        }
+
+        private bool HasSameRoomId(LobbyRoom lobbyRoom)
+        {
+            return lobbyRoom != null && CurrentRoom.RoomId == lobbyRoom.RoomId;
         }
     }
 }

@@ -26,6 +26,7 @@ namespace TLMG.Services.Tests
         private const int AfterFirstLapVersion = MatchPlayScenario.InitialVersion + MinimumPlayerCount;
         private const int SurvivorFirstUserId = 6;
         private const string SecondChannelId = "second";
+        private const int FourthVersion = 4;
 
         [Fact]
         public void SubscribeToMatch_WithParticipant_AcceptsAndDeliversOwnView()
@@ -147,6 +148,8 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, delivery.ErrorKey);
             Assert.Empty(delivery.ViewDeliveries);
         }
@@ -160,6 +163,8 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Place(guestUserId, MatchCardKind.Safe);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotYourTurn, delivery.ErrorKey);
             Assert.Empty(delivery.ViewDeliveries);
             Assert.Equal(MatchPlayScenario.InitialVersion, scenario.ReadVersionAs(guestUserId));
@@ -175,7 +180,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.FatalCat);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.CardNotInHand, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
             Assert.Equal(AfterFirstLapVersion, scenario.ReadVersionAs(scenario.CreatorUserId));
         }
 
@@ -189,7 +197,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.HandEmpty, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -268,7 +279,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery secondDelivery = scenario.Place(scenario.CreatorUserId, MatchCardKind.Safe);
 
+            Assert.NotNull(secondDelivery);
+            Assert.False(secondDelivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotYourTurn, secondDelivery.ErrorKey);
+            Assert.Empty(secondDelivery.ViewDeliveries);
             Assert.Equal(SecondVersion, scenario.ReadVersionAs(scenario.CreatorUserId));
         }
 
@@ -404,7 +418,7 @@ namespace TLMG.Services.Tests
                 SecondVersion + 1, viewDelivery.MatchView.Version));
             Assert.Equal(MinimumPlayerCount, returned.ViewDeliveries.Count);
             Assert.All(returned.ViewDeliveries, viewDelivery => Assert.Equal(
-                SecondVersion + 2, viewDelivery.MatchView.Version));
+                FourthVersion, viewDelivery.MatchView.Version));
         }
 
         [Theory]

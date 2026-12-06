@@ -63,8 +63,14 @@ namespace TLMG.Services.Sessions
         /// <returns>All subscribers' views on acceptance, otherwise the error key.</returns>
         MatchDelivery ChoosePunishmentCard(SessionChannelCaller caller, int cardIndex);
 
+        /// <summary>Attempts to catch the fugitive kitten for the caller at the server time.</summary>
+        /// <param name="caller">Current token and subscribed match channel.</param>
+        /// <returns>Delivery with the resulting views, or the error key.</returns>
         MatchDelivery TryCatchFugitiveKitten(SessionChannelCaller caller);
 
+        /// <summary>Resolves the fugitive kitten minigame when its deadline has passed.</summary>
+        /// <param name="caller">Current token and subscribed match channel.</param>
+        /// <returns>Delivery with the resulting views, or the error key.</returns>
         MatchDelivery CheckFugitiveKittenDeadline(SessionChannelCaller caller);
 
         /// <summary>

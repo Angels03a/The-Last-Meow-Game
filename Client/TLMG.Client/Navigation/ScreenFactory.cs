@@ -156,8 +156,7 @@ namespace TLMG.Client.Navigation
 
         private bool HasFugitiveKittenDependencies()
         {
-            return _navigationManager != null
-                && _matchConnection != null && _lobbyConnection != null;
+            return _navigationManager != null && HasMatchAndLobbyConnections();
         }
 
         private ScreenEntry CreateMatchScreenEntry(ScreenId screenId, object parameter)
@@ -342,6 +341,11 @@ namespace TLMG.Client.Navigation
         private void ReturnToForgotPassword()
         {
             _navigationManager.NavigateToWithoutHistory(ScreenId.ForgotPassword);
+        }
+
+        private bool HasMatchAndLobbyConnections()
+        {
+            return _matchConnection != null && _lobbyConnection != null;
         }
     }
 }

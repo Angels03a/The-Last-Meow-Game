@@ -123,13 +123,27 @@ namespace TLMG.Services.Moderation
             {
                 BlockRelationship relationship = blocks.Relationships[relationshipIndex];
                 hasValidRelationships = relationship != null
-                    && relationship.BlockerUserId > ValidationRules.NoUserId
-                    && relationship.BlockedUserId > ValidationRules.NoUserId
-                    && relationship.BlockerUserId != relationship.BlockedUserId
-                    && (relationship.BlockerUserId == userId || relationship.BlockedUserId == userId);
+                    && HasDistinctRegisteredUsers(relationship)
+                    && IsRelationshipOfUser(relationship, userId);
             }
 
             return hasValidRelationships;
+        }
+
+        private static bool HasDistinctRegisteredUsers(BlockRelationship relationship)
+        {
+            return AreRegisteredUsers(relationship) && relationship.BlockerUserId != relationship.BlockedUserId;
+        }
+
+        private static bool AreRegisteredUsers(BlockRelationship relationship)
+        {
+            return relationship.BlockerUserId > ValidationRules.NoUserId
+                && relationship.BlockedUserId > ValidationRules.NoUserId;
+        }
+
+        private static bool IsRelationshipOfUser(BlockRelationship relationship, int userId)
+        {
+            return relationship.BlockerUserId == userId || relationship.BlockedUserId == userId;
         }
     }
 }

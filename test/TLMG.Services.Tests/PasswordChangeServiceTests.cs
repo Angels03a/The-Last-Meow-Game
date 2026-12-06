@@ -87,6 +87,8 @@ namespace TLMG.Services.Tests
 
             OperationResult result = service.ChangePassword(CreateRequest("unknown", CurrentPassword, "Short1!"));
 
+            Assert.NotNull(result);
+            Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Password.PolicyNotMet, result.ErrorKey);
         }
 

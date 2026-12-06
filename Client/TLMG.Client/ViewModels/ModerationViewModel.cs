@@ -154,8 +154,8 @@ namespace TLMG.Client.ViewModels
 
         private bool IsReportValid()
         {
-            bool isValid = _reportReasonCodes.Contains(ReportReasonCode)
-                && (ReportComment == null || ReportComment.Length <= MaximumCommentLength);
+            bool hasValidComment = ReportComment == null || ReportComment.Length <= MaximumCommentLength;
+            bool isValid = _reportReasonCodes.Contains(ReportReasonCode) && hasValidComment;
 
             return isValid;
         }

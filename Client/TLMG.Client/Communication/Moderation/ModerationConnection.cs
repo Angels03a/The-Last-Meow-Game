@@ -69,7 +69,7 @@ namespace TLMG.Client.Communication
 
         public bool ReportPlayer(ReportSubmission submission)
         {
-            bool wasSent = _roomState.CurrentRoom != null && submission != null
+            bool wasSent = HasRoomAndSubmission(submission)
                 && CanModerateRegisteredPlayer(submission.TargetUserId)
                 && _channel.Send(ModerationOperation.Report, _session.SessionToken, SendReport);
 
@@ -83,10 +83,7 @@ namespace TLMG.Client.Communication
 
         public bool VoteToKick(KickVote vote)
         {
-            bool wasSent = _session.HasSession && _roomState.CurrentRoom != null && vote != null
-                && vote.RoomId == _roomState.CurrentRoom.RoomId
-                && vote.TargetUserId != SessionState.NoUserId
-                && vote.TargetUserId != _session.PlayerUserId
+            bool wasSent = HasActiveRoom() && IsVoteForCurrentRoom(vote) && IsVoteForAnotherPlayer(vote)
                 && _channel.Send(ModerationOperation.VoteToKick, _session.SessionToken, SendVote);
 
             void SendVote(ModerationManagerClient client, string sessionToken)
@@ -95,15 +92,6 @@ namespace TLMG.Client.Communication
             }
 
             return wasSent;
-        }
-
-        private bool CanModerateRegisteredPlayer(int targetUserId)
-        {
-            bool isAllowed = _session.HasRegisteredSession
-                && targetUserId > SessionState.NoUserId
-                && targetUserId != _session.PlayerUserId;
-
-            return isAllowed;
         }
 
         internal bool NotifyPlayerExpelled(int roomId)
@@ -117,6 +105,14 @@ namespace TLMG.Client.Communication
             }
 
             return hasSubscribers;
+        }
+
+        private bool CanModerateRegisteredPlayer(int targetUserId)
+        {
+            bool isOtherPlayer = targetUserId > SessionState.NoUserId && targetUserId != _session.PlayerUserId;
+            bool isAllowed = _session.HasRegisteredSession && isOtherPlayer;
+
+            return isAllowed;
         }
 
         private void OnCompleted(ModerationOperation operation, OperationResult result)
@@ -167,6 +163,26 @@ namespace TLMG.Client.Communication
             }
 
             handler?.Invoke(this, new ServerEventArgs<OperationResult>(result));
+        }
+
+        private bool HasActiveRoom()
+        {
+            return _session.HasSession && _roomState.CurrentRoom != null;
+        }
+
+        private bool IsVoteForCurrentRoom(KickVote vote)
+        {
+            return vote != null && vote.RoomId == _roomState.CurrentRoom.RoomId;
+        }
+
+        private bool IsVoteForAnotherPlayer(KickVote vote)
+        {
+            return vote.TargetUserId != SessionState.NoUserId && vote.TargetUserId != _session.PlayerUserId;
+        }
+
+        private bool HasRoomAndSubmission(ReportSubmission submission)
+        {
+            return _roomState.CurrentRoom != null && submission != null;
         }
     }
 }

@@ -18,7 +18,7 @@ namespace TLMG.Services.Tests
         internal List<Guid> Registrations { get; } = new List<Guid>();
         internal List<GameFinalization> Finalizations { get; } = new List<GameFinalization>();
         internal List<Guid> Cancellations { get; } = new List<Guid>();
-        internal bool? RecoveryResult { get; set; }
+        internal bool? IsRecoverySuccessful { get; set; }
         internal int RecoveryAttempts { get; private set; }
 
         internal static MatchStartCoordinator CreateCoordinator(SessionRegistry registry)
@@ -101,9 +101,9 @@ namespace TLMG.Services.Tests
             RecoveryAttempts++;
             bool wasRecoverySuccessful = _gameIds.Count == 0;
 
-            if (RecoveryResult.HasValue)
+            if (IsRecoverySuccessful.HasValue)
             {
-                wasRecoverySuccessful = RecoveryResult.Value;
+                wasRecoverySuccessful = IsRecoverySuccessful.Value;
             }
 
             return wasRecoverySuccessful;

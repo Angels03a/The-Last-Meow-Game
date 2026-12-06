@@ -52,9 +52,7 @@ namespace TLMG.Client.Behaviors
             if (sender is TextBox textBox && eventArguments.Key == Key.Space)
             {
                 ValidationInputType inputType = GetInputType(textBox);
-                bool isSpaceBlocked = inputType == ValidationInputType.Nickname
-                    || inputType == ValidationInputType.Email
-                    || inputType == ValidationInputType.DigitsOnly;
+                bool isSpaceBlocked = IsNicknameOrEmail(inputType) || inputType == ValidationInputType.DigitsOnly;
 
                 if (isSpaceBlocked)
                 {
@@ -103,6 +101,11 @@ namespace TLMG.Client.Behaviors
             string proposedText = withoutSelection.Insert(textBox.SelectionStart, insertedText);
 
             return proposedText;
+        }
+
+        private static bool IsNicknameOrEmail(ValidationInputType inputType)
+        {
+            return inputType == ValidationInputType.Nickname || inputType == ValidationInputType.Email;
         }
     }
 }

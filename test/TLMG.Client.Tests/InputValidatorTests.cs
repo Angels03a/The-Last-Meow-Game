@@ -12,8 +12,8 @@ namespace TLMG.Client.Tests
         [InlineData("abcdefghijkl")]
         public void TryValidateNickname_ValidInput_ReturnsSuccess(string input)
         {
-            bool valid = InputValidator.TryValidateNickname(input, out string errorKey);
-            Assert.True(valid);
+            bool isValid = InputValidator.TryValidateNickname(input, out string errorKey);
+            Assert.True(isValid);
             Assert.Equal(string.Empty, errorKey);
         }
 
@@ -25,8 +25,8 @@ namespace TLMG.Client.Tests
         [InlineData("Admin123", "CreateAccount_NicknameOffensiveError")]
         public void TryValidateNickname_InvalidInput_ReturnsError(string input, string expected)
         {
-            bool valid = InputValidator.TryValidateNickname(input, out string errorKey);
-            Assert.False(valid);
+            bool isValid = InputValidator.TryValidateNickname(input, out string errorKey);
+            Assert.False(isValid);
             Assert.Equal(expected, errorKey);
         }
 
@@ -36,8 +36,8 @@ namespace TLMG.Client.Tests
         [InlineData("a@estudiantes.uv.mx")]
         public void TryValidateEmail_AllowedAddress_ReturnsSuccess(string input)
         {
-            bool valid = InputValidator.TryValidateEmail(input, "Login", out string errorKey);
-            Assert.True(valid);
+            bool isValid = InputValidator.TryValidateEmail(input, "Login", out string errorKey);
+            Assert.True(isValid);
             Assert.Equal(string.Empty, errorKey);
         }
 
@@ -49,8 +49,8 @@ namespace TLMG.Client.Tests
         [InlineData("a@example.com", "Login_EmailDomainError")]
         public void TryValidateEmail_InvalidAddress_ReturnsError(string input, string expected)
         {
-            bool valid = InputValidator.TryValidateEmail(input, "Login", out string errorKey);
-            Assert.False(valid);
+            bool isValid = InputValidator.TryValidateEmail(input, "Login", out string errorKey);
+            Assert.False(isValid);
             Assert.Equal(expected, errorKey);
         }
 
@@ -59,8 +59,8 @@ namespace TLMG.Client.Tests
         [InlineData("¿Qué, tal?", "¿Qué, tal?")]
         public void TryValidateChatMessage_AllowedText_ReturnsTrimmedText(string input, string expected)
         {
-            bool valid = InputValidator.TryValidateChatMessage(input, out string trimmed, out string errorKey);
-            Assert.True(valid);
+            bool isValid = InputValidator.TryValidateChatMessage(input, out string trimmed, out string errorKey);
+            Assert.True(isValid);
             Assert.Equal(string.Empty, errorKey);
             Assert.Equal(expected, trimmed);
         }
@@ -71,20 +71,20 @@ namespace TLMG.Client.Tests
         [InlineData("hola!", "Lobby_ChatCharactersError")]
         public void TryValidateChatMessage_InvalidText_ReturnsError(string input, string expected)
         {
-            bool valid = InputValidator.TryValidateChatMessage(input, out string trimmed, out string errorKey);
-            Assert.False(valid);
+            bool isValid = InputValidator.TryValidateChatMessage(input, out string trimmed, out string errorKey);
+            Assert.False(isValid);
             Assert.Equal(expected, errorKey);
         }
 
         [Theory]
         [InlineData(ValidationConstants.ChatMessageMaximumLength, true)]
         [InlineData(ValidationConstants.ChatMessageMaximumLength + 1, false)]
-        public void TryValidateChatMessage_LengthBoundary_ReturnsExpectedResult(int length, bool expected)
+        public void TryValidateChatMessage_LengthBoundary_ReturnsExpectedResult(int length, bool isValidExpected)
         {
             string input = new string('a', length);
-            bool valid = InputValidator.TryValidateChatMessage(input, out string trimmed, out string errorKey);
-            Assert.Equal(expected, valid);
-            if (expected)
+            bool isValid = InputValidator.TryValidateChatMessage(input, out string trimmed, out string errorKey);
+            Assert.Equal(isValidExpected, isValid);
+            if (isValidExpected)
             {
                 Assert.Equal(string.Empty, errorKey);
             }
@@ -110,9 +110,9 @@ namespace TLMG.Client.Tests
         [InlineData("hello\tworld", ValidationInputType.PasswordVisible, false)]
         [InlineData("anything!", ValidationInputType.None, true)]
         public void CanAcceptTextInput_Inputs_ReturnsExpectedResult(
-            string input, ValidationInputType inputType, bool expected)
+            string input, ValidationInputType inputType, bool isExpected)
         {
-            Assert.Equal(expected, InputValidator.CanAcceptTextInput(input, inputType));
+            Assert.Equal(isExpected, InputValidator.CanAcceptTextInput(input, inputType));
         }
 
         [Theory]
@@ -143,9 +143,9 @@ namespace TLMG.Client.Tests
         [InlineData("Abcdefghi1!", false)]
         [InlineData("abcdefghijkl", false)]
         [InlineData(null, false)]
-        public void MeetsPasswordPolicy_Input_ReturnsExpectedResult(string input, bool expected)
+        public void MeetsPasswordPolicy_Input_ReturnsExpectedResult(string input, bool isExpected)
         {
-            Assert.Equal(expected, InputValidator.MeetsPasswordPolicy(input));
+            Assert.Equal(isExpected, InputValidator.MeetsPasswordPolicy(input));
         }
 
         [Fact]
@@ -163,9 +163,9 @@ namespace TLMG.Client.Tests
         [InlineData("abc", "abc", true)]
         [InlineData("abc", "ABC", false)]
         [InlineData(null, "", false)]
-        public void DoPasswordsMatch_Inputs_ReturnsEquality(string password, string confirmation, bool expected)
+        public void DoPasswordsMatch_Inputs_ReturnsEquality(string password, string confirmation, bool isExpected)
         {
-            Assert.Equal(expected, InputValidator.DoPasswordsMatch(password, confirmation));
+            Assert.Equal(isExpected, InputValidator.DoPasswordsMatch(password, confirmation));
         }
 
         [Theory]
@@ -176,9 +176,9 @@ namespace TLMG.Client.Tests
         [InlineData("12345a", false)]
         [InlineData(null, false)]
         [InlineData("", false)]
-        public void IsValidVerificationCode_Input_ReturnsExpectedResult(string input, bool expected)
+        public void IsValidVerificationCode_Input_ReturnsExpectedResult(string input, bool isExpected)
         {
-            Assert.Equal(expected, InputValidator.IsValidVerificationCode(input));
+            Assert.Equal(isExpected, InputValidator.IsValidVerificationCode(input));
         }
     }
 }

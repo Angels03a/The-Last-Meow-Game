@@ -25,6 +25,7 @@ namespace TLMG.Services.Tests
         private const int SecondPulseSequence = 2;
         private const int NoConfirmedSequence = 0;
         internal const string FriendsChannelPrefix = "friends";
+        private const int BlindPunishmentBet = 2;
 
         private readonly int _cardsPerPlayer;
 
@@ -225,7 +226,7 @@ namespace TLMG.Services.Tests
 
         internal void ReachBlindPunishment()
         {
-            ReachChallengeReady(MatchCardKind.FatalCat, 2);
+            ReachChallengeReady(MatchCardKind.FatalCat, BlindPunishmentBet);
             Reveal(UserIds[0], UserIds[0]);
             Reveal(UserIds[0], UserIds[1]);
         }

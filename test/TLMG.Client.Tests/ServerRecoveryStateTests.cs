@@ -15,6 +15,11 @@ namespace TLMG.Client.Tests
         private const long ReplyDelay = 500L;
         private const long ProbeDeadline = DetectedAt + ServerRecoveryState.ProbeExpirationMilliseconds;
         private const long LaterIncidentAt = 90000L;
+        private const int RemainingSecondsAtFirstWindowEnd = 30;
+        private const int RemainingSecondsAtSecondWindowEnd = 15;
+        private const int RemainingSecondsWhileRestoring = 13;
+        private const int SecondWindowNumber = 2;
+        private const int ExpectedChangeCount = 2;
         private readonly object _sender = new object();
         private int _changedCount;
         private object _lastSender;
@@ -80,7 +85,7 @@ namespace TLMG.Client.Tests
             Assert.True(hasChanged);
             Assert.Equal(ServerRecoveryPhase.AwaitingDecision, state.Phase);
             Assert.True(state.IsIncidentOpen);
-            Assert.Equal(30, state.GetRemainingSeconds(FirstWindowEnd));
+            Assert.Equal(RemainingSecondsAtFirstWindowEnd, state.GetRemainingSeconds(FirstWindowEnd));
         }
 
         [Fact]
@@ -90,7 +95,7 @@ namespace TLMG.Client.Tests
             bool hasContinued = state.TryContinue(FirstWindowEnd + ContinueDelay);
             Assert.True(hasContinued);
             Assert.Equal(ServerRecoveryPhase.Recovering, state.Phase);
-            Assert.Equal(2, state.Window);
+            Assert.Equal(SecondWindowNumber, state.Window);
             Assert.Equal(SecondWindowEnd, state.WindowEndsAt);
             Assert.Equal(Deadline, state.DeadlineAt);
             Assert.Equal(DetectedAt, state.StartedAt);
@@ -105,7 +110,7 @@ namespace TLMG.Client.Tests
             bool hasChanged = state.Evaluate(SecondWindowEnd);
             Assert.True(hasChanged);
             Assert.Equal(ServerRecoveryPhase.AwaitingDecision, state.Phase);
-            Assert.Equal(15, state.GetRemainingSeconds(SecondWindowEnd));
+            Assert.Equal(RemainingSecondsAtSecondWindowEnd, state.GetRemainingSeconds(SecondWindowEnd));
         }
 
         [Fact]
@@ -447,7 +452,7 @@ namespace TLMG.Client.Tests
             Assert.True(state.TryRefreshCountdown(DetectedAt));
             Assert.False(state.TryRefreshCountdown(DetectedAt + OneMillisecond));
             Assert.True(state.TryRefreshCountdown(DetectedAt + ContinueDelay));
-            Assert.Equal(2, _changedCount);
+            Assert.Equal(ExpectedChangeCount, _changedCount);
         }
 
         [Fact]
@@ -601,7 +606,7 @@ namespace TLMG.Client.Tests
         public void GetRemainingSeconds_WhileRestoring_CountsDownToWindowEnd()
         {
             ServerRecoveryState state = CreateRestoringState();
-            Assert.Equal(13, state.GetRemainingSeconds(DetectedAt + ContinueDelay));
+            Assert.Equal(RemainingSecondsWhileRestoring, state.GetRemainingSeconds(DetectedAt + ContinueDelay));
         }
 
         [Fact]
@@ -760,7 +765,7 @@ namespace TLMG.Client.Tests
             return state;
         }
 
-        private void OnChanged(object sender, EventArgs args)
+        private void OnChanged(object sender, EventArgs eventArguments)
         {
             _changedCount++;
             _lastSender = sender;

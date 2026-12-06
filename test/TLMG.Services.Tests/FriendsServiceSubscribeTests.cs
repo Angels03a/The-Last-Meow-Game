@@ -10,6 +10,8 @@ namespace TLMG.Services.Tests
     public class FriendsServiceSubscribeTests
     {
         private const string FriendsChannelId = "friends-test";
+        private const int ExpectedPendingRequestCount = 2;
+        private const int ExpectedFriendCount = 2;
 
         [Fact]
         public void SubscribeToFriends_WithPendingRequests_ReturnsIncomingAndOutgoingOnly()
@@ -26,7 +28,7 @@ namespace TLMG.Services.Tests
                 scenario.Service.SubscribeToFriends(scenario.BravoToken, FriendsChannelId, new FriendsCallbackStub());
 
             Assert.True(actual.OperationResult.IsSuccess);
-            Assert.Equal(2, actual.OperationResult.PendingFriendRequests.Count);
+            Assert.Equal(ExpectedPendingRequestCount, actual.OperationResult.PendingFriendRequests.Count);
             FriendRequest incoming = Assert.Single(actual.OperationResult.PendingFriendRequests,
                 request => request.IsIncoming);
             Assert.Equal(incomingId, incoming.FriendRequestId);
@@ -68,7 +70,7 @@ namespace TLMG.Services.Tests
             FriendsScenario.Deliver(actual.Notifications);
 
             Assert.True(actual.OperationResult.IsSuccess);
-            Assert.Equal(2, actual.OperationResult.Friends.Count);
+            Assert.Equal(ExpectedFriendCount, actual.OperationResult.Friends.Count);
             Friend alpha = Assert.Single(actual.OperationResult.Friends,
                 friend => friend.UserId == FriendsScenario.AlphaUserId);
             Assert.Equal(FriendsScenario.AlphaNickname, alpha.Nickname);

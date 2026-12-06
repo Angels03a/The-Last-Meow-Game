@@ -232,6 +232,8 @@ namespace TLMG.Services.Tests
 
             OperationResult result = service.ResetPassword(CreateRequest(Email, null, "Short1!"));
 
+            Assert.NotNull(result);
+            Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.Password.PolicyNotMet, result.ErrorKey);
         }
 

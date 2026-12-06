@@ -11,6 +11,8 @@ namespace TLMG.Services.Tests
 {
     internal sealed class LobbyScenario
     {
+        private const int FirstFillerUserId = 2;
+        private const int LastFillerUserId = 6;
 
         internal LobbyScenario() : this(new SessionRegistry())
         {
@@ -70,7 +72,7 @@ namespace TLMG.Services.Tests
 
         internal void FillRoom()
         {
-            for (int userId = 2; userId <= 6; userId++)
+            for (int userId = FirstFillerUserId; userId <= LastFillerUserId; userId++)
             {
                 AddPlayer(userId, "lobby" + userId, null);
             }

@@ -116,8 +116,7 @@ namespace TLMG.Client.Communication
 
         internal void NotifyPlayerExpelled(LobbyCallback callback, int roomId)
         {
-            bool isCurrentRoom = callback != null && ReferenceEquals(callback, _channel.Callback)
-                && _roomState.CurrentRoom != null && _roomState.CurrentRoom.RoomId == roomId && _session.HasSession;
+            bool isCurrentRoom = IsCurrentLobbyCallback(callback) && IsRoomOpen(roomId) && _session.HasSession;
 
             if (isCurrentRoom)
             {
@@ -136,6 +135,16 @@ namespace TLMG.Client.Communication
                 _log.WarnFormat("Se ignoró la expulsión de la sala {0}: no coincide con la sala actual.",
                     roomId);
             }
+        }
+
+        private bool IsCurrentLobbyCallback(LobbyCallback callback)
+        {
+            return callback != null && ReferenceEquals(callback, _channel.Callback);
+        }
+
+        private bool IsRoomOpen(int roomId)
+        {
+            return _roomState.CurrentRoom != null && _roomState.CurrentRoom.RoomId == roomId;
         }
     }
 }

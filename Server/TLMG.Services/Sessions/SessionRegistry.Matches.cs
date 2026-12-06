@@ -20,24 +20,6 @@ namespace TLMG.Services.Sessions
 
         private readonly Dictionary<Guid, MatchRecord> _matchesById = new Dictionary<Guid, MatchRecord>();
 
-        internal MatchSnapshot FindMatchOfParticipant(Guid matchId, int userId)
-        {
-            MatchSnapshot matchSnapshot = null;
-
-            lock (_sessionsLock)
-            {
-                MatchRecord matchRecord;
-
-                if (_matchesById.TryGetValue(matchId, out matchRecord)
-                    && matchRecord.ParticipantUserIds.Contains(userId))
-                {
-                    matchSnapshot = CreateMatchSnapshotInLock(matchRecord);
-                }
-            }
-
-            return matchSnapshot;
-        }
-
         public ResultWithNotification<SessionRecovery> GetRecoveryContext(string sessionToken)
         {
             SessionRecovery recoveryContextResult = new SessionRecovery
@@ -75,6 +57,24 @@ namespace TLMG.Services.Sessions
                     notifications.AsReadOnly());
 
             return recoveryContext;
+        }
+
+        internal MatchSnapshot FindMatchOfParticipant(Guid matchId, int userId)
+        {
+            MatchSnapshot matchSnapshot = null;
+
+            lock (_sessionsLock)
+            {
+                MatchRecord matchRecord;
+
+                if (_matchesById.TryGetValue(matchId, out matchRecord)
+                    && matchRecord.ParticipantUserIds.Contains(userId))
+                {
+                    matchSnapshot = CreateMatchSnapshotInLock(matchRecord);
+                }
+            }
+
+            return matchSnapshot;
         }
 
         private bool ExpireMatchDeadlinesInLock(MatchRecord match, DateTime nowUtc)
@@ -217,8 +217,7 @@ namespace TLMG.Services.Sessions
 
         private static bool IsAcceptedSuspension(PunishmentStatus status)
         {
-            return status == PunishmentStatus.Suspended || status == PunishmentStatus.NoPunishmentPending
-                || status == PunishmentStatus.PunishmentSuspended || status == PunishmentStatus.DeadlineExpired;
+            return IsSuspendedOrNotPending(status) || IsSuspensionAlreadyHandled(status);
         }
 
         private static PunishmentStatus SuspendPendingPunishment(MatchRecord match, DateTime nowUtc)
@@ -239,9 +238,7 @@ namespace TLMG.Services.Sessions
             bool wasGraceOpened = false;
             bool canOpen = PlayerExit.IsUtc(nowUtc)
                 && nowUtc <= DateTime.MaxValue.AddSeconds(-ReconnectGraceSeconds)
-                && match.MatchState.Phase != RoundPhase.MatchFinished
-                && !match.Disconnections.ContainsKey(userId)
-                && match.MatchState.Players.Any(player => player.PlayerId == userId && player.IsInPlay);
+                && IsPlayerInUnfinishedMatch(match, userId);
 
             if (canOpen && PlayerExit.TryCreateDisconnection(
                 nowUtc,
@@ -262,9 +259,13 @@ namespace TLMG.Services.Sessions
 
         private static bool UpdateKittenClockInLock(MatchRecord match, DateTime nowUtc)
         {
-            bool hasChanged = match.Kitten != null && match.MatchState.Phase != RoundPhase.MatchFinished
-                && match.Kitten.SetPaused(match.AwaitingFirstLink.Count != 0 || match.Disconnections.Count != 0,
-                    nowUtc);
+            bool hasChanged = false;
+
+            if (match.Kitten != null && match.MatchState.Phase != RoundPhase.MatchFinished)
+            {
+                bool isPaused = match.AwaitingFirstLink.Count != 0 || match.Disconnections.Count != 0;
+                hasChanged = match.Kitten.SetPaused(isPaused, nowUtc);
+            }
 
             return hasChanged;
         }
@@ -279,10 +280,7 @@ namespace TLMG.Services.Sessions
 
         private static bool HasExitChangedMatch(PlayerExitStatus exitStatus)
         {
-            bool hasChanged = exitStatus == PlayerExitStatus.RoundRestarted
-                || exitStatus == PlayerExitStatus.MatchFinished
-                || exitStatus == PlayerExitStatus.PunishmentCancelled
-                || exitStatus == PlayerExitStatus.PunishmentResolvedAtRandom
+            bool hasChanged = IsRoundRestartedOrMatchFinished(exitStatus) || IsPunishmentClosed(exitStatus)
                 || exitStatus == PlayerExitStatus.ExitRecorded;
 
             return hasChanged;
@@ -374,11 +372,18 @@ namespace TLMG.Services.Sessions
         {
             bool hasActiveParticipation = TryFindMatchOfRoomMemberInLock(userId, out MatchRecord match)
                 && match.MatchState.Phase != RoundPhase.MatchFinished
-                && (from player in match.MatchState.Players
-                    where player.PlayerId == userId && player.IsInPlay
-                    select player).Any();
+                && HasPlayerInPlay(match, userId);
 
             return hasActiveParticipation;
+        }
+
+        private static bool HasPlayerInPlay(MatchRecord match, int userId)
+        {
+            bool hasPlayerInPlay = (from player in match.MatchState.Players
+                where player.PlayerId == userId && player.IsInPlay
+                select player).Any();
+
+            return hasPlayerInPlay;
         }
 
         private bool ExpireGameDeadlinesInLock(MatchRecord matchRecord, DateTime nowUtc)
@@ -413,8 +418,7 @@ namespace TLMG.Services.Sessions
                 DateTime nowUtc = playerExit.EffectiveAtUtc;
                 bool hasChanged = ExpireMatchDeadlinesInLock(matchRecord, nowUtc);
                 PlayerExitStatus exitStatus = RemoveLeavingPlayerInLock(matchRecord, userId, playerExit);
-                bool canLeave = HasExitChangedMatch(exitStatus) || exitStatus == PlayerExitStatus.EliminatedPlayerLeft
-                    || exitStatus == PlayerExitStatus.PlayerAlreadyLeft
+                bool canLeave = HasExitChangedMatch(exitStatus) || IsPlayerAlreadyGone(exitStatus)
                     || exitStatus == PlayerExitStatus.MatchAlreadyFinished;
 
                 if (canLeave)
@@ -548,6 +552,44 @@ namespace TLMG.Services.Sessions
             public MatchChallengeRecord LastChallenge { get; set; }
 
             public int[] BlindSlotOrder { get; set; }
+        }
+
+        private static bool IsSuspendedOrNotPending(PunishmentStatus status)
+        {
+            return status == PunishmentStatus.Suspended || status == PunishmentStatus.NoPunishmentPending;
+        }
+
+        private static bool IsSuspensionAlreadyHandled(PunishmentStatus status)
+        {
+            return status == PunishmentStatus.PunishmentSuspended || status == PunishmentStatus.DeadlineExpired;
+        }
+
+        private static bool IsPlayerInUnfinishedMatch(MatchRecord match, int userId)
+        {
+            return match.MatchState.Phase != RoundPhase.MatchFinished && IsPlayerInPlayWithoutExit(match, userId);
+        }
+
+        private static bool IsPlayerInPlayWithoutExit(MatchRecord match, int userId)
+        {
+            return !match.Disconnections.ContainsKey(userId)
+                && match.MatchState.Players.Any(player => player.PlayerId == userId && player.IsInPlay);
+        }
+
+        private static bool IsRoundRestartedOrMatchFinished(PlayerExitStatus exitStatus)
+        {
+            return exitStatus == PlayerExitStatus.RoundRestarted || exitStatus == PlayerExitStatus.MatchFinished;
+        }
+
+        private static bool IsPunishmentClosed(PlayerExitStatus exitStatus)
+        {
+            return exitStatus == PlayerExitStatus.PunishmentCancelled
+                || exitStatus == PlayerExitStatus.PunishmentResolvedAtRandom;
+        }
+
+        private static bool IsPlayerAlreadyGone(PlayerExitStatus exitStatus)
+        {
+            return exitStatus == PlayerExitStatus.EliminatedPlayerLeft
+                || exitStatus == PlayerExitStatus.PlayerAlreadyLeft;
         }
     }
 }

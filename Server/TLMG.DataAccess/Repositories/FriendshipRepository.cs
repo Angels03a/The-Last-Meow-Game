@@ -90,10 +90,10 @@ namespace TLMG.DataAccess.Repositories
                     IQueryable<Friendship> acceptedFriendships =
                         from friendship in context.Friendship.AsNoTracking()
                         where friendship.state == ValidationRules.AcceptedFriendshipState
-                            && (friendship.id_user_sender == userId
-                                || friendship.id_user_sender == otherUserId)
-                            && (friendship.id_user_receiver == userId
-                                || friendship.id_user_receiver == otherUserId)
+                        where friendship.id_user_sender == userId
+                            || friendship.id_user_sender == otherUserId
+                        where friendship.id_user_receiver == userId
+                            || friendship.id_user_receiver == otherUserId
                         select friendship;
                     bool hasAcceptedFriendship = acceptedFriendships.Any();
 
@@ -270,7 +270,7 @@ namespace TLMG.DataAccess.Repositories
                     IQueryable<FriendshipRow> pendingRows =
                         from row in FriendshipRow.CreateQuery(context)
                         where row.State == ValidationRules.PendingFriendshipState
-                            && (row.SenderUserId == userId || row.ReceiverUserId == userId)
+                        where row.SenderUserId == userId || row.ReceiverUserId == userId
                         orderby row.RequestDate
                         select row;
 
@@ -343,33 +343,6 @@ namespace TLMG.DataAccess.Repositories
             return friendshipWriteResult;
         }
 
-        private static FriendshipWriteResult ResolveFriendRequestFailure(Exception writeFailure, int senderUserId,
-            int receiverUserId)
-        {
-            FriendshipWriteResult friendshipWriteResult = new FriendshipWriteResult
-            {
-                Status = FriendshipWriteStatus.DataFailure
-            };
-
-            if (SqlErrorInspector.TryFindUniquenessErrorNumber(writeFailure, out _))
-            {
-                _log.Warn(string.Format(
-                    "La pareja de jugadores {0} y {1} ya tenía una solicitud de amistad.",
-                    senderUserId,
-                    receiverUserId), writeFailure);
-                friendshipWriteResult.Status = FriendshipWriteStatus.DuplicatePair;
-            }
-            else
-            {
-                _log.Error(string.Format(
-                    "La base de datos falló al guardar la solicitud de amistad del jugador {0} al jugador {1}.",
-                    senderUserId,
-                    receiverUserId), writeFailure);
-            }
-
-            return friendshipWriteResult;
-        }
-
         public FriendshipWriteStatus ReactivateFriendRequest(int friendshipId, int senderUserId, int receiverUserId)
         {
             const string Command = @"UPDATE dbo.Friendship
@@ -424,6 +397,33 @@ namespace TLMG.DataAccess.Repositories
                 string.Format("responder la solicitud de amistad {0}", friendshipId));
 
             return friendshipWriteStatus;
+        }
+
+        private static FriendshipWriteResult ResolveFriendRequestFailure(Exception writeFailure, int senderUserId,
+            int receiverUserId)
+        {
+            FriendshipWriteResult friendshipWriteResult = new FriendshipWriteResult
+            {
+                Status = FriendshipWriteStatus.DataFailure
+            };
+
+            if (SqlErrorInspector.TryFindUniquenessErrorNumber(writeFailure, out _))
+            {
+                _log.Warn(string.Format(
+                    "La pareja de jugadores {0} y {1} ya tenía una solicitud de amistad.",
+                    senderUserId,
+                    receiverUserId), writeFailure);
+                friendshipWriteResult.Status = FriendshipWriteStatus.DuplicatePair;
+            }
+            else
+            {
+                _log.Error(string.Format(
+                    "La base de datos falló al guardar la solicitud de amistad del jugador {0} al jugador {1}.",
+                    senderUserId,
+                    receiverUserId), writeFailure);
+            }
+
+            return friendshipWriteResult;
         }
 
         private sealed class FriendshipRow

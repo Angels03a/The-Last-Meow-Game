@@ -401,10 +401,15 @@ namespace TLMG.Services.Sessions
         {
             RoomInvitationRecord invitation = _roomInvitations.Find(IsMatchingInvitation);
 
+            bool IsSamePair(RoomInvitationRecord pending)
+            {
+                return pending.InviterUserId == inviterSession.UserId
+                    && pending.InviteeUserId == inviteeChannel.UserId;
+            }
+
             bool IsMatchingInvitation(RoomInvitationRecord pending)
             {
-                bool isMatching = pending.InviterUserId == inviterSession.UserId
-                    && pending.InviteeUserId == inviteeChannel.UserId && pending.RoomId == roomId;
+                bool isMatching = IsSamePair(pending) && pending.RoomId == roomId;
 
                 return isMatching;
             }

@@ -89,9 +89,7 @@ namespace TLMG.Services.Accounts
         {
             const int MinimumRank = 1;
             int initialStatisticValue = ValidationRules.InitialStatisticValue;
-            bool hasValidStatistics = profileLookup.TotalPoints >= initialStatisticValue
-                && profileLookup.TotalWins >= initialStatisticValue
-                && profileLookup.TotalGamesPlayed >= profileLookup.TotalWins
+            bool hasValidStatistics = HasValidTotals(profileLookup, initialStatisticValue)
                 && profileLookup.PersonalRank >= MinimumRank;
 
             if (hasValidStatistics)
@@ -193,6 +191,18 @@ namespace TLMG.Services.Accounts
             }
 
             return updateResult;
+        }
+
+        private static bool HasValidTotals(PlayerProfileLookup profileLookup, int initialStatisticValue)
+        {
+            return HasInitialTotals(profileLookup, initialStatisticValue)
+                && profileLookup.TotalGamesPlayed >= profileLookup.TotalWins;
+        }
+
+        private static bool HasInitialTotals(PlayerProfileLookup profileLookup, int initialStatisticValue)
+        {
+            return profileLookup.TotalPoints >= initialStatisticValue
+                && profileLookup.TotalWins >= initialStatisticValue;
         }
     }
 }

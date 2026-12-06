@@ -120,6 +120,8 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.PlaceBet(scenario.UserIds[1], OneCard);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotYourTurn, delivery.ErrorKey);
             Assert.Empty(delivery.ViewDeliveries);
             Assert.Equal(versionBefore, scenario.ReadVersionAs(scenario.UserIds[0]));
@@ -134,7 +136,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.PlaceBet(scenario.UserIds[1], OneCard);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NoCardPlaced, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -145,7 +150,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.PlaceBet(scenario.UserIds[0], OneCard);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.TableEmpty, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Theory]
@@ -158,7 +166,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.PlaceBet(scenario.UserIds[0], betValue);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.BetValueNotValid, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -169,7 +180,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.PlaceBet(scenario.UserIds[1], TwoCards);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.BetValueNotValid, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -179,7 +193,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Withdraw(scenario.UserIds[0]);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NoBetInProgress, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -190,7 +207,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Place(scenario.UserIds[1], MatchCardKind.Safe);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.BetInProgress, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -200,7 +220,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.PlaceBet(scenario.UserIds[0], OneCard);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(MatchErrorKeys.NotSubscribed, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]
@@ -210,7 +233,10 @@ namespace TLMG.Services.Tests
 
             MatchDelivery delivery = scenario.Registry.PlaceBet(MatchPlayScenario.CallerWithToken("invalid"), OneCard);
 
+            Assert.NotNull(delivery);
+            Assert.False(delivery.IsSuccess);
             Assert.Equal(ErrorKeys.Common.InvalidSession, delivery.ErrorKey);
+            Assert.Empty(delivery.ViewDeliveries);
         }
 
         [Fact]

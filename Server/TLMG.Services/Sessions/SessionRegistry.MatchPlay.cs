@@ -424,9 +424,7 @@ namespace TLMG.Services.Sessions
 
         private static bool IsAcceptedResume(PunishmentStatus status)
         {
-            return status == PunishmentStatus.Resumed || status == PunishmentStatus.CardRemoved
-                || status == PunishmentStatus.NoPunishmentPending
-                || status == PunishmentStatus.PunishmentNotSuspended;
+            return IsResumedOrCardRemoved(status) || IsPunishmentNotActive(status);
         }
 
         private bool ResumeMatchSubscriptionInLock(MatchRecord matchRecord, int userId, DateTime nowUtc)
@@ -703,9 +701,9 @@ namespace TLMG.Services.Sessions
             if (matchView.Phase != MatchRoundPhase.MatchFinished)
             {
                 matchView.ReconnectDeadlinesUtc = CreateReconnectDeadlinesInLock(matchRecord);
-                matchView.IsWaitingForInitialLinks = matchRecord.Kitten != null
-                    && !matchRecord.Kitten.IsResolved && matchRecord.AwaitingFirstLink.Count != 0
+                bool hasOnlyInitialLinksPending = matchRecord.AwaitingFirstLink.Count != 0
                     && matchRecord.Disconnections.Count == 0;
+                matchView.IsWaitingForInitialLinks = HasUnresolvedKitten(matchRecord) && hasOnlyInitialLinksPending;
             }
 
             if (matchRecord.Disconnections.Count != 0)
@@ -750,5 +748,21 @@ namespace TLMG.Services.Sessions
         }
 
         private delegate OperationResult MatchAction(MatchRecord matchRecord, int userId, DateTime nowUtc);
+
+        private static bool IsResumedOrCardRemoved(PunishmentStatus status)
+        {
+            return status == PunishmentStatus.Resumed || status == PunishmentStatus.CardRemoved;
+        }
+
+        private static bool IsPunishmentNotActive(PunishmentStatus status)
+        {
+            return status == PunishmentStatus.NoPunishmentPending
+                || status == PunishmentStatus.PunishmentNotSuspended;
+        }
+
+        private static bool HasUnresolvedKitten(MatchRecord matchRecord)
+        {
+            return matchRecord.Kitten != null && !matchRecord.Kitten.IsResolved;
+        }
     }
 }

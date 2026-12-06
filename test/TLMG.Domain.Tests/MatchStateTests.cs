@@ -20,6 +20,7 @@ namespace TLMG.Domain.Tests
         private const int ThreePlayers = 3;
         private const int SixPlayers = 6;
         private const CardKind UndefinedCardKind = (CardKind)99;
+        private const int HandCardsAfterPlacement = 3;
 
         [Theory]
         [InlineData(4, 1, 3)]
@@ -149,7 +150,7 @@ namespace TLMG.Domain.Tests
             CardPlacementStatus status = match.PlaceCard(FirstPlayerId, CardKind.Safe);
 
             Assert.Equal(CardPlacementStatus.Placed, status);
-            Assert.Equal(3, match.Players[0].HandCards.Count);
+            Assert.Equal(HandCardsAfterPlacement, match.Players[0].HandCards.Count);
             Assert.Equal(new[] { CardKind.Safe }, match.Players[0].PileCards);
         }
 
