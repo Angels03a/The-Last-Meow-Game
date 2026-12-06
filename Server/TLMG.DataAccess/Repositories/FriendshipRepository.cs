@@ -68,6 +68,13 @@ namespace TLMG.DataAccess.Repositories
                     "La base de datos falló al consultar los amigos del jugador {0}.", userId), dataException);
                 friendListLookup = new FriendListLookup();
             }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(
+                    string.Format("Entity Framework no pudo leer los amigos del jugador {0}.", userId),
+                    invalidOperationException);
+                friendListLookup = new FriendListLookup();
+            }
 
             return friendListLookup;
         }
@@ -161,6 +168,11 @@ namespace TLMG.DataAccess.Repositories
                 _log.Error("La base de datos falló al buscar a un jugador por nickname.", dataException);
                 friendCandidateLookup.Status = FriendLookupStatus.DataFailure;
             }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error("Entity Framework no pudo leer al jugador buscado por nickname.", invalidOperationException);
+                friendCandidateLookup.Status = FriendLookupStatus.DataFailure;
+            }
 
             return friendCandidateLookup;
         }
@@ -197,6 +209,14 @@ namespace TLMG.DataAccess.Repositories
                     otherUserId), dataException);
                 friendshipRecordLookup = new FriendshipRecordLookup();
             }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(
+                    string.Format("Entity Framework no pudo leer la amistad entre los jugadores {0} y {1}.",
+                        userId, otherUserId),
+                    invalidOperationException);
+                friendshipRecordLookup = new FriendshipRecordLookup();
+            }
 
             return friendshipRecordLookup;
         }
@@ -226,6 +246,13 @@ namespace TLMG.DataAccess.Repositories
             {
                 _log.Error(string.Format(
                     "La base de datos falló al buscar la solicitud de amistad {0}.", friendshipId), dataException);
+                friendshipRecordLookup = new FriendshipRecordLookup();
+            }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(
+                    string.Format("Entity Framework no pudo leer la solicitud de amistad {0}.", friendshipId),
+                    invalidOperationException);
                 friendshipRecordLookup = new FriendshipRecordLookup();
             }
 
@@ -268,6 +295,13 @@ namespace TLMG.DataAccess.Repositories
                     dataException);
                 pendingFriendRequestsLookup = new PendingFriendRequestsLookup();
             }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(
+                    string.Format("Entity Framework no pudo leer las solicitudes pendientes del jugador {0}.", userId),
+                    invalidOperationException);
+                pendingFriendRequestsLookup = new PendingFriendRequestsLookup();
+            }
 
             return pendingFriendRequestsLookup;
         }
@@ -299,25 +333,38 @@ namespace TLMG.DataAccess.Repositories
             }
             catch (SqlException sqlException)
             {
-                _log.Error("Error de conexión al guardar una solicitud de amistad.", sqlException);
+                friendshipWriteResult = ResolveFriendRequestFailure(sqlException, senderUserId, receiverUserId);
             }
             catch (DataException dataException)
             {
-                if (FriendshipWriteCommands.IsDuplicateKeyViolation(dataException))
-                {
-                    _log.Warn(string.Format(
-                        "La pareja de jugadores {0} y {1} ya tenía una solicitud de amistad.",
-                        senderUserId,
-                        receiverUserId), dataException);
-                    friendshipWriteResult.Status = FriendshipWriteStatus.DuplicatePair;
-                }
-                else
-                {
-                    _log.Error(string.Format(
-                        "La base de datos falló al guardar la solicitud de amistad del jugador {0} al jugador {1}.",
-                        senderUserId,
-                        receiverUserId), dataException);
-                }
+                friendshipWriteResult = ResolveFriendRequestFailure(dataException, senderUserId, receiverUserId);
+            }
+
+            return friendshipWriteResult;
+        }
+
+        private static FriendshipWriteResult ResolveFriendRequestFailure(Exception writeFailure, int senderUserId,
+            int receiverUserId)
+        {
+            FriendshipWriteResult friendshipWriteResult = new FriendshipWriteResult
+            {
+                Status = FriendshipWriteStatus.DataFailure
+            };
+
+            if (SqlErrorInspector.TryFindUniquenessErrorNumber(writeFailure, out _))
+            {
+                _log.Warn(string.Format(
+                    "La pareja de jugadores {0} y {1} ya tenía una solicitud de amistad.",
+                    senderUserId,
+                    receiverUserId), writeFailure);
+                friendshipWriteResult.Status = FriendshipWriteStatus.DuplicatePair;
+            }
+            else
+            {
+                _log.Error(string.Format(
+                    "La base de datos falló al guardar la solicitud de amistad del jugador {0} al jugador {1}.",
+                    senderUserId,
+                    receiverUserId), writeFailure);
             }
 
             return friendshipWriteResult;
@@ -497,8 +544,6 @@ namespace TLMG.DataAccess.Repositories
 
         private static class FriendshipWriteCommands
         {
-            private const int UniqueConstraintViolationNumber = 2627;
-            private const int UniqueIndexViolationNumber = 2601;
             private const int StateColumnLength = 30;
             private const int SingleAffectedRow = 1;
 
@@ -563,24 +608,6 @@ namespace TLMG.DataAccess.Repositories
                 }
 
                 return stateText;
-            }
-
-            internal static bool IsDuplicateKeyViolation(DataException dataException)
-            {
-                DataException currentDataException = dataException;
-                SqlException sqlException = null;
-
-                while (currentDataException != null && sqlException == null)
-                {
-                    sqlException = currentDataException.InnerException as SqlException;
-                    currentDataException = currentDataException.InnerException as DataException;
-                }
-
-                bool isDuplicateKey = sqlException != null
-                    && (sqlException.Number == UniqueConstraintViolationNumber
-                        || sqlException.Number == UniqueIndexViolationNumber);
-
-                return isDuplicateKey;
             }
         }
     }

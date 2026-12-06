@@ -2,16 +2,12 @@
 using System.ServiceModel;
 using System.Windows.Threading;
 
-using log4net;
-
 using TLMG.Client.UsersManagerReference;
 
 namespace TLMG.Client.Communication
 {
     internal sealed class LeaderboardConnection : ILeaderboardConnection
     {
-        private static readonly ILog _log = LogManager.GetLogger(typeof(LeaderboardConnection));
-
         private readonly IRegisteredSessionContext _session;
         private readonly Dispatcher _interfaceDispatcher;
         private readonly Action _notifyTransportFailure;
@@ -30,31 +26,19 @@ namespace TLMG.Client.Communication
 
         public bool RequestLeaderboard()
         {
-            bool wasLeaderboardRequestSent = false;
             CloseLeaderboardChannel();
 
-            try
+            void SendRequest()
             {
                 _callback = new LeaderboardCallback(_interfaceDispatcher, NotifyLeaderboardResultReceived);
                 _client = new LeaderboardManagerClient(new InstanceContext(_callback));
                 _client.GetLeaderboard(_session.SessionToken);
-                wasLeaderboardRequestSent = true;
             }
-            catch (FaultException faultException)
+
+            bool wasLeaderboardRequestSent = ConnectionSender.TrySend(SendRequest,
+                "consultar la tabla de posiciones", _notifyTransportFailure);
+            if (!wasLeaderboardRequestSent)
             {
-                _log.Error("El servidor rechazó la consulta de clasificación.", faultException);
-                CloseLeaderboardChannel();
-            }
-            catch (TimeoutException timeoutException)
-            {
-                _log.Error("Se agotó el tiempo al consultar la tabla de posiciones.", timeoutException);
-                _notifyTransportFailure();
-                CloseLeaderboardChannel();
-            }
-            catch (CommunicationException communicationException)
-            {
-                _log.Error("Error de comunicación al consultar la tabla de posiciones.", communicationException);
-                _notifyTransportFailure();
                 CloseLeaderboardChannel();
             }
 

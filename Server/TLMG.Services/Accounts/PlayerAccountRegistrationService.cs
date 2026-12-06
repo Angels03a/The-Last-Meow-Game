@@ -237,18 +237,50 @@ namespace TLMG.Services.Accounts
 
             if (result.IsSuccess)
             {
-                bool wasCreated = _playerRepository.CreatePlayer(
+                PlayerCreationStatus creationStatus = _playerRepository.CreatePlayer(
                     pendingRecord.Nickname, pendingRecord.Email, pendingRecord.PasswordHash);
+                result = ResolveCreationResult(creationStatus, pendingRecord);
+            }
 
-                if (wasCreated)
-                {
-                    _verificationDispatcher.DeletePendingRegistration(pendingRecord.PendingId);
-                }
-                else
-                {
-                    result.IsSuccess = false;
-                    result.ErrorKey = ErrorKeys.CreateAccount.DataModel;
-                }
+            return result;
+        }
+
+        private OperationResult ResolveCreationResult(PlayerCreationStatus creationStatus,
+            PendingRegistrationRecord pendingRecord)
+        {
+            OperationResult result = new OperationResult
+            {
+                IsSuccess = false,
+                ErrorKey = ErrorKeys.CreateAccount.DataModel
+            };
+
+            if (creationStatus == PlayerCreationStatus.Created)
+            {
+                _verificationDispatcher.DeletePendingRegistration(pendingRecord.PendingId);
+                result.IsSuccess = true;
+                result.ErrorKey = string.Empty;
+            }
+            else if (creationStatus == PlayerCreationStatus.DuplicateAccount)
+            {
+                result = ResolveDuplicateAccount(pendingRecord);
+            }
+            else if (creationStatus != PlayerCreationStatus.DataFailure)
+            {
+                _log.Warn("El registro de la cuenta devolvió un estado desconocido.");
+            }
+
+            return result;
+        }
+
+        private OperationResult ResolveDuplicateAccount(PendingRegistrationRecord pendingRecord)
+        {
+            OperationResult result = CheckAccountAvailability(pendingRecord.Email, pendingRecord.Nickname);
+
+            if (result.IsSuccess)
+            {
+                _log.Warn("La restricción de unicidad no coincide con un correo ni con un apodo registrados.");
+                result.IsSuccess = false;
+                result.ErrorKey = ErrorKeys.CreateAccount.DataModel;
             }
 
             return result;

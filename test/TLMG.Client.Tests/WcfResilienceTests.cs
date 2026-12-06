@@ -57,6 +57,27 @@ namespace TLMG.Client.Tests
         }
 
         [Fact]
+        public void TrySend_WhenTheClientRejectsTheOperation_ReturnsFalseWithoutTransportFailure()
+        {
+            UsersManagerClient client = CreateLocalClient();
+            IClientChannel channel = client.InnerChannel;
+            ICommunicationObject failureChannel = CreateLocalClient();
+            try
+            {
+                channel.Open();
+
+                Assert.False(ConnectionSender.TrySend(channel.Open, RequestDescription, failureChannel.Abort));
+                Assert.Equal(CommunicationState.Opened, channel.State);
+                Assert.Equal(CommunicationState.Created, failureChannel.State);
+            }
+            finally
+            {
+                ChannelCloser.Abort(client);
+                ChannelCloser.Abort(failureChannel);
+            }
+        }
+
+        [Fact]
         public void Send_WithOpenedChannel_RestoresOriginalTimeoutAfterCompletionAndFailure()
         {
             UsersManagerClient client = CreateLocalClient();

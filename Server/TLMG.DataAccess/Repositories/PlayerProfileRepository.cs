@@ -1,4 +1,5 @@
-﻿using System.Data;
+﻿using System;
+using System.Data;
 using System.Data.Entity;
 using System.Data.SqlClient;
 using System.Linq;
@@ -15,9 +16,6 @@ namespace TLMG.DataAccess.Repositories
 {
     public class PlayerProfileRepository : IPlayerProfileRepository
     {
-        private const int UniqueIndexViolationNumber = 2601;
-        private const int UniqueConstraintViolationNumber = 2627;
-
         private static readonly ILog _log = LogManager.GetLogger(typeof(PlayerProfileRepository));
 
         public PlayerProfileLookup FindProfileByUserId(int userId)
@@ -59,6 +57,12 @@ namespace TLMG.DataAccess.Repositories
                 _log.Error(string.Format("No se pudieron leer los datos del perfil del jugador {0}.",
                     userId), dataException);
             }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(
+                    string.Format("Entity Framework no pudo leer el perfil del jugador {0}.", userId),
+                    invalidOperationException);
+            }
 
             return profileLookup;
         }
@@ -69,25 +73,26 @@ namespace TLMG.DataAccess.Repositories
 
             try
             {
-                updateStatus = SaveProfileChanges(userId, profileUpdate);
+                using (TLMG_DBEntities context = new TLMG_DBEntities())
+                {
+                    updateStatus = SaveProfileChanges(context, userId, profileUpdate);
+                }
             }
             catch (SqlException sqlException)
             {
-                _log.Error(string.Format("No se pudo guardar el perfil del jugador {0}.", userId), sqlException);
+                updateStatus = ResolveUpdateFailure(userId, sqlException, updateStatus);
             }
             catch (DataException dataException)
             {
-                if (IsDuplicateKeyViolation(dataException))
-                {
-                    _log.Warn(string.Format("El apodo solicitado por el jugador {0} ya está en uso.",
-                        userId), dataException);
-                    updateStatus = PlayerProfileUpdateStatus.NicknameTaken;
-                }
-                else
-                {
-                    _log.Error(string.Format("No se pudieron guardar los datos del perfil del jugador {0}.",
-                        userId), dataException);
-                }
+                updateStatus = ResolveUpdateFailure(userId, dataException, updateStatus);
+            }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(
+                    string.Format("Entity Framework no pudo guardar el perfil del jugador {0}; "
+                        + "la escritura no está confirmada.",
+                        userId),
+                    invalidOperationException);
             }
 
             return updateStatus;
@@ -165,50 +170,48 @@ namespace TLMG.DataAccess.Repositories
             return hasStatistics;
         }
 
-        private static PlayerProfileUpdateStatus SaveProfileChanges(int userId, PlayerProfileUpdate profileUpdate)
+        private static PlayerProfileUpdateStatus SaveProfileChanges(TLMG_DBEntities context, int userId,
+            PlayerProfileUpdate profileUpdate)
         {
             PlayerProfileUpdateStatus updateStatus = PlayerProfileUpdateStatus.PlayerNotFound;
+            User existingUser = (from user in context.User
+                                 where user.id_user == userId
+                                 select user).FirstOrDefault();
 
-            using (TLMG_DBEntities context = new TLMG_DBEntities())
+            if (existingUser != null)
             {
-                User existingUser = (from user in context.User
-                                     where user.id_user == userId
-                                     select user).FirstOrDefault();
-
-                if (existingUser != null)
-                {
-                    existingUser.nickname = profileUpdate.Nickname;
-                    existingUser.profile_image = profileUpdate.AvatarKey;
-                    context.SaveChanges();
-                    updateStatus = PlayerProfileUpdateStatus.Updated;
-                }
+                existingUser.nickname = profileUpdate.Nickname;
+                existingUser.profile_image = profileUpdate.AvatarKey;
+                context.SaveChanges();
+                updateStatus = PlayerProfileUpdateStatus.Updated;
             }
 
             return updateStatus;
         }
 
-        private static bool IsDuplicateKeyViolation(DataException dataException)
+        private static PlayerProfileUpdateStatus ResolveUpdateFailure(int userId, Exception updateFailure,
+            PlayerProfileUpdateStatus confirmedStatus)
         {
-            DataException currentDataException = dataException;
-            SqlException sqlException = null;
+            PlayerProfileUpdateStatus updateStatus = PlayerProfileUpdateStatus.DataFailure;
 
-            while (currentDataException != null && sqlException == null)
+            if (confirmedStatus != PlayerProfileUpdateStatus.DataFailure)
             {
-                sqlException = currentDataException.InnerException as SqlException;
-                currentDataException = currentDataException.InnerException as DataException;
+                _log.Error(string.Format("El perfil del jugador {0} quedó en estado {1}, pero falló la liberación "
+                    + "del contexto de datos.", userId, confirmedStatus), updateFailure);
+                updateStatus = confirmedStatus;
+            }
+            else if (SqlErrorInspector.TryFindUniquenessErrorNumber(updateFailure, out int errorNumber))
+            {
+                _log.WarnFormat("El apodo solicitado por el jugador {0} ya está en uso: {1}", userId,
+                    SqlErrorInspector.DescribeUniquenessViolation(updateFailure, errorNumber));
+                updateStatus = PlayerProfileUpdateStatus.NicknameTaken;
+            }
+            else
+            {
+                _log.Error(string.Format("No se pudo guardar el perfil del jugador {0}.", userId), updateFailure);
             }
 
-            bool isDuplicateKey = sqlException != null && IsUniqueViolationNumber(sqlException.Number);
-
-            return isDuplicateKey;
-        }
-
-        private static bool IsUniqueViolationNumber(int errorNumber)
-        {
-            bool isUniqueViolation = errorNumber == UniqueIndexViolationNumber
-                || errorNumber == UniqueConstraintViolationNumber;
-
-            return isUniqueViolation;
+            return updateStatus;
         }
 
         private static PlayerProfileLookup CreateEmptyLookup(PlayerProfileLookupStatus status)

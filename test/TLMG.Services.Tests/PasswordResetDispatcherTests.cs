@@ -97,6 +97,25 @@ namespace TLMG.Services.Tests
         }
 
         [Fact]
+        public void SendResetCode_WithoutEmailService_ReturnsFalseAfterSavingTheCode()
+        {
+            PasswordResetDispatcher dispatcher = CreateDispatcher();
+            _players.Credentials = new PlayerCredentials
+            {
+                Status = CredentialsLookupStatus.Found,
+                UserId = PlayerUserId
+            };
+
+            bool wasHandled = dispatcher.SendResetCode(Email, CultureCode);
+
+            Assert.False(wasHandled);
+            Assert.Equal(Email, Assert.Single(_players.LookedUpEmails));
+            VerificationCodeRecord savedCode = Assert.Single(_codes.SavedCodes);
+            Assert.Equal(PlayerUserId, savedCode.UserId);
+            Assert.Equal(VerificationCodeType.PasswordReset, savedCode.Type);
+        }
+
+        [Fact]
         public void ValidateResetCode_WhenTheAccountDoesNotExist_ReportsNoActiveCodeWithoutValidating()
         {
             PasswordResetDispatcher dispatcher = CreateDispatcher();

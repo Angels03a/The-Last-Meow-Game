@@ -124,6 +124,7 @@
     <Compile Include="Repositories\PendingFriendRequest.cs" />
     <Compile Include="Repositories\PendingFriendRequestsLookup.cs" />
     <Compile Include="Repositories\PendingRegistrationRecord.cs" />
+    <Compile Include="Repositories\PlayerCreationStatus.cs" />
     <Compile Include="Repositories\PlayerCredentials.cs" />
     <Compile Include="Repositories\PlayerExistenceLookupStatus.cs" />
     <Compile Include="Repositories\PlayerProfileLookup.cs" />

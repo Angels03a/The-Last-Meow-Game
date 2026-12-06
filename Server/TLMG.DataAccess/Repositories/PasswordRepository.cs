@@ -55,6 +55,13 @@ namespace TLMG.DataAccess.Repositories
                     dataException);
                 hashLookup.Status = CredentialsLookupStatus.DataFailure;
             }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(
+                    string.Format("Entity Framework no pudo leer la contraseña del jugador {0}.", userId),
+                    invalidOperationException);
+                hashLookup.Status = CredentialsLookupStatus.DataFailure;
+            }
 
             return hashLookup;
         }
@@ -92,6 +99,14 @@ namespace TLMG.DataAccess.Repositories
                     string.Format("La base de datos falló al cambiar la contraseña del jugador {0}.", userId),
                     dataException);
             }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(
+                    string.Format("No se pudo leer el resultado del cambio de contraseña del jugador {0}; "
+                        + "la escritura no está confirmada.",
+                        userId),
+                    invalidOperationException);
+            }
 
             return changeStatus;
         }
@@ -128,6 +143,12 @@ namespace TLMG.DataAccess.Repositories
             catch (DataException dataException)
             {
                 _log.Error("La base de datos falló al restablecer una contraseña con código.", dataException);
+            }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(
+                    "No se pudo leer el resultado del restablecimiento de contraseña; la escritura no está confirmada.",
+                    invalidOperationException);
             }
 
             return resetStatus;

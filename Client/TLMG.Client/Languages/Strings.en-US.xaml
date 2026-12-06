@@ -196,7 +196,8 @@
     <sys:String x:Key="HowToPlay_ExtraLifeDescription">your first Fatal Meow Cat doesn't fail the challenge — the reveal continues; you only fail on the second.</sys:String>
     <sys:String x:Key="CreateAccount_DuplicateDataError">An account with this email address or username already exists.</sys:String>
     <sys:String x:Key="CreateAccount_NetworkError">Network error. Please try again later.</sys:String>
-    <sys:String x:Key="CreateAccount_DataModelError">Error: the data model is not available.</sys:String>
+    <sys:String x:Key="CreateAccount_DataModelError">The registration could not be completed right now.
+        Please try again later.</sys:String>
     <sys:String x:Key="HowToPlay_CardCount4">• 4 Cards: 1 ☠️, 3 🐱</sys:String>
     <sys:String x:Key="HowToPlay_CardCount6">• 6 Cards: 1 ☠️, 5 🐱</sys:String>
     <sys:String x:Key="HowToPlay_CardCount8">• 8 Cards: 2 ☠️, 6 🐱</sys:String>
@@ -456,7 +457,8 @@
     <sys:String x:Key="Profile_NicknameTakenError">This nickname is already in use</sys:String>
     <sys:String x:Key="Profile_AvatarNotValidError">The selected avatar is not valid.</sys:String>
     <sys:String x:Key="Profile_NetworkError">Network error. Please try again later.</sys:String>
-    <sys:String x:Key="Profile_DataModelError">The profile could not be updated. Please try again later.</sys:String>
+    <sys:String x:Key="Profile_DataModelError">The profile operation could not be completed right now.
+        Please try again later.</sys:String>
     <sys:String x:Key="ChangePassword_IncompleteFieldsError">Please make sure all required fields are filled</sys:String>
     <sys:String x:Key="ChangePassword_PolicyError">Your new password must be at least 12 characters long and include at least one lowercase letter, one uppercase letter, one number, and one symbol</sys:String>
     <sys:String x:Key="ChangePassword_MismatchError">Passwords do not match</sys:String>

@@ -72,29 +72,43 @@ namespace TLMG.DataAccess.Repositories
             return playerExistenceLookupStatus;
         }
 
-        public bool CreatePlayer(string nickname, string email, string passwordHash)
+        public PlayerCreationStatus CreatePlayer(string nickname, string email, string passwordHash)
         {
-            bool wasPlayerCreated = false;
+            PlayerCreationStatus creationStatus = PlayerCreationStatus.DataFailure;
+            User newUser = new User
+            {
+                email = email,
+                nickname = nickname,
+                password_hash = passwordHash,
+                state = ValidationRules.ActiveUserState,
+                profile_image = ValidationRules.DefaultProfileImage,
+                last_time = DateTime.UtcNow
+            };
 
             try
             {
-                InsertPlayerWithInitialStatistics(nickname, email, passwordHash);
-                wasPlayerCreated = true;
+                using (TLMG_DBEntities context = new TLMG_DBEntities())
+                using (DbContextTransaction insertPlayerTransaction = context.Database.BeginTransaction())
+                {
+                    InsertPlayerWithInitialStatistics(context, newUser);
+                    insertPlayerTransaction.Commit();
+                    creationStatus = PlayerCreationStatus.Created;
+                }
             }
             catch (SqlException sqlException)
             {
-                _log.Error(
-                    "Falló la conexión al registrar la cuenta.",
-                    sqlException);
+                creationStatus = ResolveCreationFailure(sqlException, creationStatus);
             }
             catch (DataException dataException)
             {
-                _log.Error(
-                    "Falló la operación de registro de la cuenta.",
-                    dataException);
+                creationStatus = ResolveCreationFailure(dataException, creationStatus);
+            }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                creationStatus = ResolveCreationFailure(invalidOperationException, creationStatus);
             }
 
-            return wasPlayerCreated;
+            return creationStatus;
         }
 
         public PlayerCredentials FindCredentialsByEmail(string email)
@@ -136,6 +150,11 @@ namespace TLMG.DataAccess.Repositories
                     dataException);
                 playerCredentials = new PlayerCredentials { Status = CredentialsLookupStatus.DataFailure };
             }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error("Entity Framework no pudo leer las credenciales.", invalidOperationException);
+                playerCredentials = new PlayerCredentials { Status = CredentialsLookupStatus.DataFailure };
+            }
 
             return playerCredentials;
         }
@@ -171,6 +190,14 @@ namespace TLMG.DataAccess.Repositories
                 _log.Error(
                     string.Format("Falló la actualización de la hora de acceso del jugador {0}.", userId),
                     dataException);
+            }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(
+                    string.Format("Entity Framework no pudo actualizar la hora de acceso del jugador {0}; "
+                        + "la escritura no está confirmada.",
+                        userId),
+                    invalidOperationException);
             }
 
             return wasLastLogInTimeUpdated;
@@ -226,6 +253,10 @@ namespace TLMG.DataAccess.Repositories
             {
                 _log.Error("No se pudieron leer los datos de clasificación.", dataException);
             }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error("Entity Framework no pudo leer la clasificación.", invalidOperationException);
+            }
 
             return leaderboardLookup;
         }
@@ -245,6 +276,30 @@ namespace TLMG.DataAccess.Repositories
             }
         }
 
+        private static PlayerCreationStatus ResolveCreationFailure(Exception creationFailure,
+            PlayerCreationStatus confirmedStatus)
+        {
+            PlayerCreationStatus creationStatus = PlayerCreationStatus.DataFailure;
+
+            if (confirmedStatus == PlayerCreationStatus.Created)
+            {
+                _log.Error("La cuenta se confirmó, pero falló la liberación del contexto de datos.", creationFailure);
+                creationStatus = confirmedStatus;
+            }
+            else if (SqlErrorInspector.TryFindUniquenessErrorNumber(creationFailure, out int errorNumber))
+            {
+                _log.WarnFormat("Una restricción de unicidad rechazó el registro de la cuenta: {0}",
+                    SqlErrorInspector.DescribeUniquenessViolation(creationFailure, errorNumber));
+                creationStatus = PlayerCreationStatus.DuplicateAccount;
+            }
+            else
+            {
+                _log.Error("Falló el registro de la cuenta.", creationFailure);
+            }
+
+            return creationStatus;
+        }
+
         private static PlayerExistenceLookupStatus ConvertToExistenceStatus(bool hasMatchingPlayer)
         {
             PlayerExistenceLookupStatus playerExistenceLookupStatus = PlayerExistenceLookupStatus.NotFound;
@@ -257,38 +312,22 @@ namespace TLMG.DataAccess.Repositories
             return playerExistenceLookupStatus;
         }
 
-        private static void InsertPlayerWithInitialStatistics(string nickname, string email, string passwordHash)
+        private static void InsertPlayerWithInitialStatistics(TLMG_DBEntities context, User newUser)
         {
-            using (TLMG_DBEntities context = new TLMG_DBEntities())
-            using (DbContextTransaction insertPlayerTransaction = context.Database.BeginTransaction())
+            context.User.Add(newUser);
+            context.SaveChanges();
+
+            Player newPlayer = new Player
             {
-                User newUser = new User
-                {
-                    email = email,
-                    nickname = nickname,
-                    password_hash = passwordHash,
-                    state = ValidationRules.ActiveUserState,
-                    profile_image = ValidationRules.DefaultProfileImage,
-                    last_time = DateTime.UtcNow
-                };
+                id_user = newUser.id_user,
+                total_points = ValidationRules.InitialStatisticValue,
+                total_wins = ValidationRules.InitialStatisticValue,
+                total_games_played = ValidationRules.InitialStatisticValue,
+                points_reached_at_utc = DateTime.UtcNow
+            };
 
-                context.User.Add(newUser);
-                context.SaveChanges();
-
-                Player newPlayer = new Player
-                {
-                    id_user = newUser.id_user,
-                    total_points = ValidationRules.InitialStatisticValue,
-                    total_wins = ValidationRules.InitialStatisticValue,
-                    total_games_played = ValidationRules.InitialStatisticValue,
-                    points_reached_at_utc = DateTime.UtcNow
-                };
-
-                context.Player.Add(newPlayer);
-                context.SaveChanges();
-
-                insertPlayerTransaction.Commit();
-            }
+            context.Player.Add(newPlayer);
+            context.SaveChanges();
         }
     }
 }

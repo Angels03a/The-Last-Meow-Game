@@ -24,8 +24,11 @@ namespace TLMG.Domain.Repositories
         /// <param name="nickname">Account nickname.</param>
         /// <param name="email">Lowercase account email address.</param>
         /// <param name="passwordHash">Password hash.</param>
-        /// <returns>True when the account is saved and false when persistence fails.</returns>
-        bool CreatePlayer(string nickname, string email, string passwordHash);
+        /// <returns>
+        /// Created when the account is committed, DuplicateAccount when a unique constraint rejects it,
+        /// or DataFailure when the write fails or cannot be confirmed.
+        /// </returns>
+        PlayerCreationStatus CreatePlayer(string nickname, string email, string passwordHash);
 
         /// <summary>Looks up credentials for the supplied account email address.</summary>
         /// <param name="email">Lowercase email address to look up.</param>

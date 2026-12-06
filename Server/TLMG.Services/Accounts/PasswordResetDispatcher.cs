@@ -80,7 +80,13 @@ namespace TLMG.Services.Accounts
             bool wasDispatched = false;
             string plainCode = _codeGeneratorUtility.GenerateSixDigitCode();
 
-            if (_verificationCodeStore.SavePasswordResetCode(userId, plainCode))
+            bool wasCodeSaved = _verificationCodeStore.SavePasswordResetCode(userId, plainCode);
+
+            if (wasCodeSaved && _emailUtility == null)
+            {
+                _log.ErrorFormat("No hay servicio de correo para enviar el código del jugador {0}.", userId);
+            }
+            else if (wasCodeSaved)
             {
                 string subject = EmailTemplates.GetPasswordResetSubject(cultureCode);
                 string body = EmailTemplates.GetPasswordResetBody(plainCode, cultureCode);

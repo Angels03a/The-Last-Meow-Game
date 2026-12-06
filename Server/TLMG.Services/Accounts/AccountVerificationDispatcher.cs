@@ -44,7 +44,11 @@ namespace TLMG.Services.Accounts
 
             bool wasCodeSaved = _verificationCodeStore.SaveRegistrationCode(pendingId, plainCode);
 
-            if (wasCodeSaved)
+            if (wasCodeSaved && _emailUtility == null)
+            {
+                _log.ErrorFormat("No hay servicio de correo para enviar el código del pendiente {0}.", pendingId);
+            }
+            else if (wasCodeSaved)
             {
                 string subject = EmailTemplates.GetAccountVerificationSubject(cultureCode);
                 string body = EmailTemplates.GetAccountVerificationBody(plainCode, cultureCode);

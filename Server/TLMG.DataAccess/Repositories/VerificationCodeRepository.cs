@@ -85,6 +85,12 @@ namespace TLMG.DataAccess.Repositories
             {
                 _log.Error("La base de datos falló al guardar el registro pendiente.", dataException);
             }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(
+                    "No se pudo leer el resultado del registro pendiente; la escritura no está confirmada.",
+                    invalidOperationException);
+            }
 
             return pendingId;
         }
@@ -121,6 +127,10 @@ namespace TLMG.DataAccess.Repositories
             catch (DataException dataException)
             {
                 _log.Error("La base de datos falló al consultar el registro pendiente.", dataException);
+            }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error("Entity Framework no pudo leer el registro pendiente.", invalidOperationException);
             }
 
             return pendingRegistrationLookupStatus;
@@ -201,6 +211,12 @@ namespace TLMG.DataAccess.Repositories
                 {
                     _log.Error("La base de datos falló al ejecutar dbo.CreateVerificationCode.", dataException);
                 }
+                catch (InvalidOperationException invalidOperationException)
+                {
+                    _log.Error(
+                        "No se pudo leer el resultado de dbo.CreateVerificationCode; la escritura no está confirmada.",
+                        invalidOperationException);
+                }
             }
 
             return wasCodeSaved;
@@ -271,6 +287,13 @@ namespace TLMG.DataAccess.Repositories
                 catch (DataException dataException)
                 {
                     _log.Error("La base de datos falló al ejecutar dbo.ValidateVerificationCode.", dataException);
+                }
+                catch (InvalidOperationException invalidOperationException)
+                {
+                    _log.Error(
+                        "No se pudo leer el resultado de dbo.ValidateVerificationCode; "
+                        + "la escritura no está confirmada.",
+                        invalidOperationException);
                 }
             }
 

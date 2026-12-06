@@ -7,112 +7,195 @@ using System.Xml.Linq;
 
 using log4net;
 
+using TLMG.Domain.Validators;
+
 namespace TLMG.Services.Utilities
 {
     public class EmailUtility
     {
+        private const string ConfigurationFileName = "EmailConfig.xml";
+        private const string SenderDisplayName = "The Last Meow";
+        private const int MinimumSmtpPort = 1;
+        private const int NotFoundIndex = -1;
+        private const string NoInnerExceptionDescription = "ninguna";
+        private const string SmtpDiagnosticFormat = "Código SMTP: {0}. Tipo: {1}. Excepción interna: {2}.{3}{4}";
+
+        private static readonly char[] _lineBreakCharacters = { '\r', '\n' };
         private static readonly ILog _log = LogManager.GetLogger(typeof(EmailUtility));
 
-        private readonly string _smtpServer;
-        private readonly int _port;
-        private readonly string _senderEmail;
-        private readonly string _appPassword;
+        private readonly SmtpSettings _settings;
 
         public EmailUtility()
         {
-            const string ConfigurationFileName = "EmailConfig.xml";
-            const string SmtpServerNodeName = "SmtpServer";
-            const string SmtpPortNodeName = "SmtpPort";
-            const string SenderEmailNodeName = "SenderEmail";
-            const string AppPasswordNodeName = "AppPassword";
-
             string configurationPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ConfigurationFileName);
 
             try
             {
                 XDocument configurationDocument = XDocument.Load(configurationPath);
-                XElement rootElement = configurationDocument.Root;
-
-                if (rootElement != null)
-                {
-                    XElement smtpServerElement = rootElement.Element(SmtpServerNodeName);
-                    XElement smtpPortElement = rootElement.Element(SmtpPortNodeName);
-                    XElement senderEmailElement = rootElement.Element(SenderEmailNodeName);
-                    XElement appPasswordElement = rootElement.Element(AppPasswordNodeName);
-
-                    bool hasSmtpEndpoint = smtpServerElement != null && smtpPortElement != null;
-                    bool hasSenderCredentials = senderEmailElement != null && appPasswordElement != null;
-
-                    if (hasSmtpEndpoint && hasSenderCredentials)
-                    {
-                        _smtpServer = smtpServerElement.Value;
-                        _port = int.Parse(smtpPortElement.Value);
-                        _senderEmail = senderEmailElement.Value;
-                        _appPassword = appPasswordElement.Value;
-                    }
-                    else
-                    {
-                        _log.Error($"Faltan elementos XML obligatorios en {ConfigurationFileName}.");
-                    }
-                }
+                _settings = ReadSettings(configurationDocument.Root);
             }
-            catch (FileNotFoundException fileNotFoundException)
+            catch (IOException ioException)
             {
-                _log.Error(
-                    $"No se encontró el archivo de configuración en {configurationPath}.", fileNotFoundException);
+                _log.Error($"No se pudo leer el archivo de configuración {ConfigurationFileName}.", ioException);
             }
-            catch (DirectoryNotFoundException directoryNotFoundException)
+            catch (UnauthorizedAccessException unauthorizedAccessException)
             {
-                _log.Error($"No se encontró el directorio de configuración de {configurationPath}.",
-                    directoryNotFoundException);
+                _log.Error($"Se denegó la lectura del archivo de configuración {ConfigurationFileName}.",
+                    unauthorizedAccessException);
             }
             catch (XmlException xmlException)
             {
-                _log.Error($"El archivo {configurationPath} contiene XML mal formado.", xmlException);
+                _log.Error($"El archivo {ConfigurationFileName} contiene XML mal formado.", xmlException);
             }
             catch (FormatException formatException)
             {
-                _log.Error($"El valor de SmtpPort en {ConfigurationFileName} debe ser un entero.", formatException);
+                _log.Error($"System.Net.Mail rechazó el valor de SenderEmail en {ConfigurationFileName}.",
+                    formatException);
             }
         }
 
         public bool SendEmail(string recipientEmail, string subject, string body)
         {
-            const string SenderDisplayName = "The Last Meow";
             bool isOperationSendEmailSuccessful = false;
+
+            if (_settings == null)
+            {
+                _log.Error($"No se envió el correo porque {ConfigurationFileName} no tiene una configuración válida.");
+            }
+            else if (!AccountFieldValidator.IsEmailValid(recipientEmail) || !IsValidSubject(subject) || body == null)
+            {
+                _log.Error("No se envió el correo porque el destinatario, el asunto o el cuerpo no son válidos.");
+            }
+            else
+            {
+                isOperationSendEmailSuccessful = TrySendEmail(recipientEmail, subject, body);
+            }
+
+            return isOperationSendEmailSuccessful;
+        }
+
+        internal static SmtpSettings ReadSettings(XElement rootElement)
+        {
+            SmtpSettings settings = null;
+            string smtpServer = ReadValue(rootElement, "SmtpServer");
+            string senderEmail = ReadValue(rootElement, "SenderEmail");
+            string appPassword = ReadValue(rootElement, "AppPassword");
+            bool hasRequiredValues = !string.IsNullOrWhiteSpace(smtpServer)
+                && AccountFieldValidator.IsEmailValid(senderEmail) && !string.IsNullOrEmpty(appPassword);
+            bool hasValidPort = int.TryParse(ReadValue(rootElement, "SmtpPort"), out int port)
+                && port >= MinimumSmtpPort && port <= IPEndPoint.MaxPort;
+
+            if (hasRequiredValues && hasValidPort)
+            {
+                MailAddress sender = new MailAddress(senderEmail, SenderDisplayName);
+                settings = new SmtpSettings(smtpServer, port, sender, appPassword);
+            }
+            else
+            {
+                _log.Error($"Faltan elementos obligatorios o tienen valores inválidos en {ConfigurationFileName}.");
+            }
+
+            return settings;
+        }
+
+        private static string ReadValue(XElement rootElement, string elementName)
+        {
+            string value = null;
+            XElement element = null;
+
+            if (rootElement != null)
+            {
+                element = rootElement.Element(elementName);
+            }
+
+            if (element != null)
+            {
+                value = element.Value;
+            }
+
+            return value;
+        }
+
+        private static bool IsValidSubject(string subject)
+        {
+            bool isValidSubject = subject != null && subject.IndexOfAny(_lineBreakCharacters) == NotFoundIndex;
+
+            return isValidSubject;
+        }
+
+        private bool TrySendEmail(string recipientEmail, string subject, string body)
+        {
+            bool wasSent = false;
 
             try
             {
-                using (MailMessage mailMessage = new MailMessage())
+                using (MailMessage mailMessage = new MailMessage(_settings.Sender, new MailAddress(recipientEmail)))
                 {
-                    mailMessage.From = new MailAddress(_senderEmail, SenderDisplayName);
-                    mailMessage.To.Add(recipientEmail);
                     mailMessage.Subject = subject;
                     mailMessage.Body = body;
                     mailMessage.IsBodyHtml = true;
 
-                    using (SmtpClient smtpClient = new SmtpClient(_smtpServer, _port))
+                    using (SmtpClient smtpClient = new SmtpClient(_settings.Server, _settings.Port))
                     {
-                        smtpClient.Credentials = new NetworkCredential(_senderEmail, _appPassword);
+                        smtpClient.Credentials = new NetworkCredential(_settings.Sender.Address,
+                            _settings.AppPassword);
                         smtpClient.EnableSsl = true;
                         smtpClient.Send(mailMessage);
+                        wasSent = true;
                     }
                 }
-
-                isOperationSendEmailSuccessful = true;
+            }
+            catch (FormatException formatException)
+            {
+                _log.Error("System.Net.Mail rechazó el formato del destinatario.", formatException);
             }
             catch (SmtpFailedRecipientException smtpFailedRecipientException)
             {
-                _log.ErrorFormat("El servidor SMTP rechazó al destinatario. Código SMTP: {0}.",
-                    (int)smtpFailedRecipientException.StatusCode);
+                _log.ErrorFormat("El servidor SMTP rechazó al destinatario. Envío confirmado: {0}. {1}", wasSent,
+                    DescribeSmtpFailure(smtpFailedRecipientException));
             }
             catch (SmtpException smtpException)
             {
-                _log.ErrorFormat("Falló la comunicación o autenticación con el servidor SMTP. Código SMTP: {0}.",
-                    (int)smtpException.StatusCode);
+                _log.ErrorFormat("Falló la comunicación, autenticación o cierre con el servidor SMTP. "
+                    + "Envío confirmado: {0}. {1}", wasSent, DescribeSmtpFailure(smtpException));
             }
 
-            return isOperationSendEmailSuccessful;
+            return wasSent;
+        }
+
+        internal static string DescribeSmtpFailure(SmtpException smtpException)
+        {
+            string innerExceptionDescription = NoInnerExceptionDescription;
+
+            if (smtpException.InnerException != null)
+            {
+                innerExceptionDescription = smtpException.InnerException.GetType().FullName;
+            }
+
+            string description = string.Format(SmtpDiagnosticFormat, (int)smtpException.StatusCode,
+                smtpException.GetType().FullName, innerExceptionDescription, Environment.NewLine,
+                smtpException.StackTrace);
+
+            return description;
+        }
+
+        internal sealed class SmtpSettings
+        {
+            internal SmtpSettings(string server, int port, MailAddress sender, string appPassword)
+            {
+                Server = server;
+                Port = port;
+                Sender = sender;
+                AppPassword = appPassword;
+            }
+
+            internal string Server { get; }
+
+            internal int Port { get; }
+
+            internal MailAddress Sender { get; }
+
+            internal string AppPassword { get; }
         }
     }
 }

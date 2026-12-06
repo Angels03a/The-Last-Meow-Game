@@ -1,4 +1,5 @@
-﻿using System.Data;
+﻿using System;
+using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
 
@@ -66,6 +67,12 @@ namespace TLMG.DataAccess.Repositories
                     string.Format("La base de datos falló al consultar los bloqueos del jugador {0}.", userId),
                     dataException);
             }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(
+                    string.Format("Entity Framework no pudo leer los bloqueos del jugador {0}.", userId),
+                    invalidOperationException);
+            }
 
             return blockListLookup;
         }
@@ -101,6 +108,14 @@ namespace TLMG.DataAccess.Repositories
                 _log.Error(
                     string.Format("La base de datos falló al modificar el bloqueo del jugador {0} al jugador {1}.",
                         blockerUserId, blockedUserId), dataException);
+            }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(
+                    string.Format("No se pudo leer el resultado del bloqueo del jugador {0} al jugador {1}; "
+                        + "la escritura no está confirmada.",
+                        blockerUserId, blockedUserId),
+                    invalidOperationException);
             }
 
             return status;

@@ -11,7 +11,11 @@ namespace TLMG.Services.Tests
 
         internal PlayerExistenceLookupStatus NicknameStatus { get; set; }
 
-        internal bool IsSaveSuccessful { get; set; } = true;
+        internal PlayerCreationStatus CreationStatus { get; set; } = PlayerCreationStatus.Created;
+
+        internal PlayerExistenceLookupStatus? EmailStatusAfterCreation { get; set; }
+
+        internal PlayerExistenceLookupStatus? NicknameStatusAfterCreation { get; set; }
 
         internal bool IsUpdateSuccessful { get; set; } = true;
 
@@ -52,11 +56,19 @@ namespace TLMG.Services.Tests
             return NicknameStatus;
         }
 
-        public bool CreatePlayer(string nickname, string email, string passwordHash)
+        public PlayerCreationStatus CreatePlayer(string nickname, string email, string passwordHash)
         {
             CreatedPlayers.Add(new CreatedPlayerRecord(nickname, email, passwordHash));
+            if (EmailStatusAfterCreation.HasValue)
+            {
+                EmailStatus = EmailStatusAfterCreation.Value;
+            }
+            if (NicknameStatusAfterCreation.HasValue)
+            {
+                NicknameStatus = NicknameStatusAfterCreation.Value;
+            }
 
-            return IsSaveSuccessful;
+            return CreationStatus;
         }
 
         public PlayerCredentials FindCredentialsByEmail(string email)

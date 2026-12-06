@@ -55,6 +55,12 @@ namespace TLMG.DataAccess.Repositories
                 {
                     _log.Error("No se pudo guardar el resultado de la votación de expulsión.", dataException);
                 }
+                catch (InvalidOperationException invalidOperationException)
+                {
+                    _log.Error(
+                        "No se pudo leer el resultado de la votación de expulsión; la escritura no está confirmada.",
+                        invalidOperationException);
+                }
             }
 
             return status;

@@ -20,6 +20,14 @@ namespace TLMG.DataAccess.Repositories
         private const string InProgressGameState = "GAME_IN_PROGRESS";
         private const string AbandonedGameState = "GAME_ABANDONED";
         private const string FinishedGameState = "GAME_FINISHED";
+        private const string RegistrationFailureFormat =
+            "Falló el registro de la partida {0}; resultado devuelto: {1}.";
+        private const string CancellationFailureFormat =
+            "Falló la cancelación de la partida {0}; resultado devuelto: {1}.";
+        private const string RecoveryFailureFormat =
+            "Falló la reconciliación de partidas interrumpidas; resultado devuelto: {0}.";
+        private const string FinalizationFailureFormat =
+            "Falló la finalización de la partida {0}; resultado devuelto: {1}.";
 
         private static readonly ILog _log = LogManager.GetLogger(typeof(GameHistoryRepository));
 
@@ -38,25 +46,35 @@ namespace TLMG.DataAccess.Repositories
             {
                 try
                 {
-                    gameRegistrationResult = RegisterMatchInTransaction(gameRegistration, gameModeText);
+                    using (TLMG_DBEntities context = new TLMG_DBEntities())
+                    using (DbContextTransaction transaction =
+                        context.Database.BeginTransaction(IsolationLevel.Serializable))
+                    {
+                        GameRegistrationResult resolvedRegistration =
+                            ResolveRegistration(context, gameRegistration, gameModeText);
+
+                        if (IsConfirmableRegistration(resolvedRegistration.GameRegistrationStatus))
+                        {
+                            transaction.Commit();
+                        }
+
+                        gameRegistrationResult = resolvedRegistration;
+                    }
                 }
                 catch (SqlException sqlException)
                 {
-                    gameRegistrationResult = new GameRegistrationResult
-                    {
-                        GameRegistrationStatus = GameRegistrationStatus.DataFailure,
-                        GameId = NoGameId
-                    };
-                    _log.Error("Falló el registro de la partida.", sqlException);
+                    _log.Error(string.Format(RegistrationFailureFormat, gameRegistration.MatchId,
+                        gameRegistrationResult.GameRegistrationStatus), sqlException);
                 }
                 catch (DataException dataException)
                 {
-                    gameRegistrationResult = new GameRegistrationResult
-                    {
-                        GameRegistrationStatus = GameRegistrationStatus.DataFailure,
-                        GameId = NoGameId
-                    };
-                    _log.Error("Falló el registro de la partida.", dataException);
+                    _log.Error(string.Format(RegistrationFailureFormat, gameRegistration.MatchId,
+                        gameRegistrationResult.GameRegistrationStatus), dataException);
+                }
+                catch (InvalidOperationException invalidOperationException)
+                {
+                    _log.Error(string.Format(RegistrationFailureFormat, gameRegistration.MatchId,
+                        gameRegistrationResult.GameRegistrationStatus), invalidOperationException);
                 }
             }
             else
@@ -104,13 +122,18 @@ namespace TLMG.DataAccess.Repositories
                 }
                 catch (SqlException sqlException)
                 {
-                    wasMatchCancellationReconciled = false;
-                    _log.Error("Falló la cancelación de la partida.", sqlException);
+                    _log.Error(string.Format(CancellationFailureFormat, matchId, wasMatchCancellationReconciled),
+                        sqlException);
                 }
                 catch (DataException dataException)
                 {
-                    wasMatchCancellationReconciled = false;
-                    _log.Error("Falló la cancelación de la partida.", dataException);
+                    _log.Error(string.Format(CancellationFailureFormat, matchId, wasMatchCancellationReconciled),
+                        dataException);
+                }
+                catch (InvalidOperationException invalidOperationException)
+                {
+                    _log.Error(string.Format(CancellationFailureFormat, matchId, wasMatchCancellationReconciled),
+                        invalidOperationException);
                 }
             }
 
@@ -144,22 +167,24 @@ namespace TLMG.DataAccess.Repositories
                     context.SaveChanges();
                     transaction.Commit();
                     closedGameCount = interruptedGames.Count;
+                    wasRecoverySuccessful = true;
                 }
 
-                wasRecoverySuccessful = true;
                 _log.InfoFormat(
                     "Reconciliación de partidas interrumpidas confirmada: se cerraron {0} partidas.",
                     closedGameCount);
             }
             catch (SqlException sqlException)
             {
-                wasRecoverySuccessful = false;
-                _log.Error("Falló la recuperación de partidas interrumpidas.", sqlException);
+                _log.Error(string.Format(RecoveryFailureFormat, wasRecoverySuccessful), sqlException);
             }
             catch (DataException dataException)
             {
-                wasRecoverySuccessful = false;
-                _log.Error("Falló la recuperación de partidas interrumpidas.", dataException);
+                _log.Error(string.Format(RecoveryFailureFormat, wasRecoverySuccessful), dataException);
+            }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(string.Format(RecoveryFailureFormat, wasRecoverySuccessful), invalidOperationException);
             }
 
             return wasRecoverySuccessful;
@@ -215,13 +240,18 @@ namespace TLMG.DataAccess.Repositories
                 }
                 catch (SqlException sqlException)
                 {
-                    finalizationStatus = GameFinalizationStatus.DataFailure;
-                    _log.Error("Falló la finalización de la partida.", sqlException);
+                    _log.Error(string.Format(FinalizationFailureFormat, gameFinalization.MatchId,
+                        finalizationStatus), sqlException);
                 }
                 catch (DataException dataException)
                 {
-                    finalizationStatus = GameFinalizationStatus.DataFailure;
-                    _log.Error("Falló la finalización de la partida.", dataException);
+                    _log.Error(string.Format(FinalizationFailureFormat, gameFinalization.MatchId,
+                        finalizationStatus), dataException);
+                }
+                catch (InvalidOperationException invalidOperationException)
+                {
+                    _log.Error(string.Format(FinalizationFailureFormat, gameFinalization.MatchId,
+                        finalizationStatus), invalidOperationException);
                 }
             }
 
@@ -530,53 +560,49 @@ namespace TLMG.DataAccess.Repositories
             return databaseFinalStatus;
         }
 
-        private static GameRegistrationResult RegisterMatchInTransaction(
+        private static GameRegistrationResult ResolveRegistration(TLMG_DBEntities context,
             GameRegistration gameRegistration, string gameModeText)
         {
             GameRegistrationResult gameRegistrationResult;
+            Guid matchId = gameRegistration.MatchId;
+            Game existingGame = (from game in context.Game
+                                 where game.match_id == matchId
+                                 select game).FirstOrDefault();
 
-            using (TLMG_DBEntities context = new TLMG_DBEntities())
-            using (DbContextTransaction transaction =
-                context.Database.BeginTransaction(IsolationLevel.Serializable))
+            if (existingGame == null)
             {
-                Guid matchId = gameRegistration.MatchId;
-                Game existingGame = (from game in context.Game
-                                     where game.match_id == matchId
-                                     select game).FirstOrDefault();
-
-                if (existingGame == null)
+                gameRegistrationResult = InsertGameWithParticipants(context, gameRegistration, gameModeText);
+            }
+            else
+            {
+                gameRegistrationResult = new GameRegistrationResult
                 {
-                    gameRegistrationResult = InsertGameWithParticipants(context, gameRegistration, gameModeText);
+                    GameRegistrationStatus = GameRegistrationStatus.RegistrationConflict,
+                    GameId = NoGameId
+                };
+
+                if (HasMatchingRegistration(existingGame, gameRegistration, gameModeText)
+                    && HasMatchingRegisteredParticipants(
+                        context, existingGame.id_game, gameRegistration.RegisteredUserIds))
+                {
+                    gameRegistrationResult.GameRegistrationStatus = GameRegistrationStatus.AlreadyRegistered;
+                    gameRegistrationResult.GameId = existingGame.id_game;
                 }
                 else
                 {
-                    gameRegistrationResult = new GameRegistrationResult
-                    {
-                        GameRegistrationStatus = GameRegistrationStatus.RegistrationConflict,
-                        GameId = NoGameId
-                    };
-
-                    if (HasMatchingRegistration(existingGame, gameRegistration, gameModeText)
-                        && HasMatchingRegisteredParticipants(
-                            context, existingGame.id_game, gameRegistration.RegisteredUserIds))
-                    {
-                        gameRegistrationResult.GameRegistrationStatus = GameRegistrationStatus.AlreadyRegistered;
-                        gameRegistrationResult.GameId = existingGame.id_game;
-                    }
-                    else
-                    {
-                        _log.WarnFormat("Conflicto al registrar la partida {0}.", matchId);
-                    }
-                }
-
-                if (gameRegistrationResult.GameRegistrationStatus == GameRegistrationStatus.Created
-                    || gameRegistrationResult.GameRegistrationStatus == GameRegistrationStatus.AlreadyRegistered)
-                {
-                    transaction.Commit();
+                    _log.WarnFormat("Conflicto al registrar la partida {0}.", matchId);
                 }
             }
 
             return gameRegistrationResult;
+        }
+
+        private static bool IsConfirmableRegistration(GameRegistrationStatus registrationStatus)
+        {
+            bool isConfirmableRegistration = registrationStatus == GameRegistrationStatus.Created
+                || registrationStatus == GameRegistrationStatus.AlreadyRegistered;
+
+            return isConfirmableRegistration;
         }
 
         private static bool HasMatchingRegistration(Game existingGame,

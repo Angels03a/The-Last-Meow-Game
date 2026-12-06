@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
 using System.IO;
@@ -23,13 +24,52 @@ namespace TLMG.Server
         {
             ConfigureLogging();
 
+            if (TryPrepareDataAccess())
+            {
+                Bootstrapper.Initialize();
+                RunHost();
+            }
+        }
+
+        private static bool TryPrepareDataAccess()
+        {
+            bool isDataAccessConfigured = false;
+
+            try
+            {
+                WarmUpEntityFramework();
+                isDataAccessConfigured = true;
+            }
+            catch (TypeInitializationException initializationException)
+            {
+                _log.Fatal("Falló la inicialización de un tipo al preparar Entity Framework; la causa está en la "
+                    + "excepción interna. El servidor no se iniciará.", initializationException);
+            }
+            catch (ConfigurationErrorsException configurationException)
+            {
+                _log.Fatal("No se pudo leer una sección de configuración requerida por Entity Framework o su "
+                    + "proveedor; la causa está en la excepción. El servidor no se iniciará.", configurationException);
+            }
+            catch (ArgumentException argumentException)
+            {
+                _log.Fatal("Un valor de la configuración de conexión de Entity Framework es inválido; la causa está "
+                    + "en la excepción. El servidor no se iniciará.", argumentException);
+            }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Fatal("Entity Framework no pudo resolver la conexión TLMG_DBEntities o su proveedor; la causa "
+                    + "está en la excepción. El servidor no se iniciará.", invalidOperationException);
+            }
+
+            return isDataAccessConfigured;
+        }
+
+        private static void RunHost()
+        {
             ServiceHost host = null;
 
             try
             {
-                Bootstrapper.Initialize();
-                WarmUpEntityFramework();
-
                 host = new ServiceHost(typeof(ServiceImplementation));
                 host.Open();
 
@@ -43,21 +83,27 @@ namespace TLMG.Server
                 _log.Info("El servidor está en ejecución. Presiona Enter para detenerlo.");
                 Console.ReadLine();
             }
-            catch (AddressAlreadyInUseException ex)
+            catch (AddressAlreadyInUseException addressInUseException)
             {
-                _log.Fatal("El puerto del servidor ya está en uso.", ex);
+                _log.Fatal("El puerto del servidor ya está en uso.", addressInUseException);
             }
-            catch (InvalidOperationException ex)
+            catch (ConfigurationErrorsException configurationException)
             {
-                _log.Fatal("La configuración del servicio es inválida.", ex);
+                _log.Fatal("La sección WCF de App.config es inválida; el servidor no se iniciará.",
+                    configurationException);
             }
-            catch (CommunicationException ex)
+            catch (InvalidOperationException invalidOperationException)
             {
-                _log.Fatal("No se pudo abrir el servidor.", ex);
+                _log.Fatal("La configuración del servicio WCF o de su certificado es inválida; "
+                    + "el servidor no se iniciará.", invalidOperationException);
             }
-            catch (TimeoutException ex)
+            catch (CommunicationException communicationException)
             {
-                _log.Fatal("Se agotó el tiempo al abrir el servidor.", ex);
+                _log.Fatal("No se pudo abrir el servidor.", communicationException);
+            }
+            catch (TimeoutException timeoutException)
+            {
+                _log.Fatal("Se agotó el tiempo al abrir el servidor.", timeoutException);
             }
             finally
             {
@@ -107,14 +153,14 @@ namespace TLMG.Server
                         host.Close();
                     }
                 }
-                catch (CommunicationException ex)
+                catch (CommunicationException communicationException)
                 {
-                    _log.Warn("El servidor no se cerró limpiamente.", ex);
+                    _log.Warn("El servidor no se cerró limpiamente.", communicationException);
                     host.Abort();
                 }
-                catch (TimeoutException ex)
+                catch (TimeoutException timeoutException)
                 {
-                    _log.Warn("Se agotó el tiempo al cerrar el servidor.", ex);
+                    _log.Warn("Se agotó el tiempo al cerrar el servidor.", timeoutException);
                     host.Abort();
                 }
             }

@@ -110,6 +110,7 @@
     <Compile Include="Repositories\PlayerRankingQuery.cs" />
     <Compile Include="Repositories\PlayerRepository.cs" />
     <Compile Include="Repositories\ReportRepository.cs" />
+    <Compile Include="Repositories\SqlErrorInspector.cs" />
     <Compile Include="Repositories\VerificationCodeRepository.cs" />
   </ItemGroup>
   <ItemGroup>

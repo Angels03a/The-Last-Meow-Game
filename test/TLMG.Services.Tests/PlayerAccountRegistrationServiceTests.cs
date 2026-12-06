@@ -140,17 +140,74 @@ namespace TLMG.Services.Tests
             AssertRejectedWithoutWrites(result, ErrorKeys.CreateAccount.DataModel);
         }
 
-        [Fact]
-        public void CompleteRegistration_WhenSavingFails_ReturnsDataModelError()
+        [Theory]
+        [InlineData(PlayerCreationStatus.DataFailure)]
+        [InlineData((PlayerCreationStatus)999)]
+        public void CompleteRegistration_WhenCreationIsNotConfirmed_ReturnsDataModelErrorAndKeepsThePending(
+            PlayerCreationStatus creationStatus)
         {
-            PlayerAccountRegistrationService service = CreateServiceWithCodes(CreatePendingCodes());
-            _repository.IsSaveSuccessful = false;
+            const int SingleLookup = 1;
+            VerificationCodeRepositoryStub codes = CreatePendingCodes();
+            PlayerAccountRegistrationService service = CreateServiceWithCodes(codes);
+            _repository.CreationStatus = creationStatus;
 
             OperationResult result = service.CompleteRegistration(CreateValidRequest(), "123456");
 
+            Assert.NotNull(result);
             Assert.False(result.IsSuccess);
             Assert.Equal(ErrorKeys.CreateAccount.DataModel, result.ErrorKey);
-            Assert.Single(_repository.CreatedPlayers);
+            AssertSingleCreationAttempt();
+            Assert.Equal(SingleLookup, _repository.LookedUpEmails.Count);
+            Assert.Equal(SingleLookup, _repository.LookedUpNicknames.Count);
+            Assert.Empty(codes.DeletedPendingIds);
+        }
+
+        [Theory]
+        [InlineData(PlayerExistenceLookupStatus.Exists, ErrorKeys.CreateAccount.EmailTaken)]
+        [InlineData(PlayerExistenceLookupStatus.DataFailure, ErrorKeys.CreateAccount.DataModel)]
+        public void CompleteRegistration_WhenUniquenessRejectsCreation_ResolvesTheEmailCauseFirst(
+            PlayerExistenceLookupStatus emailStatus, string expectedErrorKey)
+        {
+            const int NicknameLookupsBeforeCreation = 1;
+            VerificationCodeRepositoryStub codes = CreatePendingCodes();
+
+            OperationResult result = CompleteDuplicateRegistration(codes, emailStatus,
+                PlayerExistenceLookupStatus.NotFound);
+
+            AssertUnresolvedDuplicate(result, expectedErrorKey, NicknameLookupsBeforeCreation);
+            Assert.Empty(codes.DeletedPendingIds);
+        }
+
+        [Theory]
+        [InlineData(PlayerExistenceLookupStatus.Exists, ErrorKeys.CreateAccount.NicknameTaken)]
+        [InlineData(PlayerExistenceLookupStatus.NotFound, ErrorKeys.CreateAccount.DataModel)]
+        public void CompleteRegistration_WhenUniquenessRejectsCreationWithFreeEmail_ResolvesTheNicknameCause(
+            PlayerExistenceLookupStatus nicknameStatus, string expectedErrorKey)
+        {
+            const int NicknameLookupsBeforeAndAfterCreation = 2;
+            VerificationCodeRepositoryStub codes = CreatePendingCodes();
+
+            OperationResult result = CompleteDuplicateRegistration(codes, PlayerExistenceLookupStatus.NotFound,
+                nicknameStatus);
+
+            AssertUnresolvedDuplicate(result, expectedErrorKey, NicknameLookupsBeforeAndAfterCreation);
+            Assert.Empty(codes.DeletedPendingIds);
+        }
+
+        [Fact]
+        public void ResendVerificationCode_WithoutEmailService_RejectsAfterSavingTheCode()
+        {
+            VerificationCodeRepositoryStub codes = CreatePendingCodes();
+            PlayerAccountRegistrationService service = CreateServiceWithCodes(codes);
+
+            OperationResult result = service.ResendVerificationCode(SyntheticEmail, CultureCode);
+
+            Assert.NotNull(result);
+            Assert.False(result.IsSuccess);
+            Assert.Equal(ErrorKeys.CreateAccount.DataModel, result.ErrorKey);
+            VerificationCodeRecord savedCode = Assert.Single(codes.SavedCodes);
+            Assert.Equal(VerificationCodeType.Registration, savedCode.Type);
+            Assert.Empty(_repository.CreatedPlayers);
         }
 
         [Fact]
@@ -370,6 +427,34 @@ namespace TLMG.Services.Tests
             Assert.Empty(codes.SavedCodes);
         }
 
+        private OperationResult CompleteDuplicateRegistration(VerificationCodeRepositoryStub codes,
+            PlayerExistenceLookupStatus emailStatus, PlayerExistenceLookupStatus nicknameStatus)
+        {
+            PlayerAccountRegistrationService service = CreateServiceWithCodes(codes);
+            _repository.CreationStatus = PlayerCreationStatus.DuplicateAccount;
+            _repository.EmailStatusAfterCreation = emailStatus;
+            _repository.NicknameStatusAfterCreation = nicknameStatus;
+
+            OperationResult result = service.CompleteRegistration(CreateValidRequest(), "123456");
+
+            return result;
+        }
+
+        private void AssertUnresolvedDuplicate(OperationResult result, string expectedErrorKey,
+            int expectedNicknameLookups)
+        {
+            const int EmailLookupsBeforeAndAfterCreation = 2;
+
+            Assert.NotNull(result);
+            Assert.False(result.IsSuccess);
+            Assert.Equal(expectedErrorKey, result.ErrorKey);
+            AssertSingleCreationAttempt();
+            Assert.Equal(EmailLookupsBeforeAndAfterCreation, _repository.LookedUpEmails.Count);
+            Assert.All(_repository.LookedUpEmails, lookedUpEmail => Assert.Equal(SyntheticEmail, lookedUpEmail));
+            Assert.Equal(expectedNicknameLookups, _repository.LookedUpNicknames.Count);
+            Assert.All(_repository.LookedUpNicknames, nickname => Assert.Equal(PlayerNickname, nickname));
+        }
+
         private static VerificationCodeRepositoryStub CreatePendingCodes()
         {
             return new VerificationCodeRepositoryStub
@@ -407,6 +492,14 @@ namespace TLMG.Services.Tests
                 Password = password,
                 HasAcceptedTerms = true
             };
+        }
+
+        private void AssertSingleCreationAttempt()
+        {
+            PlayerRepositoryStub.CreatedPlayerRecord createdPlayer = Assert.Single(_repository.CreatedPlayers);
+            Assert.Equal(PlayerNickname, createdPlayer.Nickname);
+            Assert.Equal(SyntheticEmail, createdPlayer.Email);
+            Assert.Equal("stored-hash", createdPlayer.PasswordHash);
         }
 
         private void AssertRejectedWithoutWrites(OperationResult result, string expectedErrorKey)

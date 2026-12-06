@@ -14,6 +14,9 @@ namespace TLMG.DataAccess.Repositories
 {
     public sealed class ReportRepository : IReportRepository
     {
+        private const string ProcedureFailureFormat =
+            "Falló el procedimiento de moderación o la lectura de su estado; resultado devuelto: {0}.";
+
         private static readonly ILog _log = LogManager.GetLogger(typeof(ReportRepository));
 
         private static readonly IReadOnlyDictionary<ReportReason, string> _reasonCodes =
@@ -158,13 +161,15 @@ namespace TLMG.DataAccess.Repositories
             }
             catch (SqlException sqlException)
             {
-                status = nameof(ReportWriteStatus.DataFailure);
-                _log.Error("SQL Server no pudo ejecutar el procedimiento de moderación.", sqlException);
+                _log.Error(string.Format(ProcedureFailureFormat, status), sqlException);
             }
             catch (DataException dataException)
             {
-                status = nameof(ReportWriteStatus.DataFailure);
-                _log.Error("No se pudo leer el resultado del procedimiento de moderación.", dataException);
+                _log.Error(string.Format(ProcedureFailureFormat, status), dataException);
+            }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(string.Format(ProcedureFailureFormat, status), invalidOperationException);
             }
 
             return status;

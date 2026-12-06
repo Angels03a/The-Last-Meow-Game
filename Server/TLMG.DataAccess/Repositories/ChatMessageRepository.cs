@@ -32,53 +32,52 @@ namespace TLMG.DataAccess.Repositories
         private const string UserNotFoundStatusText = "UserNotFound";
         private const string InvalidContextStatusText = "InvalidContext";
 
+        private const string SaveFailureFormat =
+            "Falló el guardado del mensaje de chat del jugador {0} o la lectura de su estado; resultado devuelto: {1}.";
+
         private static readonly ILog _log = LogManager.GetLogger(typeof(ChatMessageRepository));
 
         public ChatMessageSaveStatus SaveChatMessage(ChatMessageRecord chatMessageRecord)
         {
-            ChatMessageSaveStatus chatMessageSaveStatus;
+            ChatMessageSaveStatus chatMessageSaveStatus = ChatMessageSaveStatus.DataFailure;
 
             try
             {
-                chatMessageSaveStatus = ExecuteInsert(chatMessageRecord);
+                using (TLMG_DBEntities context = new TLMG_DBEntities())
+                {
+                    chatMessageSaveStatus = ExecuteInsert(context, chatMessageRecord);
+                }
             }
             catch (SqlException sqlException)
             {
-                _log.Error(
-                    string.Format(
-                        "Error de conexión al guardar un mensaje de chat del jugador {0}.",
-                        chatMessageRecord.UserId),
+                _log.Error(string.Format(SaveFailureFormat, chatMessageRecord.UserId, chatMessageSaveStatus),
                     sqlException);
-                chatMessageSaveStatus = ChatMessageSaveStatus.DataFailure;
             }
             catch (DataException dataException)
             {
-                _log.Error(
-                    string.Format(
-                        "La base de datos falló al guardar un mensaje de chat del jugador {0}.",
-                        chatMessageRecord.UserId),
+                _log.Error(string.Format(SaveFailureFormat, chatMessageRecord.UserId, chatMessageSaveStatus),
                     dataException);
-                chatMessageSaveStatus = ChatMessageSaveStatus.DataFailure;
+            }
+            catch (InvalidOperationException invalidOperationException)
+            {
+                _log.Error(string.Format(SaveFailureFormat, chatMessageRecord.UserId, chatMessageSaveStatus),
+                    invalidOperationException);
             }
 
             return chatMessageSaveStatus;
         }
 
-        private static ChatMessageSaveStatus ExecuteInsert(ChatMessageRecord chatMessageRecord)
+        private static ChatMessageSaveStatus ExecuteInsert(TLMG_DBEntities context,
+            ChatMessageRecord chatMessageRecord)
         {
             string chatMessageInsertStatus = null;
+            InsertChatMessageResult insertChatMessageResult = context.Database
+                .SqlQuery<InsertChatMessageResult>(InsertChatMessageCommand, CreateInsertParameters(chatMessageRecord))
+                .FirstOrDefault();
 
-            using (TLMG_DBEntities context = new TLMG_DBEntities())
+            if (insertChatMessageResult != null)
             {
-                InsertChatMessageResult insertChatMessageResult = context.Database
-                    .SqlQuery<InsertChatMessageResult>(
-                        InsertChatMessageCommand, CreateInsertParameters(chatMessageRecord))
-                    .FirstOrDefault();
-
-                if (insertChatMessageResult != null)
-                {
-                    chatMessageInsertStatus = insertChatMessageResult.Status;
-                }
+                chatMessageInsertStatus = insertChatMessageResult.Status;
             }
 
             ChatMessageSaveStatus chatMessageSaveStatus = ConvertToSaveStatus(chatMessageInsertStatus);

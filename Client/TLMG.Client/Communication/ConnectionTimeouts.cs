@@ -27,7 +27,9 @@ namespace TLMG.Client.Communication
 
         internal static void Send(IClientChannel channel, Action send)
         {
+            Stopwatch elapsed = Stopwatch.StartNew();
             Send(channel, send, _requestTimeout);
+            _log.DebugFormat("Envío WCF: {0:F2} ms.", elapsed.Elapsed.TotalMilliseconds);
         }
 
         internal static void Send(IClientChannel channel, Action send, TimeSpan timeout)
@@ -42,7 +44,6 @@ namespace TLMG.Client.Communication
             }
 
             TimeSpan originalTimeout = channel.OperationTimeout;
-            Stopwatch elapsed = Stopwatch.StartNew();
             try
             {
                 channel.OperationTimeout = timeout;
@@ -52,8 +53,6 @@ namespace TLMG.Client.Communication
             {
                 RestoreIfOpened(channel, originalTimeout);
             }
-
-            _log.DebugFormat("Envío WCF: {0:F2} ms.", elapsed.Elapsed.TotalMilliseconds);
         }
 
         private static void RestoreIfOpened(IClientChannel channel, TimeSpan originalTimeout)

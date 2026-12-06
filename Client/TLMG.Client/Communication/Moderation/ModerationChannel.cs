@@ -41,32 +41,24 @@ namespace TLMG.Client.Communication
 
             if (canStartOperation && hasOperationInput)
             {
-                try
+                void StartOperation()
                 {
+                    _pendingOperation = operation;
                     _callback = new ModerationCallback(this);
                     _client = new ModerationManagerClient(new InstanceContext(_callback));
-                    _pendingOperation = operation;
                     ConnectionTimeouts.Open(_client);
                     _client.InnerChannel.OperationTimeout = _sendTimeout;
                     send(_client, sessionToken);
                     _confirmationDeadline = _clock.ElapsedMilliseconds + ConfirmationTimeoutMilliseconds;
-                    wasSent = true;
                 }
-                catch (CommunicationException communicationException)
+
+                try
                 {
-                    _log.Error("No se pudo enviar la operación de moderación.", communicationException);
-                }
-                catch (TimeoutException timeoutException)
-                {
-                    _log.Error("Se agotó el tiempo de la operación de moderación.", timeoutException);
-                }
-                catch (ObjectDisposedException objectDisposedException)
-                {
-                    _log.Error("El canal de moderación fue liberado.", objectDisposedException);
+                    wasSent = ConnectionSender.TrySend(StartOperation, "enviar la operación de moderación", Close);
                 }
                 finally
                 {
-                    if (!wasSent)
+                    if (!wasSent && _pendingOperation != ModerationOperation.None)
                     {
                         Close();
                     }

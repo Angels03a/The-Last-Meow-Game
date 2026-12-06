@@ -196,7 +196,8 @@
     <sys:String x:Key="HowToPlay_ExtraLifeDescription">tu primer Gato con Maullido Fatal no falla el reto — la revelación continúa; solo fallas al segundo.</sys:String>
     <sys:String x:Key="CreateAccount_DuplicateDataError">Ya existe una cuenta con este correo o nickname. Verifica tus datos e inténtalo de nuevo.</sys:String>
     <sys:String x:Key="CreateAccount_NetworkError">Error de red. Por favor, inténtalo de nuevo más tarde.</sys:String>
-    <sys:String x:Key="CreateAccount_DataModelError">Error: el modelo de datos no se encuentra disponible.</sys:String>
+    <sys:String x:Key="CreateAccount_DataModelError">No se pudo completar el registro en este momento.
+        Inténtalo de nuevo más tarde.</sys:String>
     <sys:String x:Key="HowToPlay_CardCount4">• 4 Cartas: 1 ☠️, 3 🐱</sys:String>
     <sys:String x:Key="HowToPlay_CardCount6">• 6 Cartas: 1 ☠️, 5 🐱</sys:String>
     <sys:String x:Key="HowToPlay_CardCount8">• 8 Cartas: 2 ☠️, 6 🐱</sys:String>
@@ -456,7 +457,8 @@
     <sys:String x:Key="Profile_NicknameTakenError">Este nickname ya está en uso</sys:String>
     <sys:String x:Key="Profile_AvatarNotValidError">El avatar seleccionado no es válido.</sys:String>
     <sys:String x:Key="Profile_NetworkError">Error de red. Por favor, inténtalo de nuevo más tarde.</sys:String>
-    <sys:String x:Key="Profile_DataModelError">No se pudo actualizar el perfil. Inténtalo de nuevo más tarde.</sys:String>
+    <sys:String x:Key="Profile_DataModelError">No se pudo completar la operación del perfil en este momento.
+        Inténtalo de nuevo más tarde.</sys:String>
     <sys:String x:Key="ChangePassword_IncompleteFieldsError">Por favor, revise que todos los campos obligatorios estén llenos</sys:String>
     <sys:String x:Key="ChangePassword_PolicyError">Su nueva contraseña debe tener al menos 12 caracteres, entre ellos al menos una minúscula, una mayúscula, un número y un símbolo</sys:String>
     <sys:String x:Key="ChangePassword_MismatchError">Las contraseñas no coinciden</sys:String>
