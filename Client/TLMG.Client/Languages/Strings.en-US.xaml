@@ -135,7 +135,7 @@
     <sys:String x:Key="Common_LogOutActiveMatchError">Leave the match before logging out.</sys:String>
     <sys:String x:Key="MainMenu_LogOutUnconfirmed">The server did not confirm that you logged out.</sys:String>
     <sys:String x:Key="Match_ReconnectionPending">Waiting for a player to reconnect.</sys:String>
-    <sys:String x:Key="Common_InvalidSessionError">Your session is no longer valid. Please log in again.</sys:String>
+    <sys:String x:Key="Common_InvalidSessionError">Your session is no longer valid. If the connection was interrupted, the server may have closed your session. Please log in again.</sys:String>
     <sys:String x:Key="Common_UnexpectedError">An unexpected error occurred. Please try again.</sys:String>
     <sys:String x:Key="Common_RoomFullError">The room is already full.</sys:String>
     <sys:String x:Key="Common_ErrorTitle">Error</sys:String>
@@ -492,4 +492,6 @@
     <sys:String x:Key="Moderation_KickTargetUnavailableError">The player is no longer available for voting.</sys:String>
     <sys:String x:Key="Dialog_Accept">OK</sys:String>
     <sys:String x:Key="GameOver_ResultsUnconfirmed">The registration of the match results could not be confirmed on the server. Your points and statistics might not be up to date. Please log in again to check your progress.</sys:String>
+    <sys:String x:Key="Common_GuestInvalidSessionError">Your guest session is no longer available. If the connection was interrupted, the server may have closed your session. Please enter as a new guest to continue playing.</sys:String>
+    <sys:String x:Key="Common_GuestConnectionLostError">Could not restore connection to the server. Your guest session has been closed. Please check your connection and log in again as a new guest.</sys:String>
 </ResourceDictionary>

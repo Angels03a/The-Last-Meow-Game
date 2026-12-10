@@ -6,6 +6,7 @@ using TLMG.Contracts;
 using TLMG.Contracts.DataContracts;
 using TLMG.Domain.Constants;
 using TLMG.Domain.Engine;
+using TLMG.Domain.Authorization;
 using TLMG.Services.Helpers;
 using TLMG.Services.Match;
 
@@ -17,34 +18,62 @@ namespace TLMG.Services.Sessions
         private readonly Dictionary<string, int> _matchUserIdsByChannelId = new Dictionary<string, int>();
 
         public MatchDelivery SubscribeToMatch(
-            SessionChannelCaller caller, Guid matchId, IMatchManagerCallback callback)
+            SessionChannelCaller caller,
+            Guid matchId,
+            IMatchManagerCallback callback)
         {
             MatchDelivery matchDelivery;
 
             lock (_sessionsLock)
             {
                 PlayerSession playerSession;
-                matchDelivery = MatchDelivery.CreateRejected(ErrorKeys.Common.InvalidSession);
-                if (TryValidateMatchIdentityInLock(caller, out playerSession) && callback != null)
+
+                matchDelivery = MatchDelivery.CreateRejected(
+                    ErrorKeys.Common.InvalidSession);
+
+                if (TryValidateMatchIdentityInLock(caller, out playerSession)
+                    && callback != null)
                 {
                     MatchRecord matchRecord;
+
                     OperationResult result = ValidateMatchSubscriptionInLock(
                         playerSession.UserId,
                         matchId,
                         out matchRecord);
+
                     if (result.IsSuccess)
                     {
-                        matchDelivery = SubscribeInLock(caller, matchRecord, callback);
+                        matchDelivery = SubscribeInLock(
+                            caller, matchRecord, callback);
+
+                        if (matchDelivery.IsSuccess)
+                        {
+                            LogMatchSubscription(playerSession, matchId);
+                        }
                     }
                     else
                     {
-                        matchDelivery = MatchDelivery.CreateRejected(result.ErrorKey);
+                        matchDelivery = MatchDelivery.CreateRejected(
+                            result.ErrorKey);
                     }
                 }
             }
 
             PersistPendingMatchFinalizations();
+
             return matchDelivery;
+        }
+
+        private static void LogMatchSubscription(
+    PlayerSession session, Guid matchId)
+        {
+            _log.InfoFormat(
+                "El jugador {0} (ID: {1}, rol: {2}) " +
+                "se suscribió a la partida {3}.",
+                session.Nickname,
+                session.UserId,
+                session.Role,
+                matchId);
         }
 
         public MatchDelivery PlaceCard(SessionChannelCaller caller, MatchCardKind card)

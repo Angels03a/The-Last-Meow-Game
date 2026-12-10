@@ -26,12 +26,15 @@ namespace TLMG.Services.Sessions
             {
                 ErrorKey = TLMG.Domain.Constants.ErrorKeys.Common.InvalidSession
             };
+
             List<Action> notifications = new List<Action>();
 
             lock (_sessionsLock)
             {
                 DateTime nowUtc = _readUtcNow();
-                if (!string.IsNullOrEmpty(sessionToken) && _sessionsByToken.ContainsKey(sessionToken))
+
+                if (!string.IsNullOrEmpty(sessionToken)
+                    && _sessionsByToken.ContainsKey(sessionToken))
                 {
                     EvaluateHeartbeatDeadlinesInLock(nowUtc, notifications, true);
                 }
@@ -42,7 +45,9 @@ namespace TLMG.Services.Sessions
                     session.LastActivityUtc = nowUtc;
                     recoveryContextResult.IsSuccess = true;
                     recoveryContextResult.ErrorKey = string.Empty;
+
                     MatchRecord match = FindRecoverableMatchInLock(session.UserId);
+
                     if (match != null)
                     {
                         recoveryContextResult.RoomId = match.RoomId;
@@ -51,9 +56,19 @@ namespace TLMG.Services.Sessions
                 }
             }
 
+            if (!recoveryContextResult.IsSuccess)
+            {
+                _log.Warn(
+                    "Se rechazó una solicitud de recuperación de sesión. " +
+                    "La sesión solicitada no existe o ya no es válida " +
+                    "en la ejecución actual del servidor.");
+            }
+
             PersistPendingMatchFinalizations();
+
             ResultWithNotification<SessionRecovery> recoveryContext =
-                new ResultWithNotification<SessionRecovery>(recoveryContextResult,
+                new ResultWithNotification<SessionRecovery>(
+                    recoveryContextResult,
                     notifications.AsReadOnly());
 
             return recoveryContext;

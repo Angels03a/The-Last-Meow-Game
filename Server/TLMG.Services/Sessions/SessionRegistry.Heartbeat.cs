@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 using TLMG.Contracts.DataContracts;
+using TLMG.Domain.Authorization;
 using TLMG.Domain.Constants;
 using TLMG.Domain.Engine;
 using TLMG.Services.Helpers;
@@ -266,16 +267,48 @@ namespace TLMG.Services.Sessions
             foreach (PlayerSession session in _sessionsByToken.Values.ToArray())
             {
                 bool hasLink = (from entry in session.Links
-                                where IsCurrentLinkInLock(session.UserId, entry.Key, entry.Value.ChannelId)
+                                where IsCurrentLinkInLock(
+                                    session.UserId,
+                                    entry.Key,
+                                    entry.Value.ChannelId)
                                 select entry).Any();
-                bool hasExceededSilence = !hasLink && nowUtc - session.LastActivityUtc >= _sessionSilence;
+
+                bool hasExceededSilence = !hasLink
+                    && nowUtc - session.LastActivityUtc >= _sessionSilence;
 
                 if (hasExceededSilence
                     && !HasActiveParticipationInLock(session.UserId))
                 {
-                    notifications.AddRange(SessionNotificationHelper.CreateSessionEndNotifications(
-                        EndSessionInLock(session, RoomExitCause.SessionEnded)));
+                    SessionEnd sessionEnd = EndSessionInLock(
+                        session, RoomExitCause.SessionEnded);
+
+                    LogSessionCommunicationTimeout(session);
+
+                    notifications.AddRange(
+                        SessionNotificationHelper.CreateSessionEndNotifications(
+                            sessionEnd));
                 }
+            }
+        }
+
+        private static void LogSessionCommunicationTimeout(PlayerSession session)
+        {
+            if (GuestIdentity.IsGuestUserId(session.UserId))
+            {
+                _log.WarnFormat(
+                    "Se cerró la sesión del invitado {0} (ID: {1}) " +
+                    "por ausencia de comunicación durante al menos {2} segundos.",
+                    session.Nickname,
+                    session.UserId,
+                    SessionSilenceSeconds);
+            }
+            else
+            {
+                _log.WarnFormat(
+                    "Se cerró la sesión del jugador {0} " +
+                    "por ausencia de comunicación durante al menos {1} segundos.",
+                    session.UserId,
+                    SessionSilenceSeconds);
             }
         }
 

@@ -22,6 +22,9 @@ namespace TLMG.Client.Communication
         private readonly FriendsState _friendsState;
         private readonly LobbyLifecycle _lobbyLifecycle;
         private readonly MatchRecovery _matchRecovery;
+        private const string GuestInvalidSessionKey = "Common_GuestInvalidSessionError";
+
+        private const string GuestConnectionLostKey = "Common_GuestConnectionLostError";
 
         internal SessionLifecycle(object eventSender, SessionState sessionState, RoomInvitationConnection invitations,
             LobbyRoomState lobbyRoomState, ModerationChannel moderationChannel, HeartbeatSupervisor heartbeatSupervisor,
@@ -89,8 +92,32 @@ namespace TLMG.Client.Communication
 
         internal void DisconnectAndNotify(string messageKey)
         {
+            string resolvedMessageKey = ResolveDisconnectionMessageKey(messageKey);
+
             Disconnect();
-            ConnectionLost?.Invoke(_eventSender, new ServerEventArgs<string>(messageKey));
+
+            ConnectionLost?.Invoke(
+                _eventSender,
+                new ServerEventArgs<string>(resolvedMessageKey));
+        }
+
+        private string ResolveDisconnectionMessageKey(string messageKey)
+        {
+            string resolvedMessageKey = messageKey;
+
+            if (_sessionState.IsGuestSession)
+            {
+                if (messageKey == SessionState.InvalidSessionErrorKey)
+                {
+                    resolvedMessageKey = GuestInvalidSessionKey;
+                }
+                else if (messageKey == ServerRecovery.ExhaustedMessageKey)
+                {
+                    resolvedMessageKey = GuestConnectionLostKey;
+                }
+            }
+
+            return resolvedMessageKey;
         }
     }
 }

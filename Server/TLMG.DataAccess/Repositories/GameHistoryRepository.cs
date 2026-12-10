@@ -147,45 +147,63 @@ namespace TLMG.DataAccess.Repositories
 
             try
             {
-                int closedGameCount;
+                List<Guid> reconciledMatchIds = new List<Guid>();
 
                 using (TLMG_DBEntities context = new TLMG_DBEntities())
                 using (DbContextTransaction transaction =
                     context.Database.BeginTransaction(IsolationLevel.Serializable))
                 {
-                    List<Game> interruptedGames = (from game in context.Game.Include(nameof(Game.Game_Player))
-                                                   where game.match_id.HasValue
-                                                       && game.state == InProgressGameState
-                                                   select game).ToList();
+                    List<Game> interruptedGames =
+                        (from game in context.Game.Include(nameof(Game.Game_Player))
+                         where game.match_id.HasValue
+                             && game.state == InProgressGameState
+                         select game).ToList();
 
                     DateTime recoveryTimeUtc = DateTime.UtcNow;
 
                     foreach (Game interruptedGame in interruptedGames)
                     {
                         CloseGameWithoutPoints(interruptedGame, recoveryTimeUtc);
+                        reconciledMatchIds.Add(interruptedGame.match_id.Value);
                     }
 
                     context.SaveChanges();
                     transaction.Commit();
-                    closedGameCount = interruptedGames.Count;
+
                     wasRecoverySuccessful = true;
                 }
 
+                foreach (Guid matchId in reconciledMatchIds)
+                {
+                    _log.WarnFormat(
+                        "Se reconcilió la partida interrumpida {0}. " +
+                        "La partida permanecía en curso al iniciar el servidor " +
+                        "y se cerró por abandono sin otorgar puntos.",
+                        matchId);
+                }
+
                 _log.InfoFormat(
-                    "Reconciliación de partidas interrumpidas confirmada: se cerraron {0} partidas.",
-                    closedGameCount);
+                    "Reconciliación de partidas interrumpidas confirmada. " +
+                    "Total de partidas cerradas: {0}.",
+                    reconciledMatchIds.Count);
             }
             catch (SqlException sqlException)
             {
-                _log.Error(string.Format(RecoveryFailureFormat, wasRecoverySuccessful), sqlException);
+                _log.Error(
+                    string.Format(RecoveryFailureFormat, wasRecoverySuccessful),
+                    sqlException);
             }
             catch (DataException dataException)
             {
-                _log.Error(string.Format(RecoveryFailureFormat, wasRecoverySuccessful), dataException);
+                _log.Error(
+                    string.Format(RecoveryFailureFormat, wasRecoverySuccessful),
+                    dataException);
             }
             catch (InvalidOperationException invalidOperationException)
             {
-                _log.Error(string.Format(RecoveryFailureFormat, wasRecoverySuccessful), invalidOperationException);
+                _log.Error(
+                    string.Format(RecoveryFailureFormat, wasRecoverySuccessful),
+                    invalidOperationException);
             }
 
             return wasRecoverySuccessful;

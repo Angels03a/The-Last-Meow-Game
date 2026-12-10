@@ -17,12 +17,21 @@ namespace TLMG.Server
     public class Program
     {
         private const string LogConfigFileName = "log4net.config";
+        private const string ServerRunIdProperty = "ServerRunId";
 
         private static readonly ILog _log = LogManager.GetLogger(typeof(Program));
 
         public static void Main(string[] args)
         {
+            string serverRunId = Guid.NewGuid().ToString("N");
+
+            GlobalContext.Properties[ServerRunIdProperty] = serverRunId;
+
             ConfigureLogging();
+
+            _log.InfoFormat("Inicio de una nueva ejecución del servidor. " +
+                "Identificador de ejecución: {0}. " +
+                "Las sesiones de ejecuciones anteriores no son recuperables.", serverRunId);
 
             if (TryPrepareDataAccess())
             {
@@ -82,6 +91,8 @@ namespace TLMG.Server
 
                 _log.Info("El servidor está en ejecución. Presiona Enter para detenerlo.");
                 Console.ReadLine();
+                _log.Info("Se solicitó la detención del servidor desde la consola. " +
+                    "Se iniciará el cierre de los servicios WCF.");
             }
             catch (AddressAlreadyInUseException addressInUseException)
             {
@@ -107,7 +118,9 @@ namespace TLMG.Server
             }
             finally
             {
+                _log.Info("Finalizando la ejecución del servidor.");
                 CloseHost(host);
+                _log.Info("Terminó el procedimiento de cierre del servidor.");
             }
         }
 
