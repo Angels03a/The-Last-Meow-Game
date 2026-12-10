@@ -28,14 +28,16 @@ namespace TLMG.Services.Sessions
             };
 
             List<Action> notifications = new List<Action>();
+            int? knownUserId = null;
 
             lock (_sessionsLock)
             {
                 DateTime nowUtc = _readUtcNow();
 
                 if (!string.IsNullOrEmpty(sessionToken)
-                    && _sessionsByToken.ContainsKey(sessionToken))
+                    && _sessionsByToken.TryGetValue(sessionToken, out PlayerSession requestedSession))
                 {
+                    knownUserId = requestedSession.UserId;
                     EvaluateHeartbeatDeadlinesInLock(nowUtc, notifications, true);
                 }
 
@@ -56,12 +58,25 @@ namespace TLMG.Services.Sessions
                 }
             }
 
-            if (!recoveryContextResult.IsSuccess)
+            if (recoveryContextResult.IsSuccess)
+            {
+                _log.DebugFormat(
+                    "Consulta de recuperación aceptada para el jugador {0}. " +
+                    "La sesión continúa vigente.",
+                    knownUserId);
+            }
+            else if (knownUserId.HasValue)
+            {
+                _log.WarnFormat(
+                    "Se rechazó la recuperación del jugador {0}. " +
+                    "Su sesión dejó de estar vigente durante la evaluación de plazos.",
+                    knownUserId.Value);
+            }
+            else
             {
                 _log.Warn(
-                    "Se rechazó una solicitud de recuperación de sesión. " +
-                    "La sesión solicitada no existe o ya no es válida " +
-                    "en la ejecución actual del servidor.");
+                    "Se rechazó una solicitud de recuperación. " +
+                    "La sesión solicitada no está vigente en esta ejecución del servidor.");
             }
 
             PersistPendingMatchFinalizations();
@@ -177,6 +192,7 @@ namespace TLMG.Services.Sessions
             foreach (KeyValuePair<int, PlayerExit> entry in expiredGroup)
             {
                 MatchPlayer player = match.MatchState.Players.FirstOrDefault(member => member.PlayerId == entry.Key);
+
                 if (match.MatchState.Phase == RoundPhase.MatchFinished || IsPlayerOutOfPlay(player))
                 {
                     hasChanged |= match.Disconnections.Remove(entry.Key);
@@ -192,12 +208,19 @@ namespace TLMG.Services.Sessions
                 foreach (int userId in activeExits.Keys)
                 {
                     match.Disconnections.Remove(userId);
+
+                    _log.WarnFormat(
+                        "Se aplicó la salida por desconexión del jugador {0} de la partida {1}. " +
+                        "Venció su plazo de recuperación.",
+                        userId,
+                        match.MatchId);
                 }
 
                 hasChanged = true;
             }
 
             hasChanged |= UpdateKittenClockInLock(match, expiredGroup.Key);
+
             return hasChanged;
         }
 
@@ -262,10 +285,18 @@ namespace TLMG.Services.Sessions
             {
                 PunishmentStatus status = SuspendPendingPunishment(match, nowUtc);
                 wasGraceOpened = IsAcceptedSuspension(status);
+
                 if (wasGraceOpened)
                 {
                     match.Disconnections.Add(userId, exit);
                     UpdateKittenClockInLock(match, nowUtc);
+
+                    _log.WarnFormat(
+                        "Se abrió un plazo de recuperación de {0} segundos " +
+                        "para el jugador {1} en la partida {2}.",
+                        ReconnectGraceSeconds,
+                        userId,
+                        match.MatchId);
                 }
             }
 

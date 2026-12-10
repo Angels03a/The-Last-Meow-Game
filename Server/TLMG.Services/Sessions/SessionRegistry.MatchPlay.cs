@@ -64,13 +64,10 @@ namespace TLMG.Services.Sessions
             return matchDelivery;
         }
 
-        private static void LogMatchSubscription(
-    PlayerSession session, Guid matchId)
+        private static void LogMatchSubscription(PlayerSession session, Guid matchId)
         {
             _log.InfoFormat(
-                "El jugador {0} (ID: {1}, rol: {2}) " +
-                "se suscribió a la partida {3}.",
-                session.Nickname,
+                "Se aceptó la suscripción del jugador {0} (rol: {1}) a la partida {2}.",
                 session.UserId,
                 session.Role,
                 matchId);

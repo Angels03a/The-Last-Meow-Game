@@ -99,7 +99,10 @@ namespace TLMG.Client
         {
             string messageKey = eventArguments.Payload;
 
-            if (Navigation.CurrentView is GameOverScreen)
+            bool isSessionUnavailable = messageKey == SessionState.InvalidSessionErrorKey
+                || messageKey == ServerRecovery.ExhaustedMessageKey;
+
+            if (Navigation.CurrentView is GameOverScreen && isSessionUnavailable)
             {
                 messageKey = MatchResultsUnconfirmedKey;
             }

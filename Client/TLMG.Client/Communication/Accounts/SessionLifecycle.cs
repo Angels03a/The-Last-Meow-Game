@@ -26,6 +26,9 @@ namespace TLMG.Client.Communication
 
         private const string GuestConnectionLostKey = "Common_GuestConnectionLostError";
 
+        private const string GuestRecoveryStoppedKey = "Recovery_GuestStoppedByUser";
+        private const string GuestServerFaultKey = "Recovery_GuestServerFaultExhausted";
+
         internal SessionLifecycle(object eventSender, SessionState sessionState, RoomInvitationConnection invitations,
             LobbyRoomState lobbyRoomState, ModerationChannel moderationChannel, HeartbeatSupervisor heartbeatSupervisor,
             RecoveryCoordinator recoveryCoordinator, FriendsChannel friendsChannel, LobbyChannel lobbyChannel,
@@ -114,6 +117,14 @@ namespace TLMG.Client.Communication
                 else if (messageKey == ServerRecovery.ExhaustedMessageKey)
                 {
                     resolvedMessageKey = GuestConnectionLostKey;
+                }
+                else if (messageKey == ServerRecovery.StoppedMessageKey)
+                {
+                    resolvedMessageKey = GuestRecoveryStoppedKey;
+                }
+                else if (messageKey == ServerRecovery.ServerFaultExhaustedMessageKey)
+                {
+                    resolvedMessageKey = GuestServerFaultKey;
                 }
             }
 

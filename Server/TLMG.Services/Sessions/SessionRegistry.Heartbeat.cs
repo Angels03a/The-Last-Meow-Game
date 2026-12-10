@@ -231,9 +231,18 @@ namespace TLMG.Services.Sessions
             foreach (ExpiredLink expiredLink in expiredLinks)
             {
                 expiredLink.Session.Links.Remove(expiredLink.Channel);
+
                 if (IsCurrentLinkInLock(expiredLink.Session.UserId, expiredLink.Channel, expiredLink.Link.ChannelId))
                 {
                     ExpireLinkInLock(expiredLink, notifications, changedMatches);
+
+                    _log.WarnFormat(
+                        "Venció el canal {0} del jugador {1} (rol: {2}). " +
+                        "No se recibió evidencia de comunicación durante al menos {3} segundos.",
+                        expiredLink.Channel,
+                        expiredLink.Session.UserId,
+                        expiredLink.Session.Role,
+                        LinkSilenceSeconds);
                 }
             }
         }
@@ -293,23 +302,13 @@ namespace TLMG.Services.Sessions
 
         private static void LogSessionCommunicationTimeout(PlayerSession session)
         {
-            if (GuestIdentity.IsGuestUserId(session.UserId))
-            {
-                _log.WarnFormat(
-                    "Se cerró la sesión del invitado {0} (ID: {1}) " +
-                    "por ausencia de comunicación durante al menos {2} segundos.",
-                    session.Nickname,
-                    session.UserId,
-                    SessionSilenceSeconds);
-            }
-            else
-            {
-                _log.WarnFormat(
-                    "Se cerró la sesión del jugador {0} " +
-                    "por ausencia de comunicación durante al menos {1} segundos.",
-                    session.UserId,
-                    SessionSilenceSeconds);
-            }
+            _log.WarnFormat(
+                "Se finalizó la sesión del jugador {0} (rol: {1}) " +
+                "por inactividad de al menos {2} segundos, sin canales vigentes " +
+                "ni participación activa en una partida.",
+                session.UserId,
+                session.Role,
+                SessionSilenceSeconds);
         }
 
         private void ExpireLinkInLock(ExpiredLink expiredLink, List<Action> notifications,
@@ -402,6 +401,12 @@ namespace TLMG.Services.Sessions
             if (!session.Links.TryGetValue(channel, out link) || link.ChannelId != channelId)
             {
                 session.Links[channel] = new LinkHealth(channelId, nowUtc);
+
+                _log.InfoFormat(
+                    "Se estableció el canal {0} del jugador {1} (rol: {2}).",
+                    channel,
+                    session.UserId,
+                    session.Role);
             }
         }
     }
