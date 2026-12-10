@@ -20,6 +20,7 @@ namespace TLMG.Client
         private const string ErrorTitleKey = "Common_ErrorTitle";
         private const string MessageTitleKey = "MainWindow_Title";
         private const string PlayerExpelledMessageKey = "Moderation_PlayerExpelledMessage";
+        private const string MatchResultsUnconfirmedKey = "GameOver_ResultsUnconfirmed";
         private const int NoRoomId = 0;
         private const int NoInvitationId = 0;
         private static readonly ILog _log = LogManager.GetLogger(typeof(MainWindow));
@@ -96,10 +97,19 @@ namespace TLMG.Client
 
         private void OnServerConnectionLost(object sender, ServerEventArgs<string> eventArguments)
         {
+            string messageKey = eventArguments.Payload;
+
+            if (Navigation.CurrentView is GameOverScreen)
+            {
+                messageKey = MatchResultsUnconfirmedKey;
+            }
+
             _matchNavigation.Reset();
             Navigation.NavigateToWithoutHistory(ScreenId.Login);
             Navigation.ClearHistory();
-            Dispatcher.BeginInvoke(new Action<string>(ShowConnectionLostNotice), eventArguments.Payload);
+
+            Dispatcher.BeginInvoke(new Action<string>(ShowConnectionLostNotice),
+                messageKey);
         }
 
         private static void ShowConnectionLostNotice(string messageKey)

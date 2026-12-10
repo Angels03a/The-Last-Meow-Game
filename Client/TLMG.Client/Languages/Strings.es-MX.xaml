@@ -491,4 +491,5 @@
     <sys:String x:Key="Moderation_AlreadyVotedError">Ya emitiste un voto contra ese jugador en esta votación.</sys:String>
     <sys:String x:Key="Moderation_KickTargetUnavailableError">El jugador ya no está disponible para la votación.</sys:String>
     <sys:String x:Key="Dialog_Accept">Aceptar</sys:String>
+    <sys:String x:Key="GameOver_ResultsUnconfirmed">No se pudo confirmar el registro de los resultados de la partida en el servidor. Tus puntos y estadísticas podrían no estar actualizados. Inicia sesión nuevamente para consultar tu progreso.</sys:String>
 </ResourceDictionary>
